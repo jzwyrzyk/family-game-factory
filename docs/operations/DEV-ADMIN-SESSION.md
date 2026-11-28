@@ -84,3 +84,15 @@ The protected planner now has a failure-only diagnostic candidate. After a `gclo
 Public diagnostic output distinguishes failed token exchange, HTTP/request failure, exact project identity match and permissions returned by the test endpoint. `NOT_VERIFIED` is not denial; `NOT_RETURNED` means the permission was absent from a successful test response, which is interpreted alongside the project identity read. Successful direct probes do not erase the original Cloud CLI failure or prove its cause; quota/configuration context may still differ. Only fixed error categories and allowlisted Google ErrorInfo reasons are printed. Tokens, raw errors, project metadata, policy bindings and unrequested permissions are suppressed. The run still exits failed, with no plan replay or storage write caused by the probe.
 
 Qualify and review this operations-only source, then obtain authorization for a fresh App dispatch and the owner's approval of that exact run. Do not use GitHub's rerun control: the existing first-attempt guard remains mandatory. Do not expand the production diagnostic identity, grant administrator access to the planner or enable a diagnostic API merely to work around the blocked administrator query.
+
+## Confirmed token-issuance denial
+
+Owner-approved run `46197489813` returned `tokenExchange: IMPERSONATION_DENIED` at 23:15:51 UTC on November 28. Both project permissions remain `NOT_VERIFIED` because no planner access token was obtained. The successful authentication-action step configured credentials; it did not establish successful token issuance. Earlier generic errors and a speculative storage fix delayed isolation of this actual failure layer. Do not repeat protected plan runs, add project roles or grant Token Creator based on this receipt.
+
+The next administrator read is narrowly limited to the planner account, its service-account policy, the existing pool/provider and any available audit entry for this denied token exchange. Compare the existing unconditional `roles/iam.workloadIdentityUser` member against:
+
+```text
+principal://iam.googleapis.com/projects/300049441641/locations/global/workloadIdentityPools/jems-dev-operations/subject/repo:jzwyrzyk/family-game-factory:environment:jems-dev-foundation-plan
+```
+
+A present expected binding is not proof that the failed request presented that subject; audit principal comparison matters. Missing or inaccessible audit records are unknown, not proof of absence. The shared Cloud Browser currently reaches Google sign-in. The owner-authenticated Cloud Shell remains separate from the agent and is the available administrator read route. Preserve the approved grants and all existing Apps/approval controls while obtaining this evidence.

@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T22:37:09.641Z",
-      "sourceDigest": "71c58e19a889f123dd2004a595a3d8fe20414cee2c820b28eaa00d6923e2894f",
+      "reviewedAt": "2026-11-28T23:21:27.064Z",
+      "sourceDigest": "e138a9f12c1c2323eb4c344168494a51f9e3222cd1d591c2fce09b8afe107f22",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded approved source merge, completed hosted qualification and exact App-initiated run waiting for the owner gate",
+      "reviewReason": "Recorded owner-approved run result: service-account impersonation denied before project permission checks; stopped blind retries",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
