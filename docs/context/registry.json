@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T16:03:47.371Z",
-      "sourceDigest": "2044539a8f184f54758b09d7296fe34199aa320665766c921cbba0b0d6431985",
+      "reviewedAt": "2026-11-28T16:07:59.539Z",
+      "sourceDigest": "3dfe9b2350367de054de5a525fcb9fc38baec98f435e9b139ff3871787a3fe17",
       "reviewOutcome": "updated",
-      "reviewReason": "Document the explicitly authorized one-time Cloud Shell B1 inventory fallback, sanitized output and unresolved live-evidence boundaries.",
+      "reviewReason": "Reconcile the verified owner-returned B1 inventory, exact four-API and missing-resource DEV approval, and budget/TEST read denials without authorizing unknown changes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
