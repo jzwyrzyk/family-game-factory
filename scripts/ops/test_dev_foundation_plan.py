@@ -2,6 +2,7 @@ from contextlib import redirect_stderr
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -179,6 +180,34 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue()), {
             'status': 'DEV_PLAN_FAILED', 'stage': 'planner_credentials', 'errorType': 'ValueError',
         })
+
+    def test_inventory_command_failure_names_only_the_allowlisted_operation_and_category(self):
+        main = json.dumps({'protected': True, 'commit': {'sha': 'a' * 40}}).encode()
+        responses = [
+            subprocess.CompletedProcess(['gh'], 0, main, b''),
+            subprocess.CompletedProcess(['gcloud'], 1, b'private stdout',
+                                        b'PERMISSION_DENIED: private-cloud-inventory-detail'),
+        ]
+        output = io.StringIO()
+        with patch.dict(os.environ, env(), clear=True), patch.object(sys, 'argv', ['plan']), \
+             patch.object(p, 'credentials'), patch.object(p.subprocess, 'run', side_effect=responses) as run, \
+             redirect_stderr(output):
+            self.assertEqual(p.cli(), 2)
+        self.assertEqual(run.call_args.args[0][:3], ['gcloud', 'projects', 'describe'])
+        self.assertEqual(json.loads(output.getvalue()), {
+            'status': 'DEV_PLAN_FAILED', 'stage': 'gcloud_projects_describe',
+            'errorType': 'PlanCommandFailure', 'check': 'PERMISSION_DENIED',
+        })
+
+    def test_inventory_guard_failure_names_the_check_without_observed_values(self):
+        target = p.target(p.PROJECT_NUMBER)
+        cloud = Mock()
+        cloud.run.return_value = {'projectId': 'unexpected-private-project', 'lifecycleState': 'ACTIVE'}
+        with self.assertRaises(p.PlanStageFailure) as failure:
+            p.build_plan(target, 'a' * 40, '1234', cloud)
+        self.assertEqual(failure.exception.stage, 'dev_inventory')
+        self.assertEqual(failure.exception.check, 'DEV_PROJECT_IDENTITY_MISMATCH')
+        self.assertEqual(cloud.run.call_count, 1)
 
     def test_credentials_reject_wrong_project_account_and_user_adc(self):
         with tempfile.TemporaryDirectory() as tmp:
