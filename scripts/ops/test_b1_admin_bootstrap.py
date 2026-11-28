@@ -1,9 +1,10 @@
+import contextlib
 import copy
 import io
 import json
 import pathlib
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 import urllib.error
 import b1_admin_bootstrap as b
 
@@ -65,6 +66,79 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(c.project['labels']['keep'], 'original')
         self.assertEqual(c.project_policy['bindings'][0]['members'], ['user:existing@example.invalid'])
         self.assertTrue(all(x['condition']['expression'] == b.CONDITION for x in c.bucket_policy['bindings']))
+
+    def test_bootstrap_installs_only_the_repository_id_qualified_subject(self):
+        expected = ('principal://iam.googleapis.com/projects/300049441641/locations/global/'
+                    'workloadIdentityPools/jems-dev-operations/subject/'
+                    'repo:jzwyrzyk@356692244/family-game-factory@1458033181:environment:jems-dev-foundation-plan')
+        c = FakeCloud()
+        condition = b.bot_condition('fixture-dev[bot]', '900000001')
+        b.execute(c, condition)
+        self.assertEqual(c.account_policy['bindings'], [{'role': 'roles/iam.workloadIdentityUser', 'members': [expected]}])
+        c.account_policy['bindings'][0]['members'] = [b.LEGACY_SUBJECT]
+        c.changes.clear()
+        with self.assertRaisesRegex(b.Stop, 'unexpected_planner_impersonation_grant'):
+            b.execute(c, condition)
+        self.assertFalse(c.changes)
+
+    def test_subject_only_cli_preserves_policy_and_verifies_the_result(self):
+        old = ('principal://iam.googleapis.com/projects/300049441641/locations/global/'
+               'workloadIdentityPools/jems-dev-operations/subject/'
+               'repo:jzwyrzyk/family-game-factory:environment:jems-dev-foundation-plan')
+        keep = 'user:existing@example.invalid'
+        prior = {'version': 3, 'etag': 'original', 'auditConfigs': [{'service': 'allServices'}], 'bindings': [
+            {'role': b.FEDERATION_ROLE, 'members': [old, keep]},
+            {'role': b.FEDERATION_ROLE, 'members': [old], 'condition': {'expression': 'false', 'title': 'other'}},
+            {'role': 'roles/viewer', 'members': [keep]}]}
+        expected = copy.deepcopy(prior)
+        expected['bindings'][0]['members'][0] = b.SUBJECT
+        observed = copy.deepcopy(expected)
+        observed['etag'] = 'new'
+        observed['bindings'][0]['members'].reverse()
+        observed['bindings'].reverse()
+        c = Mock(apply=True, changes=[], evidence={})
+        c.request.side_effect = [copy.deepcopy(prior), {}, observed]
+        with patch.object(b, 'Cloud', return_value=c), patch.object(b.subprocess, 'run', return_value=Mock(stdout='fixture')), contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(b.main(['--replace-planner-subject', '--apply']), 0)
+        read = call('iam', b.ACCOUNT_PATH + ':getIamPolicy', 'POST', None, {'options.requestedPolicyVersion': 3}, read_policy=True)
+        self.assertEqual(c.request.call_args_list, [read, call('iam', b.ACCOUNT_PATH + ':setIamPolicy', 'POST', {'policy': expected}), read])
+        self.assertEqual(json.loads(output.getvalue())['status'], 'replacement_verified')
+        self.assertNotIn(keep, output.getvalue())
+
+    def test_subject_only_preview_and_already_correct_policy_write_nothing(self):
+        c = FakeCloud(False)
+        c.account_policy['bindings'] = [{'role': b.FEDERATION_ROLE, 'members': [b.LEGACY_SUBJECT]}]
+        self.assertEqual(b.replace_planner_subject(c)['status'], 'replacement_prepared')
+        self.assertEqual(c.account_policy['bindings'][0]['members'], [b.LEGACY_SUBJECT])
+        c.apply = True
+        c.account_policy['bindings'][0]['members'] = [b.SUBJECT]
+        self.assertEqual(b.replace_planner_subject(c)['status'], 'correct_subject_already_present')
+        self.assertFalse(c.changes)
+
+    def test_subject_only_refuses_missing_ambiguous_or_conditional_only_grants(self):
+        legacy = {'role': b.FEDERATION_ROLE, 'members': [b.LEGACY_SUBJECT]}
+        for etag, bindings in [
+            ('', [legacy]), ('etag', []), ('etag', [legacy, legacy]),
+            ('etag', [{**legacy, 'role': 'roles/viewer'}]),
+            ('etag', [{**legacy, 'members': [b.LEGACY_SUBJECT, b.SUBJECT]}]),
+            ('etag', [{**legacy, 'condition': {'title': 'keep', 'expression': 'false'}}])]:
+            with self.subTest(etag=etag, bindings=bindings):
+                c = FakeCloud()
+                c.account_policy = {'etag': etag, 'bindings': bindings}
+                with self.assertRaises(b.Stop):
+                    b.replace_planner_subject(c)
+                self.assertFalse(c.changes)
+
+    def test_subject_only_stops_on_conflict_or_changed_readback(self):
+        prior = {'etag': 'old', 'bindings': [{'role': b.FEDERATION_ROLE, 'members': [b.LEGACY_SUBJECT]}]}
+        changed = {'etag': 'new', 'bindings': [{'role': b.FEDERATION_ROLE, 'members': [b.SUBJECT, 'user:other@example.invalid']}]}
+        for responses, reason in [([b.Stop('http_409')], 'http_409'), ([{}, changed], 'readback_mismatch')]:
+            with self.subTest(reason=reason):
+                c = Mock(apply=True)
+                c.request.side_effect = [copy.deepcopy(prior), *responses]
+                with self.assertRaisesRegex(b.Stop, reason):
+                    b.replace_planner_subject(c)
+                self.assertEqual(c.request.call_count, 1 + len(responses))
 
     def test_bucket_rejection_resume_preserves_completed_setup_and_exact_policy(self):
         c = FakeCloud()

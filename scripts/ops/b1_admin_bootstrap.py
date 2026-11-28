@@ -23,12 +23,15 @@ PROJECT = 'jems-jzw-dev'
 NUMBER = '300049441641'
 ACCOUNT = 'jems-dev-infra-plan'
 EMAIL = f'{ACCOUNT}@{PROJECT}.iam.gserviceaccount.com'
+ACCOUNT_PATH = f'/v1/projects/{PROJECT}/serviceAccounts/{EMAIL}'
 MEMBER = 'serviceAccount:' + EMAIL
 ROLE = f'projects/{PROJECT}/roles/jemsDevFoundationPlanner'
 BUCKET = PROJECT + '-infrastructure-plans'
 POOL = f'projects/{NUMBER}/locations/global/workloadIdentityPools/jems-dev-operations'
 PROVIDER = POOL + '/providers/github-dev-foundation-plan'
-SUBJECT = f'principal://iam.googleapis.com/{POOL}/subject/repo:jzwyrzyk/family-game-factory:environment:jems-dev-foundation-plan'
+LEGACY_SUBJECT = f'principal://iam.googleapis.com/{POOL}/subject/repo:jzwyrzyk/family-game-factory:environment:jems-dev-foundation-plan'
+SUBJECT = f'principal://iam.googleapis.com/{POOL}/subject/repo:jzwyrzyk@356692244/family-game-factory@1458033181:environment:jems-dev-foundation-plan'
+FEDERATION_ROLE = 'roles/iam.workloadIdentityUser'
 CONDITION = f"resource.name.startsWith('projects/_/buckets/{BUCKET}/objects/foundation/')"
 APIS = ('cloudresourcemanager.googleapis.com', 'iam.googleapis.com', 'iamcredentials.googleapis.com', 'sts.googleapis.com')
 RECEIPT = '030b279fcf7fa3f810b5357e74a14ccbfb9040913d71ddfe50f2211133c21774'
@@ -76,7 +79,7 @@ class Cloud:
             if read_policy:
                 require(method == 'POST' and (host, path) in {
                     ('cloudresourcemanager', f'/v3/projects/{NUMBER}:getIamPolicy'),
-                    ('iam', f'/v1/projects/{PROJECT}/serviceAccounts/{EMAIL}:getIamPolicy')}, 'invalid_policy_read')
+                    ('iam', ACCOUNT_PATH + ':getIamPolicy')}, 'invalid_policy_read')
             else:
                 require(self.apply, 'writes_require_apply')
                 require((host, method, path) in write_targets(), 'write_outside_approved_targets')
@@ -158,7 +161,7 @@ def write_targets():
         ('iam', 'POST', f'/v1/projects/{PROJECT}/roles'),
         ('iam', 'POST', f'/v1/projects/{NUMBER}/locations/global/workloadIdentityPools'),
         ('iam', 'POST', '/v1/' + POOL + '/providers'),
-        ('iam', 'POST', f'/v1/projects/{PROJECT}/serviceAccounts/{EMAIL}:setIamPolicy'),
+        ('iam', 'POST', ACCOUNT_PATH + ':setIamPolicy'),
         ('storage', 'POST', '/storage/v1/b'),
         ('storage', 'PUT', '/storage/v1/b/' + BUCKET + '/iam'),
     }
@@ -179,6 +182,45 @@ def add_binding(policy, member, role, condition=None):
         result['version'] = 3
     result.setdefault('bindings', []).append(binding)
     return result, True
+
+
+def read_planner_policy(cloud):
+    return cloud.request('iam', ACCOUNT_PATH + ':getIamPolicy', 'POST', None,
+                         {'options.requestedPolicyVersion': 3}, read_policy=True)
+
+
+def comparable_policy(policy):
+    # IAM can rotate the etag and reorder bindings and member lists on write.
+    result = copy.deepcopy(policy)
+    require(result.pop('etag', None), 'missing_account_policy_etag')
+    for binding in result['bindings']:
+        binding['members'].sort()
+    result['bindings'].sort(key=digest)
+    return result
+
+
+def replace_planner_subject(cloud):
+    policy = read_planner_policy(cloud)
+    require(policy.get('etag'), 'missing_account_policy_etag')
+    matches = [(binding, index) for binding in policy.get('bindings', [])
+               if binding.get('role') == FEDERATION_ROLE and 'condition' not in binding
+               for index, member in enumerate(binding['members'])
+               if member in (LEGACY_SUBJECT, SUBJECT)]
+    require(len(matches) == 1, 'expected_one_unconditional_planner_subject')
+    binding, index = matches[0]
+    if binding['members'][index] == SUBJECT:
+        return {'status': 'correct_subject_already_present', 'policy_sha256': digest(policy)}
+
+    before = digest(policy)
+    binding['members'][index] = SUBJECT
+    report = {'status': 'replacement_prepared', 'before_sha256': before,
+              'request_policy_sha256': digest(policy)}
+    if cloud.apply:
+        cloud.request('iam', ACCOUNT_PATH + ':setIamPolicy', 'POST', {'policy': policy})
+        observed = read_planner_policy(cloud)
+        require(comparable_policy(observed) == comparable_policy(policy), 'planner_policy_readback_mismatch')
+        report.update(status='replacement_verified', readback_sha256=digest(observed))
+    return report
 
 
 def bot_condition(bot_login, bot_id):
@@ -240,14 +282,13 @@ def execute(cloud, condition=None):
             'stage': 'GA', 'includedPermissions': list(PERMISSIONS)}})
     else:
         require(not role.get('deleted') and role.get('stage') == 'GA' and set(role.get('includedPermissions', [])) == set(PERMISSIONS), 'conflicting_planner_role')
-    account_path = f'/v1/projects/{PROJECT}/serviceAccounts/{EMAIL}'
-    account = cloud.request('iam', account_path, missing=True)
+    account = cloud.request('iam', ACCOUNT_PATH, missing=True)
     if account is None:
         mutation('create_keyless_planner', 'iam', f'/v1/projects/{PROJECT}/serviceAccounts', 'POST', {'accountId': ACCOUNT, 'serviceAccount': {'displayName': 'Jems DEV foundation planner'}})
     else:
         require(account.get('email') == EMAIL and not account.get('disabled'), 'conflicting_planner_account')
     if account is not None or cloud.apply:
-        require(not cloud.request('iam', account_path + '/keys', query={'keyTypes': 'USER_MANAGED'}).get('keys'), 'planner_has_user_managed_keys')
+        require(not cloud.request('iam', ACCOUNT_PATH + '/keys', query={'keyTypes': 'USER_MANAGED'}).get('keys'), 'planner_has_user_managed_keys')
     project_policy = cloud.request('cloudresourcemanager', f'/v3/projects/{NUMBER}:getIamPolicy', 'POST', {'options': {'requestedPolicyVersion': 3}}, read_policy=True)
     for binding in project_policy.get('bindings', []):
         if MEMBER in binding.get('members', []):
@@ -308,13 +349,13 @@ def execute(cloud, condition=None):
         else:
             require(provider.get('state') == 'ACTIVE' and not provider.get('disabled') and all(provider.get(k) == v for k, v in expected.items()) and not any(provider.get(k) for k in ('aws', 'saml', 'x509')), 'conflicting_dev_provider')
         if account is not None or cloud.apply:
-            policy = cloud.request('iam', account_path + ':getIamPolicy', 'POST', {}, {'options.requestedPolicyVersion': 3}, read_policy=True)
+            policy = read_planner_policy(cloud)
             for binding in policy.get('bindings', []):
-                require(binding.get('role') == 'roles/iam.workloadIdentityUser' and set(binding.get('members', [])) == {SUBJECT} and not binding.get('condition'), 'unexpected_planner_impersonation_grant')
-            updated, changed = add_binding(policy, SUBJECT, 'roles/iam.workloadIdentityUser')
+                require(binding.get('role') == FEDERATION_ROLE and set(binding.get('members', [])) == {SUBJECT} and not binding.get('condition'), 'unexpected_planner_impersonation_grant')
+            updated, changed = add_binding(policy, SUBJECT, FEDERATION_ROLE)
             if changed:
                 require(policy.get('etag'), 'missing_account_policy_etag')
-                mutation('bind_exact_environment_subject', 'iam', account_path + ':setIamPolicy', 'POST', {'policy': updated})
+                mutation('bind_exact_environment_subject', 'iam', ACCOUNT_PATH + ':setIamPolicy', 'POST', {'policy': updated})
         else:
             pending.append('bind_exact_environment_subject_after_account_creation')
     return {'pending_or_applied': pending, 'federation': 'included' if condition else 'deferred_until_actual_app_bot_identity',
@@ -324,11 +365,15 @@ def execute(cloud, condition=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--replace-planner-subject', action='store_true',
+                        help='Only replace the legacy member on the DEV planner account policy.')
     parser.add_argument('--bot-login')
     parser.add_argument('--bot-id')
     args = parser.parse_args(argv)
     cloud = None
     try:
+        require(not (args.replace_planner_subject and (args.bot_id or args.bot_login)),
+                'subject_replacement_does_not_configure_federation')
         require(bool(args.bot_login) == bool(args.bot_id), 'supply_both_public_bot_identifiers_or_neither')
         condition = verify_bot(args.bot_login, args.bot_id) if args.bot_id else None
         try:
@@ -338,14 +383,17 @@ def main(argv=None):
         except Exception:
             raise Stop('administrator_cloud_shell_authentication_required') from None
         cloud = Cloud(token, args.apply)
-        report = execute(cloud, condition)
-        if args.apply:
-            # Independently re-read installed state with writes disabled.
-            cloud.apply = False
-            verification = execute(cloud, condition)
-            require(not verification['pending_or_applied'], 'readback_incomplete')
-        report.update({'status': 'approved_scope_readback_verified' if args.apply else 'read_only_check',
-                       'project': PROJECT, 'approved_inventory_digest': RECEIPT,
+        if args.replace_planner_subject:
+            report = replace_planner_subject(cloud)
+        else:
+            report = execute(cloud, condition)
+            if args.apply:
+                cloud.apply = False
+                verification = execute(cloud, condition)
+                require(not verification['pending_or_applied'], 'readback_incomplete')
+            report.update(status='approved_scope_readback_verified' if args.apply else 'read_only_check',
+                          approved_inventory_digest=RECEIPT)
+        report.update({'project': PROJECT,
                        'observed_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
                        'writes': cloud.changes, 'evidence': cloud.evidence, 'runtime_and_ai': 'not_activated'})
         report['evidence_sha256'] = digest(report)

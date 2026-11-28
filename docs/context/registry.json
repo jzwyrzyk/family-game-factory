@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T22:23:39.189Z",
-      "sourceDigest": "a51d2ccf8668803114c6384f48327d5f48de04f8b79a800b641a2ee08a7769f2",
+      "reviewedAt": "2026-11-28T23:35:57.873Z",
+      "sourceDigest": "43658ce3b110dbefb848e7d8de0f10e29d5e309a5e4687586ddfb55fdb756a47",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded protected failure-only access probe and sanitized token/resource/permission outcomes after blocked Troubleshooter queries",
+      "reviewReason": "Reviewed DEV planner bootstrap, inventory and launcher pin. The DEV setup contract now records the repository-ID subject, scoped etag-guarded replacement and protected-plan evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
