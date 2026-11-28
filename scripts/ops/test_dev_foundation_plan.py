@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import Mock, patch
 import dev_foundation_plan as p
@@ -191,10 +192,13 @@ class PlanTests(unittest.TestCase):
         output = io.StringIO()
         with patch.dict(os.environ, env(), clear=True), patch.object(sys, 'argv', ['plan']), \
              patch.object(p, 'credentials'), patch.object(p.subprocess, 'run', side_effect=responses) as run, \
+             patch.object(p, 'planner_access_diagnostic', return_value={'status': 'probe'}) as probe, \
              redirect_stderr(output):
             self.assertEqual(p.cli(), 2)
         self.assertEqual(run.call_args.args[0][:3], ['gcloud', 'projects', 'describe'])
-        self.assertEqual(json.loads(output.getvalue()), {
+        self.assertEqual(json.loads(output.getvalue().splitlines()[0]), {'status': 'probe'})
+        probe.assert_called_once_with()
+        self.assertEqual(json.loads(output.getvalue().splitlines()[1]), {
             'status': 'DEV_PLAN_FAILED', 'stage': 'gcloud_projects_describe',
             'errorType': 'PlanCommandFailure', 'check': 'PERMISSION_DENIED',
         })
@@ -208,6 +212,71 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(failure.exception.stage, 'dev_inventory')
         self.assertEqual(failure.exception.check, 'DEV_PROJECT_IDENTITY_MISMATCH')
         self.assertEqual(cloud.run.call_count, 1)
+
+    def test_access_probe_checks_same_planner_and_only_exact_two_permissions(self):
+        opener = Mock()
+        opener.open.side_effect = [io.BytesIO(json.dumps({'projectId': p.PROJECT, 'projectNumber': p.PROJECT_NUMBER}).encode()),
+                                  io.BytesIO(json.dumps({'permissions': ['resourcemanager.projects.get', 'private-unrequested-permission']}).encode())]
+        with patch.object(p, 'command', return_value=b'private-token') as command, \
+             patch.object(p.urllib.request, 'build_opener', return_value=opener):
+            result = p.planner_access_diagnostic()
+        self.assertIn('--account=' + p.ACCOUNT, command.call_args.args[0])
+        self.assertIn('--project=' + p.PROJECT, command.call_args.args[0])
+        self.assertEqual(result['tokenExchange'], 'SUCCEEDED')
+        self.assertEqual(result['projectGet'], 'SUCCEEDED')
+        self.assertEqual(result['permissions'], {'resourcemanager.projects.get': 'GRANTED', 'serviceusage.services.use': 'NOT_RETURNED'})
+        requests = [call.args[0] for call in opener.open.call_args_list]
+        self.assertEqual([r.method for r in requests], ['GET', 'POST'])
+        root = 'https://cloudresourcemanager.googleapis.com/v1/projects/' + p.PROJECT
+        self.assertEqual([r.full_url for r in requests], [root, root + ':testIamPermissions'])
+        self.assertEqual(json.loads(requests[1].data), {'permissions': ['resourcemanager.projects.get', 'serviceusage.services.use']})
+        self.assertNotIn('private', json.dumps(result))
+        self.assertIsNone(p.NoDiagnosticRedirect().redirect_request())
+
+    def test_access_probe_diagnostic_denial_is_unknown_not_denied_and_never_retried(self):
+        payload = {'error': {'message': 'private-token', 'details': [
+            {'reason': 'USER_PROJECT_DENIED', 'metadata': {'private': 'private-token'}}, {'reason': 'private-token'}]}}
+        opener = Mock()
+        opener.open.side_effect = [urllib.error.HTTPError('private-url', 403, 'private-message', {}, io.BytesIO(json.dumps(payload).encode())),
+                                  urllib.error.HTTPError('private-url', 403, 'private-message', {}, io.BytesIO(b'private-body'))]
+        with patch.object(p, 'command', return_value=b'private-token'), \
+             patch.object(p.urllib.request, 'build_opener', return_value=opener):
+            result = p.planner_access_diagnostic()
+        self.assertEqual(opener.open.call_count, 2)
+        self.assertEqual(result['projectGetReasons'], ['USER_PROJECT_DENIED'])
+        self.assertEqual(result['permissionTest'], 'HTTP_403')
+        self.assertTrue(all(v == 'NOT_VERIFIED' for v in result['permissions'].values()))
+        self.assertNotIn('private', json.dumps(result))
+
+    def test_access_probe_token_failure_makes_no_resource_request(self):
+        with patch.object(p, 'command', side_effect=p.PlanCommandFailure('IMPERSONATION_DENIED')), \
+             patch.object(p.urllib.request, 'build_opener') as opener:
+            result = p.planner_access_diagnostic()
+        opener.assert_not_called()
+        self.assertEqual(result['tokenExchange'], 'IMPERSONATION_DENIED')
+        self.assertEqual(result['projectGet'], 'NOT_VERIFIED')
+
+    def test_token_exchange_error_classification_never_prints_sdk_error(self):
+        result = subprocess.CompletedProcess(['gcloud'], 1, b'',
+            b'PERMISSION_DENIED iam.serviceAccounts.getAccessToken private-principal private-token')
+        with patch.object(p.subprocess, 'run', return_value=result), \
+             patch.object(p.urllib.request, 'build_opener') as opener:
+            diagnostic = p.planner_access_diagnostic()
+        self.assertEqual(diagnostic['tokenExchange'], 'IMPERSONATION_DENIED')
+        self.assertNotIn('private', json.dumps(diagnostic))
+        opener.assert_not_called()
+
+
+    def test_access_probe_malformed_responses_do_not_expose_raw_values(self):
+        opener = Mock()
+        opener.open.side_effect = [io.BytesIO(b'private-response'), io.BytesIO(b'{"permissions": "private-value"}')]
+        with patch.object(p, 'command', return_value=b'private-token'), \
+             patch.object(p.urllib.request, 'build_opener', return_value=opener):
+            result = p.planner_access_diagnostic()
+        self.assertEqual(result['projectGet'], 'NOT_VERIFIED')
+        self.assertEqual(result['permissionTest'], 'NOT_VERIFIED')
+        self.assertNotIn('private', json.dumps(result))
+
 
     def test_credentials_reject_wrong_project_account_and_user_adc(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -16,6 +16,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'deployment'))
 import dev_bootstrap as foundation
@@ -53,6 +55,8 @@ SAFE_INVENTORY_CHECKS = {
     'DEV companion worker role changed',
 }
 GCLOUD_FAILURE_MARKERS = (
+    ('IMPERSONATION_DENIED', ('IAM.SERVICEACCOUNTS.GETACCESSTOKEN',)),
+    ('FEDERATION_CONDITION_REJECTED', ('REJECTED BY THE ATTRIBUTE CONDITION',)),
     ('USER_PROJECT_DENIED', ('USER_PROJECT_DENIED', 'SERVICEUSAGE.SERVICES.USE')),
     ('SERVICE_DISABLED', ('SERVICE_DISABLED', 'IT IS DISABLED', 'HAS NOT BEEN USED IN PROJECT')),
     ('BILLING_DISABLED', ('BILLING_DISABLED',)),
@@ -164,6 +168,67 @@ def credentials(env, m):
                 'DEV_PLANNER_ACCOUNT_REQUIRED')
 
 
+class NoDiagnosticRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def planner_access_diagnostic():
+    """Bounded read-only probe after a project-describe failure; never replay a plan."""
+    permissions = ('resourcemanager.projects.get', 'serviceusage.services.use')
+    report = {'status': 'DEV_PLANNER_ACCESS_DIAGNOSTIC', 'tokenExchange': 'NOT_VERIFIED',
+              'projectGet': 'NOT_VERIFIED', 'permissionTest': 'NOT_VERIFIED',
+              'permissions': {name: 'NOT_VERIFIED' for name in permissions}}
+    try:
+        token = command(['gcloud', 'auth', 'print-access-token', '--account=' + ACCOUNT,
+                         '--project=' + PROJECT, '--quiet']).decode().strip()
+        require(bool(re.fullmatch(r'[A-Za-z0-9._~+/=-]{1,16384}', token)), 'INVALID_DIAGNOSTIC_TOKEN')
+    except PLAN_ERRORS as error:
+        known = {'COMMAND_FAILED', *(code for code, _ in GCLOUD_FAILURE_MARKERS)}
+        report['tokenExchange'] = error.args[0] if isinstance(error, PlanCommandFailure) and error.args[0] in known else 'FAILED'
+        return report
+    report['tokenExchange'] = 'SUCCEEDED'
+    opener = urllib.request.build_opener(NoDiagnosticRedirect())
+    endpoint = 'https://cloudresourcemanager.googleapis.com/v1/projects/' + PROJECT
+    for label, method, url, body in (
+        ('projectGet', 'GET', endpoint, None),
+        ('permissionTest', 'POST', endpoint + ':testIamPermissions', {'permissions': list(permissions)}),
+    ):
+        request = urllib.request.Request(url, method=method,
+            headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+            data=None if body is None else canonical(body))
+        try:
+            with opener.open(request, timeout=20) as response:
+                data = response.read(65537)
+            require(len(data) <= 65536, 'DIAGNOSTIC_RESPONSE_TOO_LARGE')
+            value = json.loads(data)
+            if label == 'projectGet':
+                report[label] = 'SUCCEEDED' if (value.get('projectId') == PROJECT and
+                    str(value.get('projectNumber')) == PROJECT_NUMBER) else 'IDENTITY_MISMATCH'
+            else:
+                granted = value.get('permissions', [])
+                require(isinstance(granted, list) and all(isinstance(x, str) for x in granted),
+                        'INVALID_PERMISSION_RESPONSE')
+                report[label] = 'SUCCEEDED'
+                report['permissions'] = {name: 'GRANTED' if name in granted else 'NOT_RETURNED'
+                                         for name in permissions}
+        except urllib.error.HTTPError as error:
+            report[label] = 'HTTP_' + str(error.code)
+            # Only allowlisted ErrorInfo reason codes; no messages, metadata or principals.
+            try:
+                payload = json.loads(error.read(65536))
+                known = {'SERVICE_DISABLED', 'USER_PROJECT_DENIED', 'IAM_PERMISSION_DENIED',
+                         'ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'SECURITY_POLICY_VIOLATED'}
+                report[label + 'Reasons'] = sorted({item.get('reason') for item in
+                    payload.get('error', {}).get('details', []) if isinstance(item, dict)
+                    and item.get('reason') in known})
+            except Exception:
+                pass
+        except Exception:
+            report[label] = 'NOT_VERIFIED'
+    return report
+
+
 class ReadOnlyCloud(foundation.Cloud):
     def __init__(self, m):
         self.manifest, self.identity = m, ACCOUNT
@@ -259,6 +324,8 @@ def cli():
     try:
         return main()
     except PlanStageFailure as error:
+        if error.stage == 'gcloud_projects_describe':
+            print(json.dumps(planner_access_diagnostic(), sort_keys=True), file=sys.stderr)
         receipt = {'status': 'DEV_PLAN_FAILED', 'stage': error.stage, 'errorType': error.error_type}
         if error.check:
             receipt['check'] = error.check
