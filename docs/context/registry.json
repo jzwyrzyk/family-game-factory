@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T15:43:53.498Z",
-      "sourceDigest": "6705d1c297dd08324a0cf3c0d2f211493f9a052915defad6d1678f17a3963381",
+      "reviewedAt": "2026-11-28T16:03:47.371Z",
+      "sourceDigest": "2044539a8f184f54758b09d7296fe34199aa320665766c921cbba0b0d6431985",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded explicit owner approval of App initiation and human approval with unchanged custody, dispatch and source-review restrictions; consolidated exact remaining read-only bootstrap targets and retained the authentication blocker without asserting resources are missing.",
+      "reviewReason": "Document the explicitly authorized one-time Cloud Shell B1 inventory fallback, sanitized output and unresolved live-evidence boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
