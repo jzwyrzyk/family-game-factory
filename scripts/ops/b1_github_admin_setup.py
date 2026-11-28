@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import urllib.request
+import urllib.error
 import urllib.parse
 
 REPO = 'family-game-factory-lab/jems-release-dispatch-dev'
@@ -39,28 +40,47 @@ def require(value, message):
     if not value: raise Stop(message)
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args): return None
+
+
 class GitHub:
     def __init__(self, apply):
         self.apply, self.writes = apply, []
+        self.token = None
+        self.opener = urllib.request.build_opener(NoRedirect())
 
     def request(self, path, method='GET', body=None, missing=False):
-        require(path.startswith('/'), 'invalid_path')
-        if method != 'GET':
+        require(path.startswith('/') and not path.startswith('//'), 'invalid_path')
+        mutation = method != 'GET'
+        if mutation:
             require(self.apply, 'apply_required')
             require(allowed_write(method, path), 'outside_approved_setup')
-            self.writes.append({'method': method, 'path': path, 'outcome': 'submitted_unverified'})
-        args = ['gh', 'api', '--method', method, path]
-        if body is not None: args += ['--input', '-']
+        if self.token is None:
+            try:
+                result = subprocess.run(['gh', 'auth', 'token', '--hostname', 'github.com'], capture_output=True, text=True, timeout=20)
+            except Exception: raise Stop('existing_gh_administrator_login_unavailable') from None
+            require(result.returncode == 0 and result.stdout.strip() and '\n' not in result.stdout.strip(), 'existing_gh_administrator_login_unavailable')
+            self.token = result.stdout.strip()
+        # Same existing administrator CLI login, used only in this local process.
+        # Read HTTP status directly; never print a token, response headers or raw errors.
+        request = urllib.request.Request('https://api.github.com' + path, method=method,
+            headers={'Authorization': 'Bearer ' + self.token, 'Accept': 'application/vnd.github+json',
+                     'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28'},
+            data=json.dumps(body).encode() if body is not None else None)
+        if mutation: self.writes.append({'method': method, 'path': path, 'outcome': 'submitted_unverified'})
         try:
-            result = subprocess.run(args, input=json.dumps(body) if body is not None else None, capture_output=True, text=True, timeout=45)
-        except Exception: raise Stop('github_operation_uncertain; read_back_before_retry') from None
-        if result.returncode:
-            if method == 'GET' and missing and re.search(r'\(HTTP 404\)', result.stderr): return None
-            code = re.search(r'\(HTTP ([0-9]+)\)', result.stderr)
-            raise Stop('github_' + (code[1] if code else 'authentication_or_transport_failure') + '; endpoint=' + method + ' ' + path.split('?')[0] + '; no_automatic_retry')
-        if method != 'GET': self.writes[-1]['outcome'] = 'response_received'
-        try: return json.loads(result.stdout) if result.stdout.strip() else {}
-        except Exception: raise Stop('invalid_github_response') from None
+            with self.opener.open(request, timeout=45) as response:
+                raw = response.read()
+        except urllib.error.HTTPError as error:
+            if method == 'GET' and missing and error.code == 404: return None
+            if mutation: self.writes[-1]['outcome'] = 'http_' + str(error.code)
+            raise Stop('github_' + str(error.code) + '; endpoint=' + method + ' ' + path.split('?')[0] + '; no_automatic_retry') from None
+        except Exception:
+            raise Stop('github_transport_uncertain; endpoint=' + method + ' ' + path.split('?')[0] + '; read_back_before_retry') from None
+        if mutation: self.writes[-1]['outcome'] = 'response_received'
+        try: return json.loads(raw) if raw.strip() else {}
+        except Exception: raise Stop('invalid_github_response; read_back_before_retry') from None
 
 
 def allowed_write(method, path):
@@ -109,21 +129,32 @@ def ensure_var(api, root, name, value):
     api.request(root, 'POST', {'name': name, 'value': value})
 
 
-def setup(api, template, app=None):
+def setup(api, template, app=None, expected_repository_id=None):
     repo = api.request('/repos/' + REPO, missing=True)
     environment_path = '/repos/' + TARGET + '/environments/' + ENVIRONMENT
     environment = api.request(environment_path, missing=True)
+    if expected_repository_id is not None:
+        require(repo is not None and str(repo.get('id')) == str(expected_repository_id), 'expected_dispatch_repository_unreadable_or_mismatched; no_creation_attempted')
     if repo is not None: require(repo.get('private') is True and repo.get('full_name') == REPO and not repo.get('fork'), 'conflicting_dispatch_repository')
     if environment is not None: verify_environment(environment)
     if not api.apply:
         return {'repository': 'missing' if repo is None else 'present_private', 'environment': 'missing' if environment is None else 'matching', 'status': 'read_only_check'}
-    if repo is None:
+    newly_created = repo is None
+    if newly_created:
         repo = api.request('/orgs/family-game-factory-lab/repos', 'POST', {'name': 'jems-release-dispatch-dev', 'private': True, 'auto_init': True, 'description': 'Private DEV release initiation and isolated App custody', 'has_issues': False, 'has_wiki': False, 'has_projects': False})
         require(repo.get('private') is True and repo.get('full_name') == REPO, 'repository_readback_mismatch')
-        api.request('/repos/' + REPO + '/actions/permissions', 'PUT', {'enabled': False, 'allowed_actions': 'local_only'})
-    else:
-        permissions = api.request('/repos/' + REPO + '/actions/permissions')
-        require(permissions.get('enabled') is False, 'existing_dispatcher_actions_enabled; stop_without_disabling_live_work')
+    # Reconcile the uncertain Actions update using a fresh GET, never replay it blindly.
+    permissions = api.request('/repos/' + REPO + '/actions/permissions')
+    require(isinstance(permissions.get('enabled'), bool), 'unknown_actions_state')
+    if permissions['enabled']:
+        require(newly_created or expected_repository_id is not None, 'existing_dispatcher_actions_enabled; verified_recovery_repository_id_required')
+        workflows = api.request('/repos/' + REPO + '/actions/workflows?per_page=1')
+        runs = api.request('/repos/' + REPO + '/actions/runs?per_page=1')
+        require(workflows.get('total_count') == 0 and not workflows.get('workflows') and runs.get('total_count') == 0 and not runs.get('workflow_runs'), 'existing_dispatcher_not_empty; stop_without_disabling_live_work')
+        # Only the enable switch belongs in the disable request. Action filters are
+        # configured with the later separately gated activation, never by enabling now.
+        api.request('/repos/' + REPO + '/actions/permissions', 'PUT', {'enabled': False})
+    require(api.request('/repos/' + REPO + '/actions/permissions').get('enabled') is False, 'actions_disable_readback_failed')
     api.request('/repos/' + REPO, 'PATCH', {'allow_forking': False})
     api.request('/repos/' + REPO + '/actions/permissions/workflow', 'PUT', {'default_workflow_permissions': 'read', 'can_approve_pull_request_reviews': False})
     branch = repo.get('default_branch')
@@ -183,6 +214,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--app-slug')
+    parser.add_argument('--expected-repository-id')
     for flag in ('app-id', 'installation-id', 'bot-login', 'bot-id'): parser.add_argument('--' + flag)
     args = parser.parse_args(); api = GitHub(args.apply)
     try:
@@ -196,7 +228,8 @@ def main():
             bot = api.request('/users/' + urllib.parse.quote(args.bot_login, safe=''))
             require(bot.get('type') == 'Bot' and str(bot.get('id')) == args.bot_id, 'bot_public_readback_failed')
             app = dict(zip(('RELEASE_APP_ID', 'RELEASE_INSTALLATION_ID', 'RELEASE_BOT_LOGIN', 'RELEASE_BOT_ID'), values))
-        result = setup(api, load_template(), app)
+        require(args.expected_repository_id is None or re.fullmatch(r'[1-9][0-9]*', args.expected_repository_id), 'invalid_expected_repository_id')
+        result = setup(api, load_template(), app, args.expected_repository_id)
         result['writes'] = api.writes
         print(json.dumps(result, indent=2, sort_keys=True)); return 0
     except Stop as error:

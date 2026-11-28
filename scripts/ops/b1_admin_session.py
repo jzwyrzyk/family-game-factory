@@ -17,7 +17,7 @@ import tempfile
 import urllib.request
 
 FILES = {
-    'b1_github_admin_setup.py': '0bf538b436bbb91d10ec0009f757690baf2906b918b3bc0df000c189c1f0ae80',
+    'b1_github_admin_setup.py': '1c09b1cc5cec1cb86e9412b1f6573ca7329672169808661cfbfeb04bd645598d',
     'b1_admin_bootstrap.py': 'b18ecda397c61b29c7830403199660a895527855bccbf5614f0cdfda88154415',
 }
 
@@ -34,6 +34,8 @@ def main():
     slug = os.environ.get('JEMS_DEV_APP_SLUG', 'jems-dev-plan-initiator')
     installation = os.environ.get('JEMS_DEV_INSTALLATION_ID', '')
     app_id = os.environ.get('JEMS_DEV_APP_ID', '')
+    repository_id = os.environ.get('JEMS_DEV_DISPATCH_REPOSITORY_ID', '')
+    if repository_id and not re.fullmatch(r'[1-9][0-9]*', repository_id): return stop('invalid_existing_repository_id')
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', slug) or not re.fullmatch(r'[1-9][0-9]*', installation) or not re.fullmatch(r'[1-9][0-9]*', app_id):
         return stop('set_nonsecret_private_app_id_slug_and_installation_id_from_admin_console')
     missing = [name for name in ('gh', 'gcloud') if not shutil.which(name)]
@@ -52,6 +54,8 @@ def main():
                 if hashlib.sha256(data).hexdigest() != checksum: return stop('setup_source_checksum_mismatch; no_setup_changes_attempted')
                 (root / name).write_bytes(data)
             commands = [('github', [sys.executable, str(root / 'b1_github_admin_setup.py'), '--apply', '--app-slug', slug, '--app-id', app_id, '--installation-id', installation])]
+            if repository_id:
+                commands[0][1].extend(['--expected-repository-id', repository_id])
             for phase, command in commands:
                 result = subprocess.run(command, capture_output=True, text=True, timeout=600)
                 try: report = json.loads(result.stdout)

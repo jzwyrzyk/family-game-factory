@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T17:06:15.900Z",
-      "sourceDigest": "b6a6a48c42dc6064e527acea5916bd95133e6fabd298a54650a8eaa00194a9d2",
+      "reviewedAt": "2026-11-28T17:19:10.719Z",
+      "sourceDigest": "cebc34393fb8de49ebe617f5c9a3e218b9e608a5f79196e0ea11b9a01b084af6",
       "reviewOutcome": "updated",
-      "reviewReason": "Fix private App setup without public-registration lookup, preserve credential-free console/bot evidence and JWT safeguards, and include only sanitized endpoint paths when administration fails.",
+      "reviewReason": "Recorded owner readback of the empty private dispatcher, exact-ID recovery, direct HTTPS error handling and remaining operator access gap",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

@@ -1,5 +1,8 @@
 import base64
 import copy
+import io
+import json
+import urllib.error
 import unittest
 from unittest.mock import Mock, patch
 import b1_github_admin_setup as s
@@ -10,12 +13,15 @@ class Fake:
         self.apply = apply; self.writes = []
         self.repo = None; self.environment = None; self.files = {}; self.variables = {}; self.branches = []
         self.sha = 'a' * 40; self.permissions = {'enabled': False}
+        self.workflow_count = 0; self.run_count = 0
     def request(self, path, method='GET', body=None, missing=False):
         repo = '/repos/' + s.REPO; env = '/repos/' + s.TARGET + '/environments/' + s.ENVIRONMENT
         if method == 'GET':
             if path == repo: return copy.deepcopy(self.repo)
             if path == env: return copy.deepcopy(self.environment)
             if path == repo + '/actions/permissions': return self.permissions
+            if path == repo + '/actions/workflows?per_page=1': return {'total_count': self.workflow_count, 'workflows': []}
+            if path == repo + '/actions/runs?per_page=1': return {'total_count': self.run_count, 'workflow_runs': []}
             if path == repo + '/git/ref/heads/main': return {'object': {'sha': self.sha}}
             if path.startswith(repo + '/contents/'):
                 key = path.split('?')[0]
@@ -96,15 +102,59 @@ class SetupTests(unittest.TestCase):
         api.request.return_value = {'type': 'User', 'id': 356692244}
         with self.assertRaisesRegex(s.Stop, 'invalid_new_app_bot'): s.discover_app(api, 'fixture-dev', '200', '100')
 
-    def test_integration_denial_is_sanitized_and_never_retried(self):
-        api = s.GitHub(True)
-        result = Mock(returncode=1, stdout='private-data', stderr='secret-details (HTTP 403)')
-        with patch.object(s.subprocess, 'run', return_value=result) as run:
-            with self.assertRaisesRegex(s.Stop, 'github_403') as error:
-                api.request('/orgs/family-game-factory-lab/repos', 'POST', {})
-            self.assertNotIn('secret-details', str(error.exception))
-            self.assertIn('endpoint=POST /orgs/family-game-factory-lab/repos', str(error.exception))
-            self.assertEqual(run.call_count, 1)
+    def test_http_denial_is_sanitized_and_never_retried(self):
+        api = s.GitHub(True); api.token = 'private-token'
+        api.opener.open = Mock(side_effect=urllib.error.HTTPError('https://api.github.com/private', 403, 'private-error', {}, io.BytesIO(b'private-body')))
+        with self.assertRaisesRegex(s.Stop, 'github_403') as error:
+            api.request('/orgs/family-game-factory-lab/repos', 'POST', {})
+        self.assertNotIn('private', str(error.exception))
+        self.assertIn('endpoint=POST /orgs/family-game-factory-lab/repos', str(error.exception))
+        self.assertEqual(api.opener.open.call_count, 1)
+        self.assertEqual(api.writes[-1]['outcome'], 'http_403')
+
+    def test_http_204_disable_is_accepted_with_minimum_body(self):
+        api = s.GitHub(True); api.token = 'private-token'
+        api.opener.open = Mock(return_value=io.BytesIO(b''))
+        self.assertEqual(api.request('/repos/' + s.REPO + '/actions/permissions', 'PUT', {'enabled': False}), {})
+        request = api.opener.open.call_args.args[0]
+        self.assertEqual(request.method, 'PUT')
+        self.assertEqual(json.loads(request.data), {'enabled': False})
+        self.assertEqual(api.writes[-1]['outcome'], 'response_received')
+        self.assertNotIn('private-token', json.dumps(api.writes))
+        self.assertIsNone(s.NoRedirect().redirect_request())
+
+    def test_transport_failure_does_not_retry_or_claim_completion(self):
+        api = s.GitHub(True); api.token = 'private-token'
+        api.opener.open = Mock(side_effect=TimeoutError('private-token'))
+        with self.assertRaisesRegex(s.Stop, 'github_transport_uncertain'):
+            api.request('/repos/' + s.REPO + '/actions/permissions', 'PUT', {'enabled': False})
+        self.assertEqual(api.opener.open.call_count, 1)
+        self.assertEqual(api.writes[-1]['outcome'], 'submitted_unverified')
+
+    def test_recovery_reads_exact_empty_repo_and_never_recreates_it(self):
+        api = Fake()
+        api.repo = {'id': 900001, 'full_name': s.REPO, 'private': True, 'default_branch': 'main'}
+        api.permissions = {'enabled': True, 'allowed_actions': 'all'}
+        result = s.setup(api, 'fixture', expected_repository_id='900001')
+        self.assertEqual(result['repository_id'], 900001)
+        self.assertFalse(any(path.startswith('/orgs/') for _, path, _ in api.writes))
+        disables = [body for method, path, body in api.writes if path.endswith('/actions/permissions')]
+        self.assertEqual(disables, [{'enabled': False}])
+        before = len(disables)
+        s.setup(api, 'fixture', expected_repository_id='900001')
+        self.assertEqual(sum(path.endswith('/actions/permissions') for _, path, _ in api.writes), before)
+
+    def test_recovery_refuses_workflows_history_missing_or_different_repo(self):
+        for change in ('workflows', 'runs', 'different', 'missing'):
+            api = Fake()
+            api.repo = {'id': 900001, 'full_name': s.REPO, 'private': True, 'default_branch': 'main'}
+            api.permissions = {'enabled': True}
+            if change == 'workflows': api.workflow_count = 1
+            if change == 'runs': api.run_count = 1
+            if change == 'different': api.repo['id'] = 900002
+            if change == 'missing': api.repo = None
+            with self.subTest(change=change), self.assertRaises(s.Stop): s.setup(api, 'fixture', expected_repository_id='900001')
+            self.assertFalse(api.writes)
 
 
 if __name__ == '__main__': unittest.main()
