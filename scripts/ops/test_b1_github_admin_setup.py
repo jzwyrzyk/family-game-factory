@@ -80,20 +80,21 @@ class SetupTests(unittest.TestCase):
                              ('PATCH', '/repos/family-game-factory-lab/family-game-factory-worker')]:
             self.assertFalse(s.allowed_write(method, path))
 
-    def test_discover_public_app_ids_and_keep_installation_as_admin_input(self):
+    def test_private_app_uses_console_app_id_and_public_bot_readback(self):
         api = Mock()
-        responses = [
-            {'id': 100, 'owner': {'id': 356692244}, 'permissions': {'actions': 'write', 'metadata': 'read'}},
-            {'type': 'Bot', 'id': 300}]
-        api.request.side_effect = responses
-        result = s.discover_app(api, 'fixture-dev', '200')
-        self.assertEqual(result['RELEASE_BOT_LOGIN'], 'fixture-dev[bot]')
+        api.request.return_value = {'type': 'Bot', 'id': 300}
+        result = s.discover_app(api, 'private-dev-fixture', '200', '100')
+        self.assertEqual(result['RELEASE_BOT_LOGIN'], 'private-dev-fixture[bot]')
+        self.assertEqual(result['RELEASE_APP_ID'], '100')
         self.assertEqual(result['RELEASE_INSTALLATION_ID'], '200')
-        self.assertEqual(api.request.call_count, 2)
-        with self.assertRaisesRegex(s.Stop, 'installation_id'): s.discover_app(api, 'fixture-dev', '')
-        responses[0]['permissions']['contents'] = 'write'
-        api.request.side_effect = responses
-        with self.assertRaisesRegex(s.Stop, 'unexpected_app_owner'): s.discover_app(api, 'fixture-dev', '200')
+        self.assertEqual(result['RELEASE_BOT_ID'], '300')
+        api.request.assert_called_once_with('/users/private-dev-fixture%5Bbot%5D')
+        # No inaccessible /apps/{slug} endpoint, App JWT or key is used in setup.
+        with self.assertRaisesRegex(s.Stop, 'installation_id'): s.discover_app(api, 'fixture-dev', '', '100')
+        with self.assertRaisesRegex(s.Stop, 'private_app_id'): s.discover_app(api, 'fixture-dev', '200', '')
+        with self.assertRaisesRegex(s.Stop, 'private_app_id'): s.discover_app(api, 'fixture-dev', '200', 'not-an-id')
+        api.request.return_value = {'type': 'User', 'id': 356692244}
+        with self.assertRaisesRegex(s.Stop, 'invalid_new_app_bot'): s.discover_app(api, 'fixture-dev', '200', '100')
 
     def test_integration_denial_is_sanitized_and_never_retried(self):
         api = s.GitHub(True)
@@ -102,6 +103,7 @@ class SetupTests(unittest.TestCase):
             with self.assertRaisesRegex(s.Stop, 'github_403') as error:
                 api.request('/orgs/family-game-factory-lab/repos', 'POST', {})
             self.assertNotIn('secret-details', str(error.exception))
+            self.assertIn('endpoint=POST /orgs/family-game-factory-lab/repos', str(error.exception))
             self.assertEqual(run.call_count, 1)
 
 

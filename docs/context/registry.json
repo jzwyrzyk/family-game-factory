@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T16:48:35.439Z",
-      "sourceDigest": "d72c891fd4eb8facfa517403eb9d61cae05dfc1f55a603d1239fbea3e613afe2",
+      "reviewedAt": "2026-11-28T17:06:15.900Z",
+      "sourceDigest": "b6a6a48c42dc6064e527acea5916bd95133e6fabd298a54650a8eaa00194a9d2",
       "reviewOutcome": "updated",
-      "reviewReason": "Record approved custody setup and actual GitHub integration denials; provide the consolidated administrator session, bounded GitHub helper and checksum-verified cloud/GitHub launcher without activating workflows.",
+      "reviewReason": "Fix private App setup without public-registration lookup, preserve credential-free console/bot evidence and JWT safeguards, and include only sanitized endpoint paths when administration fails.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

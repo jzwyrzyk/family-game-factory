@@ -27,9 +27,12 @@ class SessionTests(unittest.TestCase):
         fakefiles = {name: fingerprint for name in s.FILES}
         responses = [Mock(returncode=0, stdout='jzwyrzyk\n'), Mock(returncode=0, stdout='private-token'),
                      Mock(returncode=1, stdout=json.dumps({'status': 'stopped', 'reason': 'github_403', 'writes': []}))]
-        with patch.dict(os.environ, {'JEMS_DEV_INSTALLATION_ID': '200'}, clear=True), patch('sys.argv', ['session', '--source', 'a' * 40]), patch.object(s.shutil, 'which', return_value='/fixture/bin'), patch.object(s.subprocess, 'run', side_effect=responses) as run, patch.object(s, 'FILES', fakefiles), patch.object(s.urllib.request, 'urlopen', side_effect=lambda *a, **k: io.BytesIO(source)), contextlib.redirect_stdout(io.StringIO()) as output:
+        with patch.dict(os.environ, {'JEMS_DEV_INSTALLATION_ID': '200', 'JEMS_DEV_APP_ID': '100'}, clear=True), patch('sys.argv', ['session', '--source', 'a' * 40]), patch.object(s.shutil, 'which', return_value='/fixture/bin'), patch.object(s.subprocess, 'run', side_effect=responses) as run, patch.object(s, 'FILES', fakefiles), patch.object(s.urllib.request, 'urlopen', side_effect=lambda *a, **k: io.BytesIO(source)), contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(s.main(), 1)
         self.assertEqual(run.call_count, 3)
+        command = run.call_args_list[-1].args[0]
+        self.assertEqual(command[command.index('--app-id') + 1], '100')
+        self.assertEqual(command[command.index('--installation-id') + 1], '200')
         self.assertNotIn('private-token', output.getvalue())
         self.assertEqual(json.loads(output.getvalue())['completed_reports']['github']['reason'], 'github_403')
 

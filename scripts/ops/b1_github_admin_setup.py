@@ -57,7 +57,7 @@ class GitHub:
         if result.returncode:
             if method == 'GET' and missing and re.search(r'\(HTTP 404\)', result.stderr): return None
             code = re.search(r'\(HTTP ([0-9]+)\)', result.stderr)
-            raise Stop('github_' + (code[1] if code else 'authentication_or_transport_failure') + '; no_automatic_retry')
+            raise Stop('github_' + (code[1] if code else 'authentication_or_transport_failure') + '; endpoint=' + method + ' ' + path.split('?')[0] + '; no_automatic_retry')
         if method != 'GET': self.writes[-1]['outcome'] = 'response_received'
         try: return json.loads(result.stdout) if result.stdout.strip() else {}
         except Exception: raise Stop('invalid_github_response') from None
@@ -160,21 +160,23 @@ def setup(api, template, app=None):
     require(api.request('/repos/' + REPO + '/actions/permissions').get('enabled') is False, 'actions_must_remain_disabled')
     verify_environment(api.request(environment_path))
     return {'status': 'staged_not_activated', 'repository': REPO, 'repository_id': repo['id'], 'private_entrypoint_sha': head, 'source': SOURCE,
-            'app_key': 'not_read_or_uploaded', 'app_pins': 'set' if app else 'pending_actual_app_allocation', 'app_identity': app, 'cloud': 'not_changed', 'actions': 'disabled'}
+            'app_key': 'not_read_or_uploaded', 'private_app_registration': 'administrator_console_evidence; JWT_verification_required_before_dispatch', 'app_pins': 'set' if app else 'pending_actual_app_allocation', 'app_identity': app, 'cloud': 'not_changed', 'actions': 'disabled'}
 
 
-def discover_app(api, slug, installation_id):
+def discover_app(api, slug, installation_id, app_id):
     require(re.fullmatch(r'[a-z0-9][a-z0-9-]*', slug or ''), 'invalid_app_slug')
     require(re.fullmatch(r'[1-9][0-9]*', installation_id or ''), 'installation_id_from_completed_installation_url_required')
-    app = api.request('/apps/' + slug)
-    require(app.get('owner', {}).get('id') == 356692244 and app.get('permissions') == {'actions': 'write', 'metadata': 'read'} and not app.get('events'), 'unexpected_app_owner_permissions_or_events')
+    require(re.fullmatch(r'[1-9][0-9]*', app_id or ''), 'private_app_id_from_administrator_console_required')
+    # GET /apps/{slug} exposes public Apps; it returns 404 for this private App.
+    # Its App ID/owner/permission evidence comes from the administrator console.
+    # The initiator independently verifies it using the App JWT before dispatch.
     login = slug + '[bot]'
     bot = api.request('/users/' + urllib.parse.quote(login, safe=''))
     require(bot.get('type') == 'Bot' and bot.get('id') not in (356692244, 41898282) and isinstance(bot.get('id'), int), 'invalid_new_app_bot')
     # Installation ID comes from the administrator's just-completed install URL.
     # Authoritative App-JWT installation verification happens in the initiator,
     # before any dispatch; this setup never reads its private key or enables Actions.
-    return {'RELEASE_APP_ID': str(app['id']), 'RELEASE_INSTALLATION_ID': installation_id, 'RELEASE_BOT_LOGIN': login, 'RELEASE_BOT_ID': str(bot['id'])}
+    return {'RELEASE_APP_ID': app_id, 'RELEASE_INSTALLATION_ID': installation_id, 'RELEASE_BOT_LOGIN': login, 'RELEASE_BOT_ID': str(bot['id'])}
 
 
 def main():
@@ -185,9 +187,9 @@ def main():
     args = parser.parse_args(); api = GitHub(args.apply)
     try:
         values = [args.app_id, args.installation_id, args.bot_login, args.bot_id]
-        require(not (args.app_slug and any((args.app_id, args.bot_login, args.bot_id))), 'use_app_slug_and_installation_id_or_four_identifiers')
+        require(not (args.app_slug and any((args.bot_login, args.bot_id))), 'use_app_slug_app_id_and_installation_id_or_four_identifiers')
         require(bool(args.app_slug) or not any(values) or all(values), 'provide_all_four_public_app_identifiers_or_none')
-        app = discover_app(api, args.app_slug, args.installation_id) if args.app_slug else None
+        app = discover_app(api, args.app_slug, args.installation_id, args.app_id) if args.app_slug else None
         if all(values) and not args.app_slug:
             require(all(re.fullmatch(r'[1-9][0-9]*', x) for x in (args.app_id, args.installation_id, args.bot_id)) and args.bot_id not in {'356692244', '41898282'}, 'invalid_app_ids')
             require(re.fullmatch(r'[a-z0-9][a-z0-9-]*\[bot\]', args.bot_login) and args.bot_login != 'github-actions[bot]', 'invalid_bot_login')

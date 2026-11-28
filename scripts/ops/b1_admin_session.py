@@ -2,7 +2,7 @@
 """Run the already-approved GitHub and DEV cloud setup in one admin session.
 
 Requires existing gh/gcloud administrator logins. Never reads an App private key.
-The only user inputs are the new App slug and installation ID, both nonsecret.
+The inputs are the new private App slug, App ID and installation ID, all nonsecret.
 """
 import argparse
 import hashlib
@@ -17,7 +17,7 @@ import tempfile
 import urllib.request
 
 FILES = {
-    'b1_github_admin_setup.py': '67cfd22c8e307c37e35f6b383529e7126f26230a4aeeeae507a59cf82021126e',
+    'b1_github_admin_setup.py': '0bf538b436bbb91d10ec0009f757690baf2906b918b3bc0df000c189c1f0ae80',
     'b1_admin_bootstrap.py': 'b18ecda397c61b29c7830403199660a895527855bccbf5614f0cdfda88154415',
 }
 
@@ -33,8 +33,9 @@ def main():
     if not re.fullmatch(r'[a-f0-9]{40}', args.source): return stop('immutable_source_sha_required')
     slug = os.environ.get('JEMS_DEV_APP_SLUG', 'jems-dev-plan-initiator')
     installation = os.environ.get('JEMS_DEV_INSTALLATION_ID', '')
-    if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', slug) or not re.fullmatch(r'[1-9][0-9]*', installation):
-        return stop('set_nonsecret_app_slug_and_installation_id_from_completed_installation')
+    app_id = os.environ.get('JEMS_DEV_APP_ID', '')
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', slug) or not re.fullmatch(r'[1-9][0-9]*', installation) or not re.fullmatch(r'[1-9][0-9]*', app_id):
+        return stop('set_nonsecret_private_app_id_slug_and_installation_id_from_admin_console')
     missing = [name for name in ('gh', 'gcloud') if not shutil.which(name)]
     if missing: return stop('missing_local_cli:' + ','.join(missing) + '; no_setup_changes_attempted')
     try:
@@ -50,7 +51,7 @@ def main():
                 with urllib.request.urlopen(url, timeout=30) as response: data = response.read()
                 if hashlib.sha256(data).hexdigest() != checksum: return stop('setup_source_checksum_mismatch; no_setup_changes_attempted')
                 (root / name).write_bytes(data)
-            commands = [('github', [sys.executable, str(root / 'b1_github_admin_setup.py'), '--apply', '--app-slug', slug, '--installation-id', installation])]
+            commands = [('github', [sys.executable, str(root / 'b1_github_admin_setup.py'), '--apply', '--app-slug', slug, '--app-id', app_id, '--installation-id', installation])]
             for phase, command in commands:
                 result = subprocess.run(command, capture_output=True, text=True, timeout=600)
                 try: report = json.loads(result.stdout)
