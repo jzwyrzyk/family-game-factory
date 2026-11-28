@@ -1,3 +1,5 @@
+from contextlib import redirect_stderr
+import io
 import json
 import os
 import sys
@@ -71,6 +73,7 @@ class PlanTests(unittest.TestCase):
             with self.subTest(args=args),self.assertRaises(p.DevError): cloud.command(args)
         for prefix in p.READ_PREFIXES:
             self.assertNotIn('--impersonate-service-account',cloud.command(prefix))
+        self.assertIn('--raw', cloud.command(('storage', 'buckets', 'list')))
 
     def test_missing_api_plan_stops_before_resource_inventory(self):
         class Fake(p.ReadOnlyCloud):
@@ -124,11 +127,24 @@ class PlanTests(unittest.TestCase):
             nonlocal raw
             calls.append(args)
             if args[2:4]==['buckets','describe']:
-                return json.dumps({'project_number':m['projectNumber'],'location':'US-EAST5',
-                                  'uniform_bucket_level_access':True,'public_access_prevention':'enforced'}).encode()
+                self.assertIn('--raw', args)
+                return json.dumps({
+                    'projectNumber': m['projectNumber'],
+                    'location': 'US-EAST5',
+                    'iamConfiguration': {
+                        'uniformBucketLevelAccess': {'enabled': True},
+                        'publicAccessPrevention': 'enforced',
+                    },
+                }).encode()
             if args[2]=='cp':
-                self.assertIn('--if-generation-match=0',args);raw=Path(args[3]).read_bytes();return b''
-            if args[2]=='cat':return raw
+                self.assertIn('--if-generation-match=0', args)
+                self.assertEqual(args[4], f'gs://{p.BUCKET}/foundation/1234/')
+                self.assertEqual(Path(args[3]).name, 'plan.json')
+                raw = Path(args[3]).read_bytes()
+                return b''
+            if args[2]=='cat':
+                self.assertEqual(args[3], f'gs://{p.BUCKET}/foundation/1234/plan.json')
+                return raw
             raise AssertionError(args)
         with tempfile.TemporaryDirectory() as tmp,patch.object(p,'command',side_effect=run):
             receipt=p.store_plan(m,plan,{'RUNNER_TEMP':tmp})
@@ -149,8 +165,20 @@ class PlanTests(unittest.TestCase):
         metadata={'project_number':'300049441641','location':'US-EAST5',
                   'uniform_bucket_level_access':True,'public_access_prevention':'enforced'}
         with patch.object(p,'command',side_effect=[json.dumps(metadata).encode(),p.DevError('uncertain')]) as command:
-            with self.assertRaises(p.DevError):p.store_plan(p.target('300049441641'),{'runId':'1234'}, {})
+            with self.assertRaises(p.PlanStageFailure) as failure:
+                p.store_plan(p.target('300049441641'), {'runId': '1234'}, {})
+            self.assertEqual(failure.exception.stage, 'private_plan_upload')
             self.assertEqual(command.call_count,2)
+
+    def test_public_failure_reports_only_the_stage_and_error_type(self):
+        output = io.StringIO()
+        with patch.dict(os.environ, env(), clear=True), patch.object(sys, 'argv', ['plan']), \
+             patch.object(p, 'command', return_value=json.dumps({'protected': True, 'commit': {'sha': 'a' * 40}}).encode()), \
+             patch.object(p, 'credentials', side_effect=ValueError('private-plan-contents')), redirect_stderr(output):
+            self.assertEqual(p.cli(), 2)
+        self.assertEqual(json.loads(output.getvalue()), {
+            'status': 'DEV_PLAN_FAILED', 'stage': 'planner_credentials', 'errorType': 'ValueError',
+        })
 
     def test_credentials_reject_wrong_project_account_and_user_adc(self):
         with tempfile.TemporaryDirectory() as tmp:

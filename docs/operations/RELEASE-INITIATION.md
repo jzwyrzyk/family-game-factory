@@ -1,6 +1,6 @@
 # Permanent release initiation
 
-**November 28, 2026 — administrator setup verified.** The owner approved the five-item DEV B1 cloud delta and the private DEV dispatcher with repository-secret custody. The App initiation and human approval model, including repository-wide Actions write on the target repository, is approved. Source integration and live DEV planning acceptance are pending. [Administrator readback](DEV-ADMIN-SESSION.md#missing-only-activation-prerequisites).
+**November 28, 2026 — administrator setup verified and source integrated.** The owner approved the five-item DEV B1 cloud delta and the private DEV dispatcher with repository-secret custody. The App initiation and human approval model, including repository-wide Actions write on the target repository, is approved. [PR #235](https://github.com/jzwyrzyk/family-game-factory/pull/235) merged through protected main. Live DEV planning acceptance is pending. [Administrator readback](DEV-ADMIN-SESSION.md#missing-only-activation-prerequisites).
 
 ## Recommended implementation
 
@@ -15,6 +15,8 @@ The private App is registered under **`jzwyrzyk`**, the target application's own
 The target workflow waits for the human owner. Only after approval can its pinned bot/source guards obtain short-lived Google credentials through the DEV-only WIF provider. The initiator has no GCP access. For B1 this is still **planning only**; it cannot apply runtime resources or activate AI. Later consequential operations must use their separately approved exact-source/manifest executor and human gate. App initiation is identity separation, not independent second-person source review; existing source-review requirements remain in force.
 
 The planner can inventory an existing private DEV sandbox registry with its metadata-only target. Public sandbox access requires an approved sandbox image in the manifest used by the separate publication path.
+
+Bucket metadata reads request the API format to retain the project number used by the verification guard. The upload gives the CLI an explicit run directory and a local file named `plan.json`, then reads the exact object back. This fits the existing prefix-scoped grants. A failed protected plan can report a fixed stage and error type in GitHub without exposing credentials, inventory or raw command output. Review the recorded failure before authorizing a new dispatch.
 
 ## Why this custody boundary
 
