@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T16:07:59.539Z",
-      "sourceDigest": "3dfe9b2350367de054de5a525fcb9fc38baec98f435e9b139ff3871787a3fe17",
+      "reviewedAt": "2026-11-28T16:24:01.599Z",
+      "sourceDigest": "cadb06f9fdecde43fb8a45af5a39762214f5c204e52e9506806911a5c105622a",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconcile the verified owner-returned B1 inventory, exact four-API and missing-resource DEV approval, and budget/TEST read denials without authorizing unknown changes.",
+      "reviewReason": "Prepare permanent release initiation and approved B1 bootstrap, with synthetic token-signature verification, failure-case tests, exact custody/cost boundaries and separate future lanes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
