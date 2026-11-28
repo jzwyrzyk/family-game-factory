@@ -1,6 +1,6 @@
 # Permanent release initiation
 
-**November 28, 2026 — administrator setup verified.** The owner approved the five-item DEV B1 cloud delta and the private DEV dispatcher with repository-secret custody. The App initiation and human approval model, including repository-wide Actions write on the target repository, is approved. Source integration and live DEV planning acceptance are pending. [Administrator readback](DEV-ADMIN-SESSION.md#missing-only-activation-prerequisites).
+**November 28, 2026 — administrator setup verified and source integrated.** The owner approved the five-item DEV B1 cloud delta and the private DEV dispatcher with repository-secret custody. The App initiation and human approval model, including repository-wide Actions write on the target repository, is approved. [PR #235](https://github.com/jzwyrzyk/family-game-factory/pull/235) merged through protected main. Live DEV planning acceptance is pending. [Administrator readback](DEV-ADMIN-SESSION.md#missing-only-activation-prerequisites).
 
 ## Recommended implementation
 
