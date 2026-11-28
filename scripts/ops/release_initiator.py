@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Permanent DEV release initiation; only the reviewed planning route is enabled.
+
+Runs in a dedicated private Actions repository. No cloud credentials, checkout,
+application execution or approval API. TEST/PROD require separately reviewed lanes.
+"""
+import argparse
+import base64
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+REPOSITORY = 'jzwyrzyk/family-game-factory'
+REPOSITORY_ID = 1458033181
+OWNER_ID = 356692244
+DISPATCH_REPOSITORY = 'family-game-factory-lab/jems-release-dispatch-dev'
+WORKFLOW = 'jems-dev-foundation-plan.yml'
+ENVIRONMENT = 'jems-dev-foundation-plan'
+PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
+
+
+class Stop(RuntimeError):
+    pass
+
+
+def require(value, message):
+    if not value: raise Stop(message)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args): return None
+
+
+class GitHub:
+    def __init__(self):
+        self.opener = urllib.request.build_opener(NoRedirect())
+
+    def request(self, path, token=None, method='GET', body=None):
+        require(path.startswith('/') and not path.startswith('//'), 'invalid_api_path')
+        if method != 'GET':
+            require((method == 'POST' and (re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path) or path == f'/repos/{REPOSITORY}/actions/workflows/{WORKFLOW}/dispatches')) or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
+        headers = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
+        if token: headers['Authorization'] = 'Bearer ' + token
+        request = urllib.request.Request('https://api.github.com' + path, method=method, headers=headers, data=json.dumps(body).encode() if body is not None else None)
+        try:
+            with self.opener.open(request, timeout=20) as response:
+                raw = response.read()
+                # No list truncation can silently establish exact scope.
+                require('rel="next"' not in response.headers.get('Link', ''), 'incomplete_api_listing')
+                return json.loads(raw) if raw else {}
+        except Stop: raise
+        except urllib.error.HTTPError as error:
+            raise Stop('github_http_' + str(error.code) + '; do_not_automatically_redispatch') from None
+        except Exception:
+            raise Stop('github_response_uncertain; inspect_run_history_before_any_new_dispatch') from None
+
+
+def context(env):
+    require(env.get('GITHUB_ACTIONS') == 'true' and env.get('GITHUB_REPOSITORY') == DISPATCH_REPOSITORY and env.get('GITHUB_REPOSITORY_VISIBILITY') == 'private', 'private_dispatch_repository_required')
+    require(re.fullmatch(r'[1-9][0-9]*', env.get('DISPATCH_REPOSITORY_ID', '')) and env.get('GITHUB_REPOSITORY_ID') == env['DISPATCH_REPOSITORY_ID'], 'allocated_dispatch_repository_id_required')
+    require(env.get('GITHUB_REF') == 'refs/heads/main' and env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and env.get('GITHUB_RUN_ATTEMPT') == '1', 'first_attempt_main_dispatch_required')
+    require(env.get('GITHUB_ACTOR_ID') == str(OWNER_ID) and env.get('GITHUB_TRIGGERING_ACTOR') == 'jzwyrzyk', 'authorized_operator_required')
+    sha = env.get('GITHUB_SHA', '')
+    require(re.fullmatch(r'[a-f0-9]{40}', sha) and sha == env.get('DISPATCHER_APPROVED_SHA') and sha == env.get('GITHUB_WORKFLOW_SHA'), 'reviewed_private_entrypoint_required')
+    require(env.get('GITHUB_WORKFLOW_REF') == DISPATCH_REPOSITORY + '/.github/workflows/initiate.yml@refs/heads/main', 'exact_private_workflow_required')
+    source = env.get('RELEASE_SOURCE', '')
+    require(re.fullmatch(r'[a-f0-9]{40}', source), 'exact_public_source_required')
+    for key in ('RELEASE_APP_ID', 'RELEASE_INSTALLATION_ID', 'RELEASE_BOT_ID'):
+        require(re.fullmatch(r'[1-9][0-9]*', env.get(key, '')), 'allocated_app_identity_required')
+    require(env['RELEASE_BOT_ID'] not in {str(OWNER_ID), '41898282'} and re.fullmatch(r'[a-z0-9][a-z0-9-]*\[bot\]', env.get('RELEASE_BOT_LOGIN', '')) and env.get('RELEASE_BOT_LOGIN') != 'github-actions[bot]', 'distinct_app_bot_required')
+    return source
+
+
+def gate(api, source, token=None):
+    repo = api.request('/repos/' + REPOSITORY, token)
+    require(repo.get('id') == REPOSITORY_ID and repo.get('owner', {}).get('id') == OWNER_ID and repo.get('private') is False, 'exact_public_target_required')
+    branch = api.request('/repos/' + REPOSITORY + '/branches/main', token)
+    require(branch.get('protected') is True and branch.get('commit', {}).get('sha') == source, 'current_protected_main_required')
+    workflow = api.request('/repos/' + REPOSITORY + '/actions/workflows/' + WORKFLOW, token)
+    require(workflow.get('state') == 'active' and workflow.get('path') == '.github/workflows/' + WORKFLOW, 'exact_active_workflow_required')
+    env = api.request('/repos/' + REPOSITORY + '/environments/' + ENVIRONMENT, token)
+    require(env.get('can_admins_bypass') is False and env.get('deployment_branch_policy') == {'protected_branches': False, 'custom_branch_policies': True}, 'approval_or_branch_protection_missing')
+    reviewers = [r for r in env.get('protection_rules', []) if r.get('type') == 'required_reviewers']
+    require(len(reviewers) == 1 and reviewers[0].get('prevent_self_review') is True and reviewers[0].get('reviewers') and all(r.get('type') == 'User' and r.get('reviewer', {}).get('id') == OWNER_ID for r in reviewers[0]['reviewers']), 'owner_approval_with_self_review_prevention_required')
+    branches = api.request('/repos/' + REPOSITORY + '/environments/' + ENVIRONMENT + '/deployment-branch-policies', token)
+    require(branches.get('total_count') == 1 and len(branches.get('branch_policies', [])) == 1 and branches['branch_policies'][0].get('name') == 'main' and branches['branch_policies'][0].get('type') == 'branch', 'main_only_environment_required')
+
+
+def encoded(data):
+    return base64.urlsafe_b64encode(data).rstrip(b'=')
+
+
+def jwt(app_id, key):
+    require(isinstance(key, str) and key.startswith('-----BEGIN ') and 'PRIVATE KEY-----' in key and len(key) < 32768, 'app_private_key_required')
+    now = int(time.time())
+    unsigned = encoded(b'{"alg":"RS256","typ":"JWT"}') + b'.' + encoded(json.dumps({'iat': now - 60, 'exp': now + 300, 'iss': app_id}, separators=(',', ':')).encode())
+    with tempfile.TemporaryDirectory(prefix='jems-app-') as directory:
+        path = pathlib.Path(directory) / 'key.pem'
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w') as stream: stream.write(key)
+        try:
+            result = subprocess.run(['openssl', 'dgst', '-sha256', '-sign', str(path)], input=unsigned, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=10)
+        except Exception: raise Stop('app_jwt_signing_failed') from None
+    return (unsigned + b'.' + encoded(result.stdout)).decode()
+
+
+def initiate(api, env, signer=jwt):
+    source = context(env)
+    gate(api, source)
+    bot = api.request('/users/' + urllib.parse.quote(env['RELEASE_BOT_LOGIN'], safe=''))
+    require(bot.get('type') == 'Bot' and str(bot.get('id')) == env['RELEASE_BOT_ID'], 'bot_identity_readback_failed')
+    signed = signer(env['RELEASE_APP_ID'], env.get('RELEASE_APP_PRIVATE_KEY', ''))
+    app = api.request('/app', signed)
+    require(str(app.get('id')) == env['RELEASE_APP_ID'] and app.get('slug', '') + '[bot]' == env['RELEASE_BOT_LOGIN'] and app.get('permissions') == PERMISSIONS and not app.get('events'), 'unexpected_app_permissions_or_webhooks')
+    installations = api.request('/app/installations?per_page=100', signed)
+    require(isinstance(installations, list) and len(installations) == 1, 'single_installation_required')
+    installation = installations[0]
+    require(str(installation.get('id')) == env['RELEASE_INSTALLATION_ID'] and installation.get('account', {}).get('id') == OWNER_ID and installation.get('repository_selection') == 'selected' and installation.get('permissions') == PERMISSIONS and not installation.get('suspended_at'), 'installation_scope_mismatch')
+    token = None
+    report = {'source': source, 'target_repository': REPOSITORY, 'workflow': WORKFLOW, 'approval': 'human_gate_required', 'execution': 'not_claimed'}
+    try:
+        response = api.request('/app/installations/' + env['RELEASE_INSTALLATION_ID'] + '/access_tokens', signed, 'POST', {'repository_ids': [REPOSITORY_ID], 'permissions': {'actions': 'write'}})
+        token = response.get('token')
+        require(isinstance(token, str) and token, 'installation_token_unavailable')
+        require(response.get('permissions') == PERMISSIONS, 'installation_token_permission_mismatch')
+        repos = api.request('/installation/repositories?per_page=100', token)
+        require(repos.get('total_count') == 1 and len(repos.get('repositories', [])) == 1 and repos['repositories'][0].get('id') == REPOSITORY_ID, 'installation_token_repository_mismatch')
+        gate(api, source, token)
+        # One POST only. A timeout is an unknown outcome, never permission to retry.
+        result = api.request('/repos/' + REPOSITORY + '/actions/workflows/' + WORKFLOW + '/dispatches', token, 'POST', {'ref': 'main', 'inputs': {'source': source}, 'return_run_details': True})
+        report['dispatch'] = 'accepted'
+        run_id = result.get('workflow_run_id')
+        if isinstance(run_id, int) and run_id > 0:
+            report['run_url'] = f'https://github.com/{REPOSITORY}/actions/runs/{run_id}'
+        else:
+            report['run_lookup'] = 'correlate_actor_and_source_before_requesting_approval; do_not_redispatch'
+    finally:
+        if token:
+            api.request('/installation/token', token, 'DELETE')
+    report['installation_token'] = 'revoked'
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--preflight', action='store_true')
+    args = parser.parse_args()
+    try:
+        if args.preflight:
+            source = context(os.environ)
+            gate(GitHub(), source)
+            report = {'status': 'preflight_passed', 'source': source, 'dispatch': 'not_started'}
+        else:
+            report = initiate(GitHub(), os.environ)
+        print(json.dumps(report, sort_keys=True))
+        return 0
+    except Stop as error:
+        print(json.dumps({'status': 'stopped', 'reason': str(error), 'instruction': 'Do not rerun an uncertain dispatch; inspect target run history.'}))
+        return 1
+    except Exception:
+        print(json.dumps({'status': 'stopped', 'reason': 'unexpected_response; raw error suppressed', 'instruction': 'Inspect target run history before any new dispatch.'}))
+        return 1
+
+
+if __name__ == '__main__': sys.exit(main())
