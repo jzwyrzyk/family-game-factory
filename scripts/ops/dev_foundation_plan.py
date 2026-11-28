@@ -7,6 +7,7 @@ Raw inventory/commands stay in a separate private DEV planning bucket.
 """
 from __future__ import annotations
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -35,6 +36,24 @@ READ_PREFIXES = (
  ('artifacts','repositories','list'), ('artifacts','repositories','get-iam-policy'),
  ('secrets','list'), ('secrets','get-iam-policy'),
 )
+PLAN_ERRORS = (DevError, OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired)
+
+
+class PlanStageFailure(DevError):
+    def __init__(self, stage, error):
+        super().__init__(*error.args)
+        self.stage = stage
+        self.error_type = type(error).__name__
+
+
+@contextmanager
+def plan_stage(stage):
+    try:
+        yield
+    except PlanStageFailure:
+        raise
+    except PLAN_ERRORS as error:
+        raise PlanStageFailure(stage, error) from None
 
 
 def canonical(value):
@@ -101,8 +120,9 @@ def credentials(env, m):
     require(not any(k.startswith(('CLOUDSDK_API_ENDPOINT_OVERRIDES_', 'GOOGLE_ENDPOINT', 'GOOGLE_IMPERSONATE_'))
                     or k in {'GOOGLE_OAUTH_ACCESS_TOKEN', 'GOOGLE_CREDENTIALS', 'CLOUDSDK_AUTH_ACCESS_TOKEN',
                              'CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT'} for k in env), 'AUTH_OVERRIDE_FORBIDDEN')
-    require(command(['gcloud','auth','list','--filter=status:ACTIVE','--format=value(account)']).decode().strip() == ACCOUNT,
-            'DEV_PLANNER_ACCOUNT_REQUIRED')
+    with plan_stage('active_planner_account'):
+        require(command(['gcloud','auth','list','--filter=status:ACTIVE','--format=value(account)']).decode().strip() == ACCOUNT,
+                'DEV_PLANNER_ACCOUNT_REQUIRED')
 
 
 class ReadOnlyCloud(foundation.Cloud):
@@ -111,15 +131,20 @@ class ReadOnlyCloud(foundation.Cloud):
 
     def command(self, args):
         require(any(tuple(args[:len(p)]) == p for p in READ_PREFIXES), 'DEV_PLANNER_MUTATION_FORBIDDEN')
+        if tuple(args) == ('storage', 'buckets', 'list'):
+            # Existing DEV buckets are bound to the project number in the API response.
+            args = (*args, '--raw')
         # Pinned action WIF already impersonates this exact reader. Never use user ADC.
         return ['gcloud', *args, '--project', PROJECT, '--billing-project', PROJECT, '--format=json', '--quiet']
 
 
 def build_plan(m, source, run, cloud, now=None):
-    observed = foundation.inventory(m, cloud)
-    if not observed.get('missingApis'):
-        foundation.validate_resource_policies(m, cloud, observed)
-    commands = foundation.mutations(m, observed)
+    with plan_stage('dev_inventory'):
+        observed = foundation.inventory(m, cloud)
+    with plan_stage('proposal_validation'):
+        if not observed.get('missingApis'):
+            foundation.validate_resource_policies(m, cloud, observed)
+        commands = foundation.mutations(m, observed)
     now = now or datetime.now(timezone.utc)
     # Future executor is the existing scoped bootstrap identity, never this reader.
     execution = foundation.Cloud(m)
@@ -133,20 +158,27 @@ def build_plan(m, source, run, cloud, now=None):
 
 
 def store_plan(m, plan, env):
-    metadata = json.loads(command(['gcloud','storage','buckets','describe','gs://'+BUCKET,'--format=json']))
-    iam = metadata.get('iamConfiguration', {})
-    require(str(metadata.get('project_number', metadata.get('projectNumber'))) == m['projectNumber']
-            and str(metadata.get('location', '')).lower() == m['region']
-            and metadata.get('uniform_bucket_level_access', iam.get('uniformBucketLevelAccess', {}).get('enabled')) is True
-            and metadata.get('public_access_prevention', iam.get('publicAccessPrevention')) == 'enforced',
-            'PRIVATE_DEV_PLAN_BUCKET_REQUIRED')
-    uri = 'gs://' + BUCKET + '/foundation/' + plan['runId'] + '/plan.json'
-    raw = canonical(plan)
-    with tempfile.TemporaryDirectory(dir=env.get('RUNNER_TEMP')) as tmp:
-        local = Path(tmp)/'plan.json'
-        local.write_bytes(raw)
-        local.chmod(0o600)
-        command(['gcloud','storage','cp',str(local),uri,'--if-generation-match=0','--quiet'])
+    with plan_stage('private_bucket_verification'):
+        metadata = json.loads(command(['gcloud','storage','buckets','describe','gs://'+BUCKET,'--raw','--format=json']))
+        iam = metadata.get('iamConfiguration', {})
+        require(str(metadata.get('project_number', metadata.get('projectNumber'))) == m['projectNumber']
+                and str(metadata.get('location', '')).lower() == m['region']
+                and metadata.get('uniform_bucket_level_access', iam.get('uniformBucketLevelAccess', {}).get('enabled')) is True
+                and metadata.get('public_access_prevention', iam.get('publicAccessPrevention')) == 'enforced',
+                'PRIVATE_DEV_PLAN_BUCKET_REQUIRED')
+    with plan_stage('private_plan_upload'):
+        run_id = plan['runId']
+        require(re.fullmatch('[1-9][0-9]*', run_id), 'RUN_ID_REQUIRED')
+        folder = f'gs://{BUCKET}/foundation/{run_id}/'
+        uri = folder + 'plan.json'
+        raw = canonical(plan)
+        with tempfile.TemporaryDirectory(dir=env.get('RUNNER_TEMP')) as tmp:
+            local = Path(tmp) / 'plan.json'
+            local.write_bytes(raw)
+            local.chmod(0o600)
+            # An explicit folder skips the CLI's bucket-wide destination listing.
+            command(['gcloud','storage','cp',str(local),folder,'--if-generation-match=0','--quiet'])
+    with plan_stage('private_plan_readback'):
         require(command(['gcloud','storage','cat',uri]) == raw, 'PRIVATE_PLAN_READBACK_FAILED')
     return {'kind': plan['kind'], 'operatorSource': plan['operatorSource'], 'runId': plan['runId'],
             'stage': plan['stage'], 'planSha256': hashlib.sha256(raw).hexdigest(),
@@ -159,22 +191,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--preflight', action='store_true')
     args = parser.parse_args()
-    m, source = context(os.environ)
-    main = json.loads(command(['gh','api','repos/'+REPOSITORY+'/branches/main']))
-    require(main.get('protected') is True and main.get('commit', {}).get('sha') == source,
-            'CURRENT_PROTECTED_MAIN_REQUIRED')
+    with plan_stage('protected_source'):
+        m, source = context(os.environ)
+        main_branch = json.loads(command(['gh','api','repos/'+REPOSITORY+'/branches/main']))
+        require(main_branch.get('protected') is True and main_branch.get('commit', {}).get('sha') == source,
+                'CURRENT_PROTECTED_MAIN_REQUIRED')
     if args.preflight:
         return 0  # Before authentication; no cloud request.
-    credentials(os.environ, m)
+    with plan_stage('planner_credentials'):
+        credentials(os.environ, m)
     plan = build_plan(m, source, os.environ['GITHUB_RUN_ID'], ReadOnlyCloud(m))
     receipt = store_plan(m, plan, os.environ)
     print(json.dumps(receipt, sort_keys=True))  # No raw metadata, principals or commands.
     return 0
 
 
-if __name__ == '__main__':
+def cli():
     try:
-        sys.exit(main())
-    except (DevError, OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
-        print('DEV_PLAN_FAILED: review protected setup and private evidence; no apply attempted', file=sys.stderr)
-        sys.exit(2)
+        return main()
+    except PlanStageFailure as error:
+        print(json.dumps({'status': 'DEV_PLAN_FAILED', 'stage': error.stage, 'errorType': error.error_type}),
+              file=sys.stderr)
+    except PLAN_ERRORS:
+        print(json.dumps({'status': 'DEV_PLAN_FAILED', 'stage': 'unexpected'}), file=sys.stderr)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(cli())

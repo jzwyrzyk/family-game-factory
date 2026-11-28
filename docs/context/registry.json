@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T17:56:33.370Z",
-      "sourceDigest": "10d7769bf041a6664c494bd19780d4e683f87e78f13b29b81f99810f3509ac44",
+      "reviewedAt": "2026-11-28T18:29:13.470Z",
+      "sourceDigest": "8d730eb77f259f41e7556c55ce50ba5994ffac89def1bf5fa790d0ee6a83b582",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the verified dispatcher setup and reviewed metadata-only planning for an existing private sandbox, preserving the approved-image requirement for public access.",
+      "reviewReason": "Recorded first protected DEV run failure and reviewed raw bucket metadata, prefix-scoped plan uploads, and safe failure stages.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
