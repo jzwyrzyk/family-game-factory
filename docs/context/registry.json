@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T20:19:28.749Z",
-      "sourceDigest": "d2743d158a5c26dbf2b215e2ccdc74af86573602e0893c776168754cb1beff5e",
+      "reviewedAt": "2026-11-28T22:23:39.189Z",
+      "sourceDigest": "a51d2ccf8668803114c6384f48327d5f48de04f8b79a800b641a2ee08a7769f2",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the recovery run inventory failure and verified that operation-level diagnostics disclose only fixed labels and categories.",
+      "reviewReason": "Recorded protected failure-only access probe and sanitized token/resource/permission outcomes after blocked Troubleshooter queries",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
