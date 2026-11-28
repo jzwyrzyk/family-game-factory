@@ -1,6 +1,6 @@
 # Permanent release initiation
 
-**November 28, 2026 — implementation prepared for review; not installed.** The owner approved the observed five-item DEV B1 cloud delta, confirmed that no private DEV dispatcher or credential store exists, and requested a permanent, minimal release-initiation capability using existing GitHub/Google Cloud infrastructure. The App-initiation/human-approval model and repository-wide Actions-write residual scope are already approved. This proposal supplies its missing custody and dispatcher implementation; it does not reopen the environment architecture or approve TEST/PROD activation.
+**November 28, 2026 — owner-approved setup; implementation prepared, not installed.** The owner approved the observed five-item DEV B1 cloud delta, confirmed that no private DEV dispatcher or credential store exists, and requested a permanent, minimal release-initiation capability using existing GitHub/Google Cloud infrastructure. The App-initiation/human-approval model and repository-wide Actions-write residual scope are already approved. This proposal supplies its missing custody and dispatcher implementation; it does not reopen the environment architecture or approve TEST/PROD activation.
 
 ## Recommended implementation
 
@@ -34,7 +34,7 @@ No new subscription, seat, VM, Cloud Run service, database, scheduler, Secret Ma
 
 ## Minimum administrator session and activation proof
 
-The only new setup decision is to approve the dedicated private DEV dispatcher repository and its repository-secret custody boundary. The five-item cloud bootstrap and App operating model are already approved; do not ask for those again.
+The owner has now approved the dedicated private DEV dispatcher repository and its repository-secret custody boundary as well as the five-item cloud bootstrap and App operating model. Do not ask for those approvals again. Actual integration requests to create the repository and protected environment returned HTTP 403; use the [consolidated administrator session](DEV-ADMIN-SESSION.md) with the owner's existing administrator authentication. No existing App permission is expanded.
 
 1. **Operator prepares; administrator only where tooling is denied:** create the private DEV dispatcher repository with Actions initially disabled. Install the reviewed entrypoint, replace its two public-source placeholders with the actual reviewed immutable commit and initiator checksum, and pin the allocated private repo ID/entrypoint commit. Set the documented settings. Preserve the empty DEV/TEST worker shells as separate work; never use them to hold the release App key.
 2. **Administrator, once:** register the new private App under `jzwyrzyk`, Actions write + Metadata read, no webhooks, install only on `jzwyrzyk/family-game-factory`; generate its key and upload it directly to the new private repository secret. Record actual App/installation/bot IDs through readback; never paste key material into chat. No existing App changes.
