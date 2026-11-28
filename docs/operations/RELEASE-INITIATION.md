@@ -1,6 +1,6 @@
 # Permanent release initiation
 
-**November 28, 2026 — owner-approved setup; implementation prepared, not installed.** The owner approved the observed five-item DEV B1 cloud delta, confirmed that no private DEV dispatcher or credential store exists, and requested a permanent, minimal release-initiation capability using existing GitHub/Google Cloud infrastructure. The App-initiation/human-approval model and repository-wide Actions-write residual scope are already approved. This proposal supplies its missing custody and dispatcher implementation; it does not reopen the environment architecture or approve TEST/PROD activation.
+**November 28, 2026 — administrator setup verified.** The owner approved the five-item DEV B1 cloud delta and the private DEV dispatcher with repository-secret custody. The App initiation and human approval model, including repository-wide Actions write on the target repository, is approved. Source integration and live DEV planning acceptance are pending. [Administrator readback](DEV-ADMIN-SESSION.md#missing-only-activation-prerequisites).
 
 ## Recommended implementation
 
@@ -13,6 +13,8 @@ The initiator currently enables exactly one route: `jzwyrzyk/family-game-factory
 The private App is registered under **`jzwyrzyk`**, the target application's owner, and installed only on the public application repository. This avoids registering a private organization App that cannot be installed on a different account. Permissions remain exactly Actions write plus required Metadata read; no OAuth user tokens, owner PATs, administration, content/workflow writes, environments, secrets, approvals or organization permissions. No webhooks are required. The initiator verifies App/installation/bot identity, one selected installation, token repository scope and token permissions. It mints an installation token limited to repository ID `1458033181` and Actions write, sends **one** fixed dispatch request, and revokes the token in cleanup. There are no retries of an uncertain dispatch. GitHub's returned run ID becomes the approval link; if unavailable, the operator correlates actor/source before asking for approval and never blindly redispatches.
 
 The target workflow waits for the human owner. Only after approval can its pinned bot/source guards obtain short-lived Google credentials through the DEV-only WIF provider. The initiator has no GCP access. For B1 this is still **planning only**; it cannot apply runtime resources or activate AI. Later consequential operations must use their separately approved exact-source/manifest executor and human gate. App initiation is identity separation, not independent second-person source review; existing source-review requirements remain in force.
+
+The planner can inventory an existing private DEV sandbox registry with its metadata-only target. Public sandbox access requires an approved sandbox image in the manifest used by the separate publication path.
 
 ## Why this custody boundary
 

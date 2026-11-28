@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T17:38:18.695Z",
-      "sourceDigest": "b8b4e80903b411ff393e1818e45fa9eaa5255ff2ad6bd42dd8a23c6c7c5d92b3",
+      "reviewedAt": "2026-11-28T17:56:33.370Z",
+      "sourceDigest": "10d7769bf041a6664c494bd19780d4e683f87e78f13b29b81f99810f3509ac44",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified completed DEV bootstrap receipt and recorded only remaining credential custody, operator access and protected-plan prerequisites",
+      "reviewReason": "Recorded the verified dispatcher setup and reviewed metadata-only planning for an existing private sandbox, preserving the approved-image requirement for public access.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

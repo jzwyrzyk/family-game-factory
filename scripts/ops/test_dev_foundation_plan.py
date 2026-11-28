@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import dev_foundation_plan as p
 
 
@@ -90,6 +90,31 @@ class PlanTests(unittest.TestCase):
         self.assertIn('--impersonate-service-account',proposal['pendingCommands'][0])
         self.assertNotIn('allowedAdults',proposal['target'])
         self.assertEqual(len(cloud.calls),4)
+
+    def test_existing_sandbox_requires_image_approval_for_public_access(self):
+        target = p.target(p.PROJECT_NUMBER)
+        inventory = {
+            "missingApis": [],
+            "registries": [{
+                "name": f"projects/{p.PROJECT}/locations/{target['region']}/repositories/jems-dev-sandbox",
+                "format": "DOCKER",
+                "dockerConfig": {"immutableTags": True},
+            }],
+        }
+        cloud = Mock()
+        cloud.run.return_value = {"bindings": []}
+        with patch.object(p.foundation, "inventory", return_value=inventory):
+            proposal = p.build_plan(target, "a" * 40, "1234", cloud)
+            self.assertEqual(proposal["stage"], "foundation")
+            self.assertFalse(proposal["applySupported"])
+            self.assertFalse(any(command[1:5] == ["artifacts", "repositories", "create", "jems-dev-sandbox"]
+                                 for command in proposal["pendingCommands"]))
+
+            cloud.run.return_value = {
+                "bindings": [{"role": "roles/artifactregistry.reader", "members": ["allUsers"]}],
+            }
+            with self.assertRaisesRegex(p.DevError, "Public DEV data access forbidden"):
+                p.build_plan(target, "a" * 40, "1234", cloud)
 
     def test_private_storage_and_readback(self):
         m=p.target('300049441641');plan={'runId':'1234','operatorSource':'a'*40,'kind':'dev-foundation-proposal',
