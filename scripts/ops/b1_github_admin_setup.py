@@ -48,6 +48,7 @@ class GitHub:
     def __init__(self, apply):
         self.apply, self.writes = apply, []
         self.token = None
+        self.observed = {}
         self.opener = urllib.request.build_opener(NoRedirect())
 
     def request(self, path, method='GET', body=None, missing=False):
@@ -74,13 +75,52 @@ class GitHub:
                 raw = response.read()
         except urllib.error.HTTPError as error:
             if method == 'GET' and missing and error.code == 404: return None
-            if mutation: self.writes[-1]['outcome'] = 'http_' + str(error.code)
+            if mutation:
+                self.writes[-1]['outcome'] = 'http_' + str(error.code)
+                self.writes[-1]['validation'] = sanitized_validation(error)
             raise Stop('github_' + str(error.code) + '; endpoint=' + method + ' ' + path.split('?')[0] + '; no_automatic_retry') from None
         except Exception:
             raise Stop('github_transport_uncertain; endpoint=' + method + ' ' + path.split('?')[0] + '; read_back_before_retry') from None
         if mutation: self.writes[-1]['outcome'] = 'response_received'
         try: return json.loads(raw) if raw.strip() else {}
         except Exception: raise Stop('invalid_github_response; read_back_before_retry') from None
+
+
+def sanitized_validation(error):
+    """Return only known API schema fields/codes; never arbitrary server messages."""
+    try:
+        payload = json.loads(error.read(16384))
+        result = []
+        for item in payload.get('errors', []):
+            if not isinstance(item, dict): continue
+            safe = {}
+            if item.get('field') in {'allow_forking', 'default_branch', 'name', 'private', 'visibility',
+                                     'default_workflow_permissions', 'can_approve_pull_request_reviews',
+                                     'reviewers', 'prevent_self_review', 'can_admins_bypass', 'sha', 'content'}:
+                safe['field'] = item['field']
+            if item.get('code') in {'missing', 'missing_field', 'invalid', 'already_exists', 'unprocessable', 'custom'}:
+                safe['code'] = item['code']
+            if safe: result.append(safe)
+        return result
+    except Exception: return []
+
+
+def ensure_repository_controls(api):
+    endpoint = '/repos/' + REPO
+    repo = api.request(endpoint)
+    api.observed = {'repository_id': repo.get('id'), 'private': repo.get('private'),
+                    'allow_forking': repo.get('allow_forking') if isinstance(repo.get('allow_forking'), bool) else 'unknown'}
+    require(isinstance(repo.get('allow_forking'), bool), 'forking_state_unreadable; no_forking_update_attempted')
+    if repo['allow_forking']:
+        api.request(endpoint, 'PATCH', {'allow_forking': False})
+    require(api.request(endpoint).get('allow_forking') is False, 'forking_disable_readback_failed')
+    policy_path = endpoint + '/actions/permissions/workflow'
+    desired = {'default_workflow_permissions': 'read', 'can_approve_pull_request_reviews': False}
+    current = api.request(policy_path)
+    if any(current.get(key) != value for key, value in desired.items()):
+        api.request(policy_path, 'PUT', desired)
+    verified = api.request(policy_path)
+    require(all(verified.get(key) == value for key, value in desired.items()), 'workflow_permissions_readback_failed')
 
 
 def allowed_write(method, path):
@@ -155,8 +195,7 @@ def setup(api, template, app=None, expected_repository_id=None):
         # configured with the later separately gated activation, never by enabling now.
         api.request('/repos/' + REPO + '/actions/permissions', 'PUT', {'enabled': False})
     require(api.request('/repos/' + REPO + '/actions/permissions').get('enabled') is False, 'actions_disable_readback_failed')
-    api.request('/repos/' + REPO, 'PATCH', {'allow_forking': False})
-    api.request('/repos/' + REPO + '/actions/permissions/workflow', 'PUT', {'default_workflow_permissions': 'read', 'can_approve_pull_request_reviews': False})
+    ensure_repository_controls(api)
     branch = repo.get('default_branch')
     if branch != 'main':
         require(isinstance(branch, str) and re.fullmatch(r'[A-Za-z0-9_./-]+', branch), 'unknown_default_branch')
@@ -233,9 +272,9 @@ def main():
         result['writes'] = api.writes
         print(json.dumps(result, indent=2, sort_keys=True)); return 0
     except Stop as error:
-        print(json.dumps({'status': 'stopped', 'reason': str(error), 'writes': api.writes})); return 1
+        print(json.dumps({'status': 'stopped', 'reason': str(error), 'writes': api.writes, 'observed': api.observed})); return 1
     except Exception:
-        print(json.dumps({'status': 'stopped', 'reason': 'unexpected_response; raw_error_suppressed', 'writes': api.writes})); return 1
+        print(json.dumps({'status': 'stopped', 'reason': 'unexpected_response; raw_error_suppressed', 'writes': api.writes, 'observed': api.observed})); return 1
 
 
 if __name__ == '__main__': sys.exit(main())

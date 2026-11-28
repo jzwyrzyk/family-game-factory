@@ -17,7 +17,7 @@ import tempfile
 import urllib.request
 
 FILES = {
-    'b1_github_admin_setup.py': '1c09b1cc5cec1cb86e9412b1f6573ca7329672169808661cfbfeb04bd645598d',
+    'b1_github_admin_setup.py': '8362e2c4d38c60069bab36682440bcd15c0eff68b54dd629b5fec78ec2793c03',
     'b1_admin_bootstrap.py': 'b18ecda397c61b29c7830403199660a895527855bccbf5614f0cdfda88154415',
 }
 

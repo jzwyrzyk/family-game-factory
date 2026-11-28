@@ -14,12 +14,14 @@ class Fake:
         self.repo = None; self.environment = None; self.files = {}; self.variables = {}; self.branches = []
         self.sha = 'a' * 40; self.permissions = {'enabled': False}
         self.workflow_count = 0; self.run_count = 0
+        self.workflow_permissions = {'default_workflow_permissions': 'read', 'can_approve_pull_request_reviews': False}
     def request(self, path, method='GET', body=None, missing=False):
         repo = '/repos/' + s.REPO; env = '/repos/' + s.TARGET + '/environments/' + s.ENVIRONMENT
         if method == 'GET':
             if path == repo: return copy.deepcopy(self.repo)
             if path == env: return copy.deepcopy(self.environment)
             if path == repo + '/actions/permissions': return self.permissions
+            if path == repo + '/actions/permissions/workflow': return self.workflow_permissions
             if path == repo + '/actions/workflows?per_page=1': return {'total_count': self.workflow_count, 'workflows': []}
             if path == repo + '/actions/runs?per_page=1': return {'total_count': self.run_count, 'workflow_runs': []}
             if path == repo + '/git/ref/heads/main': return {'object': {'sha': self.sha}}
@@ -32,11 +34,11 @@ class Fake:
         assert self.apply and s.allowed_write(method, path)
         self.writes.append((method, path, copy.deepcopy(body)))
         if path.startswith('/orgs/'):
-            self.repo = {'id': 900001, 'full_name': s.REPO, 'private': True, 'default_branch': 'main'}
+            self.repo = {'id': 900001, 'full_name': s.REPO, 'private': True, 'default_branch': 'main', 'allow_forking': False}
             return copy.deepcopy(self.repo)
         if path == repo: self.repo.update(body)
         elif path == repo + '/actions/permissions': self.permissions = body
-        elif path.endswith('/actions/permissions/workflow'): pass
+        elif path.endswith('/actions/permissions/workflow'): self.workflow_permissions = body
         elif '/contents/' in path:
             self.files[path] = base64.b64decode(body['content']).decode()
             self.sha = 'b' * 40
@@ -65,6 +67,42 @@ class SetupTests(unittest.TestCase):
         previous = dict(api.files)
         s.setup(api, 'reviewed fixture workflow')
         self.assertEqual(api.files, previous)
+
+    def test_already_safe_repository_controls_make_no_writes(self):
+        api = Fake(); s.setup(api, 'fixture')
+        api.writes.clear()
+        s.setup(api, 'fixture')
+        self.assertEqual(api.writes, [])
+
+    def test_forking_and_workflow_controls_are_changed_only_when_needed(self):
+        api = Fake(); s.setup(api, 'fixture'); api.writes.clear()
+        api.repo['allow_forking'] = True
+        api.workflow_permissions = {'default_workflow_permissions': 'write', 'can_approve_pull_request_reviews': True}
+        s.ensure_repository_controls(api)
+        self.assertEqual(len(api.writes), 2)
+        self.assertFalse(api.repo['allow_forking'])
+        self.assertFalse(api.workflow_permissions['can_approve_pull_request_reviews'])
+        api.writes.clear(); del api.repo['allow_forking']
+        with self.assertRaisesRegex(s.Stop, 'forking_state_unreadable'): s.ensure_repository_controls(api)
+        self.assertEqual(api.writes, [])
+
+    def test_rejected_forking_update_stops_without_weakening_safeguard(self):
+        api = Fake(); s.setup(api, 'fixture'); api.repo['allow_forking'] = True
+        original = api.request
+        def reject(path, method='GET', body=None, missing=False):
+            if method == 'PATCH': raise s.Stop('github_422')
+            return original(path, method, body, missing)
+        api.request = reject
+        with self.assertRaisesRegex(s.Stop, 'github_422'): s.ensure_repository_controls(api)
+        self.assertTrue(api.observed['allow_forking'])
+
+    def test_validation_details_never_return_messages_values_or_unknown_fields(self):
+        payload = {'message': 'private-token', 'errors': [
+            {'field': 'allow_forking', 'code': 'invalid', 'message': 'private-token', 'value': 'private-token'},
+            {'field': 'private-token', 'code': 'private-token'}, 'private-token']}
+        self.assertEqual(s.sanitized_validation(io.BytesIO(json.dumps(payload).encode())),
+                         [{'field': 'allow_forking', 'code': 'invalid'}])
+
 
     def test_read_only_check_and_conflicting_or_live_repo(self):
         api = Fake(False)
@@ -133,7 +171,7 @@ class SetupTests(unittest.TestCase):
 
     def test_recovery_reads_exact_empty_repo_and_never_recreates_it(self):
         api = Fake()
-        api.repo = {'id': 900001, 'full_name': s.REPO, 'private': True, 'default_branch': 'main'}
+        api.repo = {'id': 900001, 'full_name': s.REPO, 'private': True, 'default_branch': 'main', 'allow_forking': False}
         api.permissions = {'enabled': True, 'allowed_actions': 'all'}
         result = s.setup(api, 'fixture', expected_repository_id='900001')
         self.assertEqual(result['repository_id'], 900001)
@@ -147,7 +185,7 @@ class SetupTests(unittest.TestCase):
     def test_recovery_refuses_workflows_history_missing_or_different_repo(self):
         for change in ('workflows', 'runs', 'different', 'missing'):
             api = Fake()
-            api.repo = {'id': 900001, 'full_name': s.REPO, 'private': True, 'default_branch': 'main'}
+            api.repo = {'id': 900001, 'full_name': s.REPO, 'private': True, 'default_branch': 'main', 'allow_forking': False}
             api.permissions = {'enabled': True}
             if change == 'workflows': api.workflow_count = 1
             if change == 'runs': api.run_count = 1
