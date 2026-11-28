@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T22:23:39.189Z",
-      "sourceDigest": "a51d2ccf8668803114c6384f48327d5f48de04f8b79a800b641a2ee08a7769f2",
+      "reviewedAt": "2026-11-28T22:37:09.641Z",
+      "sourceDigest": "71c58e19a889f123dd2004a595a3d8fe20414cee2c820b28eaa00d6923e2894f",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded protected failure-only access probe and sanitized token/resource/permission outcomes after blocked Troubleshooter queries",
+      "reviewReason": "Recorded approved source merge, completed hosted qualification and exact App-initiated run waiting for the owner gate",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
