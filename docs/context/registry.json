@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T18:29:13.470Z",
-      "sourceDigest": "8d730eb77f259f41e7556c55ce50ba5994ffac89def1bf5fa790d0ee6a83b582",
+      "reviewedAt": "2026-11-28T20:19:28.749Z",
+      "sourceDigest": "d2743d158a5c26dbf2b215e2ccdc74af86573602e0893c776168754cb1beff5e",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded first protected DEV run failure and reviewed raw bucket metadata, prefix-scoped plan uploads, and safe failure stages.",
+      "reviewReason": "Recorded the recovery run inventory failure and verified that operation-level diagnostics disclose only fixed labels and categories.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

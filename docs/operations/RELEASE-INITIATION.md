@@ -18,6 +18,8 @@ The planner can inventory an existing private DEV sandbox registry with its meta
 
 Bucket metadata reads request the API format to retain the project number used by the verification guard. The upload gives the CLI an explicit run directory and a local file named `plan.json`, then reads the exact object back. This fits the existing prefix-scoped grants. A failed protected plan can report a fixed stage and error type in GitHub without exposing credentials, inventory or raw command output. Review the recorded failure before authorizing a new dispatch.
 
+Inventory diagnostics identify the allowlisted Google Cloud CLI operation and a fixed error category when available. Failed project and identity guards return their known check identifiers. Raw output and observed values stay out of the public receipt.
+
 ## Why this custody boundary
 
 [GitHub's environment rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) make required reviewers available for public repositories on Free/Pro/Team; private environment secrets and protection features have additional plan restrictions. The organization's API response did not expose its plan, so no entitlement or remaining allowance is assumed. Use ordinary **private repository secrets**, not private environment secrets or organization secrets, and keep the human approval gate in the existing public repository. This works without requiring another subscription or seat. [Repository secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)

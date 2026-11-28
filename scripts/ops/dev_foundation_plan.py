@@ -37,6 +37,34 @@ READ_PREFIXES = (
  ('secrets','list'), ('secrets','get-iam-policy'),
 )
 PLAN_ERRORS = (DevError, OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired)
+SAFE_INVENTORY_CHECKS = {
+    'DEV_PROJECT_IDENTITY_MISMATCH',
+    'DEV_PROJECT_LABELS_REQUIRED',
+    'DEV_OPERATOR_IDENTITY_REQUIRED',
+    'DEV_OPERATOR_MUST_BE_KEYLESS',
+    'API inventory unavailable',
+    'Project policy unavailable',
+    'Malformed DEV inventory',
+    'DEV role metadata unavailable',
+    'Unexpected DEV runtime/project grant; refuse privilege inheritance',
+    'Unexpected conditional DEV binding requires review',
+    'Unexpected conditional DEV worker role',
+    'Unexpected DEV worker privilege; companion review required',
+    'DEV companion worker role changed',
+}
+GCLOUD_FAILURE_MARKERS = (
+    ('USER_PROJECT_DENIED', ('USER_PROJECT_DENIED', 'SERVICEUSAGE.SERVICES.USE')),
+    ('SERVICE_DISABLED', ('SERVICE_DISABLED', 'IT IS DISABLED', 'HAS NOT BEEN USED IN PROJECT')),
+    ('BILLING_DISABLED', ('BILLING_DISABLED',)),
+    ('UNAUTHENTICATED', ('UNAUTHENTICATED', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT')),
+    ('PERMISSION_DENIED', ('PERMISSION_DENIED', 'DOES NOT HAVE PERMISSION', 'PERMISSION DENIED')),
+    ('NOT_FOUND', ('NOT_FOUND', 'WAS NOT FOUND')),
+    ('INVALID_ARGUMENT', ('INVALID_ARGUMENT', 'UNRECOGNIZED ARGUMENTS')),
+)
+
+
+class PlanCommandFailure(DevError):
+    """The argument is a fixed category, independent of raw command output."""
 
 
 class PlanStageFailure(DevError):
@@ -44,6 +72,11 @@ class PlanStageFailure(DevError):
         super().__init__(*error.args)
         self.stage = stage
         self.error_type = type(error).__name__
+        self.check = None
+        if isinstance(error, PlanCommandFailure):
+            self.check = error.args[0]
+        elif isinstance(error, DevError) and str(error) in SAFE_INVENTORY_CHECKS:
+            self.check = str(error)
 
 
 @contextmanager
@@ -97,10 +130,16 @@ def context(env):
     return target(env.get('DEV_PROJECT_NUMBER')), sha
 
 
-def command(args):
-    result = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, timeout=90)
-    require(result.returncode == 0 and len(result.stdout) <= 4_000_000,
-            'DEV_PLANNING_OPERATION_FAILED: inspect private administrator evidence; do not retry uncertain writes')
+def command(args, *, timeout=90):
+    result = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+    if result.returncode:
+        reason = 'COMMAND_FAILED'
+        if args[0] == 'gcloud':
+            error = result.stderr.decode(errors='replace').upper()
+            reason = next((code for code, markers in GCLOUD_FAILURE_MARKERS if any(mark in error for mark in markers)),
+                          reason)
+        raise PlanCommandFailure(reason)
+    require(len(result.stdout) <= 4_000_000, 'DEV_PLANNING_RESPONSE_TOO_LARGE')
     return result.stdout
 
 
@@ -129,13 +168,23 @@ class ReadOnlyCloud(foundation.Cloud):
     def __init__(self, m):
         self.manifest, self.identity = m, ACCOUNT
 
+    def read_operation(self, args):
+        prefix = next((prefix for prefix in READ_PREFIXES if tuple(args[:len(prefix)]) == prefix), ())
+        require(bool(prefix), 'DEV_PLANNER_MUTATION_FORBIDDEN')
+        return prefix
+
     def command(self, args):
-        require(any(tuple(args[:len(p)]) == p for p in READ_PREFIXES), 'DEV_PLANNER_MUTATION_FORBIDDEN')
+        self.read_operation(args)
         if tuple(args) == ('storage', 'buckets', 'list'):
             # Existing DEV buckets are bound to the project number in the API response.
             args = (*args, '--raw')
         # Pinned action WIF already impersonates this exact reader. Never use user ADC.
         return ['gcloud', *args, '--project', PROJECT, '--billing-project', PROJECT, '--format=json', '--quiet']
+
+    def run(self, *args):
+        operation = '_'.join(self.read_operation(args))
+        with plan_stage(f'gcloud_{operation}'):
+            return json.loads(command(self.command(args), timeout=55) or b'null')
 
 
 def build_plan(m, source, run, cloud, now=None):
@@ -210,8 +259,10 @@ def cli():
     try:
         return main()
     except PlanStageFailure as error:
-        print(json.dumps({'status': 'DEV_PLAN_FAILED', 'stage': error.stage, 'errorType': error.error_type}),
-              file=sys.stderr)
+        receipt = {'status': 'DEV_PLAN_FAILED', 'stage': error.stage, 'errorType': error.error_type}
+        if error.check:
+            receipt['check'] = error.check
+        print(json.dumps(receipt), file=sys.stderr)
     except PLAN_ERRORS:
         print(json.dumps({'status': 'DEV_PLAN_FAILED', 'stage': 'unexpected'}), file=sys.stderr)
     return 2
