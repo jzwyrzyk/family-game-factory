@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T17:56:33.370Z",
-      "sourceDigest": "10d7769bf041a6664c494bd19780d4e683f87e78f13b29b81f99810f3509ac44",
+      "reviewedAt": "2026-11-28T18:08:43.471Z",
+      "sourceDigest": "3e56e9efd5a0253797618746acb5f1119fb7a6a7b095a2b9ac7d5b5997829149",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the verified dispatcher setup and reviewed metadata-only planning for an existing private sandbox, preserving the approved-image requirement for public access.",
+      "reviewReason": "Recorded the verified protected-main merge and hosted qualification for DEV planning, with live dispatcher and owner acceptance pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
