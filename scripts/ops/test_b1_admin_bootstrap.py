@@ -1,4 +1,5 @@
 import copy
+import io
 import json
 import pathlib
 import unittest
@@ -64,6 +65,50 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(c.project['labels']['keep'], 'original')
         self.assertEqual(c.project_policy['bindings'][0]['members'], ['user:existing@example.invalid'])
         self.assertTrue(all(x['condition']['expression'] == b.CONDITION for x in c.bucket_policy['bindings']))
+
+    def test_bucket_rejection_resume_preserves_completed_setup_and_exact_policy(self):
+        c = FakeCloud()
+        c.bucket_policy = {'etag': 'fresh-bucket-etag', 'version': 1, 'kind': 'storage#policy',
+                           'bindings': [{'role': 'roles/storage.legacyBucketOwner', 'members': ['projectOwner:' + b.PROJECT]}]}
+        original = c.request
+        def reject_bucket(host, path, method='GET', body=None, query=None, missing=False, read_policy=False):
+            if host == 'storage' and method == 'PUT': raise b.Stop('http_400')
+            return original(host, path, method, body, query, missing, read_policy)
+        condition = b.bot_condition('fixture-dev[bot]', '900000001')
+        c.request = reject_bucket
+        with self.assertRaisesRegex(b.Stop, 'http_400'): b.execute(c, condition)
+        self.assertNotIn('/v1/' + b.POOL, c.objects)
+        before = len(c.changes)
+        c.request = original
+        b.execute(c, condition)
+        remaining = c.changes[before:]
+        self.assertEqual(len(remaining), 4)
+        self.assertEqual(remaining[0][:3], ('storage', 'PUT', '/storage/v1/b/' + b.BUCKET + '/iam'))
+        policy = remaining[0][3]
+        self.assertEqual(policy['version'], 3)
+        self.assertEqual(policy['etag'], 'fresh-bucket-etag')
+        self.assertEqual(policy['bindings'][0]['members'], ['projectOwner:' + b.PROJECT])
+        for binding in policy['bindings'][1:]:
+            self.assertEqual(binding['members'], [b.MEMBER])
+            self.assertEqual(binding['condition']['expression'], b.CONDITION)
+        self.assertEqual(c.evidence['bucket_policy_request']['planner_bindings'], 2)
+        self.assertFalse(b.execute(c, condition)['pending_or_applied'])
+
+    def test_http_error_keeps_only_sanitized_diagnostic_categories(self):
+        c = b.Cloud('secret-token', True)
+        payload = {'error': {'status': 'INVALID_ARGUMENT', 'message': 'Service account private@example.invalid does not exist. secret-token',
+                            'errors': [{'reason': 'badRequest', 'message': 'private-message', 'location': 'private-location'}]}}
+        c.opener.open = Mock(side_effect=urllib.error.HTTPError('private-url', 400, 'private-status', {}, io.BytesIO(json.dumps(payload).encode())))
+        with self.assertRaisesRegex(b.Stop, 'http_400'):
+            c.request('storage', '/storage/v1/b/' + b.BUCKET + '/iam', 'PUT', {'version': 3})
+        diagnostic = c.evidence['last_http_error']
+        self.assertEqual(diagnostic['categories'], ['service_account_not_visible'])
+        self.assertEqual(diagnostic['api_status'], 'INVALID_ARGUMENT')
+        self.assertEqual(diagnostic['reasons'], ['badRequest'])
+        self.assertEqual(c.opener.open.call_count, 1)
+        self.assertNotIn('private', json.dumps(c.evidence))
+        self.assertNotIn('secret-token', json.dumps(c.evidence))
+
 
     def test_no_bot_means_no_provider_or_impersonation(self):
         c = FakeCloud()

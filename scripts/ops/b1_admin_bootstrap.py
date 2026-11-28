@@ -68,6 +68,7 @@ class Cloud:
         self.token, self.apply = token, apply
         self.opener = urllib.request.build_opener(NoRedirect())
         self.changes = []
+        self.evidence = {}
 
     def request(self, host, path, method='GET', body=None, query=None, missing=False, read_policy=False):
         require(host in HOSTS and path.startswith('/') and '?' not in path and '#' not in path, 'invalid_endpoint')
@@ -98,7 +99,9 @@ class Cloud:
                 return None
             if mutation:
                 self.changes[-1]['outcome'] = 'http_' + str(error.code)
-            raise Stop('http_' + str(error.code) + '; no automatic mutation retry') from None
+            self.evidence['last_http_error'] = {'host': host, 'method': method, 'path': path,
+                                                'status': error.code, **sanitized_error(error)}
+            raise Stop('http_' + str(error.code) + '; endpoint=' + host + ' ' + method + ' ' + path + '; no automatic mutation retry') from None
         except Exception:
             raise Stop('transport_or_response_error; stop and read back before another apply') from None
         if mutation:
@@ -118,6 +121,33 @@ class Cloud:
             time.sleep(2)
             data = self.request(host, path)
         raise Stop('operation_pending; no automatic mutation retry')
+
+
+def sanitized_error(error):
+    """Classify Google API validation errors without returning server text or values."""
+    try:
+        payload = json.loads(error.read(32768)).get('error', {})
+        messages = [payload.get('message', '')]
+        messages.extend(x.get('message', '') for x in payload.get('errors', []) if isinstance(x, dict))
+        text = ' '.join(x for x in messages if isinstance(x, str)).lower()
+        categories = []
+        checks = {
+            'service_account_not_visible': 'service account' in text and any(x in text for x in ('does not exist', 'not found', 'unknown')),
+            'policy_version_rejected': 'version' in text and ('policy' in text or 'condition' in text),
+            'condition_rejected': any(x in text for x in ('invalid condition', 'condition expression', 'condition is invalid', 'conditional binding')),
+            'uniform_access_required': 'uniform' in text and ('enable' in text or 'required' in text),
+            'policy_conflict': any(x in text for x in ('etag', 'concurrent', 'precondition')),
+            'organization_policy_restriction': any(x in text for x in ('organization policy', 'org policy', 'constraint', 'permitted customer')),
+            'principal_rejected': any(x in text for x in ('invalid member', 'invalid principal')),
+        }
+        categories.extend(key for key, matched in checks.items() if matched)
+        known_reasons = {'invalid', 'invalidArgument', 'badRequest', 'conditionNotMet', 'forbidden', 'notFound', 'conflict', 'failedPrecondition'}
+        reasons = sorted({x.get('reason') for x in payload.get('errors', []) if isinstance(x, dict) and x.get('reason') in known_reasons})
+        status = payload.get('status')
+        return {'categories': categories or ['unclassified'], 'reasons': reasons,
+                'api_status': status if status in {'INVALID_ARGUMENT', 'FAILED_PRECONDITION', 'PERMISSION_DENIED', 'NOT_FOUND', 'ABORTED', 'UNAVAILABLE'} else 'unclassified'}
+    except Exception:
+        return {'categories': ['unreadable_error_body']}
 
 
 def write_targets():
@@ -251,6 +281,13 @@ def execute(cloud, condition=None):
                 policy, added = add_binding(policy, MEMBER, role_name, {'title': 'foundation-prefix-only', 'expression': CONDITION})
                 changed = changed or added
         if changed:
+            cloud.evidence = getattr(cloud, 'evidence', {})
+            cloud.evidence['bucket_policy_request'] = {
+                'version': policy.get('version'), 'etag_present': bool(policy.get('etag')),
+                'uniform_access': True, 'public_access_prevention': 'enforced',
+                'planner_bindings': sum(MEMBER in item.get('members', []) for item in policy.get('bindings', [])),
+                'all_planner_bindings_use_exact_prefix': all(item.get('condition', {}).get('expression') == CONDITION for item in policy.get('bindings', []) if MEMBER in item.get('members', []))}
+            require(policy.get('version') == 3, 'conditional_bucket_policy_requires_version_3')
             mutation('bind_foundation_prefix_access', 'storage', bucket_path + '/iam', 'PUT', policy)
     else:
         pending.append('bind_foundation_prefix_access_after_bucket_creation')
@@ -310,12 +347,12 @@ def main(argv=None):
         report.update({'status': 'approved_scope_readback_verified' if args.apply else 'read_only_check',
                        'project': PROJECT, 'approved_inventory_digest': RECEIPT,
                        'observed_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                       'writes': cloud.changes, 'runtime_and_ai': 'not_activated'})
+                       'writes': cloud.changes, 'evidence': cloud.evidence, 'runtime_and_ai': 'not_activated'})
         report['evidence_sha256'] = digest(report)
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0
     except Stop as error:
-        print(json.dumps({'status': 'stopped', 'reason': str(error), 'writes': cloud.changes if cloud else [],
+        print(json.dumps({'status': 'stopped', 'reason': str(error), 'writes': cloud.changes if cloud else [], 'evidence': cloud.evidence if cloud else {},
                           'instruction': 'Preserve completed changes. Read back any uncertain write before another apply; do not broaden scope.'}, indent=2))
         return 1
     except Exception:
