@@ -1,13 +1,30 @@
 # Install only in family-game-factory-lab/jems-release-dispatch-dev.
 # Render the two immutable public-source pins before committing; never use a branch URL.
-name: Initiate approved DEV planning
-run-name: DEV planning request for ${{ inputs.source }}
+name: Initiate approved DEV operations
+run-name: DEV ${{ inputs.operation }} request for ${{ inputs.source }}
 on:
   workflow_dispatch:
     inputs:
+      operation:
+        description: Plan by default; API enablement requires a separately installed executor
+        type: choice
+        options: [plan, enable-dev-apis]
+        default: plan
       source:
         description: Exact current protected public main SHA
         required: true
+        type: string
+      plan_run_id:
+        description: Required only for API enablement. Reviewed DEV planner run ID.
+        required: false
+        type: string
+      plan_generation:
+        description: Required only for API enablement. Reviewed storage generation.
+        required: false
+        type: string
+      plan_sha256:
+        description: Required only for API enablement. Reviewed plan SHA-256.
+        required: false
         type: string
 permissions: {}
 concurrency:
@@ -21,7 +38,12 @@ jobs:
     env:
       DISPATCH_REPOSITORY_ID: ${{ vars.DISPATCH_REPOSITORY_ID }}
       DISPATCHER_APPROVED_SHA: ${{ vars.DISPATCHER_APPROVED_SHA }}
+      DEV_API_DISPATCH_APPROVED_SHA: ${{ vars.DEV_API_DISPATCH_APPROVED_SHA }}
+      RELEASE_OPERATION: ${{ inputs.operation }}
       RELEASE_SOURCE: ${{ inputs.source }}
+      RELEASE_PLAN_RUN_ID: ${{ inputs.plan_run_id }}
+      RELEASE_PLAN_GENERATION: ${{ inputs.plan_generation }}
+      RELEASE_PLAN_SHA256: ${{ inputs.plan_sha256 }}
       RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
       RELEASE_INSTALLATION_ID: ${{ vars.RELEASE_INSTALLATION_ID }}
       RELEASE_BOT_ID: ${{ vars.RELEASE_BOT_ID }}

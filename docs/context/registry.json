@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T02:43:03.272Z",
-      "sourceDigest": "3f9321a2d0623673650a02a7e9cfc054232ddc58447239d68cbfe880a66837f1",
+      "reviewedAt": "2026-11-29T03:33:01.556Z",
+      "sourceDigest": "da11ccf9094a9955ea554f5bbb9a713e17594976e8a9358d54ad39eccd6890c3",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the fresh protected DEV plan, private generation readback, exact review window, observed Cloud Console access limit and subsequent executor gate.",
+      "reviewReason": "Reconciled the approved private plan receipt with the verified protected-main API executor merge and the remaining administrator setup and apply gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

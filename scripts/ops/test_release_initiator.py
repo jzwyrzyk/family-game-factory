@@ -37,7 +37,7 @@ class FakeGitHub:
         if '/environments/' in path: return copy.deepcopy(self.environment)
         if path == '/repos/' + r.REPOSITORY: return {'id': r.REPOSITORY_ID, 'owner': {'id': r.OWNER_ID}, 'private': False}
         if path.endswith('/branches/main'): return {'protected': True, 'commit': {'sha': 'b' * 40}}
-        if '/actions/workflows/' in path: return {'state': 'active', 'path': '.github/workflows/' + r.WORKFLOW}
+        if '/actions/workflows/' in path: return {'state': 'active', 'path': '.github/workflows/' + path.rsplit('/', 1)[-1]}
         if path.startswith('/users/'): return {'type': 'Bot', 'id': 300}
         if path == '/app': return {'id': 100, 'slug': 'fixture', 'permissions': r.PERMISSIONS, 'events': []}
         if path.startswith('/app/installations?'): return self.installations
@@ -68,6 +68,29 @@ class InitiatorTests(unittest.TestCase):
             api, signer = FakeGitHub(), Mock()
             with self.subTest(key=key), self.assertRaises(r.Stop): r.initiate(api, {**env(), key: value}, signer)
             self.assertFalse(api.calls); signer.assert_not_called()
+
+    def test_api_dispatch_is_explicit_source_pinned_and_checks_its_own_environment(self):
+        settings = {**env(), 'RELEASE_OPERATION':'enable-dev-apis', 'DEV_API_DISPATCH_APPROVED_SHA':'a' * 40,
+                    'RELEASE_PLAN_RUN_ID':'712', 'RELEASE_PLAN_GENERATION':'31415', 'RELEASE_PLAN_SHA256':'d' * 64}
+        api = FakeGitHub()
+        report = r.initiate(api, settings, signer=lambda *_: 'jwt')
+        dispatch = [x for x in api.calls if x[0].endswith('/dispatches')]
+        self.assertEqual(len(dispatch), 1)
+        self.assertTrue(dispatch[0][0].endswith('/' + r.API_WORKFLOW + '/dispatches'))
+        self.assertEqual(dispatch[0][3], {'ref':'main', 'return_run_details':True,
+                         'inputs':{'source':'b' * 40, 'plan_run_id':'712', 'plan_generation':'31415', 'plan_sha256':'d' * 64}})
+        self.assertEqual(report['workflow'], r.API_WORKFLOW)
+        self.assertEqual([x[0].rsplit('/',1)[-1] for x in api.calls
+                          if '/environments/' in x[0] and not x[0].endswith('/deployment-branch-policies')],
+                         [r.API_ENVIRONMENT, r.API_ENVIRONMENT])
+        for change in ({'DEV_API_DISPATCH_APPROVED_SHA':''}, {'RELEASE_OPERATION':'prod'},
+                       {'RELEASE_PLAN_GENERATION':'latest'}, {'RELEASE_PLAN_SHA256':'prefix'},
+                       {'RELEASE_OPERATION':'plan'}):
+            rejected, signer = FakeGitHub(), Mock()
+            with self.subTest(change=change), self.assertRaises(r.Stop):
+                r.initiate(rejected, {**settings,**change}, signer)
+            self.assertFalse(rejected.calls)
+            signer.assert_not_called()
 
     def test_approval_safeguard_changes_block_before_key(self):
         for change in ('bypass', 'self_review', 'reviewer'):

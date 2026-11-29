@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## DEV API enablement workflow source — November 28 Eastern
+
+[PR #243](https://github.com/jzwyrzyk/family-game-factory/pull/243) merged to protected main at `5e3e2443ba8e9af2699ea230578197689dd2cf10` at 10:31 p.m. Eastern. Its tree `5eb4bdbf989d40b3e0db128c8a1d7dc9d56dc98f` matches the tested prospective merge. All nine original hosted workflows passed, including the first-attempt Arcade run. [Qualification](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46219214448)
+
+The next milestone is the one-time approved DEV setup for the new GitHub environment, keyless executor and private dispatcher binding. Their live configuration and effective permissions have no acceptance receipt. Use a fresh plan on the installed source after setup. The 9:38 p.m. plan stays valid as a read-only inventory receipt for its earlier source. Applying the exact reviewed API batch earns a verified receipt, then the next inventory shows the remaining DEV foundation. [Executor setup and verification](docs/operations/RELEASE-INITIATION.md#first-dev-api-enablement-executor)
+
 ## DEV planner identity and private receipt — November 28 Eastern
 
 The administrator verified the exact immutable-subject replacement on the DEV planner. The one-write policy receipt had digest `ce4fc55f2da9931e75af6e91a919f5dc2cd32927937536fb5f592a38af3e8cef`. The owner-approved planner obtained credentials, completed DEV inventory and verified the private bucket. The folder-style upload returned `PERMISSION_DENIED`, and the owner's exact-object read found no plan for that run. [Run 46204099692](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46204099692)

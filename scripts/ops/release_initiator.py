@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Permanent DEV release initiation; only the reviewed planning route is enabled.
+"""Initiate the protected DEV planner or the separately installed API executor.
 
 Runs in a dedicated private Actions repository. No cloud credentials, checkout,
 application execution or approval API. TEST/PROD require separately reviewed lanes.
@@ -24,6 +24,8 @@ OWNER_ID = 356692244
 DISPATCH_REPOSITORY = 'family-game-factory-lab/jems-release-dispatch-dev'
 WORKFLOW = 'jems-dev-foundation-plan.yml'
 ENVIRONMENT = 'jems-dev-foundation-plan'
+API_WORKFLOW = 'jems-dev-api-enablement.yml'
+API_ENVIRONMENT = 'jems-dev-api-enablement'
 PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
 
 
@@ -46,7 +48,11 @@ class GitHub:
     def request(self, path, token=None, method='GET', body=None):
         require(path.startswith('/') and not path.startswith('//'), 'invalid_api_path')
         if method != 'GET':
-            require((method == 'POST' and (re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path) or path == f'/repos/{REPOSITORY}/actions/workflows/{WORKFLOW}/dispatches')) or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
+            dispatch_paths = {f'/repos/{REPOSITORY}/actions/workflows/{name}/dispatches'
+                              for name in (WORKFLOW, API_WORKFLOW)}
+            require((method == 'POST' and (re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path)
+                                          or path in dispatch_paths))
+                    or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
         headers = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
         if token: headers['Authorization'] = 'Bearer ' + token
         request = urllib.request.Request('https://api.github.com' + path, method=method, headers=headers, data=json.dumps(body).encode() if body is not None else None)
@@ -79,18 +85,35 @@ def context(env):
     return source
 
 
-def gate(api, source, token=None):
+def intent(env, source):
+    operation = env.get('RELEASE_OPERATION', 'plan')
+    inputs = {'source': source}
+    if operation == 'plan':
+        require(not any(env.get(name) for name in ('RELEASE_PLAN_RUN_ID', 'RELEASE_PLAN_GENERATION',
+                                                  'RELEASE_PLAN_SHA256')), 'unexpected_plan_inputs')
+        return WORKFLOW, ENVIRONMENT, inputs
+    require(operation == 'enable-dev-apis', 'unknown_dev_operation')
+    require(env.get('DEV_API_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'), 'dev_api_dispatch_not_installed')
+    inputs.update(plan_run_id=env.get('RELEASE_PLAN_RUN_ID', ''),
+                  plan_generation=env.get('RELEASE_PLAN_GENERATION', ''),
+                  plan_sha256=env.get('RELEASE_PLAN_SHA256', ''))
+    require(all(re.fullmatch(r'[1-9][0-9]{0,19}', inputs[k]) for k in ('plan_run_id', 'plan_generation'))
+            and re.fullmatch(r'[a-f0-9]{64}', inputs['plan_sha256']), 'exact_dev_api_plan_required')
+    return API_WORKFLOW, API_ENVIRONMENT, inputs
+
+
+def gate(api, source, token=None, *, workflow=WORKFLOW, environment=ENVIRONMENT):
     repo = api.request('/repos/' + REPOSITORY, token)
     require(repo.get('id') == REPOSITORY_ID and repo.get('owner', {}).get('id') == OWNER_ID and repo.get('private') is False, 'exact_public_target_required')
     branch = api.request('/repos/' + REPOSITORY + '/branches/main', token)
     require(branch.get('protected') is True and branch.get('commit', {}).get('sha') == source, 'current_protected_main_required')
-    workflow = api.request('/repos/' + REPOSITORY + '/actions/workflows/' + WORKFLOW, token)
-    require(workflow.get('state') == 'active' and workflow.get('path') == '.github/workflows/' + WORKFLOW, 'exact_active_workflow_required')
-    env = api.request('/repos/' + REPOSITORY + '/environments/' + ENVIRONMENT, token)
+    record = api.request('/repos/' + REPOSITORY + '/actions/workflows/' + workflow, token)
+    require(record.get('state') == 'active' and record.get('path') == '.github/workflows/' + workflow, 'exact_active_workflow_required')
+    env = api.request('/repos/' + REPOSITORY + '/environments/' + environment, token)
     require(env.get('can_admins_bypass') is False and env.get('deployment_branch_policy') == {'protected_branches': False, 'custom_branch_policies': True}, 'approval_or_branch_protection_missing')
     reviewers = [r for r in env.get('protection_rules', []) if r.get('type') == 'required_reviewers']
     require(len(reviewers) == 1 and reviewers[0].get('prevent_self_review') is True and reviewers[0].get('reviewers') and all(r.get('type') == 'User' and r.get('reviewer', {}).get('id') == OWNER_ID for r in reviewers[0]['reviewers']), 'owner_approval_with_self_review_prevention_required')
-    branches = api.request('/repos/' + REPOSITORY + '/environments/' + ENVIRONMENT + '/deployment-branch-policies', token)
+    branches = api.request('/repos/' + REPOSITORY + '/environments/' + environment + '/deployment-branch-policies', token)
     require(branches.get('total_count') == 1 and len(branches.get('branch_policies', [])) == 1 and branches['branch_policies'][0].get('name') == 'main' and branches['branch_policies'][0].get('type') == 'branch', 'main_only_environment_required')
 
 
@@ -114,7 +137,8 @@ def jwt(app_id, key):
 
 def initiate(api, env, signer=jwt):
     source = context(env)
-    gate(api, source)
+    workflow, environment, inputs = intent(env, source)
+    gate(api, source, workflow=workflow, environment=environment)
     bot = api.request('/users/' + urllib.parse.quote(env['RELEASE_BOT_LOGIN'], safe=''))
     require(bot.get('type') == 'Bot' and str(bot.get('id')) == env['RELEASE_BOT_ID'], 'bot_identity_readback_failed')
     signed = signer(env['RELEASE_APP_ID'], env.get('RELEASE_APP_PRIVATE_KEY', ''))
@@ -125,7 +149,7 @@ def initiate(api, env, signer=jwt):
     installation = installations[0]
     require(str(installation.get('id')) == env['RELEASE_INSTALLATION_ID'] and installation.get('account', {}).get('id') == OWNER_ID and installation.get('repository_selection') == 'selected' and installation.get('permissions') == PERMISSIONS and not installation.get('suspended_at'), 'installation_scope_mismatch')
     token = None
-    report = {'source': source, 'target_repository': REPOSITORY, 'workflow': WORKFLOW, 'approval': 'human_gate_required', 'execution': 'not_claimed'}
+    report = {'source': source, 'target_repository': REPOSITORY, 'workflow': workflow, 'approval': 'human_gate_required', 'execution': 'not_claimed'}
     try:
         response = api.request('/app/installations/' + env['RELEASE_INSTALLATION_ID'] + '/access_tokens', signed, 'POST', {'repository_ids': [REPOSITORY_ID], 'permissions': {'actions': 'write'}})
         token = response.get('token')
@@ -133,9 +157,10 @@ def initiate(api, env, signer=jwt):
         require(response.get('permissions') == PERMISSIONS, 'installation_token_permission_mismatch')
         repos = api.request('/installation/repositories?per_page=100', token)
         require(repos.get('total_count') == 1 and len(repos.get('repositories', [])) == 1 and repos['repositories'][0].get('id') == REPOSITORY_ID, 'installation_token_repository_mismatch')
-        gate(api, source, token)
+        gate(api, source, token, workflow=workflow, environment=environment)
         # One POST only. A timeout is an unknown outcome, never permission to retry.
-        result = api.request('/repos/' + REPOSITORY + '/actions/workflows/' + WORKFLOW + '/dispatches', token, 'POST', {'ref': 'main', 'inputs': {'source': source}, 'return_run_details': True})
+        result = api.request('/repos/' + REPOSITORY + '/actions/workflows/' + workflow + '/dispatches', token,
+                             'POST', {'ref': 'main', 'inputs': inputs, 'return_run_details': True})
         report['dispatch'] = 'accepted'
         run_id = result.get('workflow_run_id')
         if isinstance(run_id, int) and run_id > 0:
@@ -156,7 +181,8 @@ def main():
     try:
         if args.preflight:
             source = context(os.environ)
-            gate(GitHub(), source)
+            workflow, environment, _ = intent(os.environ, source)
+            gate(GitHub(), source, workflow=workflow, environment=environment)
             report = {'status': 'preflight_passed', 'source': source, 'dispatch': 'not_started'}
         else:
             report = initiate(GitHub(), os.environ)

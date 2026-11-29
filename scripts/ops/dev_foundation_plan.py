@@ -148,25 +148,26 @@ def command(args, *, timeout=90):
     return result.stdout
 
 
-def credentials(env, m):
+def credentials(env, m, *, provider_name='github-dev-foundation-plan', account=ACCOUNT, mode='planner'):
     path = Path(env.get('GOOGLE_APPLICATION_CREDENTIALS', '')).absolute()
     workspace = Path(env.get('GITHUB_WORKSPACE', '')).absolute()
     require(path.parent == workspace and re.fullmatch(r'gha-creds-[a-f0-9]+\.json', path.name)
             and not path.is_symlink() and path.stat().st_size < 100_000, 'ACTION_WIF_CREDENTIALS_REQUIRED')
     value = json.loads(path.read_bytes())
-    provider = 'projects/' + m['projectNumber'] + '/locations/global/workloadIdentityPools/jems-dev-operations/providers/github-dev-foundation-plan'
+    provider = ('projects/' + m['projectNumber'] +
+                '/locations/global/workloadIdentityPools/jems-dev-operations/providers/' + provider_name)
     require(value.get('type') == 'external_account' and value.get('audience') == '//iam.googleapis.com/' + provider
             and value.get('service_account_impersonation_url') ==
-            'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/' + ACCOUNT + ':generateAccessToken'
+            'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/' + account + ':generateAccessToken'
             and value.get('token_url') == 'https://sts.googleapis.com/v1/token'
             and value.get('subject_token_type') == 'urn:ietf:params:oauth:token-type:jwt'
-            and env.get('CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE') == str(path), 'DEV_PLANNER_WIF_REQUIRED')
+            and env.get('CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE') == str(path), 'DEV_' + mode.upper() + '_WIF_REQUIRED')
     require(not any(k.startswith(('CLOUDSDK_API_ENDPOINT_OVERRIDES_', 'GOOGLE_ENDPOINT', 'GOOGLE_IMPERSONATE_'))
                     or k in {'GOOGLE_OAUTH_ACCESS_TOKEN', 'GOOGLE_CREDENTIALS', 'CLOUDSDK_AUTH_ACCESS_TOKEN',
                              'CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT'} for k in env), 'AUTH_OVERRIDE_FORBIDDEN')
-    with plan_stage('active_planner_account'):
-        require(command(['gcloud','auth','list','--filter=status:ACTIVE','--format=value(account)']).decode().strip() == ACCOUNT,
-                'DEV_PLANNER_ACCOUNT_REQUIRED')
+    with plan_stage('active_' + mode + '_account'):
+        require(command(['gcloud','auth','list','--filter=status:ACTIVE','--format=value(account)']).decode().strip() == account,
+                'DEV_' + mode.upper() + '_ACCOUNT_REQUIRED')
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -174,11 +175,15 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def planner_token():
-    token = command(['gcloud', 'auth', 'print-access-token', '--account=' + ACCOUNT,
+def account_token(account, error='INVALID_DEV_ACCESS_TOKEN'):
+    token = command(['gcloud', 'auth', 'print-access-token', '--account=' + account,
                      '--project=' + PROJECT, '--quiet']).decode().strip()
-    require(bool(re.fullmatch(r'[A-Za-z0-9._~+/=-]{1,16384}', token)), 'INVALID_PLANNER_TOKEN')
+    require(bool(re.fullmatch(r'[A-Za-z0-9._~+/=-]{1,16384}', token)), error)
     return token
+
+
+def planner_token():
+    return account_token(ACCOUNT, 'INVALID_PLANNER_TOKEN')
 
 
 def planner_access_diagnostic():
