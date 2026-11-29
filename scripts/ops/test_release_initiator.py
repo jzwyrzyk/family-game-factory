@@ -1,11 +1,13 @@
 import copy
 import base64
+from io import BytesIO
 import subprocess
 import tempfile
 import json
 import pathlib
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 import release_initiator as r
 
 
@@ -48,6 +50,68 @@ class FakeGitHub:
 
 
 class InitiatorTests(unittest.TestCase):
+    @staticmethod
+    def http_error(status, headers):
+        return HTTPError('https://example.invalid/private-raw-url', status, 'private detail', headers,
+                         BytesIO(b'private response body'))
+
+    def test_forbidden_get_reports_fixed_endpoint_and_distinguishes_app_auth(self):
+        api = r.GitHub()
+        for path, token, expected in (('/repos/' + r.REPOSITORY, None,
+                                       ('repository', 'anonymous', 'anonymous_access_forbidden')),
+                                      ('/app', 'private-app-jwt',
+                                       ('app_metadata', 'app_jwt', 'application_access_forbidden'))):
+            with self.subTest(endpoint=expected[0]), patch.object(api.opener, 'open', side_effect=self.http_error(403, {
+                    'X-RateLimit-Remaining': '321', 'Retry-After': 'private invalid value'})) as call:
+                with self.assertRaises(r.RequestStop) as failure:
+                    api.request(path, token)
+                call.assert_called_once()
+                detail = failure.exception.details
+                self.assertEqual((detail['endpoint'], detail['auth'], detail['kind']), expected)
+                self.assertEqual((detail['method'], detail['phase'], detail['status']), ('GET', 'read', 403))
+                self.assertEqual(detail['rateLimit'], {'remaining': 321})
+                self.assertNotIn('private', json.dumps(detail))
+
+    def test_only_confirmed_short_anonymous_get_rate_limits_retry_once(self):
+        cases = [
+            ({'Retry-After': '2'}, None, 2),
+            ({'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1003'}, None, 2.1),
+            ({'Retry-After': '9'}, None, None),
+            ({'X-RateLimit-Remaining': '0'}, None, None),
+            ({'Retry-After': '1'}, 'private-installation-token', None),
+        ]
+        for headers, token, delay in cases:
+            api = r.GitHub()
+            # Raise two distinct responses to prove the bounded second attempt.
+            with self.subTest(headers=headers, authenticated=bool(token)), \
+                 patch.object(api.opener, 'open', side_effect=[self.http_error(403, headers), self.http_error(429, headers)]) as call, \
+                 patch.object(r.time, 'time', return_value=1001), patch.object(r.time, 'sleep') as sleep:
+                with self.assertRaises(r.RequestStop) as failure:
+                    api.request('/repos/' + r.REPOSITORY, token)
+                self.assertEqual(failure.exception.details['kind'], 'rate_limit')
+                if delay is None:
+                    sleep.assert_not_called()
+                    call.assert_called_once()
+                    self.assertEqual(failure.exception.details['status'], 403)
+                else:
+                    sleep.assert_called_once_with(delay)
+                    self.assertEqual(call.call_count, 2)
+                    self.assertEqual(failure.exception.details['status'], 429)
+
+    def test_no_dispatch_or_token_request_retry_even_under_short_rate_limit(self):
+        cases = [(f'/repos/{r.REPOSITORY}/actions/workflows/{r.IMAGE_WORKFLOW}/dispatches', 'POST', 'dispatch'),
+                 ('/app/installations/123/access_tokens', 'POST', 'token_create'),
+                 ('/installation/token', 'DELETE', 'token_revoke')]
+        api = r.GitHub()
+        for path, method, phase in cases:
+            with self.subTest(phase=phase), patch.object(api.opener, 'open', side_effect=self.http_error(429, {'Retry-After': '1'})) as call, \
+                 patch.object(r.time, 'sleep') as sleep:
+                with self.assertRaises(r.RequestStop) as failure:
+                    api.request(path, 'private-token', method)
+                self.assertEqual((failure.exception.details['method'], failure.exception.details['phase']), (method, phase))
+                call.assert_called_once()
+                sleep.assert_not_called()
+
     def test_single_exact_dispatch_scoped_token_and_revoke(self):
         api = FakeGitHub()
         report = r.initiate(api, env(), signer=lambda *_: 'private-fixture-jwt')
