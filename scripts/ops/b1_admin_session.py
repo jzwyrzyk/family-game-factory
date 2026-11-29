@@ -18,7 +18,7 @@ import urllib.request
 
 FILES = {
     'b1_github_admin_setup.py': '8362e2c4d38c60069bab36682440bcd15c0eff68b54dd629b5fec78ec2793c03',
-    'b1_admin_bootstrap.py': '3c75acc0e2d962e5aa7a38f7bc7685ef3eb5d774f684fc57b890528648985355',
+    'b1_admin_bootstrap.py': 'f9ff99f846367bfbbbb40eee4be890e1335b092279070b3e4180b165f1020c72',
 }
 
 

@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T22:23:39.189Z",
-      "sourceDigest": "a51d2ccf8668803114c6384f48327d5f48de04f8b79a800b641a2ee08a7769f2",
+      "reviewedAt": "2026-11-29T00:15:50.729Z",
+      "sourceDigest": "87907eff61aab2cf64f0745eb830f741158a7e12fcf0272b800ff2704f93ffb8",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded protected failure-only access probe and sanitized token/resource/permission outcomes after blocked Troubleshooter queries",
+      "reviewReason": "Reviewed the DEV bootstrap subject, administrator repair and runner upload. The DEV setup guide now documents exact-object creation and generation-specific readback using the existing prefix grants.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

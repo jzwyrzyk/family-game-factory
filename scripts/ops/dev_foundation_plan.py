@@ -9,14 +9,15 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'deployment'))
@@ -168,9 +169,16 @@ def credentials(env, m):
                 'DEV_PLANNER_ACCOUNT_REQUIRED')
 
 
-class NoDiagnosticRedirect(urllib.request.HTTPRedirectHandler):
+class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
+
+
+def planner_token():
+    token = command(['gcloud', 'auth', 'print-access-token', '--account=' + ACCOUNT,
+                     '--project=' + PROJECT, '--quiet']).decode().strip()
+    require(bool(re.fullmatch(r'[A-Za-z0-9._~+/=-]{1,16384}', token)), 'INVALID_PLANNER_TOKEN')
+    return token
 
 
 def planner_access_diagnostic():
@@ -180,15 +188,13 @@ def planner_access_diagnostic():
               'projectGet': 'NOT_VERIFIED', 'permissionTest': 'NOT_VERIFIED',
               'permissions': {name: 'NOT_VERIFIED' for name in permissions}}
     try:
-        token = command(['gcloud', 'auth', 'print-access-token', '--account=' + ACCOUNT,
-                         '--project=' + PROJECT, '--quiet']).decode().strip()
-        require(bool(re.fullmatch(r'[A-Za-z0-9._~+/=-]{1,16384}', token)), 'INVALID_DIAGNOSTIC_TOKEN')
+        token = planner_token()
     except PLAN_ERRORS as error:
         known = {'COMMAND_FAILED', *(code for code, _ in GCLOUD_FAILURE_MARKERS)}
         report['tokenExchange'] = error.args[0] if isinstance(error, PlanCommandFailure) and error.args[0] in known else 'FAILED'
         return report
     report['tokenExchange'] = 'SUCCEEDED'
-    opener = urllib.request.build_opener(NoDiagnosticRedirect())
+    opener = urllib.request.build_opener(NoRedirect())
     endpoint = 'https://cloudresourcemanager.googleapis.com/v1/projects/' + PROJECT
     for label, method, url, body in (
         ('projectGet', 'GET', endpoint, None),
@@ -271,7 +277,20 @@ def build_plan(m, source, run, cloud, now=None):
             'requires': 'Explicit exact-plan approval, fresh observation and qualified protected executor; no shell replay'}
 
 
-def store_plan(m, plan, env):
+def storage_response(opener, request, limit):
+    try:
+        with opener.open(request, timeout=55) as response:
+            payload = response.read(limit + 1)
+    except urllib.error.HTTPError as error:
+        error.close()
+        raise PlanCommandFailure(f'STORAGE_HTTP_{error.code}') from None
+    except (OSError, http.client.HTTPException):
+        raise PlanCommandFailure('STORAGE_TRANSPORT_ERROR') from None
+    require(len(payload) <= limit, 'PRIVATE_PLAN_RESPONSE_TOO_LARGE')
+    return payload
+
+
+def store_plan(m, plan):
     with plan_stage('private_bucket_verification'):
         metadata = json.loads(command(['gcloud','storage','buckets','describe','gs://'+BUCKET,'--raw','--format=json']))
         iam = metadata.get('iamConfiguration', {})
@@ -283,20 +302,31 @@ def store_plan(m, plan, env):
     with plan_stage('private_plan_upload'):
         run_id = plan['runId']
         require(re.fullmatch('[1-9][0-9]*', run_id), 'RUN_ID_REQUIRED')
-        folder = f'gs://{BUCKET}/foundation/{run_id}/'
-        uri = folder + 'plan.json'
+        object_name = f'foundation/{run_id}/plan.json'
+        uri = f'gs://{BUCKET}/{object_name}'
         raw = canonical(plan)
-        with tempfile.TemporaryDirectory(dir=env.get('RUNNER_TEMP')) as tmp:
-            local = Path(tmp) / 'plan.json'
-            local.write_bytes(raw)
-            local.chmod(0o600)
-            # An explicit folder skips the CLI's bucket-wide destination listing.
-            command(['gcloud','storage','cp',str(local),folder,'--if-generation-match=0','--quiet'])
+        headers = {'Authorization': 'Bearer ' + planner_token()}
+        opener = urllib.request.build_opener(NoRedirect())
+        query = urllib.parse.urlencode({'uploadType': 'media', 'name': object_name,
+                                        'ifGenerationMatch': '0', 'fields': 'bucket,name,generation'})
+        url = f'https://storage.googleapis.com/upload/storage/v1/b/{BUCKET}/o?{query}'
+        upload = urllib.request.Request(url, method='POST', data=raw,
+                                        headers={**headers, 'Content-Type': 'application/json'})
+        created = json.loads(storage_response(opener, upload, 4096))
+        require(isinstance(created, dict) and created.get('bucket') == BUCKET
+                and created.get('name') == object_name
+                and re.fullmatch(r'[1-9][0-9]*', created.get('generation', '')),
+                'PRIVATE_PLAN_OBJECT_MISMATCH')
+        generation = created['generation']
     with plan_stage('private_plan_readback'):
-        require(command(['gcloud','storage','cat',uri]) == raw, 'PRIVATE_PLAN_READBACK_FAILED')
+        encoded_name = urllib.parse.quote(object_name, safe='')
+        url = (f'https://storage.googleapis.com/storage/v1/b/{BUCKET}/o/{encoded_name}'
+               f'?alt=media&generation={generation}')
+        download = urllib.request.Request(url, headers=headers)
+        require(storage_response(opener, download, len(raw)) == raw, 'PRIVATE_PLAN_READBACK_FAILED')
     return {'kind': plan['kind'], 'operatorSource': plan['operatorSource'], 'runId': plan['runId'],
             'stage': plan['stage'], 'planSha256': hashlib.sha256(raw).hexdigest(),
-            'pendingCommandCount': len(plan['pendingCommands']), 'privatePlan': uri,
+            'pendingCommandCount': len(plan['pendingCommands']), 'privatePlan': uri, 'objectGeneration': generation,
             'reviewBy': plan['reviewBy'], 'infrastructureMutations': 0, 'applySupported': False,
             'paidAIActivated': False}
 
@@ -315,7 +345,7 @@ def main():
     with plan_stage('planner_credentials'):
         credentials(os.environ, m)
     plan = build_plan(m, source, os.environ['GITHUB_RUN_ID'], ReadOnlyCloud(m))
-    receipt = store_plan(m, plan, os.environ)
+    receipt = store_plan(m, plan)
     print(json.dumps(receipt, sort_keys=True))  # No raw metadata, principals or commands.
     return 0
 

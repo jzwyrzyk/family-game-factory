@@ -204,7 +204,7 @@ Exact DEV federation values, bound to the administrator-confirmed project number
 | OIDC issuer | `https://token.actions.githubusercontent.com` |
 | Attribute mapping | `google.subject=assertion.sub` |
 | Audience | Provider's default canonical audience; no additional custom audience |
-| Service-account IAM member | `principal://iam.googleapis.com/projects/300049441641/locations/global/workloadIdentityPools/jems-dev-operations/subject/repo:jzwyrzyk/family-game-factory:environment:jems-dev-foundation-plan` |
+| Service-account IAM member | `principal://iam.googleapis.com/projects/300049441641/locations/global/workloadIdentityPools/jems-dev-operations/subject/repo:jzwyrzyk@356692244/family-game-factory@1458033181:environment:jems-dev-foundation-plan` |
 | Role on that service account | `roles/iam.workloadIdentityUser` for only the principal above |
 | GitHub environment variables | `DEV_PROJECT_NUMBER` = `300049441641`; `DEV_PLAN_DISPATCHER_LOGIN` / `DEV_PLAN_DISPATCHER_ID` from allocated App bot readback |
 
@@ -221,9 +221,17 @@ assertion.environment == 'jems-dev-foundation-plan' &&
 assertion.workflow_ref == 'jzwyrzyk/family-game-factory/.github/workflows/jems-dev-foundation-plan.yml@refs/heads/main'
 ```
 
-The IAM principal subject is `repo:jzwyrzyk/family-game-factory:environment:jems-dev-foundation-plan`, under project **`300049441641`** and its `jems-dev-operations` pool. Bind no wildcard repository, arbitrary branch or production principal. Before dispatch, verify effective permissions including inherited organization/folder grants: the planner must be denied resource creation/deletion, project IAM changes, secret payload access and application data access. Bucket writes are limited to the private plan-record prefix. The workflow's pinned action credential and active-account checks do not replace this administrator privilege verification.
+The IAM principal subject is `repo:jzwyrzyk@356692244/family-game-factory@1458033181:environment:jems-dev-foundation-plan`, under project **`300049441641`** and its `jems-dev-operations` pool. Bind no wildcard repository, arbitrary branch or production principal. Before dispatch, verify effective permissions including inherited organization/folder grants: the planner must be denied resource creation/deletion, project IAM changes, secret payload access and application data access. Bucket writes are limited to the private plan-record prefix. The workflow's pinned action credential and active-account checks do not replace this administrator privilege verification.
 
 This once-only bootstrap is the genuinely administrator-owned boundary. Use the Google Cloud/GitHub settings consoles or an existing approved administrator automation. The operator supplies the bound values and reviewed permission manifest; the owner does not run the foundation CLI or routine terminal commands. Broad temporary roles are not a substitute for the exact setup.
+
+### Correcting the existing DEV planner subject
+
+The administrator found the legacy name-only member on the planner account. GitHub records repository creation on November 14, 2026. The owner and repository IDs in the table give the documented immutable subject for this repository. The audit query returned no row for [run 46197489813](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46197489813), so the subject actually presented by that run is unknown.
+
+For this correction, use the pinned bootstrap helper with `--replace-planner-subject`. Its default is a read-only preview. After owner authorization, add `--apply` for a single etag-guarded replacement in the unconditional planner binding. The helper requests policy version 3, preserves the returned policy version and all other members and bindings, and compares the policy after the write. A conflict or uncertain write requires readback before proceeding. The helper prints a sanitized receipt.
+
+After a verified repair, use the private DEV initiator for one fresh request at the approved protected-main SHA. The runner creates the exact `foundation/<run-id>/plan.json` object using a Cloud Storage media upload with `ifGenerationMatch=0`. It reads the returned generation directly, compares the downloaded bytes with the proposal and reports the SHA-256. The owner approves the run in GitHub. The runner handles the entire file transfer.
 
 ## Cost and spending boundaries
 
