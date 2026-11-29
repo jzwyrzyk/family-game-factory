@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T19:07:12.781Z",
-      "sourceDigest": "5345f9137416694a94196efed5e7b6ac9a20944264bf403a86992fa937b1f949",
+      "reviewedAt": "2026-11-29T19:27:18.900Z",
+      "sourceDigest": "37901f73a05bb42fb298d4391867a8f9f5daefe192f6356d9f7791a58ea6ba2e",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented a one-time admin initial deploy and narrowly scoped protected readback without a new project-wide Run mutation grant.",
+      "reviewReason": "Documented etag-checked removal of the two temporary DEV image submitter Reader bindings after both pinned verified image receipts. No cloud access or live cleanup occurred.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
