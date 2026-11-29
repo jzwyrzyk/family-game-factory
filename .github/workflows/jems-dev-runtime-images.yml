@@ -1,5 +1,5 @@
 name: Jems DEV runtime images
-run-name: DEV images ${{ inputs.operation }} ${{ inputs.candidate }} on ${{ inputs.source }}${{ inputs.plan_sha256 && format(' with plan {0}', inputs.plan_sha256) || '' }}
+run-name: DEV images ${{ inputs.operation }} ${{ inputs.candidate }} on ${{ inputs.source }}${{ inputs.plan_sha256 && format(' with plan {0}', inputs.plan_sha256) || '' }}${{ inputs.services_retry && ' services-only retry' || '' }}
 on:
   workflow_dispatch:
     inputs:
@@ -25,6 +25,10 @@ on:
         description: Full SHA-256 shown by that plan, required for build
         type: string
         required: false
+      services_retry:
+        description: Exact original run, plan and receipt identities for the one services-only retry
+        type: string
+        required: false
 permissions:
   contents: read
   actions: read
@@ -36,6 +40,7 @@ env:
   DEV_IMAGE_CANDIDATE: ${{ inputs.candidate }}
   DEV_IMAGE_PLAN_RUN_ID: ${{ inputs.plan_run_id }}
   DEV_IMAGE_PLAN_SHA256: ${{ inputs.plan_sha256 }}
+  DEV_IMAGE_SERVICES_RETRY: ${{ inputs.services_retry }}
 jobs:
   plan:
     if: inputs.operation == 'plan' && github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha && github.actor_id == '356692244'
@@ -46,7 +51,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Record the exact source archives and two DEV build recipes
+      - name: Record the exact source archives and DEV build recipes
         shell: bash
         run: |
           python3 scripts/ops/dev_runtime_images.py plan > "$RUNNER_TEMP/dev-image-plan.json"

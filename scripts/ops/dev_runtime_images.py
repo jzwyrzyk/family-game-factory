@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -11,6 +12,8 @@ import re
 import sys
 import tempfile
 import time
+import urllib.parse
+import urllib.request
 from uuid import NAMESPACE_URL, uuid5
 
 import dev_api_enablement as protected
@@ -27,7 +30,31 @@ PROVIDER = 'github-dev-runtime-images'
 RECEIPTS = 'runtime-images/'
 GROUPS = {'app': ['app'], 'services': ['gateway', 'preview', 'coach', 'sandbox']}
 PENDING = {'PENDING', 'QUEUED', 'WORKING'}
+TERMINAL_FAILURES = {'FAILURE', 'INTERNAL_ERROR', 'TIMEOUT', 'CANCELLED', 'EXPIRED'}
+FAILURE_TYPES = {'PUSH_FAILED', 'PUSH_IMAGE_NOT_FOUND', 'PUSH_NOT_AUTHORIZED',
+                 'LOGGING_FAILURE', 'USER_BUILD_STEP', 'FETCH_SOURCE_FAILED'}
+RETRY_FIELDS = {
+    'runId': r'[1-9][0-9]{0,19}', 'operatorSource': r'[a-f0-9]{40}',
+    'planRunId': r'[1-9][0-9]{0,19}', 'planSha256': r'[a-f0-9]{64}',
+    'appSubmittedGeneration': r'[1-9][0-9]{0,19}', 'servicesSubmittedGeneration': r'[1-9][0-9]{0,19}',
+    'servicesBuildId': images.UUID,
+}
 require = planner.require
+
+
+def retry_request(raw):
+    if not raw:
+        return None
+    require(len(raw) <= 1024, 'DEV_IMAGE_BAD_SERVICES_RETRY_INPUT')
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        require(False, 'DEV_IMAGE_BAD_SERVICES_RETRY_INPUT')
+    require(isinstance(value, dict) and set(value) == set(RETRY_FIELDS)
+            and all(isinstance(value[key], str) and re.fullmatch(pattern, value[key])
+                    for key, pattern in RETRY_FIELDS.items()), 'DEV_IMAGE_BAD_SERVICES_RETRY_INPUT')
+    require(value['runId'] != value['planRunId'], 'DEV_IMAGE_DISTINCT_ORIGINAL_RUNS_REQUIRED')
+    return value
 
 
 def context(env, phase):
@@ -47,7 +74,12 @@ def context(env, phase):
         protected.dispatcher_actor(env, 'DEV_IMAGE')
         require(bool(re.fullmatch(r'[1-9][0-9]{0,19}', plan_run)) and plan_run != run
                 and bool(re.fullmatch(r'[a-f0-9]{64}', sha)), 'DEV_IMAGE_EXACT_PLAN_APPROVAL_REQUIRED')
-    return {'source': source, 'candidate': candidate, 'run': run, 'planRun': plan_run, 'planSha256': sha}
+    request = {'source': source, 'candidate': candidate, 'run': run, 'planRun': plan_run, 'planSha256': sha}
+    retry = retry_request(env.get('DEV_IMAGE_SERVICES_RETRY', ''))
+    if retry:
+        require(not {run, plan_run} & {retry['runId'], retry['planRunId']}, 'DEV_IMAGE_DISTINCT_RETRY_RUNS_REQUIRED')
+        request['servicesRetry'] = retry
+    return request
 
 
 def github(path):
@@ -66,12 +98,13 @@ def verify_current(request):
 
 def plan_creation_time(request, phase):
     run = github(f"actions/runs/{request['planRun']}")
+    suffix = ' services-only retry' if request.get('servicesRetry') else ''
     require(str(run.get('id')) == request['planRun'] and run.get('path') == WORKFLOW_PATH
             and run.get('head_sha') == request['source'] and run.get('head_branch') == 'main'
             and run.get('event') == 'workflow_dispatch' and run.get('run_attempt') == 1
             and run.get('repository', {}).get('id') == run.get('head_repository', {}).get('id') == 1458033181
             and run.get('actor', {}).get('id') == 356692244 and run.get('actor', {}).get('login') == 'jzwyrzyk'
-            and run.get('display_title') == f"DEV images plan {request['candidate']} on {request['source']}"
+            and run.get('display_title') == f"DEV images plan {request['candidate']} on {request['source']}{suffix}"
             and (phase == 'plan' or (run.get('status') == 'completed' and run.get('conclusion') == 'success')),
             'DEV_IMAGE_APPROVED_PLAN_RUN_REQUIRED')
     created = datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
@@ -89,8 +122,11 @@ def fetch_candidate(candidate):
 
 def plan(target, request, created, root=ROOT):
     manifest = {**target, 'sourceSha': request['candidate']}
+    retry = request.get('servicesRetry')
     builds = {}
     for name, selected in GROUPS.items():
+        if retry and name != 'services':
+            continue
         with tempfile.TemporaryDirectory(prefix='jems-dev-image-plan-') as directory:
             _, digest = images.reviewed_archive(root, Path(directory), manifest['sourceSha'], selected)
         operation = str(uuid5(NAMESPACE_URL, f"{planner.REPOSITORY}/{request['source']}/{request['candidate']}/{request['planRun']}/{name}"))
@@ -98,7 +134,8 @@ def plan(target, request, created, root=ROOT):
                         'recipe': images.recipe(manifest, selected, operation)}
     return {'version': 1, 'status': 'DEV_IMAGE_PLAN', 'target': target, 'operatorSource': request['source'],
             'candidate': manifest['sourceSha'], 'planRunId': request['planRun'], 'createdAt': created.isoformat(),
-            'reviewBy': (created + timedelta(hours=1)).isoformat(), 'builds': builds}
+            'reviewBy': (created + timedelta(hours=1)).isoformat(), 'builds': builds,
+            **({'servicesRetry': retry} if retry else {})}
 
 
 def require_fresh(proposal, now):
@@ -119,6 +156,104 @@ class Cloud(protected.Cloud):
         self.headers['Authorization'] = 'Bearer ' + planner.account_token(self.identity)
         return super().append(name, value)
 
+    def receipt_generation(self, name):
+        name = self.receipts + name
+        key = urllib.parse.quote(name, safe='')
+        url = f'https://storage.googleapis.com/storage/v1/b/{planner.BUCKET}/o/{key}?fields=bucket,name,generation'
+        request = urllib.request.Request(url, headers=self.headers)
+        try:
+            record = json.loads(planner.storage_response(self.opener, request, 4096))
+        except planner.PlanCommandFailure as error:
+            if str(error) == 'STORAGE_HTTP_404':
+                return None
+            raise
+        require(isinstance(record, dict), 'DEV_IMAGE_BAD_RECOVERY_RECEIPT_GENERATION')
+        generation = record.get('generation', '')
+        require(record.get('name') == name and record.get('bucket') == planner.BUCKET
+                and isinstance(generation, str) and re.fullmatch(r'[1-9][0-9]{0,19}', generation),
+                'DEV_IMAGE_BAD_RECOVERY_RECEIPT_GENERATION')
+        return generation
+
+
+def verify_original_run(request):
+    retry = request['servicesRetry']
+    run = github(f"actions/runs/{retry['runId']}")
+    title = (f"DEV images build {request['candidate']} on {retry['operatorSource']} "
+             f"with plan {retry['planSha256']}")
+    actor = run.get('actor', {})
+    require(str(run.get('id')) == retry['runId'] and run.get('path') == WORKFLOW_PATH
+            and run.get('head_sha') == retry['operatorSource'] and run.get('head_branch') == 'main'
+            and run.get('event') == 'workflow_dispatch' and run.get('run_attempt') == 1
+            and run.get('repository', {}).get('id') == run.get('head_repository', {}).get('id') == 1458033181
+            and actor.get('id') == 362406375 and actor.get('login') == 'jems-dev-plan-initiator[bot]'
+            and run.get('status') == 'completed' and run.get('conclusion') == 'failure'
+            and run.get('display_title') == title, 'DEV_IMAGE_EXACT_FAILED_ORIGINAL_RUN_REQUIRED')
+    plan_creation_time({'source': retry['operatorSource'], 'planRun': retry['planRunId'],
+                        'candidate': request['candidate']}, 'build')
+    protected.verify_owner_review(retry['runId'], environment=ENVIRONMENT)
+
+
+def original_submission(cloud, manifest, retry, group):
+    candidate = manifest['sourceSha']
+    path = f'{RECEIPTS}{candidate}/{group}/submitted.json'
+    receipt = json.loads(cloud.read(path, retry[group + 'SubmittedGeneration'], 100_000))
+    operation = str(uuid5(NAMESPACE_URL, f"{planner.REPOSITORY}/{retry['operatorSource']}/{candidate}/{retry['planRunId']}/{group}"))
+    require(images.validate_receipt(manifest, receipt) == GROUPS[group] and receipt.get('operationId') == operation
+            and receipt.get('submitRunId') == retry['runId'] and receipt.get('planRunId') == retry['planRunId']
+            and receipt.get('planSha256') == retry['planSha256'] and receipt.get('verified') is False
+            and receipt.get('status') == 'submitted-awaiting-verification' and not receipt.get('images'),
+            'DEV_IMAGE_ORIGINAL_SUBMISSION_MISMATCH')
+    return receipt
+
+
+def verify_retry_predecessor(cloud, manifest, retry, root):
+    candidate = manifest['sourceSha']
+    app_key = f'{candidate}/app/verified.json'
+    services_key = f'{candidate}/services/'
+    require(cloud.receipt_generation(services_key + 'verified.json') is None
+            and cloud.receipt_generation(services_key + 'retry-1/intent.json') is None,
+            'DEV_IMAGE_ALREADY_VERIFIED_OR_RETRY_RESERVED')
+    original = original_submission(cloud, manifest, retry, 'services')
+    require(original['buildId'] == retry['servicesBuildId'], 'DEV_IMAGE_ORIGINAL_BUILD_ID_MISMATCH')
+    build = cloud.run('builds', 'describe', original['buildId'], '--region', manifest['region'])
+    expected = images.recipe(manifest, GROUPS['services'], original['operationId'],
+                             sandbox_buildkit=original.get('sandboxBuildKit', False))
+    fields = {'status', 'pullTiming', 'timing', 'exitCode'}
+    require(isinstance(build, dict), 'DEV_IMAGE_ORIGINAL_SANDBOX_STEP_FAILURE_REQUIRED')
+    steps = build.get('steps', [])
+    require(build.get('id') == original['buildId'] and build.get('projectId') == manifest['projectId']
+            and build.get('status') == 'FAILURE'
+            and all(build.get(key) == expected[key] for key in ('serviceAccount', 'images', 'tags'))
+            and isinstance(steps, list) and all(isinstance(step, dict) for step in steps)
+            and [{k: v for k, v in step.items() if k not in fields} for step in steps] == expected['steps']
+            and [step.get('status') for step in steps] == ['SUCCESS', 'SUCCESS', 'SUCCESS', 'FAILURE'],
+            'DEV_IMAGE_ORIGINAL_SANDBOX_STEP_FAILURE_REQUIRED')
+    with tempfile.TemporaryDirectory(prefix='jems-dev-original-services-') as directory:
+        _, archive_sha = images.reviewed_archive(root, Path(directory), candidate, GROUPS['services'])
+    provenance = build.get('sourceProvenance', {})
+    resolved = provenance.get('resolvedStorageSource', {})
+    declared = build.get('source', {}).get('storageSource', {})
+    hashes = provenance.get('fileHashes', {})
+    archive_hash = base64.b64encode(bytes.fromhex(archive_sha)).decode()
+    require(archive_sha == original['sourceArchiveSha256']
+            and resolved.get('bucket') == manifest['projectId'] + '-build-source'
+            and isinstance(resolved.get('object'), str) and resolved['object'].startswith('source/')
+            and bool(re.fullmatch(r'[1-9][0-9]*', str(resolved.get('generation', ''))))
+            and all(declared.get(key) == resolved.get(key) for key in ('bucket', 'object'))
+            and (not declared.get('generation') or str(declared['generation']) == str(resolved['generation']))
+            and isinstance(hashes, dict) and len(hashes) == 1
+            and any(entry.get('type') == 'SHA256' and entry.get('value') == archive_hash
+                    for entry in next(iter(hashes.values())).get('fileHash', [])),
+            'DEV_IMAGE_ORIGINAL_SERVICES_SOURCE_PROVENANCE_REQUIRED')
+    app = images.verify_existing_build(manifest, cloud, original_submission(cloud, manifest, retry, 'app'), root)
+    generation = cloud.receipt_generation(app_key)
+    if generation:
+        require(json.loads(cloud.read(RECEIPTS + app_key, generation, 100_000)) == app,
+                'DEV_IMAGE_EXISTING_APP_VERIFICATION_MISMATCH')
+    else:
+        generation = cloud.append(app_key, app)
+    return {'buildId': app['buildId'], 'receiptGeneration': generation, 'images': app['images']}
+
 
 def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_current, clock=protected.utc_now):
     cloud.verify_target()
@@ -127,6 +262,13 @@ def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_current,
     for name, spec in proposal['builds'].items():
         key = f"{proposal['candidate']}/{name}/"
         evidence = {'planRunId': proposal['planRunId'], 'planSha256': request['planSha256'], 'submitRunId': request['run']}
+        retry = proposal.get('servicesRetry')
+        attempt_key = key
+        if retry:
+            require(name == 'services' and spec['components'] == GROUPS['services'], 'DEV_IMAGE_SERVICES_ONLY_RETRY_REQUIRED')
+            attempt_key += 'retry-1/'
+            evidence['servicesRetry'] = retry
+            evidence['originalSubmitRunId'] = retry['runId']
         with planner.plan_stage('submit_' + name):
             def reserve(receipt):
                 require(receipt['sourceArchiveSha256'] == spec['sourceArchiveSha256'], 'DEV_IMAGE_ARCHIVE_CHANGED')
@@ -134,10 +276,10 @@ def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_current,
                 require_fresh(proposal, clock())
                 # Append is create-only and reads the exact saved generation
                 # before returning. A lost response leaves this intent in place.
-                return cloud.append(key + 'intent.json', {**receipt, **evidence})
+                return cloud.append(attempt_key + 'intent.json', {**receipt, **evidence})
 
             def record_response(receipt):
-                return cloud.append(key + 'submitted.json', {**receipt, **evidence})
+                return cloud.append(attempt_key + 'submitted.json', {**receipt, **evidence})
 
             receipt = images.submit_build(manifest, cloud, root, spec['components'], spec['operationId'], reserve, record_response)
             pending[name] = (key, receipt, evidence)
@@ -152,8 +294,16 @@ def verify(cloud, manifest, pending, *, root=ROOT, timer=time.monotonic, wait=ti
             with planner.plan_stage('verify_' + name):
                 build = cloud.run('builds', 'describe', receipt['buildId'], '--region', manifest['region'])
                 require(isinstance(build, dict) and build.get('id') == receipt['buildId'], 'DEV_IMAGE_BUILD_ID_MISMATCH')
-                if build.get('status') in PENDING:
+                status = build.get('status')
+                require(isinstance(status, str), 'DEV_IMAGE_CLOUD_BUILD_STATUS_UNKNOWN')
+                if status in PENDING:
                     continue
+                if status != 'SUCCESS':
+                    require(status in TERMINAL_FAILURES, 'DEV_IMAGE_CLOUD_BUILD_STATUS_UNKNOWN')
+                    failure = build.get('failureInfo')
+                    kind = failure.get('type') if isinstance(failure, dict) else None
+                    suffix = '_' + kind if isinstance(kind, str) and kind in FAILURE_TYPES else ''
+                    require(False, f'DEV_IMAGE_CLOUD_BUILD_{status}{suffix}')
                 result = images.verify_existing_build(manifest, cloud, receipt, root)
                 generation = cloud.append(key + 'verified.json', {**result, **evidence})
                 verified[name] = {'buildId': result['buildId'], 'receiptGeneration': generation, 'images': result['images']}
@@ -173,6 +323,8 @@ def main():
             request = context(os.environ, args.phase)
             target = planner.target(os.environ.get('DEV_PROJECT_NUMBER'))
             verify_current(request)
+            if request.get('servicesRetry'):
+                verify_original_run(request)
             if args.phase != 'plan':
                 protected.verify_owner_review(request['run'], environment=ENVIRONMENT)
             created = plan_creation_time(request, args.phase)
@@ -189,8 +341,14 @@ def main():
                 planner.credentials(os.environ, target, provider_name=PROVIDER, account=ACCOUNT, mode='image_submit')
                 cloud = Cloud(target)
             with planner.plan_stage('image_builds'):
+                verified = {}
+                if request.get('servicesRetry'):
+                    cloud.verify_target()
+                    manifest = {**target, 'sourceSha': request['candidate']}
+                    with planner.plan_stage('verify_services_retry_predecessor'):
+                        verified['app'] = verify_retry_predecessor(cloud, manifest, request['servicesRetry'], ROOT)
                 manifest, pending = submit(cloud, proposal, request)
-                verified = verify(cloud, manifest, pending)
+                verified.update(verify(cloud, manifest, pending))
             print(json.dumps({'status': 'DEV_IMAGES_VERIFIED', 'candidate': request['candidate'],
                               'planSha256': plan_sha, 'builds': verified}, sort_keys=True))
         return 0

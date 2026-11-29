@@ -70,9 +70,20 @@ def original_request(request):
     protected.verify_owner_review(request['run'], environment=runtime.ENVIRONMENT)
     created = runtime.plan_creation_time(request, 'build')
     runtime.fetch_candidate(request['candidate'])
-    proposal = runtime.plan(TARGET, request, created)
-    require(planner.digest(proposal) == request['planSha256'], 'DEV_IMAGE_RECOVERY_PLAN_MISMATCH')
-    return proposal
+    return matching_plan(runtime.plan(TARGET, request, created), request['planSha256'])
+
+
+def matching_plan(proposal, approved_digest):
+    if planner.digest(proposal) == approved_digest:
+        return proposal
+    # The original app and source archive bytes are unchanged. Older plans
+    # omitted BuildKit on the sandbox step, which changes the approved digest.
+    services = proposal['builds']['services']
+    manifest = {**proposal['target'], 'sourceSha': proposal['candidate']}
+    recipe = images.recipe(manifest, services['components'], services['operationId'], sandbox_buildkit=False)
+    historical = {**proposal, 'builds': {**proposal['builds'], 'services': {**services, 'recipe': recipe}}}
+    require(planner.digest(historical) == approved_digest, 'DEV_IMAGE_RECOVERY_PLAN_MISMATCH')
+    return historical
 
 
 def read_object(cloud, key):
@@ -93,6 +104,8 @@ def accepted_build(cloud, request, proposal, group):
             and submitted.get('verified') is False and submitted.get('deployed') is False and submitted.get('images') == {}
             and submitted.get('manifestSha256') == fingerprint(manifest)
             and submitted.get('operationId') == spec['operationId']
+            and images.recipe(manifest, spec['components'], spec['operationId'],
+                              sandbox_buildkit=submitted.get('sandboxBuildKit', False)) == spec['recipe']
             and submitted.get('sourceArchiveSha256') == spec['sourceArchiveSha256']
             and submitted.get('planRunId') == request['planRun'] and submitted.get('planSha256') == request['planSha256']
             and submitted.get('submitRunId') == request['run'], 'DEV_IMAGE_RECOVERY_SUBMISSION_MISMATCH')

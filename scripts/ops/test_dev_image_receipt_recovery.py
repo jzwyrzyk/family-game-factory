@@ -9,9 +9,11 @@ GROUP = 'services'
 BUILD_ID = '10000000-0000-0000-0000-000000000002'
 OPERATION = '00000000-0000-0000-0000-000000000001'
 COMPONENTS = recovery.runtime.GROUPS[GROUP]
-PROPOSAL = {'createdAt': '2026-11-29T18:41:28+00:00', 'reviewBy': '2026-11-29T19:41:28+00:00',
-            'builds': {GROUP: {'components': COMPONENTS, 'operationId': OPERATION, 'sourceArchiveSha256': 'd' * 64}}}
 MANIFEST = {**recovery.TARGET, 'sourceSha': REQUEST['candidate']}
+PROPOSAL = {'createdAt': '2026-11-29T18:41:28+00:00', 'reviewBy': '2026-11-29T19:41:28+00:00',
+            'target': recovery.TARGET, 'candidate': REQUEST['candidate'],
+            'builds': {GROUP: {'components': COMPONENTS, 'operationId': OPERATION, 'sourceArchiveSha256': 'd' * 64,
+                              'recipe': recovery.images.recipe(MANIFEST, COMPONENTS, OPERATION, sandbox_buildkit=False)}}}
 KEY = f"{recovery.runtime.RECEIPTS}{REQUEST['candidate']}/{GROUP}/"
 
 
@@ -66,6 +68,15 @@ def execute(cloud, approved=None):
 
 
 class DevImageReceiptRecoveryTests(unittest.TestCase):
+    def test_original_plan_digest_selects_exact_legacy_or_buildkit_recipe(self):
+        current = {**PROPOSAL, 'builds': {GROUP: {**PROPOSAL['builds'][GROUP],
+                  'recipe': recovery.images.recipe(MANIFEST, COMPONENTS, OPERATION)}}}
+        for approved in (PROPOSAL, current):
+            digest = recovery.planner.digest(approved)
+            self.assertEqual(recovery.matching_plan(current, digest), approved)
+        with self.assertRaisesRegex(recovery.planner.DevError, 'PLAN_MISMATCH'):
+            recovery.matching_plan(current, '0' * 64)
+
     def test_status_only_for_failed_or_pending_accepted_build(self):
         for status in ('FAILURE', 'QUEUED'):
             with self.subTest(status=status), patch.object(recovery.images, 'verify_existing_build') as verifier:
@@ -106,6 +117,10 @@ class DevImageReceiptRecoveryTests(unittest.TestCase):
         cloud = Cloud()
         cloud.submitted['planSha256'] = '0' * 64
         cloud.intent['planSha256'] = '0' * 64
+        with self.assertRaisesRegex(recovery.planner.DevError, 'SUBMISSION_MISMATCH'):
+            execute(cloud)
+        cloud = Cloud()
+        cloud.submitted['sandboxBuildKit'] = cloud.intent['sandboxBuildKit'] = True
         with self.assertRaisesRegex(recovery.planner.DevError, 'SUBMISSION_MISMATCH'):
             execute(cloud)
         cloud = Cloud()

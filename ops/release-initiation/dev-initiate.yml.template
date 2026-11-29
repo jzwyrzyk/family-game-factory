@@ -38,6 +38,10 @@ on:
         description: Verified private services image receipt generation for runtime creation.
         required: false
         type: string
+      services_retry:
+        description: Optional original run, plan and receipt identities for a services-only build retry
+        required: false
+        type: string
 permissions: {}
 concurrency:
   group: dev-release-initiation
@@ -62,6 +66,7 @@ jobs:
       RELEASE_IMAGE_CANDIDATE: ${{ inputs.candidate }}
       RELEASE_APP_IMAGE_GENERATION: ${{ inputs.app_image_generation }}
       RELEASE_SERVICE_IMAGE_GENERATION: ${{ inputs.service_image_generation }}
+      RELEASE_IMAGE_SERVICES_RETRY: ${{ inputs.services_retry }}
       RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
       RELEASE_INSTALLATION_ID: ${{ vars.RELEASE_INSTALLATION_ID }}
       RELEASE_BOT_ID: ${{ vars.RELEASE_BOT_ID }}

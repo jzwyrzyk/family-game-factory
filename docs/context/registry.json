@@ -898,10 +898,10 @@
         "scripts/environments/ci_evidence.py"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T14:49:23.600Z",
-      "sourceDigest": "cfced2f0c95ff4b7311ee399da44107cffabb548134c2b29b6e9b0c27a7b02bf",
+      "reviewedAt": "2026-11-29T18:22:19.601Z",
+      "sourceDigest": "f2794cbed80e81a1cb27ffd035cd421a4c50dbf855a4e60248648b94d689f10c",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The guided-creation browser fixture waits for the exact synthetic POST from the Build click and retains its original evidence, single-submit, and approval assertions.",
+      "reviewReason": "The construction browser fixtures now wait for saved-progress recovery to unlock source writes before changing a profile or reopening a game. Gameplay, persistence and recovery assertions remain in place.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T19:35:57.768Z",
-      "sourceDigest": "d01cbe27d2ef0891cd8ad9cfd293c457497253f7fcf239b5009bcda331f62d91",
+      "reviewedAt": "2026-11-29T22:33:23.006Z",
+      "sourceDigest": "c9250bde635b9db341d259968483256774ec78a3c6d2a91ef940fae657580b24",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented exact original and repaired build evidence for removing the two bootstrap DEV repository readers after both groups verify.",
+      "reviewReason": "Reconciled the bounded dispatcher diagnostics and services-only BuildKit retry with first runtime dispatch, exact accepted-build proof recovery for both recipes, and split-run cleanup.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

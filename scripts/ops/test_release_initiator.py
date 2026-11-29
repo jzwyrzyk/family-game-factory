@@ -1,11 +1,13 @@
 import copy
 import base64
+from io import BytesIO
 import subprocess
 import tempfile
 import json
 import pathlib
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 import release_initiator as r
 
 
@@ -48,6 +50,79 @@ class FakeGitHub:
 
 
 class InitiatorTests(unittest.TestCase):
+    @staticmethod
+    def http_error(status, headers):
+        return HTTPError('https://example.invalid/private-raw-url', status, 'private detail', headers,
+                         BytesIO(b'private response body'))
+
+    def test_forbidden_get_reports_fixed_endpoint_and_distinguishes_app_auth(self):
+        api = r.GitHub()
+        for path, token, expected in (('/repos/' + r.REPOSITORY, None,
+                                       ('repository', 'anonymous', 'anonymous_access_forbidden')),
+                                      ('/app', 'private-app-jwt',
+                                       ('app_metadata', 'app_jwt', 'application_access_forbidden'))):
+            with self.subTest(endpoint=expected[0]), patch.object(api.opener, 'open', side_effect=self.http_error(403, {
+                    'X-RateLimit-Remaining': '321', 'Retry-After': 'private invalid value'})) as call:
+                with self.assertRaises(r.RequestStop) as failure:
+                    api.request(path, token)
+                call.assert_called_once()
+                detail = failure.exception.details
+                self.assertEqual((detail['endpoint'], detail['auth'], detail['kind']), expected)
+                self.assertEqual((detail['method'], detail['phase'], detail['status']), ('GET', 'read', 403))
+                self.assertEqual(detail['rateLimit'], {'remaining': 321})
+                self.assertNotIn('private', json.dumps(detail))
+
+    def test_only_confirmed_short_anonymous_get_rate_limits_retry_once(self):
+        cases = [
+            ({'Retry-After': '2'}, None, 2),
+            ({'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1003'}, None, 2.1),
+            ({'Retry-After': '9'}, None, None),
+            ({'X-RateLimit-Remaining': '0'}, None, None),
+            ({'Retry-After': '1'}, 'private-installation-token', None),
+        ]
+        for headers, token, delay in cases:
+            api = r.GitHub()
+            # Raise two distinct responses to prove the bounded second attempt.
+            with self.subTest(headers=headers, authenticated=bool(token)), \
+                 patch.object(api.opener, 'open', side_effect=[self.http_error(403, headers), self.http_error(429, headers)]) as call, \
+                 patch.object(r.time, 'time', return_value=1001), patch.object(r.time, 'sleep') as sleep:
+                with self.assertRaises(r.RequestStop) as failure:
+                    api.request('/repos/' + r.REPOSITORY, token)
+                self.assertEqual(failure.exception.details['kind'], 'rate_limit')
+                if delay is None:
+                    sleep.assert_not_called()
+                    call.assert_called_once()
+                    self.assertEqual(failure.exception.details['status'], 403)
+                else:
+                    sleep.assert_called_once_with(delay)
+                    self.assertEqual(call.call_count, 2)
+                    self.assertEqual(failure.exception.details['status'], 429)
+
+    def test_no_dispatch_or_token_request_retry_even_under_short_rate_limit(self):
+        cases = [(f'/repos/{r.REPOSITORY}/actions/workflows/{r.IMAGE_WORKFLOW}/dispatches', 'POST', 'dispatch'),
+                 (f'/repos/{r.REPOSITORY}/actions/workflows/{r.CREATE_WORKFLOW}/dispatches', 'POST', 'dispatch'),
+                 ('/app/installations/123/access_tokens', 'POST', 'token_create'),
+                 ('/installation/token', 'DELETE', 'token_revoke')]
+        api = r.GitHub()
+        for path, method, phase in cases:
+            with self.subTest(phase=phase), patch.object(api.opener, 'open', side_effect=self.http_error(429, {'Retry-After': '1'})) as call, \
+                 patch.object(r.time, 'sleep') as sleep:
+                with self.assertRaises(r.RequestStop) as failure:
+                    api.request(path, 'private-token', method)
+                self.assertEqual((failure.exception.details['method'], failure.exception.details['phase']), (method, phase))
+                call.assert_called_once()
+                sleep.assert_not_called()
+
+    def test_runtime_gate_reads_have_the_same_fixed_categories(self):
+        target = '/repos/' + r.REPOSITORY
+        for route, category in ((f'{target}/actions/workflows/{r.CREATE_WORKFLOW}', 'target_workflow'),
+                                (f'{target}/environments/{r.CREATE_ENVIRONMENT}', 'target_environment'),
+                                (f'{target}/environments/{r.CREATE_ENVIRONMENT}/deployment-branch-policies',
+                                 'environment_branch_policies')):
+            with self.subTest(category=category):
+                self.assertEqual(r.request_details(route, 'GET', None),
+                                 {'endpoint': category, 'method': 'GET', 'phase': 'read', 'auth': 'anonymous'})
+
     def test_single_exact_dispatch_scoped_token_and_revoke(self):
         api = FakeGitHub()
         report = r.initiate(api, env(), signer=lambda *_: 'private-fixture-jwt')
@@ -120,11 +195,26 @@ class InitiatorTests(unittest.TestCase):
             'manifest_generation': '24', 'manifest_sha256': 'd' * 64, 'app_image_generation': '25',
             'service_image_generation': '26'})
         for change in ({'DEV_CREATE_DISPATCH_APPROVED_SHA': ''}, {'RELEASE_APP_IMAGE_GENERATION': 'latest'},
-                       {'RELEASE_PLAN_RUN_ID': '123'}, {'RELEASE_OPERATION': 'plan'}):
+                       {'RELEASE_PLAN_RUN_ID': '123'}, {'RELEASE_OPERATION': 'plan'},
+                       {'RELEASE_IMAGE_SERVICES_RETRY': '{}'}):
             rejected = FakeGitHub()
             with self.subTest(change=change), self.assertRaises(r.Stop):
                 r.initiate(rejected, {**settings, **change})
             self.assertFalse(rejected.calls)
+
+    def test_services_retry_uses_the_same_protected_dispatch_route(self):
+        settings = {**env(), 'RELEASE_OPERATION': 'build-dev-images', 'DEV_IMAGE_DISPATCH_APPROVED_SHA': 'a' * 40,
+                    'RELEASE_IMAGE_CANDIDATE': 'e' * 40, 'RELEASE_PLAN_RUN_ID': '712', 'RELEASE_PLAN_SHA256': 'd' * 64}
+        retry = {'runId': '95', 'planRunId': '94', 'operatorSource': 'c' * 40, 'planSha256': 'c' * 64,
+                 'appSubmittedGeneration': '9888', 'servicesSubmittedGeneration': '9889',
+                 'servicesBuildId': 'aaaaaaaa-aabb-ccdd-eeff-bbbbbbbbbbbb'}
+        route, gate, inputs = r.intent({**settings, 'RELEASE_IMAGE_SERVICES_RETRY': json.dumps(retry)}, 'b' * 40)
+        self.assertEqual((route, gate), (r.IMAGE_WORKFLOW, r.IMAGE_ENVIRONMENT))
+        self.assertEqual(json.loads(inputs['services_retry']), retry)
+        for invalid in ({**retry, 'planRunId': '712'}, {**retry, 'extra': 'fixture'},
+                        {**retry, 'servicesSubmittedGeneration': 'latest'}):
+            with self.subTest(invalid=invalid), self.assertRaises(r.Stop):
+                r.intent({**settings, 'RELEASE_IMAGE_SERVICES_RETRY': json.dumps(invalid)}, 'b' * 40)
 
     def test_approval_safeguard_changes_block_before_key(self):
         for change in ('bypass', 'self_review', 'reviewer'):
