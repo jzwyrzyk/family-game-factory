@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T16:11:53.809Z",
-      "sourceDigest": "cbe7aef17d3b30338ea14bf0ecb753662fc485c2c6cbc67960b733ceca08f87b",
+      "reviewedAt": "2026-11-29T17:58:24.636Z",
+      "sourceDigest": "7a4e1b824d7c10edec9d710704f390cab6d9b17b1cb3f2f3b28a3963018f16d9",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the portable DEV deployment helper source and the requirement to reserve a privately retained build intent before submitting from a protected workflow. Operations CI runs the DEV helper fixtures without cloud credentials. No active deployment workflow or authority is introduced.",
+      "reviewReason": "Documented the source-pinned image planner, its approved build transport, DEV-only identity proposal and immutable receipts. Covered the protected context, digest and operation replay with offline tests.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

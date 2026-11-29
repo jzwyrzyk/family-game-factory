@@ -28,6 +28,8 @@ API_WORKFLOW = 'jems-dev-api-enablement.yml'
 API_ENVIRONMENT = 'jems-dev-api-enablement'
 FOUNDATION_WORKFLOW = 'jems-dev-foundation-apply.yml'
 FOUNDATION_ENVIRONMENT = 'jems-dev-foundation-apply'
+IMAGE_WORKFLOW = 'jems-dev-runtime-images.yml'
+IMAGE_ENVIRONMENT = 'jems-dev-runtime-images'
 PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
 
 
@@ -51,7 +53,7 @@ class GitHub:
         require(path.startswith('/') and not path.startswith('//'), 'invalid_api_path')
         if method != 'GET':
             dispatch_paths = {f'/repos/{REPOSITORY}/actions/workflows/{name}/dispatches'
-                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW)}
+                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW)}
             require((method == 'POST' and (re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path)
                                           or path in dispatch_paths))
                     or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
@@ -90,6 +92,17 @@ def context(env):
 def intent(env, source):
     operation = env.get('RELEASE_OPERATION', 'plan')
     inputs = {'source': source}
+    candidate = env.get('RELEASE_IMAGE_CANDIDATE', '')
+    if operation == 'build-dev-images':
+        require(env.get('DEV_IMAGE_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'),
+                'dev_image_dispatch_not_installed')
+        inputs.update(operation='build', candidate=candidate,
+                      plan_run_id=env.get('RELEASE_PLAN_RUN_ID', ''), plan_sha256=env.get('RELEASE_PLAN_SHA256', ''))
+        require(re.fullmatch(r'[a-f0-9]{40}', candidate) and re.fullmatch(r'[1-9][0-9]{0,19}', inputs['plan_run_id'])
+                and re.fullmatch(r'[a-f0-9]{64}', inputs['plan_sha256']) and not env.get('RELEASE_PLAN_GENERATION'),
+                'exact_dev_image_plan_required')
+        return IMAGE_WORKFLOW, IMAGE_ENVIRONMENT, inputs
+    require(not candidate, 'unexpected_dev_image_candidate')
     if operation == 'plan':
         require(not any(env.get(name) for name in ('RELEASE_PLAN_RUN_ID', 'RELEASE_PLAN_GENERATION',
                                                   'RELEASE_PLAN_SHA256')), 'unexpected_plan_inputs')

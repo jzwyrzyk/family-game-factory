@@ -22,20 +22,29 @@ ACCOUNT = f'jems-dev-api-enable@{planner.PROJECT}.iam.gserviceaccount.com'
 RECEIPTS = 'api-enablement/'
 
 
-def inputs(env, *, workflow=WORKFLOW, prefix='DEV_API'):
-    require = planner.require
-    require(env.get('GITHUB_ACTIONS') == 'true' and env.get('GITHUB_REPOSITORY') == planner.REPOSITORY
-            and env.get('GITHUB_REPOSITORY_ID') == '1458033181'
-            and env.get('GITHUB_REPOSITORY_OWNER_ID') == '356692244'
-            and env.get('GITHUB_REF') == 'refs/heads/main' and env.get('GITHUB_REF_PROTECTED') == 'true'
-            and env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and env.get('GITHUB_RUN_ATTEMPT') == '1'
-            and env.get('GITHUB_WORKFLOW_REF') == workflow, f'PROTECTED_{prefix}_WORKFLOW_REQUIRED')
+def require_protected_workflow(env, workflow, prefix):
+    planner.require(env.get('GITHUB_ACTIONS') == 'true' and env.get('GITHUB_REPOSITORY') == planner.REPOSITORY
+                    and env.get('GITHUB_REPOSITORY_ID') == '1458033181'
+                    and env.get('GITHUB_REPOSITORY_OWNER_ID') == '356692244'
+                    and env.get('GITHUB_REF') == 'refs/heads/main' and env.get('GITHUB_REF_PROTECTED') == 'true'
+                    and env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and env.get('GITHUB_RUN_ATTEMPT') == '1'
+                    and env.get('GITHUB_WORKFLOW_REF') == workflow, f'PROTECTED_{prefix}_WORKFLOW_REQUIRED')
+
+
+def dispatcher_actor(env, prefix):
     actor = env.get(f'{prefix}_DISPATCHER_LOGIN', '')
     actor_id = env.get(f'{prefix}_DISPATCHER_ID', '')
-    require(re.fullmatch(r'[a-z0-9][a-z0-9-]*\[bot\]', actor) and actor != 'github-actions[bot]'
-            and re.fullmatch(r'[1-9][0-9]*', actor_id) and actor_id not in {'356692244', '41898282'}
-            and env.get('GITHUB_ACTOR') == env.get('GITHUB_TRIGGERING_ACTOR') == actor
-            and env.get('GITHUB_ACTOR_ID') == actor_id, f'PINNED_{prefix}_DISPATCHER_REQUIRED')
+    planner.require(re.fullmatch(r'[a-z0-9][a-z0-9-]*\[bot\]', actor) and actor != 'github-actions[bot]'
+                    and re.fullmatch(r'[1-9][0-9]*', actor_id) and actor_id not in {'356692244', '41898282'}
+                    and env.get('GITHUB_ACTOR') == env.get('GITHUB_TRIGGERING_ACTOR') == actor
+                    and env.get('GITHUB_ACTOR_ID') == actor_id, f'PINNED_{prefix}_DISPATCHER_REQUIRED')
+    return actor, actor_id
+
+
+def inputs(env, *, workflow=WORKFLOW, prefix='DEV_API'):
+    require = planner.require
+    require_protected_workflow(env, workflow, prefix)
+    actor, actor_id = dispatcher_actor(env, prefix)
     source = env.get(f'{prefix}_SOURCE', '')
     require(re.fullmatch(r'[a-f0-9]{40}', source)
             and source == env.get('GITHUB_SHA') == env.get('GITHUB_WORKFLOW_SHA'), f'EXACT_{prefix}_SOURCE_REQUIRED')
