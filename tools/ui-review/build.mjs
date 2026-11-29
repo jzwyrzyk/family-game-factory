@@ -32,7 +32,8 @@ if(!exact)execFileSync('python3',['tools/ui-review/prepare-assets.py'],{stdio:'i
 for(const name of files){const ext=path.extname(name);if(!types[ext]||name==='factory-config.json')continue;assets[name.replaceAll('\\','/')]=[types[ext],(await fs.readFile(path.join(!exact&&name.startsWith('jems-pals/')&&name.endsWith('.webp')?'work/ui-review/assets':'public',name))).toString('base64')];}
 const sampleNames=drawingOnly?[]:['rocket','rock','dragon','world'];
 const samplePictures=Object.fromEntries(await Promise.all(sampleNames.map(async name=>[name,(await fs.readFile('tests/game-art/'+name+'.png')).toString('base64')])));
-const options={bundle:true,write:false,format:'iife',target:'chrome110',minify:true,define:{__JEMS_FLIGHT_FIXTURES__:JSON.stringify(samplePictures),'import.meta.env.BASE_URL':'"./"','import.meta.env.MODE':'"early-preview"','import.meta.env.DEV':'false','import.meta.env.PROD':'true'},plugins:[{name:'review-only',setup(b){
+// Match Vite's inline MP3 imports so authored readings also work offline.
+const options={bundle:true,write:false,format:'iife',target:'chrome110',minify:true,loader:{'.mp3':'dataurl'},define:{__JEMS_FLIGHT_FIXTURES__:JSON.stringify(samplePictures),'import.meta.env.BASE_URL':'"./"','import.meta.env.MODE':'"early-preview"','import.meta.env.DEV':'false','import.meta.env.PROD':'true'},plugins:[{name:'review-only',setup(b){
  if(!drawingOnly){
    b.onResolve({filter:/review-mode$/},a=>path.resolve(a.resolveDir,a.path)===path.join(root,'src/game-art/review-mode')?{path:'mode',namespace:'sample-game'}:null);
    b.onResolve({filter:/^\.\/review-package$/},a=>a.importer===path.join(root,'src/game-art/review.ts')?{path:'archive',namespace:'sample-game'}:null);

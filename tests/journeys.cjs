@@ -69,7 +69,7 @@ const fs = require('node:fs');
  }
  assert.deepEqual([...exitPaths].sort(),['checkpoint','game'],'Both visible exits take the player home');
  // Shared math: wrong response saved immediately, a useful hint, and supported recovery.
- await nav('My Powers');const labAttempt=await answerActivity(false);
+ await nav('Practice');await page.click('#lab-next');const labAttempt=await answerActivity(false);
  assert.equal(await page.locator('#lab-question .math-feedback').getAttribute('data-state'),'incorrect');
  assert.equal(await page.locator('#lab-question .math-hint').isVisible(),true);
  const savedWrong=await page.evaluate(id=>{const data=JSON.parse(localStorage.getItem('family-game-factory-state-v1'));return data.profiles.find(p=>p.id===data.activeProfile).learning.attempts.find(a=>a.id===id)},labAttempt.attemptId);
@@ -97,7 +97,7 @@ const fs = require('node:fs');
  // Failed local writes keep a child's draft and report failure.
  await nav('Create');await page.fill('#inventIdea','A rainbow swimming adventure');await page.click('#wizardNext');await page.click('#wizardNext');await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('Storage full')}});await page.click('#wizardSave');assert.match(await page.textContent('#createStatus'),/could not be saved/);assert.equal(await page.inputValue('#inventIdea'),'A rainbow swimming adventure');
  // Mobile pages fit and key controls stay reachable.
- await page.setViewportSize({width:375,height:812});for(const name of ['Play','Create','Remix','My Creations','My Powers']){await nav(name);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${name} overflows`)}
+ await page.setViewportSize({width:375,height:812});for(const name of ['Play','Create','Remix','My Creations','Practice']){await nav(name);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${name} overflows`)}
  assert.deepEqual(errors,[]);console.log('PASS: creation, remix, all games, math, parents, persistence, profiles, failed saves, mobile');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

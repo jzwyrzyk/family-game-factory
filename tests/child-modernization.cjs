@@ -16,14 +16,30 @@ try{for(const [name,width,height]of [['desktop',1440,1000],['landscape',1180,820
  await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/');await page.waitForFunction(()=>!!FG.studio&&!!FG.creation);await exploreWelcome(page);
  const back=async()=>{if(await page.locator('#creationBack').isVisible())await page.locator('#creationBack').click();else{if(!await page.locator('#creationMore').evaluate(e=>e.open))await page.locator('#creationMore summary').click();await page.locator('#creationMoreScenes').click();}};
  const capture=async label=>{await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,label+' fits '+name);await page.screenshot({path:out+'/'+name+'-'+label+'.png',fullPage:true});};
- await capture('home');
- assert.deepEqual(await page.locator('#studioDestinations strong').allTextContents(),['My Journey','My Art','Creative Studio']);
+ await page.locator('#studioDestinations img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+ await page.mouse.move(1,1);await capture('home');
+ assert.deepEqual(await page.locator('#studioDestinations strong').allTextContents(),['My Journey','Practice','My Art','Creative Studio']);
  const order=await page.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect().top;return [q('.studio-home-hero'),q('#studioDestinations'),q('#studioFavoritesSection'),q('#studioSavedSection')]});assert.ok(order.every((x,i)=>!i||x>order[i-1]),'hero, destinations, curated games, personal games');
  assert.equal(await page.locator('.studio-home-hero button:visible').count(),1);assert.equal(await page.locator('#studioStarters [data-starter]').count(),4);assert.equal(await page.locator('#studioOriginals [data-starter]').count(),2);
  const original=await page.evaluate(()=>JSON.stringify(FG.studio.exportNotebook().sessions));
  await page.locator('#studioJourneyTile').click();await assertTextContrast(page,'.jems-rank-details>summary','rank disclosure');await capture('journey');await page.locator('.jems-rank-details>summary').click();await capture('maker-ranks');await page.locator('.jems-rank-details>summary').click();
- for(const [key,target]of [['pals','#page-jems-pals'],['rewards','#page-jems-rewards'],['powers','#page-lab']]){await page.locator('.page:not(.hidden) [data-journey-section="'+key+'"]').click();await page.locator(target).waitFor({state:'visible'});await capture(key);}
+ assert.deepEqual(await page.locator('#page-jems-journey [data-journey-section]').evaluateAll(tabs=>tabs.map(tab=>tab.dataset.journeySection)),['overview','pals','rewards']);
+ assert.equal(await page.locator('#journeyPowers').count(),0,'Journey has no Practice card');
+ for(const [key,target]of [['pals','#page-jems-pals'],['rewards','#page-jems-rewards']]){await page.locator('.page:not(.hidden) [data-journey-section="'+key+'"]').click();await page.locator(target).waitFor({state:'visible'});await capture(key);}
  assert.equal(await page.evaluate(()=>JSON.stringify(FG.studio.exportNotebook().sessions)),original,'browsing progress creates no game records');
+ await navigate(page,'#studioNavHome');
+ const attemptCount=await page.evaluate(()=>FG.store.current().learning?.attempts?.length||0);
+ await page.locator('#studioPracticeTile').click();await page.locator('#page-lab').waitFor({state:'visible'});
+ assert.equal(await page.locator('#jemsPowersTitle').textContent(),'Practice');
+ assert.equal(await page.locator('#page-lab [data-journey-section]').count(),0);
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'jemsPowersTitle');
+ assert.deepEqual(await page.locator('#labLearningAdventure button:visible').allTextContents().then(text=>text.map(s=>s.trim())),['Math']);
+ assert.equal(await page.evaluate(()=>FG.learning.active),false,'opening Practice leaves the question closed');
+ assert.equal(await page.evaluate(()=>FG.store.current().learning?.attempts?.length||0),attemptCount,'browsing Practice creates no attempts');
+ assert.equal(await page.locator('#page-lab .practice-progress').evaluate(progress=>progress.open),false);
+ await page.mouse.move(1,1);await capture('practice');
+ await page.locator('#lab-next').click();await page.locator('#lab-question .math-activity').waitFor();
+ assert.equal(await page.evaluate(()=>FG.learning.active),true,'Start is required to open the activity');
  await navigate(page,'#studioNavHome');await page.locator('#studioScenes').click();await page.locator('#creationIntroduction').waitFor({state:'visible'});await assertTextContrast(page,'.creation-intro-heading h2,.creation-intro-heading p,#creationIntroResult','movement instructions');await capture('introduction');
  const read=page.locator('#creationRead');
  assert.equal(await page.evaluate(()=>window.playedStudioReadings),0,'reading requires a tap');

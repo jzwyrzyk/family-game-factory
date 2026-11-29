@@ -56,7 +56,7 @@ async function screenshotPixel(page,buffer,x,y){return page.evaluate(async({src,
    await require('./secondary-page-headers.cjs').checkSecondaryHeaders({page,app,out,name,width,height,offline});
    results.push(await capture('starter'));
    const cards=app.locator('.jems-world-overview > button');
-   assert.deepEqual(await cards.locator('strong').allTextContents(),['My Gems','My Pals','My Powers']);
+   assert.deepEqual(await cards.locator('strong').allTextContents(),['My Gems','My Pals']);
    const boxes=await cards.evaluateAll(nodes=>nodes.map(node=>{
     const {width,height,x,y}=node.getBoundingClientRect();
     return {width,height,x,y,padding:getComputedStyle(node).padding,radius:getComputedStyle(node).borderRadius};
@@ -70,15 +70,9 @@ async function screenshotPixel(page,buffer,x,y){return page.evaluate(async({src,
    if(!offline){
     await app.locator('.jems-world-overview').evaluate(el=>el.scrollIntoView({block:'center'}));
     await page.screenshot({path:`${out}/dashboard-${name}.png`});
-    for(const [button,destination] of [['jemsRewardsWidget','page-jems-rewards'],['journeyPowers','page-lab']]){
-     await app.locator('#'+button).focus();await page.keyboard.press('Enter');
-     await app.locator('#'+destination).waitFor({state:'visible'});
-     if(destination==='page-lab' && await app.evaluate(()=>FG.learning.active)){
-      // Leaving optional practice uses the existing My Games exit.
-      await app.locator('#studioNavHome').click();
-      await app.locator('#studioJourneyTile').click();
-     }else await app.locator('#'+destination+' [data-journey-section="overview"]').click();
-    }
+    await app.locator('#jemsRewardsWidget').focus();await page.keyboard.press('Enter');
+    await app.locator('#page-jems-rewards').waitFor({state:'visible'});
+    await app.locator('#page-jems-rewards [data-journey-section="overview"]').click();
    }
    if(offline){await page.click('#return');await page.selectOption('#scenario','unlocked');await page.waitForTimeout(1500);app=page.frames().find(f=>f.parentFrame()===page.mainFrame());await app.waitForFunction(()=>document.getElementById('page-studio-library')?.getAttribute('aria-busy')==='false');await page.selectOption('#destination','journey');await page.waitForTimeout(400);await page.click('#hide');}
    else{await app.locator('#studioPalsEntry').first().click();const starter=name==='portrait'?'kip':'navi';assert.equal(await app.locator('.pals-starter-grid [data-pals-focus^="starter-"]').count(),2);await app.locator('[data-pals-focus="starter-'+starter+'"]').click();await app.waitForFunction(id=>FG.pals.view()?.activeId===id,starter);await app.locator('.page:not(.hidden) [data-journey-section="overview"]').click();}

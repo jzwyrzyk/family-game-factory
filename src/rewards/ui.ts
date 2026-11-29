@@ -124,7 +124,7 @@ export function createRewardsPage(options: RewardsPageOptions) {
   hero.append(copy, maker);
   const progressExplanation = createGuideCard({
     id: 'jemsRewardsExplanation', tip: 'progress', title: 'More than one way to grow',
-    description: 'Your gems add up across activities. Your maker level grows as you test and improve your saved games. My Powers shows your practice; gems are not a skill score.',
+    description: 'Your gems add up across activities. Your maker level grows as you test and improve your saved games. Open Practice to see what you have been working on.',
     host: options.guidance,
     canAct: () => !disposed && !element.hidden && state.summary.owner === state.journey.ownerId,
     onError: message => { status.hidden = false; statusText.textContent = message; retry.hidden = true; },

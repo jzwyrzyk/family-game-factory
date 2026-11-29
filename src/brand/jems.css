@@ -251,8 +251,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible {
   border-color:#DAD4ED;background:var(--jems-color-hover-surface);
 }
 .studio-review .studio-math-options summary,.studio-review .studio-more>summary{color:#55319F}
-.studio-review #page-lab .panel:first-child{border-top:4px solid var(--jems-blue)}
-.studio-review #page-lab .panel:last-child{border-top:4px solid var(--jems-mint)}
+.studio-review #labActivity{border-top:4px solid var(--jems-blue)}
+.studio-review #page-lab .practice-progress{border-top:4px solid var(--jems-mint)}
 .studio-review #page-parent .panel:first-child{border-top:4px solid var(--jems-purple)}
 .studio-review #page-parent .panel:last-child{border-top:4px solid var(--jems-blue)}
 .studio-review .panel,.panel,.game-card{border-color:#DDE1EF;box-shadow:var(--jems-shadow-card)}
@@ -290,7 +290,7 @@ body:not(.studio-review) .btn.primary{background:var(--jems-action-blue);border-
 }
 
 /* Screenshot QA: restore legible text on newly light panels while preserving dark playable games.
-   Verified failure surfaces: desktop/mobile Home, Parent Controls, My Powers,
+   Verified failure surfaces: desktop/mobile Home, Parent Controls, Practice,
    Math interaction and optional legacy Arcade after the light-mode conversion. */
 
 /* The global display-heading rule is Ink by default; the creation tile needs white. */

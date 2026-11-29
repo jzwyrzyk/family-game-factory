@@ -28,7 +28,7 @@
     },
     {
       "id": "lab",
-      "label": "My Powers / learning",
+      "label": "Practice / learning",
       "action": "powers"
     },
     {
@@ -335,13 +335,14 @@
     "Creative Studio → scene → blocks → run → save → reopen",
     "Coding challenge → inspect target → rebuild → check / retry",
     "Art Studio → draw / upload → prepare → save → reuse",
-    "My Powers → Math / English → answer → hint / retry → next",
+    "Practice → Math / English → Start practicing → answer → hint / retry → next",
     "Parent → learner → progress → evidence → school → settings / export",
     "Gem Pals → choose / inspect → growth → create with Pal",
     "Rewards → gems → achievements → maker journey",
     "Notifications → build status → open saved creation",
     "Trusted devices → invitation → guardian choices → private adult session",
-    "My Games → My Journey → My Pals / Gems & achievements / My Powers → practice",
+    "My Games → My Journey → My Pals / Gems & achievements",
+    "My Games or Menu → Practice",
     "Creative Studio → first-visit movement → skip / finish → Make / Rebuild / experiment",
     "Ready saved conversation → unsent correction → explicit Build → updated review → explicit Build"
   ],

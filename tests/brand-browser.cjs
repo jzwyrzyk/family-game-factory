@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const {start}=require('./browser-server.cjs');
 const {assertTextContrast}=require('./helpers/text-contrast.cjs');
 const fs=require('node:fs');
-const SECONDARY_DESTINATIONS=[['studioNavScenes','Creative Studio'],['studioNavNotifications',/^Notifications, \d+ new, \d+ in progress$/],['studioNavJourney','My Journey']];
+const SECONDARY_DESTINATIONS=[['studioNavScenes','Creative Studio'],['studioNavNotifications',/^Notifications, \d+ new, \d+ in progress$/],['studioNavJourney','My Journey'],['studioNavPowers','Practice']];
 async function approvedIcons(page,basePath){
  const icons=await page.locator('svg.jems-icon').evaluateAll(elements=>elements.map(icon=>({
   name:icon.dataset.jemsIcon,hidden:icon.getAttribute('aria-hidden'),focusable:icon.getAttribute('focusable'),
@@ -204,10 +204,11 @@ async function currentNavigation(page,id){
    await navigate(page,'#studioNavPowers');
    await currentNavigation(page,'studioNavPowers');
    assert.equal(await page.locator('#page-lab').isVisible(),true);
-   const [question]=await assertTextContrast(page,'#page-lab .math-activity h2','My Powers Math question');
+   await page.click('#lab-next');
+   const [question]=await assertTextContrast(page,'#page-lab .math-activity h2','Practice Math question');
    assert.equal(question.foreground,'rgb(11, 30, 59)','Math uses approved Ink on the learning surface');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-   await page.screenshot({path:'test-results/jems-powers-'+label+'.png',fullPage:false});
+   await page.screenshot({path:'test-results/jems-practice-'+label+'.png',fullPage:false});
    console.log('jems brand '+label+': learning screen verified');
    await page.locator('footer [data-page="parent"]').click();
    assert.equal(await page.locator('#page-parent').isVisible(),true);

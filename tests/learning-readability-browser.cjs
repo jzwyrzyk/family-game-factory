@@ -122,6 +122,7 @@ async function journey(browser, base, device, viewport) {
     assert.equal(await page.evaluate(() => FG.store.current().language.totals.independent), 0);
 
     await navigate(page, '#studioNavPowers');
+    await page.click('#lab-next');
     await inspectActivity(page, '#lab-question .language-activity', `${device} English practice`);
     await page.screenshot({ path: `test-results/learning-readable-practice-language-${device}.png`, fullPage: false });
     // This patch changes presentation, not the existing optional-practice policy.

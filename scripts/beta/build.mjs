@@ -25,7 +25,8 @@ const familyBuild = {
 };
 await viteBuild({configFile:false,mode,base:'./',plugins:[familyBuild],build:{outDir:out,emptyOutDir:true,sourcemap:false}});
 await mkdir(out+'/features',{recursive:true});
-await bundle({entryPoints:['shell','games','learning','coding','problemSolving','artwork','remote'].map(n=>'src/family-beta/'+n+'.ts'),outdir:out+'/features',bundle:true,format:'esm',target:'es2022',define:{'import.meta.env.MODE':JSON.stringify(mode)},external:['/fonts/*'],minify:true,legalComments:'eof'});
+// Feature chunks use esbuild directly, so match Vite's inline MP3 imports.
+await bundle({entryPoints:['shell','games','learning','coding','problemSolving','artwork','remote'].map(n=>'src/family-beta/'+n+'.ts'),outdir:out+'/features',bundle:true,format:'esm',target:'es2022',loader:{'.mp3':'dataurl'},define:{'import.meta.env.MODE':JSON.stringify(mode)},external:['/fonts/*'],minify:true,legalComments:'eof'});
 for(const dir of ['features','assets']){
  for(const filename of (await readdir(out+'/'+dir)).filter(n=>n.endsWith('.css'))){
   const path=out+'/'+dir+'/'+filename;await writeFile(path,(await readFile(path,'utf8')).replace(/url\((["']?)\/(fonts|art)\//g,'url($1/play/$2/'));

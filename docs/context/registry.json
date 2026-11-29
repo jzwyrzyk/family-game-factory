@@ -168,10 +168,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:17:58.055Z",
-      "sourceDigest": "4f20b3606e4a3e1f3cb71e0fd4f3ce39b9ea4ab34b2c03c4fae866b50cf75849",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Recorded authored directions preserve the established tap-only narration and the child remains the author of scene dialogue and artwork.",
+      "reviewedAt": "2026-11-29T01:56:33.381Z",
+      "sourceDigest": "b9fd9f74190cc130184391a3033346a485e3bedcceb4242a99e294d6ee6a5725",
+      "reviewOutcome": "updated",
+      "reviewReason": "Recorded the approved direct Practice destination in product doctrine and retained the dated Journey and starter Pal decision.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -332,10 +332,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:17:58.507Z",
-      "sourceDigest": "4ff1b577072d6afb97b4dce60b44b8757d442a7b6b82f7fbc1dba0d23625919a",
+      "reviewedAt": "2026-11-29T01:56:33.604Z",
+      "sourceDigest": "b8178f510e50c6e3d7958e21a20df46c00a500ac72fcdbad9ae6dbf553c3f2e7",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the bundled Creative Studio readings and kept authored instructions distinct from profile-specific or hosted narration.",
+      "reviewReason": "Documented direct Practice entry and shared heading and focus, and documented the recorded Creative Studio clips in all three build variants.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -436,10 +436,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "6bd123cb686e924e0bf6ffdfbca93b8873fcdf92d7ca6221730523de56f091cc",
-      "reviewedAt": "2026-11-29T01:17:59.558Z",
+      "sourceDigest": "e0e139dc9bd58a28a2f08e0e883def366642f11dfd3cbdb900b7dc9a38b63145",
+      "reviewedAt": "2026-11-29T01:56:34.361Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented playback of the fixed introduction and its two outcomes without a browser voice or a remote provider.",
+      "reviewReason": "Documented where existing creative practice now opens and reviewed that authored audio remains a device-local clip and saved scene observations retain their owner scope.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -523,10 +523,10 @@
         "docs/rewards/previews/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "49d3def63835c53a12190dc6acf96fdad46fd50da8985a96c9a30dd50847be27",
-      "reviewedAt": "2026-11-26T22:12:17.481Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed shared buttons and collection headers. Reward eligibility and receipts remain owned by Rewards.",
+      "sourceDigest": "75f7eb61919c8e14ba2d3158ada360ff6b96c899e75cba7330183cb350987e65",
+      "reviewedAt": "2026-11-29T01:56:34.643Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the Practice label in rewards copy and the removed Journey shortcut. Gem earning, receipts, achievements, and reward persistence have the same rules.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -676,10 +676,10 @@
         "tests/theme-workspace.test.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-26T06:19:03.101Z",
-      "sourceDigest": "134e9976913f85d02341be13dc708122eb49b6e680a1ba4566198a90f17ffe60",
+      "reviewedAt": "2026-11-29T01:56:34.812Z",
+      "sourceDigest": "0098dfac013c0e31853e8d970ade9834a5c9f5d9e7d3a401e25541e7daef26a5",
       "reviewOutcome": "updated",
-      "reviewReason": "The active question and the start of English content are visible on normal My Powers entry; reviewed both real subject journeys and their grade-dependent question contracts.",
+      "reviewReason": "Documented explicit subject entry from Practice, grade and checkpoint continuity, and narrow-screen number-line legibility.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-20T19:05:57.591Z",
@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:17:59.890Z",
-      "sourceDigest": "5baaf1c9c176aedce57c2a7d97894dc35b1aa789b93e4cf30bd84652865a9767",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Extended the existing child modernization fixture to observe real bundled audio with an empty voice list, with no change to workflow coverage or release gates.",
+      "reviewedAt": "2026-11-29T01:59:34.755Z",
+      "sourceDigest": "a0c9f0925383067bbe6a8fe325e6f8dd079d2a330858c2d415b86c91cb99b589",
+      "reviewOutcome": "updated",
+      "reviewReason": "Updated standalone Practice coverage, exercised bundled and dynamic narration, preserved navigation and learning guards, and verified that the native migration observer records actual browser storage operations.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1183,10 +1183,10 @@
         "scripts/development/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T01:02:43.339Z",
-      "sourceDigest": "dd0f92815b93e9e98d633854bd8d5bcbc37e7df173b6c76da72e24ed00e69814",
+      "reviewedAt": "2026-11-29T01:56:35.364Z",
+      "sourceDigest": "68c9ed2616c2da0491a3de726f889ae6d889e847cfe6f5b6a1a29e676fdd872c",
       "reviewOutcome": "updated",
-      "reviewReason": "Preserved the protected DEV planner and recorded its successful private-plan readback alongside the held #226 release and unchanged live acceptance gates.",
+      "reviewReason": "Documented offline review navigation. Embedded the same local audio assets in the standalone and protected family builds without changing environment deployment or provider activation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1572,10 +1572,10 @@
         "tests/problem-solving-*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "8347cdd2f3e1722c9a617ea027f04d3425b83aeece5cf316bd3eddcc23199a05",
-      "reviewedAt": "2026-11-25T23:20:59.029Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The integrated existing experiment shortcut still opens the guarded practice destination. The activity evidence and assessment contract are unchanged.",
+      "sourceDigest": "7a988b8f89e56ec412173d584a4f9274a0cb10fd2d5900da10406f630e43a2f1",
+      "reviewedAt": "2026-11-29T02:00:00.458Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "Documented More to try as an entry to the existing experiment, preserved per-profile evidence, and checked the visible Practice destinations preserve the current learning checkpoint.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -1725,10 +1725,10 @@
         "public/jems-pals-extra/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "ac4fecb27cfb0593643695633a16aef5b052514969276efe0efbb890b6eafaf2",
-      "reviewedAt": "2026-11-26T22:12:19.056Z",
+      "sourceDigest": "cb06f46ccd7351bc3cf19cc71328ca97690423e7151c06005584d87404f11138",
+      "reviewedAt": "2026-11-29T01:56:35.763Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Shared controls preserve the existing Pal eligibility, artwork choice and click callbacks.",
+      "reviewReason": "Recorded the two remaining My Journey cards and independent Practice entry in the navigation decision. Starter choices, catalog, thresholds, and saves retain their rules.",
       "reviewHistory": [
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
@@ -1786,10 +1786,10 @@
         "docs/design-system/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "24c504229b55fea76793800475979e6fa914fb599a8351aa7d617cbce7882c77",
-      "reviewedAt": "2026-11-26T22:35:33.762Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Only the time allowed to load the original source assets changed. The collection views, composed contrast, focus and touch assertions keep their documented behavior."
+      "sourceDigest": "d9363f1b1bde6837a617aab0fffb74b7abe4817c17abdeeb4cdf0842e09e30ae",
+      "reviewedAt": "2026-11-29T01:56:36.573Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "Documented the standalone Practice surface using the shared page header and destination cards with existing keyboard focus and responsive behavior."
     }
   ]
 }

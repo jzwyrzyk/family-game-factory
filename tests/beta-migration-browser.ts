@@ -78,17 +78,21 @@ export async function applicationMigrationBrowser(ctx:BrowserContext,engine:stri
   await route.fulfill({contentType:mime[extname(file)]??'application/octet-stream',body:readFileSync(file)});
  });
  // Observe native database lifecycle without replacing requests or outcomes.
- // Failure receipts distinguish a stale inventory entry from a failed read.
- await ctx.addInitScript(()=>{
-  const w=window as any,open=indexedDB.open;w.migrationDatabaseEvents=[];
-  const record=(event:unknown)=>{w.migrationDatabaseEvents.push(event);if(w.migrationDatabaseEvents.length>100)w.migrationDatabaseEvents.shift();};
-  indexedDB.open=function(...args:Parameters<IDBFactory['open']>){
+ // Keep the browser script independent of TypeScript runtime helpers.
+ await ctx.addInitScript({content:`(() => {
+  const open=IDBFactory.prototype.open,events=[];
+  window.migrationDatabaseEvents=events;
+  const record=event=>{
+   events.push(event);
+   if(events.length>100)events.shift();
+  };
+  IDBFactory.prototype.open=function(...args){
    const request=open.apply(this,args),name=args[0];
    request.addEventListener('upgradeneeded',event=>record({name,event:'upgrade',oldVersion:event.oldVersion,newVersion:event.newVersion,stores:[...request.result.objectStoreNames]}));
    request.addEventListener('success',()=>record({name,event:'opened',version:request.result.version,stores:[...request.result.objectStoreNames]}));
    request.addEventListener('error',()=>record({name,event:'error',error:request.error?.name}));return request;
   };
- });
+ })();`});
  const source=await ctx.newPage(),dest=await ctx.newPage();
  const browserErrors:string[]=[];for(const page of [source,dest])page.on('pageerror',error=>browserErrors.push(error.message));
  let stage='source application';
@@ -97,6 +101,8 @@ export async function applicationMigrationBrowser(ctx:BrowserContext,engine:stri
  try{
   await app(source,sourceOrigin);
   const before=await source.evaluate(async()=>{const modulePath='/fixture.js',fixture=await import(modulePath);return fixture.createHousehold();});
+  assert.ok(await source.evaluate(()=>((window as any).migrationDatabaseEvents??[]).some((event:{event:string})=>event.event==='opened')),
+   'The migration observer records native IndexedDB opens.');
   // Save through the actual parent recovery surface, including original art.
   await source.evaluate(()=>{const FG=(window as any).FG;FG.app.page('parent');FG.parentDashboard.openTab('settings');});
   await source.locator('#recovery-save').click();await source.waitForFunction(()=>document.getElementById('jemsRecoveryStatus')?.textContent?.includes('Complete recovery copy saved'));

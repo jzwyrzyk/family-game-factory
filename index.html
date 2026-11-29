@@ -11,7 +11,7 @@
 <div id="app">
   <header class="site-header">
     <button class="brand" id="homeBtn" aria-label="jems · Go to my games"><img class="jems-brand-logo" src="./jems-logo.svg" alt="jems"></button>
-    <nav aria-label="Main navigation"><button class="nav active" data-page="home" data-brand-icon="play" aria-current="page">Play</button><button class="nav" data-page="create" data-brand-icon="add">Create</button><button class="nav" data-page="feedback" data-brand-icon="edit">Remix</button><button class="nav" data-page="creations" data-brand-icon="grid">My Creations</button><button class="nav" data-page="lab" data-brand-icon="chart">My Powers</button></nav>
+    <nav aria-label="Main navigation"><button class="nav active" data-page="home" data-brand-icon="play" aria-current="page">Play</button><button class="nav" data-page="create" data-brand-icon="add">Create</button><button class="nav" data-page="feedback" data-brand-icon="edit">Remix</button><button class="nav" data-page="creations" data-brand-icon="grid">My Creations</button><button class="nav" data-page="lab" data-brand-icon="chart">Practice</button></nav>
   </header>
   <div class="profile-bar"><div class="profile-label">WHO'S PLAYING?</div><div id="profile-choices" class="profile-choices"></div><span class="local-pill" data-brand-icon="lock">Saved on this device</span></div>
   <main>
@@ -27,7 +27,25 @@
     <div class="home-footer"><div><strong data-brand-icon="edit">Made to be remixed</strong><p>Playtesting is part of the fun. Tell us what's boring, impossible or hilarious and design the next version.</p></div><button class="btn secondary" data-page="feedback" data-brand-icon="arrow" data-brand-icon-position="after">Open jems Studio</button></div>
   </section>
   <section class="page hidden" id="page-game"><div class="back-row"><button class="text-btn" id="exitGame" data-brand-icon="arrow" data-brand-icon-class="jems-icon--back">Back to Play</button><div id="game-status"></div></div><div class="game-topline"><div><div class="eyebrow" id="game-type"></div><h2 id="game-title"></h2><p id="game-instructions"></p></div><button class="btn secondary small" id="gameHelp" data-brand-icon="help">Controls</button></div><div class="game-stage"><div id="game-mount"></div><div class="stage-overlay hidden" id="stage-overlay"></div></div><div class="game-bottom"><span id="game-control-hint"></span><button class="text-btn" id="improveThis" data-brand-icon="edit">Improve this game</button></div></section>
-  <section class="page hidden" id="page-lab"><div class="page-head"><h1 id="jemsPowersTitle">My Powers</h1><p>Practice math, play with words, and try a new challenge.</p></div><div class="two-column"><div class="panel"><h2>Practice time</h2><div class="learning-adventure" id="labLearningAdventure" aria-labelledby="labAdventureTitle"><strong id="labAdventureTitle">Learning adventure</strong><div class="learning-subject-switch" role="group" aria-label="Practice subject"><button id="labSubjectMath" type="button" aria-pressed="true" data-brand-icon="grid">Math</button><button id="labSubjectLanguage" type="button" aria-pressed="false" data-brand-icon="book">English</button></div><p id="labSubjectNote" class="learning-adventure-note" aria-live="polite"></p></div><div id="lab-question"></div><div id="lab-controls"></div></div><div class="panel"><h2>Your practice dashboard</h2><div id="skill-report"></div><p class="muted fine">Progress separates supported practice, independent solving, and later recall. It is not a school assessment.</p></div></div></section>
+  <section class="page hidden" id="page-lab">
+    <div class="page-head"><h1 id="jemsPowersTitle">Practice</h1><p>Play with numbers or words.</p></div>
+    <div class="panel practice-activity" id="labActivity">
+      <div class="learning-adventure" id="labLearningAdventure" aria-labelledby="labAdventureTitle">
+        <h2 id="labAdventureTitle">Choose what to practice</h2>
+        <div class="learning-subject-switch" role="group" aria-label="Practice subject">
+          <button id="labSubjectMath" type="button" aria-pressed="true" data-brand-icon="grid">Math</button>
+          <button id="labSubjectLanguage" type="button" aria-pressed="false" data-brand-icon="book">English</button>
+        </div>
+        <p id="labSubjectNote" class="learning-adventure-note" aria-live="polite"></p>
+      </div>
+      <div id="lab-question"></div>
+      <div id="lab-controls"></div>
+    </div>
+    <details class="panel practice-progress">
+      <summary>My practice progress</summary>
+      <div id="skill-report"></div>
+    </details>
+  </section>
   <section class="page hidden" id="page-create"><div class="page-head"><div class="eyebrow">YOUR IMAGINATION, YOUR RULES</div><h1>Create a game idea <span data-brand-icon="add" aria-hidden="true"></span></h1><p>Three little steps. One big idea! Try a playable change with the builder, or keep your idea as a draft.</p></div>
   <div class="panel wizard"><p id="wizardProgress" role="status"></p><form id="inventForm">
   <fieldset data-step="0"><legend>1. Dream it up <span data-brand-icon="star" aria-hidden="true"></span></legend><label for="inventIdea">What is your game about?</label><textarea id="inventIdea" rows="3" minlength="5" maxlength="900" required placeholder="A space cat who collects dancing donuts…"></textarea><p class="muted">Who is in it? Where do they go?</p></fieldset>

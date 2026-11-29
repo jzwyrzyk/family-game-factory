@@ -80,7 +80,10 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
     await page.screenshot({path:`test-results/math-settings-${name}.png`,fullPage:true});
 
     // A real Math Lab item, including a first error, help request, and abandoned activity.
-    await nav(page,'My Powers');await activity(page).waitFor({state:'visible'});
+    await nav(page,'Practice');
+    assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'Math opens at the Start button');
+    assert.equal(await page.locator('#labSubjectLanguage').isVisible(),false,'a math-only profile sees Math as its practice subject');
+    await page.click('#lab-next');await activity(page).waitFor({state:'visible'});
     await assertQuestionEntry(activity(page));
     const first=await activeItem(page),firstId=await page.evaluate(()=>window.FG.learning.activeAttemptId),owner=(await profile(page)).id;
     await submitWritten(page,first,wrongAnswer(first));
@@ -103,9 +106,9 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
 
     // Both profiles practice through the real UI; neither child's history is copied or cleared.
     const ownerHistory=JSON.stringify((await profile(page)).learning);
-    await page.locator('.profile-choice').nth(1).click();await nav(page,'My Powers');
+    await page.locator('.profile-choice').nth(1).click();await nav(page,'Practice');await page.click('#lab-next');
     const otherOwner=(await profile(page)).id;assert.notEqual(otherOwner,owner);
-    await submitWritten(page,await activeItem(page));await page.waitForSelector('#lab-next');await nav(page,'Play');
+    await finishWithHelp(page);await page.waitForSelector('#lab-next');await nav(page,'Play');
     const otherHistory=JSON.stringify((await profile(page)).learning);
     const originalHistory=await page.evaluate(id=>JSON.stringify(window.FG.store.data.profiles.find((p:any)=>p.id===id).learning),owner);
     assert.equal(originalHistory,ownerHistory,'the second child cannot mutate the first child’s evidence');
@@ -167,7 +170,7 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
     assert.equal(await page.evaluate(id=>JSON.stringify(window.FG.store.data.profiles.find((p:any)=>p.id===id).learning),otherOwner),otherHistory);
 
     // A fixed curriculum item gives an inspectable fraction construction in the production host.
-    await nav(page,'My Powers');
+    await nav(page,'Practice');await page.click('#lab-next');
     const fraction=generateItem('g3-unit-fraction',{random:()=>.55,representation:'visual'});
     await page.evaluate(item=>{
       const w=window as any;w.fractionResult=null;
@@ -181,6 +184,24 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
     await page.screenshot({path:`test-results/math-fraction-${name}.png`,fullPage:true});
     await activity(page).locator('[data-action="check-interaction"]').click();await page.clock.runFor(600);
     assert.equal(await page.evaluate(()=>(window as any).fractionResult?.independent),true);
+    if(name==='mobile'){
+      const line=generateItem('g1-subtract-20',{random:()=>.5,representation:'visual'});
+      await page.evaluate(item=>{
+        window.FG.learning.mount(document.getElementById('lab-question'),{item,mode:'both',context:{gameId:'math-lab',projectId:'math-lab',mode:'both'},onComplete(){}});
+      },line);
+      const endpoint=activity(page).locator('.math-model .model-line-labels span').last();
+      assert.equal(await endpoint.textContent(),'20');
+      const label=await endpoint.evaluate(async node=>{
+        await document.fonts.ready;
+        const text=document.createRange();
+        text.selectNodeContents(node);
+        const box=text.getBoundingClientRect();
+        return {lines:text.getClientRects().length,left:box.left,right:box.right,viewport:innerWidth};
+      });
+      assert.equal(label.lines,1,'the interactive number-line endpoint stays on one line');
+      assert.ok(label.left>=0 && label.right<=label.viewport,'the complete endpoint is inside the phone viewport');
+      await page.screenshot({path:'test-results/practice-number-line-mobile.png',fullPage:true});
+    }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'math views stay inside the mobile viewport');
     assert.deepEqual(errors,[]);
     console.log(`PASS learning ${name}: grades, mandatory modes/rate, durable Lab error/help/exit, profile isolation, native pause/resume, shared remix history, fraction construction`);

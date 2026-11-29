@@ -56,7 +56,8 @@ async function pages(device,viewport){
    await p.waitForTimeout(300);await shot(p,device,num+'-play-'+game);await home(p);
   }
   await navigate(p,'#studioNavPowers');await p.locator('#page-lab').waitFor({state:'visible'});
-  await shot(p,device,'08-my-powers-math');
+  await p.click('#lab-next');
+  await shot(p,device,'08-practice-math');
   await p.locator('footer [data-page="parent"]').click();await p.locator('#page-parent').waitFor({state:'visible'});
   await shot(p,device,'09-parent-controls');
   await p.locator('[data-parent-tab="settings"]').click();
@@ -66,7 +67,8 @@ async function pages(device,viewport){
   await home(p);await p.locator('#studioNavMenu').click();await p.locator('#studioSubjectLanguage').click();await p.locator('#studioMenuClose').click();
   assert.equal(await p.evaluate(()=>window.FG.learning.subject),'language');
   await navigate(p,'#studioNavPowers');await p.locator('#page-lab').waitFor({state:'visible'});
-  await shot(p,device,'11-my-powers-english');await home(p);
+  await p.click('#lab-next');
+  await shot(p,device,'11-practice-english');await home(p);
   await shot(p,device,'12-returning-child-home');
  }finally{await ctx.close();}
  const c2=await browser.newContext({viewport,hasTouch:device==='mobile',reducedMotion:'reduce',serviceWorkers:'block'}),legacy=await c2.newPage();

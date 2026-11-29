@@ -62,7 +62,10 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     await page.screenshot({path:'test-results/language-parent-'+name+'.png',fullPage:true});
     await page.reload();await page.waitForFunction(()=>window.FG?.learning);
     assert.equal(await page.evaluate(()=>window.FG.learning.subject),'language');
-    await page.getByRole('button',{name:'My Powers',exact:true}).click();
+    await page.getByRole('button',{name:'Practice',exact:true}).click();
+    assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'English opens at the Start button');
+    assert.equal(await page.locator('#labSubjectMath').isVisible(),false,'an English-only profile sees English as its practice subject');
+    await page.click('#lab-next');
     await active(page).waitFor({state:'visible'});
     await assertQuestionEntry(active(page));
     const item=await page.evaluate(()=>window.FG.learning.activeItem);
@@ -157,7 +160,7 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     assert.equal(await page.evaluate(()=>window.FG.learning.subject),'math');
     // This production regression exercises the explicit ?arcade=1 legacy rollback.
     // Studio's homepage toggle is covered separately by homepage-entry.cjs.
-    await page.getByRole('button',{name:'My Powers',exact:true}).click();
+    await page.getByRole('button',{name:'Practice',exact:true}).click();
     assert.equal(await page.evaluate(()=>window.FG.learning.active),false);
     await page.click('#labSubjectLanguage');
     assert.equal(await page.evaluate(()=>window.FG.learning.subject),'language');
@@ -165,7 +168,7 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     await page.reload();await page.waitForFunction(()=>window.FG?.learning);
     assert.equal((await saved(page)).allowSubjectSwitch,true);
     assert.equal(await page.evaluate(()=>window.FG.learning.subject),'language','selection survives refresh');
-    await page.getByRole('button',{name:'My Powers',exact:true}).click();
+    await page.getByRole('button',{name:'Practice',exact:true}).click();
     assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'Both allows choice before beginning a question');
     assert.equal(await page.locator('#labSubjectLanguage').getAttribute('aria-pressed'),'true');
     await page.click('#lab-next');

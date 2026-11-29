@@ -6,7 +6,7 @@ import {createIcon,iconMarkup,setIconLabel} from '../brand/icons';
 'use strict';
 const FG=window.FG;
 const $=id=>document.getElementById(id);
-let activeGame=null,activeGameId=null,question=null,labStreak=0,gameSession=0,learningContext={},checkpointTimer=null,checkpointCount=0;
+let activeGame=null,activeGameId=null,gameSession=0,learningContext={},checkpointTimer=null,checkpointCount=0;
 function escapeHtml(str){return String(str).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function page(which){closeGameDirections();if(isEarlyGrade(FG.store.current().grade)&&['create','feedback'].includes(which)){
  const handled=!window.dispatchEvent(new CustomEvent('factory-early-handoff',{cancelable:true}));if(handled)return;which='parent';
@@ -70,23 +70,23 @@ function renderLabSubjectPicker(){
  const p=FG.store.current(),both=!!p.allowSubjectSwitch,active=!!FG.learning.active,subject=FG.learning.subject;
  for(const [id,value] of [['labSubjectMath','math'],['labSubjectLanguage','language']]){
    const button=$(id);button.setAttribute('aria-pressed',String(subject===value));
+   button.hidden=!both&&subject!==value;
    button.disabled=!both||active||!!FG.store.loadError;
  }
- $('labSubjectNote').textContent=both?(active?'Finish this activity before changing subjects.':'Choose Math or English. Each keeps its own progress.'):'Your grown-up chose this subject. They can enable both in Parent Controls.';
+ $('labAdventureTitle').textContent=both?'Choose what to practice':'Your practice subject';
+ $('labSubjectNote').textContent=both&&active?'Finish this activity before changing subjects.':'';
 }
 function selectLabSubject(subject){
- try{FG.learning.setSubject(subject);renderLabSubjectPicker();renderLabReport();}
+ if(FG.learning.subject===subject)return;
+ try{FG.learning.setSubject(subject);}
  catch(error){$('labSubjectNote').textContent=error.message;}
 }
 function loadLab(){
- labStreak=0;question=null;renderLabReport();renderLabSubjectPicker();
+ renderLabReport();renderLabSubjectPicker();
  if(FG.store.loadError){$('lab-question').textContent=FG.store.loadError;$('lab-controls').replaceChildren();return}
- if(FG.store.current().allowSubjectSwitch){
-   $('lab-question').textContent='Pick your learning adventure, then start practicing.';
-   const button=document.createElement('button');button.id='lab-next';button.className='btn primary';setIconLabel(button,'play','Start practicing');button.onclick=nextLab;
-   $('lab-controls').replaceChildren(button);return;
- }
- nextLab();
+ $('lab-question').replaceChildren();
+ const button=document.createElement('button');button.id='lab-next';button.className='btn primary';setIconLabel(button,'play','Start practicing');button.onclick=nextLab;
+ $('lab-controls').replaceChildren(button);
 }
 function renderLabReport(){FG.learning.renderReport($('skill-report'),FG.store.current(),FG.learning.subject);}
 function nextLab(){
@@ -171,4 +171,8 @@ FG.app={page,openGame:gameOpen,refreshProfiles:profiles};
 // Refresh original controls as well as reports so no prior learner's values remain.
 window.addEventListener('factory-profile',loadParent);
 window.addEventListener('factory-learning-settings',loadParent);
+window.addEventListener('factory-learning-subject',()=>{
+ if($('page-lab').classList.contains('hidden'))return;
+ renderLabSubjectPicker();renderLabReport();
+});
 })();

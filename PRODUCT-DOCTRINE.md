@@ -76,9 +76,9 @@ The [parent area](docs/parent-progress/README.md) should help a parent see what 
 
 ## Child destinations and visual standard
 
-The [November 25 modernization decision](docs/decisions/2026-11-25-child-experience-modernization.md) consolidates the child mental model: **My Games → Invent a game → play and improve → My Journey**. **My Art** holds drawings and **Creative Studio** offers Make a scene, Rebuild a scene and Try an experiment. Notifications retains one continuation authority. My Journey gathers Pals, lifetime gems, achievements, maker progression and powers through progressive disclosure; these concepts keep their distinct evidence and economies.
+The [November 25 modernization decision](docs/decisions/2026-11-25-child-experience-modernization.md) consolidates the child mental model: **My Games → Invent a game → play and improve → My Journey**. **My Art** holds drawings and **Creative Studio** offers Make a scene, Rebuild a scene and Try an experiment. Notifications retains one continuation authority. My Journey gathers Pals, lifetime gems, achievements and maker progression. Children open **Practice** directly from My Games or Menu to practice Math and English at their grown-up's settings. Creative practice also links to the existing scene and experiment flows. [Navigation decision](docs/decisions/2026-11-25-journey-cards-and-starter-pals.md)
 
-**The existing Art Studio establishes the visual quality standard for Jems landing pages.** Preserve its artwork and composition while sharing navy headings, purple emphasis, soft gradients, readable white action cards and purposeful whitespace. A child's ordinary home keeps one hero action, then My Journey / My Art / Creative Studio, meaningful continuation, Ready to Play jems and My jems. Existing first-character onboarding remains creation-first.
+**The existing Art Studio establishes the visual quality standard for Jems landing pages.** Preserve its artwork and composition while sharing navy headings, purple emphasis, soft gradients, readable white action cards and purposeful whitespace. A child's ordinary home keeps one hero action, then My Journey / My Art / Creative Studio / Practice, meaningful continuation, Ready to Play jems and My jems. Existing first-character onboarding remains creation-first.
 
 ## 7. The experience must work across devices and retain its identity
 

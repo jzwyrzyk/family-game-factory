@@ -6,7 +6,6 @@ import {artBuildHold,emptyArtPlan,roleLabels,selectGameArt,saveArtTest} from '..
 import {renderArtPlan} from '../game-art/plan-view';
 import {hostArtworkPath} from '../design-system/artwork';
 import { createCollectionHeader as createPageHeader } from '../design-system/templates/collection';
-import { createDashboardCard } from '../design-system/components/dashboard-card';
 import {hasParentGuidance,installParentGuidance} from '../family-beta/guidance';
 import {isEarlyGrade} from '../learning/grades';
 import {createEarlyHandoff,FAMILY_CREATION_LABEL} from './early-handoff';
@@ -33,7 +32,7 @@ import {familyFetch} from '../builder/session';
 import {profileStorage} from '../adult-pilot/storage';
 import './style.css';
 import './modernization.css';
-import { destinationTile, installJourneySections } from './world-navigation';
+import { destinationTile, installJourneySections, installPracticePage } from './world-navigation';
 import '../brand/jems.css';
 import '../brand/playful.css';
 import '../brand/experience.css';
@@ -332,8 +331,8 @@ export async function installStudio(){
  const originalNav=document.querySelector('.site-header nav') as HTMLElement;
  originalNav.hidden=true;
  const nav=el('nav','studio-nav');nav.setAttribute('aria-label','Main navigation');
- nav.innerHTML='<button id="studioNavHome">My Games</button><button id="studioNavCreate">Create</button><button id="studioNavJourney">My Journey</button><button id="studioNavRewards">My rewards</button><button id="studioNavPowers">My Powers</button>';
- for(const [id,name,label] of [['studioNavHome','home','My Games'],['studioNavCreate','add','Create'],['studioNavJourney','star','My Journey'],['studioNavRewards','star','My rewards'],['studioNavPowers','chart','My Powers']] as const)setIconLabel(nav.querySelector<HTMLElement>('#'+id)!,name,label);
+ nav.innerHTML='<button id="studioNavHome">My Games</button><button id="studioNavCreate">Create</button><button id="studioNavJourney">My Journey</button><button id="studioNavRewards">My rewards</button><button id="studioNavPowers">Practice</button>';
+ for(const [id,name,label] of [['studioNavHome','home','My Games'],['studioNavCreate','add','Create'],['studioNavJourney','star','My Journey'],['studioNavRewards','star','My rewards'],['studioNavPowers','chart','Practice']] as const)setIconLabel(nav.querySelector<HTMLElement>('#'+id)!,name,label);
  function setActiveNav(id:string|null){nav.querySelectorAll('button').forEach(button=>{const active=button.id===id;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});}
  originalNav.after(nav);document.body.classList.add('studio-review');
  const profileBar=document.querySelector('.profile-bar') as HTMLElement,profileChoices=$('profile-choices');
@@ -1727,7 +1726,7 @@ export async function installStudio(){
  $('studioNavRewards').onclick=()=>act(openRewards);
  $('studioSubjectMath').onclick=()=>chooseLearningSubject('math');$('studioSubjectLanguage').onclick=()=>chooseLearningSubject('language');
  $('studioGameMath').onclick=()=>chooseLearningSubject('math');$('studioGameLanguage').onclick=()=>chooseLearningSubject('language');
- $('studioNavPowers').onclick=()=>act(async ()=>{if(guardMath())return;stopSpeech();(await flushDraft());hideJourney();disposeGame();FG.app.page('lab');route='other';if(!FG.learning.active)focusView($('jemsPowersTitle'));});
+ $('studioNavPowers').onclick=()=>act(()=>openPractice());
  $('studioPlay').onclick=()=>act(playViewed);$('studioKeep').onclick=()=>act(keep);$('studioUndo').onclick=()=>act(undo);
  $('studioRedo').onclick=()=>act(async()=>{const s=current();if(!canChangePlay(s))return;if(s.undone){(await notebook.update(s.id,s.owner,x=>{x.candidate=x.undone!;x.undone=null;}));await playCandidate();return;}if(!s.projectId)return;(await games.redo(s.owner,s.projectId));await playWorking();});
  $('studioCompare').onclick=()=>act(async ()=>{if((await setTab('versions')))$<HTMLDetailsElement>('studioMore').open=false;});$('studioCloseVersions').onclick=()=>act(async ()=>{(await setTab('game'));focusView($('studioReturnToPlay')||$('studioPlay'));});$('studioBackWorking').onclick=()=>act(playWorking);
@@ -2049,17 +2048,15 @@ export async function installStudio(){
  });
  const destinations=el('nav','jems-destinations');destinations.id='studioDestinations';destinations.setAttribute('aria-label','Your Jems world');
  destinations.append(
-  destinationTile('studioJourneyTile','My Journey','Pals, gems & your powers',hostArtworkPath('firstIdea'),()=>act(()=>openJourney())),
+  destinationTile('studioJourneyTile','My Journey','Pals, gems & achievements',hostArtworkPath('firstIdea'),()=>act(()=>openJourney())),
+  destinationTile('studioPracticeTile','Practice','Play with numbers or words.',hostArtworkPath('blocks'),()=>act(()=>openPractice())),
   destinationTile('studioArt','My Art','Draw it. Make it yours.',hostArtworkPath('companionWave'),()=>act(()=>artStudio.open())),
   destinationTile('studioScenes','Creative Studio','Make scenes. Try ideas.',hostArtworkPath('workbench'),()=>creation.open())
  );
  $('studioContinue').before(destinations);
- const journeySections=installJourneySections({overview:()=>act(()=>openJourney()),pals:()=>palsInterface.open(),rewards:()=>act(openRewards),powers:()=>$('studioNavPowers').click(),scenes:()=>creation.openChallenges(),experiments:()=>practice.open()});
- const powersCard=createDashboardCard('My Powers','Grow your skills',()=>$('studioNavPowers').click());
- powersCard.element.id='journeyPowers';
- const powersArt=document.createElement('img');powersArt.src='./jems-workbench.svg';powersArt.alt='';
- powersCard.artwork.append(powersArt);
- journeySections.overview.append(rewardsWidget.element,palsInterface.dashboardCard,powersCard.element);
+ const journeySections=installJourneySections({overview:()=>act(()=>openJourney()),pals:()=>palsInterface.open(),rewards:()=>act(openRewards)});
+ journeySections.overview.append(rewardsWidget.element,palsInterface.dashboardCard);
+ installPracticePage({scenes:()=>creation.openChallenges(),experiments:()=>practice.open()});
  installParentGuidance();
  refreshEarlyJourney();
  window.addEventListener('factory-parent-guidance',()=>{guidanceEpoch++;refreshEarlyJourney();if(young()){++viewIntent;coaching?.reset();clients.forEach(client=>client.disconnect());if(route==='studio'){disposeGame();page.classList.add('hidden');act(home);}}});

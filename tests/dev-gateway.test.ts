@@ -10,6 +10,7 @@ import {createGateway,type GatewayConfig} from '../server/gateway';
 import {createPreview,type PreviewConfig} from '../server/preview-server';
 import {MemoryRepository} from '../server/pipeline/repository';
 import {signSession} from '../server/pipeline/auth';
+import {beginAdultPilotSession,grantAdultPilot} from '../server/adult-pilot';
 import type {DevAccessConfig} from '../server/dev-access';
 
 const number='234567890123',region='us-east1',familyId='dev-synthetic',projectId='jems-fixture-dev';
@@ -85,6 +86,87 @@ test('gateway browser routes require signed adult IAP plus trusted sessions, whi
   assert.equal((await http.call('/v1/internal/dispatch',trusted,'POST')).status,403);
   assert.equal((await http.call('/v1/worker/claim',trusted,'POST','{}')).status,403);
  }finally{await http.close();}
+});
+
+test('DEV coach dispatches authenticated synthetic-child and Adult turns to the private model route with separate receipts',async t=>{
+ const coachEnvironment={FACTORY_COACH_APPROVED:'true',FACTORY_COACH_PRIVACY_APPROVED:'true',
+  FACTORY_COACH_SAFEGUARDS_APPROVED:'true',FACTORY_COACH_PRIVATE_EXECUTION_APPROVED:'true',
+  FACTORY_COACH_MODEL:'synthetic-model',FACTORY_COACH_MAX_MICRO_USD:'10000',
+  FACTORY_COACH_INPUT_PRICE:'100',FACTORY_COACH_OUTPUT_PRICE:'100',FACTORY_COACH_PRICES_REVIEWED:new Date().toISOString()};
+ const previousCoach=Object.keys(coachEnvironment).map(key=>[key,process.env[key]] as const);
+ Object.assign(process.env,coachEnvironment);
+ t.after(()=>{
+  for(const [key,value] of previousCoach){if(value===undefined)delete process.env[key];else process.env[key]=value;}
+ });
+ const coachOrigin=origin('coach'),coachToken='a'.repeat(40)+'.'+'b'.repeat(40)+'.'+'c'.repeat(40);
+ const context={message:'Make a spaceship bounce',mode:'discuss',game:'new',plan:{},rules:'',friction:'',
+  helpLevel:0,support:'brief',conversation:[],observations:[],tests:[]};
+ let statusCalls=0,modelCalls=0;
+ t.mock.method(globalThis,'fetch',async(input:RequestInfo|URL,options?:RequestInit)=>{
+  const url=new URL(String(input)),headers=new Headers(options?.headers);
+  if(url.hostname==='metadata.google.internal'){
+   assert.equal(url.searchParams.get('audience'),coachOrigin);
+   assert.equal(headers.get('Metadata-Flavor'),'Google');
+   return new Response(coachToken);
+  }
+  assert.equal(url.origin,coachOrigin);
+  assert.equal(headers.get('Authorization'),'Bearer '+coachToken);
+  if(url.pathname==='/v1/private-coach/status'){
+   assert.equal(options?.method,'GET');
+   statusCalls++;
+   return Response.json({available:true,mode:'model'});
+  }
+  assert.equal(url.pathname,'/v1/private-coach/complete');
+  assert.equal(options?.method,'POST');
+  assert.deepEqual(JSON.parse(String(options?.body)),{version:1,context});
+  return Response.json({usedMicroUsd:50,reply:{move:'listen',text:`Synthetic reply ${++modelCalls}`,
+   question:'How high?',suggestions:[],proposedChange:null,planSuggestions:[],childDecisions:[],evidenceIds:[]}});
+ });
+ const c={...config(),coachPrivateOrigin:coachOrigin,localFile:join(directory,'coach-state.json')},keys=await signer();
+ const gateway=await createGateway(c,undefined,{iapKeys:async()=>keys.pair.publicKey});
+ const now=Date.now(),deviceId='00000000-aaaa-bbbb-cccc-000000000112';
+ const session={familyId,deviceId,subject:'family-designer',role:'designer' as const,expiresAt:now+86400000};
+ await gateway.repo.transaction(state=>{
+  state.devices=[{id:deviceId,familyId,name:'Fixture',secretHash:'a'.repeat(64),rotation:0,
+   createdAt:now,lastSeenAt:now,expiresAt:session.expiresAt}];
+  state.ledgers[familyId]={month:new Date(now).toISOString().slice(0,7),allowance:100000,used:0,reserved:0,paidEnabled:true};
+  return true;
+ });
+ await grantAdultPilot(gateway.repo,{familyId,deviceId,receipt:'synthetic-operator-verified-adult-fixture',
+  operatorConfirmedAdult:true,expiresAt:session.expiresAt});
+ const adult=await gateway.repo.transaction(state=>beginAdultPilotSession(state,session));
+ const http=await server((req,res)=>void gateway.handler(req,res),new URL(c.gatewayOrigin).host);
+ t.after(()=>http.close());
+ const cookie='factory_session='+signSession(session,c.sessionKey)+'; factory_adult='+adult.cookieValue;
+ const childHeaders={cookie,origin:c.appOrigin,'x-goog-iap-jwt-assertion':await keys.token(),
+  'x-factory-request':'1','content-type':'application/json'};
+ const adultHeaders={...childHeaders,'x-factory-adult-session':adult.sessionToken};
+ const body=JSON.stringify({requestId:'same-turn',context});
+ assert.equal((await http.call('/v1/coach',{...adultHeaders,'x-goog-iap-jwt-assertion':''},'POST',body)).status,403);
+ assert.equal((await http.call('/v1/coach',{...adultHeaders,'x-factory-adult-session':'invalid'},'POST',body)).status,403);
+ for(const headers of [childHeaders,adultHeaders]){
+  const status=await http.call('/v1/coach/status',headers);
+  assert.equal(status.status,200);
+  assert.deepEqual(JSON.parse(status.body),{available:true,mode:'model'});
+ }
+ assert.equal(statusCalls,2);
+ assert.equal(modelCalls,0,'availability and denied requests do not dispatch a turn');
+ for(const [index,headers] of [childHeaders,adultHeaders].entries()){
+  const posted=await http.call('/v1/coach',headers,'POST',body);
+  assert.equal(posted.status,200,posted.body);
+  const result=JSON.parse(posted.body);
+  assert.equal(result.mode,'model');
+  assert.equal(result.reply.text,`Synthetic reply ${index+1}`);
+  const replay=await http.call('/v1/coach',headers,'POST',body);
+  assert.equal(replay.status,200);
+  assert.equal(replay.body,posted.body);
+ }
+ assert.equal(modelCalls,2,'each role has one upstream turn and its own idempotent replay');
+ const state=await gateway.repo.snapshot();
+ assert.deepEqual(state.coachReceipts?.map(receipt=>[receipt.subject,receipt.state]),[
+  [`family-designer:dev:${state.devTestGrants?.[0].id}`,'ready'],[`family-adult:adult:${adult.grant.id}`,'ready']]);
+ assert.deepEqual(state.devSpend,{admittedMicroUsd:20000});
+ assert.equal(state.jobs.length,0);
 });
 
 test('DEV configuration cannot start with production destinations, public workers, or an omitted independent target',async()=>{

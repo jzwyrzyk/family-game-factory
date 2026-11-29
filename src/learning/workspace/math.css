@@ -110,4 +110,4 @@
 .math-model .model-line svg {touch-action:pan-y;cursor:ew-resize;}
 .math-model .model-line .model-rail-input {pointer-events:none;}
 .math-model .model-line-labels {width:min(100%,600px);height:1.5em;position:relative;}
-.math-model .model-line-labels span {position:absolute;transform:translateX(-50%);}
+.math-model .model-line-labels span {position:absolute;transform:translateX(-50%);white-space:nowrap;}

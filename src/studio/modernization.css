@@ -17,7 +17,17 @@
 .studio-review #studioNew strong{font-size:20px}.studio-review .jems-journey :is(.jems-journey-back,.jems-journey-change,.jems-journey-subtitle,.jems-journey-next-label,.jems-journey-next-text,.jems-journey-level-label){font-size:18px}.studio-review #studioConversation .jems-read-aloud button{font-size:18px;min-height:44px}
 @media(max-width:1000px){.studio-review #page-studio-library #studioStarters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.studio-review #page-studio-library #studioStarters{grid-template-columns:1fr}}
-.jems-powers-practice{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}@media(max-width:640px){.jems-powers-practice{grid-template-columns:1fr}}
+.practice-activity{min-width:0}
+.practice-activity .learning-adventure{border:0;padding:0;margin:0 0 14px;background:transparent}
+.practice-activity :is(h2,#labSubjectNote){margin:0}
+.practice-activity #labSubjectNote:empty,.practice-activity .learning-subject-switch button[hidden]{display:none}
+.practice-activity #lab-next{min-height:48px;font-size:var(--jems-child-label)}
+.studio-review .practice-activity .learning-subject-switch button[aria-pressed="true"]:disabled{opacity:1}
+.practice-more,.practice-progress{margin-block:24px}
+.practice-more h2{margin:0 0 12px}
+.practice-more-activities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.practice-progress>summary{min-height:44px;display:list-item;align-content:center;font-size:var(--jems-child-label);font-weight:750;cursor:pointer}
+@media(max-width:640px){.practice-more-activities{grid-template-columns:1fr}}
 
 .jems-rank-details>summary{color:var(--jems-color-nav-text);background:var(--jems-color-surface);border:1px solid var(--jems-color-border);border-radius:18px}
 .jems-journey :is(.jems-journey-actual-level,.jems-journey-level,.jems-journey-message,.jems-journey-next p,.jems-journey-trail-heading p,.jems-journey-card-status,.jems-journey-master-progress p),.jems-character-dialog :is(.jems-character-hint,.jems-character-status,.jems-character-selected){font-size:18px}
@@ -25,7 +35,6 @@
 
 #page-art-studio :is(.art-next p,.art-card-meta,.art-draft-note,.art-detail-tools button,.art-metadata label,.art-version-label,.art-metadata input,.art-metadata select,.art-version-label select){font-size:18px}#page-art-studio .art-small{font-size:18px!important}#page-art-studio .art-card-copy strong{font-size:22px}.art-picture-tools :is(h3,output,p){font-size:18px}
 
-.studio-menu-group[aria-labelledby="studioMenuLearnTitle"]:has(#studioLearningChoice[hidden]){display:none}
 .drawing-paint :is(.dl-header p,.dl-canvas-help,.dp-tools label,.dp-tools input,.dp-tools p,.dl-kicker){font-size:18px;color:var(--jems-color-destination-detail)}.drawing-paint .dp-tools button,.drawing-paint .dl-header button{font-size:18px;min-height:48px}.drawing-paint .dp-tools h3{font-size:22px}.drawing-paint .dl-header p{font-size:20px}
 
 @media(max-width:720px){#page-problem-solving .ps-heading{flex-wrap:wrap}#page-problem-solving .ps-heading>div{flex:1 1 100%;min-width:0}#page-problem-solving .ps-home{font-size:18px;min-height:48px}}

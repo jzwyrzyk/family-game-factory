@@ -24,6 +24,14 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
       const page=await context.newPage();
       await page.addInitScript(()=>{
         window.__creationSpeech=[];window.__creationSpeaking=false;
+        window.__creationRecording=null;
+        const NativeAudio=window.Audio;
+        window.Audio=class extends NativeAudio {
+          constructor(...args){
+            super(...args);
+            this.addEventListener('playing',()=>{window.__creationRecording=this;});
+          }
+        };
         window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;} };
         class Speech extends EventTarget {
           getVoices(){return [{name:'Samantha (Enhanced)',voiceURI:'Samantha',lang:'en-US',localService:true,default:false}];}
@@ -88,11 +96,13 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
         assert.equal(await page.locator('#page-creation').isVisible(),true);
         assert.equal(await page.locator('#creationRead').isVisible(),true,'Creator keeps its speaker visible on entry');
         await activate('#creationRead');
-        await page.waitForFunction(()=>window.__creationSpeech.length>0);
-        assert.match(await page.evaluate(()=>window.__creationSpeech.at(-1)),/Choose arrows/);
+        await page.waitForFunction(()=>window.__creationRecording?.currentSrc.startsWith('blob:')&&!window.__creationRecording.paused);
+        assert.equal(await page.locator('#creationRead').getAttribute('data-voice-mode'),'recorded','the introduction plays its bundled recording');
+        assert.deepEqual(await page.evaluate(()=>window.__creationSpeech),[],'the introduction does not need device speech');
         assert.equal(await page.locator('#creationRead').getAttribute('aria-pressed'),'true');
         await activate('#creationRead');
-        assert.equal(await page.evaluate(()=>window.__creationSpeaking),false,'the same speaker stops reading');
+        await page.waitForFunction(()=>window.__creationRecording?.paused);
+        assert.equal(await page.locator('#creationRead').getAttribute('aria-pressed'),'false','the same speaker stops the recording');
         await activate('#creationIntroSkip');
 
         assert.equal(await page.locator('[data-creation-starter]').count(),4);
@@ -442,6 +452,7 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
         assert.equal(await page.evaluate(id=>FG.store.current().learning.attempts.find(item=>item.id===id).outcome,guarded.id),'interrupted');
         assert.equal(await page.evaluate(id=>FG.store.current().learning.attempts.find(item=>item.id===id).correct,guarded.id),false);
         await activate('#studioNavPowers');
+        await page.locator('#lab-next').waitFor({state:'visible'});
         assert.equal(await page.locator('#creationLabProgress').isVisible(),true);
         const observationCount=await page.locator('#creationLabProgress [data-project-id]').count();
         assert.ok(observationCount>0&&observationCount<=5);
@@ -450,6 +461,7 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
         await page.screenshot({path:`test-results/creation-progress-${device}.png`,fullPage:true});
         await profiles();await activate(page.locator('.profile-choice').nth(1));await exploreWelcome(page);
         await activate('#studioNavPowers');
+        await page.locator('#creationLabProgress').getByText(/Try a scene challenge/).waitFor();
         assert.equal(await page.locator('#creationLabProgress [data-project-id]').count(),0,'Progress contains only the selected profile’s checked scenes');
         assert.match(await page.textContent('#creationLabProgress'),/Try a scene challenge/);
         assert.equal(await page.locator('#creationParentProgress').textContent(),'','Hidden parent observations do not retain the other profile’s content');

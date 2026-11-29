@@ -14,5 +14,5 @@ exports.assertQuestionEntry = async activity => {
       top: rect.top, bottom: rect.bottom, viewport: innerHeight
     };
   });
-  assert.ok(entry.focused && entry.visible && entry.readingInView, 'My Powers opens with the question focused and visible: ' + JSON.stringify(entry));
+  assert.ok(entry.focused && entry.visible && entry.readingInView, 'Starting Practice focuses the visible question: ' + JSON.stringify(entry));
 };

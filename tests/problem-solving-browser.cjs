@@ -203,10 +203,10 @@ async function narrationJourney(browser,url){
     await overflow();await page.screenshot({path:`test-results/problem-solving-parent-${device}.png`,fullPage:true});
 
     // Existing learning controls still own their source score, and the new route cannot skip an open question.
-    await activate('#studioNavPowers');if(await page.locator('#lab-next').isVisible())await activate('#lab-next');
+    await activate('#studioNavPowers');await activate('#lab-next');
     await page.waitForSelector('.math-activity');assert.equal(await page.evaluate(()=>FG.learning.active),true);
     const attemptId=await page.evaluate(()=>FG.learning.activeAttemptId);
-    for(const destination of ['#studioNavJourney','#studioNavRewards','#jemsRewardsWidget','#studioNavProblemSolving','#studioNavScenes','#studioNavCreate','#studioNavPowers']){
+    for(const destination of ['#studioNavJourney','#journeyExperimentPractice','#journeyScenePractice','#studioNavScenes','#studioNavCreate','#studioNavPowers']){
       await activate(destination);await onlyPage('page-lab');
       assert.equal(await page.evaluate(()=>FG.learning.active),true,destination+': keeps the active learning activity');
       assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),attemptId,destination+': preserves the same answer opportunity');

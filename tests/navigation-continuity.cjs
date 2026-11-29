@@ -135,7 +135,7 @@ async function collectionJourney(browser,base,device,viewport){
   }
   for(const id of NAV.slice(0,2))assert.equal(await page.locator('#'+id).isVisible(),true,id+' stays in the primary navigation');
   await page.click('#studioNavMenu');
-  for(const id of NAV.slice(2))assert.equal(await page.locator('#'+id).isVisible(),['studioNavScenes','studioNavJourney'].includes(id),id+' uses its canonical menu destination or nested Journey section');
+  for(const id of NAV.slice(2))assert.equal(await page.locator('#'+id).isVisible(),['studioNavScenes','studioNavJourney','studioNavPowers'].includes(id),id+' follows its canonical navigation placement');
   await page.click('#studioMenuClose');
   const entry=page.getByRole('button',{name:'Saved ideas & versions',exact:true});
   assert.equal(await entry.getAttribute('id'),'studioSavedIdeas');
