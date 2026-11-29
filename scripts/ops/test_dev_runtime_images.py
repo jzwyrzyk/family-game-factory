@@ -70,6 +70,15 @@ class RuntimeImagePlanTests(unittest.TestCase):
 
 
 class ImageExecutionTests(unittest.TestCase):
+    def test_saved_build_receipt_uses_a_fresh_token(self):
+        tokens = ['fixture-initial', 'fixture-receipt']
+        with patch.object(runtime.planner, 'account_token', side_effect=tokens) as mint, \
+                patch.object(runtime.protected.Cloud, 'append', autospec=True, return_value='1') as save:
+            cloud = runtime.Cloud(TARGET)
+            self.assertEqual(cloud.append('candidate/app/verified.json', {'fixture': True}), '1')
+        self.assertEqual([call.args for call in mint.call_args_list], [(runtime.ACCOUNT,), (runtime.ACCOUNT,)])
+        self.assertEqual(save.call_args.args[0].headers['Authorization'], 'Bearer ' + tokens[-1])
+
     class Evidence:
         def __init__(self):
             self.records = {}

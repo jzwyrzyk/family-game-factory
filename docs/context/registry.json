@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T17:58:24.636Z",
-      "sourceDigest": "7a4e1b824d7c10edec9d710704f390cab6d9b17b1cb3f2f3b28a3963018f16d9",
+      "reviewedAt": "2026-11-29T18:09:20.750Z",
+      "sourceDigest": "75d51304e0f17845fcc5a9274feae16ed7d40e3d21ca5da00f45092ca66caf68",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the source-pinned image planner, its approved build transport, DEV-only identity proposal and immutable receipts. Covered the protected context, digest and operation replay with offline tests.",
+      "reviewReason": "Reviewed the exact image plan and scoped build workflow, including the candidate metadata read permission and token refresh for build receipts. Existing role boundaries and production operations remain intact.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

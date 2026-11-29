@@ -28,6 +28,7 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 env:
   GH_TOKEN: ${{ github.token }}
   DEV_PROJECT_NUMBER: '300049441641'
@@ -68,6 +69,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
       id-token: write
     env:
       DEV_IMAGE_DISPATCHER_ID: ${{ vars.DEV_IMAGE_DISPATCHER_ID }}

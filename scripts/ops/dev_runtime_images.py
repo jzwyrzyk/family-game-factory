@@ -107,11 +107,17 @@ def require_fresh(proposal, now):
 
 
 class Cloud(protected.Cloud):
-    def __init__(self, target, token):
-        super().__init__(target, token, account=ACCOUNT, receipts=RECEIPTS)
+    def __init__(self, target):
+        super().__init__(target, planner.account_token(ACCOUNT), account=ACCOUNT, receipts=RECEIPTS)
 
     def run(self, *args):
         return self.gcloud(*args)
+
+    def append(self, name, value):
+        # Cloud Build can outlast the first token. Use the same verified
+        # credential source for each create-only receipt and its readback.
+        self.headers['Authorization'] = 'Bearer ' + planner.account_token(ACCOUNT)
+        return super().append(name, value)
 
 
 def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_current, clock=protected.utc_now):
@@ -181,7 +187,7 @@ def main():
         if args.phase == 'build':
             with planner.plan_stage('image_submit_credentials'):
                 planner.credentials(os.environ, target, provider_name=PROVIDER, account=ACCOUNT, mode='image_submit')
-                cloud = Cloud(target, planner.account_token(ACCOUNT))
+                cloud = Cloud(target)
             with planner.plan_stage('image_builds'):
                 manifest, pending = submit(cloud, proposal, request)
                 verified = verify(cloud, manifest, pending)
