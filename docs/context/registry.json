@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T00:15:50.729Z",
-      "sourceDigest": "87907eff61aab2cf64f0745eb830f741158a7e12fcf0272b800ff2704f93ffb8",
+      "reviewedAt": "2026-11-29T00:39:59.738Z",
+      "sourceDigest": "693166ced65222a62d7e9756383922531f8d60666b8f248a9588c164cafa4d05",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the DEV bootstrap subject, administrator repair and runner upload. The DEV setup guide now documents exact-object creation and generation-specific readback using the existing prefix grants.",
+      "reviewReason": "Recorded the verified DEV IAM correction, failed folder upload, tested direct-upload merge and fresh App run at its owner approval gate.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
