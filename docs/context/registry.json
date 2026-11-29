@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T15:52:51.577Z",
-      "sourceDigest": "5b360f2b168ab6f959dbd2af8f66709984a3613d4e483eef9ff392e99180ff41",
+      "reviewedAt": "2026-11-29T16:07:24.228Z",
+      "sourceDigest": "69ab3c54b8876e977fe9745f75a5f2f9cc9877bfb5e71690bf2b1becaf75d408",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The protected guided-creation fixture waits for the synthetic build POST without changing application behavior, existing assertions, or retained validation coverage.",
+      "reviewReason": "The native Studio test verifies a stable and reachable My Games control before clicking after its deliberate fitted-layout transition. It uses the existing trusted pointer helper and retains all storage, resize and navigation assertions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

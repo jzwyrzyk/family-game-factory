@@ -112,7 +112,11 @@ async function checkUnwrappedNativeLifecycle(context,url,viewport){
    await page.goto(`http://127.0.0.1:${server.address().port}/arcade/?studio=1`);await page.waitForFunction(()=>FG.studio&&FG.factory);await exploreWelcome(page);
    await checkPlaySubscriptions(page,false);
    await page.evaluate(()=>{FG.store.changeProfile({rate:1});FG.store.current().mathWindow=[Date.now()];FG.store.save();});
-   phase='first Rally and deliberate fitted/ordinary transition';await page.click('[data-starter="hill"]');await page.waitForSelector('.quality-hill');await checkHillResizeTransition(page);await checkPlaySubscriptions(page,true);assert.deepEqual(await page.evaluate(()=>window.__hillResizeEffects),[],'Rally must not write canvas dimensions within observer delivery');phase='return Home before preparation';await page.click('#studioHome');await page.waitForFunction(()=>!document.querySelector('.quality-hill'));await checkPlaySubscriptions(page,false);
+   phase='first Rally and deliberate fitted/ordinary transition';await page.click('[data-starter="hill"]');await page.waitForSelector('.quality-hill');await checkHillResizeTransition(page);await checkPlaySubscriptions(page,true);assert.deepEqual(await page.evaluate(()=>window.__hillResizeEffects),[],'Rally must not write canvas dimensions within observer delivery');
+   phase='return Home before preparation';
+   await clickFittedControl(page,'#studioHome');
+   await page.waitForFunction(()=>!document.querySelector('.quality-hill'));
+   await checkPlaySubscriptions(page,false);
    const before=await page.evaluate(()=>localStorage.getItem('family-game-factory-workspace-v2'));
    phase='prepare native authority';await page.evaluate(()=>FG.factory.prepareIndexedWorkspace());
    let originalNotebook;
