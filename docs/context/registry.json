@@ -168,10 +168,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:56:33.381Z",
-      "sourceDigest": "b9fd9f74190cc130184391a3033346a485e3bedcceb4242a99e294d6ee6a5725",
+      "reviewedAt": "2026-11-29T03:16:54.015Z",
+      "sourceDigest": "fd06e4924b5f567978b65d3ecbf30a1111813d0b6b87311bf044292c175d18fc",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the approved direct Practice destination in product doctrine and retained the dated Journey and starter Pal decision.",
+      "reviewReason": "Brand glossary records the Creative Studio scene-and-code identity and shared logo use.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -332,10 +332,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:56:33.604Z",
-      "sourceDigest": "b8178f510e50c6e3d7958e21a20df46c00a500ac72fcdbad9ae6dbf553c3f2e7",
+      "reviewedAt": "2026-11-29T03:16:55.205Z",
+      "sourceDigest": "0d35fe2c3ffdcf7bf668687d60982a85d4637f23d743da8004b2bc9a4093088f",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented direct Practice entry and shared heading and focus, and documented the recorded Creative Studio clips in all three build variants.",
+      "reviewReason": "Creative Studio Home, welcome and introductory scene art follow the documented feature identity.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -436,10 +436,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "e0e139dc9bd58a28a2f08e0e883def366642f11dfd3cbdb900b7dc9a38b63145",
-      "reviewedAt": "2026-11-29T01:56:34.361Z",
+      "sourceDigest": "02d1025706e31788f76246273a6f60ed18a995bc722ca78679d3ecc7760dbcaa",
+      "reviewedAt": "2026-11-29T03:16:56.704Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented where existing creative practice now opens and reviewed that authored audio remains a device-local clip and saved scene observations retain their owner scope.",
+      "reviewReason": "Creation entrances document the matching backdrop for the live first-visit coding exercise.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T02:27:51.295Z",
-      "sourceDigest": "64c8b51df9b10dcc89be306f4bdb48800e0e7abad76a1dbc168db5609a615dde",
+      "reviewedAt": "2026-11-29T03:16:57.458Z",
+      "sourceDigest": "25d8016855c7fc2f8632e5c1edc014e10eec9e785ff8d0a296145598302e148d",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Updated the existing Pal browser journey for the separate Practice route. The test checks both the visible Journey menu action and the direct collection entry without weakening same-attempt, pause, hint or earning assertions.",
+      "reviewReason": "Existing child modernization journey now compares the real intro canvas to the bundled reference image within the existing viewport checks. Validation commands and test ownership stay current.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1786,10 +1786,10 @@
         "docs/design-system/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "d9363f1b1bde6837a617aab0fffb74b7abe4817c17abdeeb4cdf0842e09e30ae",
-      "reviewedAt": "2026-11-29T01:56:36.573Z",
+      "sourceDigest": "f5e1ec7225e3b7de02c262dc57e0e38e3517e82bd82d48674b35d022a91166e0",
+      "reviewedAt": "2026-11-29T03:16:58.262Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the standalone Practice surface using the shared page header and destination cards with existing keyboard focus and responsive behavior."
+      "reviewReason": "The brand glossary maps three versioned files to the existing shared artwork registry and the Creative Studio placements."
     }
   ]
 }

@@ -7,6 +7,9 @@ export const HOST_ARTWORK = {
   companionWave: {path: './jems-art/character_spark_wave.webp', provenance: 'docs/brand/LIBRARY_V1_2.md'},
   workbench: {path: './jems-workbench.svg', provenance: 'docs/brand/README.md'},
   blocks: {path: './jems-blocks.svg', provenance: 'docs/creation-studio/README.md'},
+  creativeStudio: {path: './art/creative-studio/v1/scene-and-code.webp', provenance: 'docs/brand/README.md#creative-studio'},
+  creativeStudioTile: {path: './art/creative-studio/v1/scene-and-code-tile.webp', provenance: 'docs/brand/README.md#creative-studio'},
+  creativeStudioIntro: {path: './art/creative-studio/v1/intro-backdrop.webp', provenance: 'docs/brand/README.md#creative-studio'},
 } as const;
 export type HostArtwork = keyof typeof HOST_ARTWORK;
 export function hostArtworkPath(key: HostArtwork): string { return HOST_ARTWORK[key].path; }
