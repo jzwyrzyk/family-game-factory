@@ -62,8 +62,12 @@ async function failNextDrawingWrite(page){
     await editor.locator('[data-message]').filter({hasText:/full/i}).waitFor();
     assert.equal(await editor.locator('[data-title]').inputValue(),'Moon mole');
     assert.deepEqual(await pictures(page),[],'failed first save rolls back and keeps the open drawing');
+    await paper.press('ArrowRight');await paper.press('Enter');
+    await editor.locator('[data-draft-state]').filter({hasText:/^Saved on this device$/}).waitFor();
     await page.reload();await page.locator('#artDrawButton').click();
-    const recovery=page.locator('dialog.dp-recovery');await recovery.getByRole('button',{name:'Open my drawing'}).click();
+    const recovery=page.locator('dialog.dp-recovery');await recovery.waitFor();
+    assert.equal(await recovery.locator('[data-keep]').isVisible(),false,'newer autosaved changes are offered before the earlier interrupted Keep');
+    await recovery.getByRole('button',{name:'Open my drawing'}).click();
     assert.equal(await editor.locator('[data-title]').inputValue(),'Moon mole','interrupted Keep reopens the private page');
     assert.equal(await editor.locator('[data-background]').inputValue(),'clear');
     assert.equal(await editor.locator('[data-save]').isEnabled(),true);
@@ -99,5 +103,6 @@ async function failNextDrawingWrite(page){
     assert.equal(await recovered.locator('[data-background]').inputValue(),'clear');
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
     console.log('PASS sketch retry across reload, true transparency, editable reopen, immutable version and private bundle restore');
+    await require('./sketch-draft-recovery.cjs')(browser,base);
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

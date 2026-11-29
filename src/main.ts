@@ -1,5 +1,6 @@
 import {installIndexedRewardAuthorities} from './storage/reward-authorities';
 import {recoverCompleteRestore} from './storage/complete-backup';
+import {installArtworkContinuity} from './family-beta/artwork-continuity';
 import {recoverLocalProjects} from './storage/project-recovery';
 import './brand/icons.css';
 import './learning/early/style.css';
@@ -39,6 +40,7 @@ void installRewardWriteGuard().then(async writable=>{
   await recoverRewardBackup();
   if(hasPendingRewardBackup())return; // Recovery is reloading the document.
   setRewardSourceMaintenance(false);
+  if(document.documentElement.dataset.privateBeta==='true')installArtworkContinuity({owner:()=>String((window as any).FG?.store?.current?.().id??'')||null});
   await initLiveRemix(); // Complete scoped indexed/local recovery before source rewards start.
   installProblemSolvingEvidence();
   installIndexedRewardAuthorities(()=>String((window as any).FG.store.current().id));

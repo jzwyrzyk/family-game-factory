@@ -4,6 +4,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {createServer,request} from 'node:http';
 import type {AddressInfo} from 'node:net';
 import {processDeletion} from '../server/beta/erase';
+import {artworkRoot,artworkErasurePath} from '../server/beta/artwork-copies';
 import {betaFixture,fixtureKey,parent,cookieHeader} from './beta-fixture';
 import {requirePlay} from '../server/beta/access';
 import {signSession} from '../server/pipeline/auth';
@@ -24,9 +25,18 @@ function executor(records:Map<string,any>,objects:string[]){
  const db:any={doc,collection:(path:string)=>query(path),recursiveDelete:async(ref:any)=>{if(ref.path===failPath){failPath='';throw Error('SYNTHETIC_INTERRUPTION');}deleted.push(ref.path);for(const path of records.keys())if(path===ref.path||path.startsWith(ref.path+'/'))records.delete(path);},
   batch:()=>{const paths:string[]=[];return {delete:(ref:any)=>paths.push(ref.path),commit:async()=>{for(const path of paths){deleted.push(path);records.delete(path);}}};},
   runTransaction:async(fn:any)=>fn({get:async(ref:any)=>row(ref.path),set:(ref:any,value:any)=>records.set(ref.path,copy(value)),delete:(ref:any)=>{deleted.push(ref.path);records.delete(ref.path);}})};
- const storage:any={bucket:()=>({getFiles:async({prefix,versions,autoPaginate,maxResults}:any)=>{assert.equal(versions,true);assert.equal(autoPaginate,false);listed.push(prefix);return [objects.filter(path=>path.startsWith(prefix)).slice(0,maxResults).map(name=>({name,metadata:{generation:'7'},delete:async({ifGenerationMatch}:any)=>{assert.equal(ifGenerationMatch,'7');deleted.push(name);objects.splice(objects.indexOf(name),1);}}))];}})};
- return {db,storage,deleted,listed,interrupt:(path:string)=>{failPath=path;}};
+ const markers=new Map<string,Buffer>();
+ const storage:any={bucket:(bucket:string)=>({file:(path:string)=>({save:async(value:string)=>{markers.set(bucket+'/'+path,Buffer.from(value));},download:async()=>{const value=markers.get(bucket+'/'+path);if(!value)throw Error('SYNTHETIC_NOT_FOUND');return [value];}}),getFiles:async({prefix,versions,autoPaginate,maxResults}:any)=>{assert.equal(versions,true);assert.equal(autoPaginate,false);listed.push(prefix);return [objects.filter(path=>path.startsWith(prefix)).slice(0,maxResults).map(name=>({name,metadata:{generation:'7'},delete:async({ifGenerationMatch}:any)=>{assert.equal(ifGenerationMatch,'7');deleted.push(name);objects.splice(objects.indexOf(name),1);}}))];}})};
+ return {db,storage,deleted,listed,markers,interrupt:(path:string)=>{failPath=path;}};
 }
+
+test('artwork erasure requires its exact independent location, removes staged/native/recovery data and retains only minimal exclusions',async()=>{
+ const {d,enroll,mutate}=await betaFixture(),a=await enroll('synthetic-art-erasure');await mutate('request-deletion',a.id);const requestId=(await d.withFamily(a.id,async(_tx,f)=>f)).request!.id;await mutate('confirm-deletion',a.id,{requestId,receipt:'synthetic-art-erasure-approval'});
+ const family=await d.withFamily(a.id,async(_tx,f)=>f),path=d.path(a.id),root=artworkRoot(a.id),records=new Map<string,any>([[path,family],[path+'/metadata/artwork-recovery-location',{schema:'jems.artwork-recovery-location.v1',bucket:'independent-only',environment:d.config.environment}],[path+'/artwork-recovery/synthetic',{ref:'synthetic'}],[path+'/artwork-restores/synthetic',{ref:'synthetic'}],[root+'/profiles/synthetic/operations/pending/chunks/synthetic',{data:'private staged bytes'}],[root+'/profiles/synthetic/snapshots/synthetic',{data:'private source metadata'}]]),objects=['factory/artwork-recovery-'+a.id+'/catalog.json','factory/artwork-recovery-'+a.id+'/sha256/synthetic','factory/artwork-recovery-other/untouched'],x=executor(records,objects),config={environment:d.config.environment,artifactBucket:'live-only'};
+ await assert.rejects(processDeletion(x.db,x.storage,config,a.id,requestId,true),/ARTWORK_RECOVERY_ERASURE_CONFIGURATION_REQUIRED/);await assert.rejects(processDeletion(x.db,x.storage,{...config,artworkRecoveryBucket:'wrong-independent'},a.id,requestId,true),/ARTWORK_RECOVERY_ERASURE_CONFIGURATION_REQUIRED/);assert.deepEqual(x.deleted,[]);
+ await processDeletion(x.db,x.storage,{...config,artworkRecoveryBucket:'independent-only'},a.id,requestId,true);assert.ok(![...records.keys()].some(key=>key.startsWith(root+'/')));assert.equal(records.has(path+'/metadata/artwork-recovery-location'),false);assert.equal(records.has(path+'/artwork-recovery/synthetic'),false);assert.deepEqual(objects,['factory/artwork-recovery-other/untouched']);
+ const local=records.get(artworkErasurePath(d.config.environment,a.id));assert.equal(local.all,true);assert.ok(!JSON.stringify(local).includes('private'));const external=JSON.parse([...x.markers.values()][0].toString());assert.equal(external.erased,true);assert.deepEqual(Object.keys(external).sort(),['erased','family','schema','version']);
+});
 
 test('verified erasure waits for unsettled storage writes, then removes all scoped backup roots and tolerates retry',async()=>{
  const {d,enroll,mutate}=await betaFixture(),a=await enroll('privacy-completion');

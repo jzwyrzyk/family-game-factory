@@ -6,6 +6,11 @@ import {
   markBounds, maxPointsPerMark, sheetSize, type Sheet, type Tool, type Point, type Mark, type Stamp,
 } from './workspace-engine';
 import {readSketchKeep, verifySketchKeep, stageSketchKeep, finishSketchKeep, discardSketchKeep, type SketchKeep} from './sketch-keep';
+import {readSketchDraft, verifySketchDraft} from './sketch-drafts';
+import {chooseSketchDraft, downloadSketch} from './sketch-draft-picker';
+import {sketchAutosave} from './sketch-autosave';
+import {captureSketchPng, readSketch} from './sketch';
+import {editLegacyCrayons} from './legacy-crayon-editor';
 import './style.css';
 
 const palette = {
@@ -28,7 +33,7 @@ const invitations: Record<string,{category:DrawingCategory;hint:string}> = {
 };
 const limit = (n:number, min:number, max:number) => Math.max(min,Math.min(max,n));
 
-async function unfinishedChoice(keep:SketchKeep, isCurrent:()=>boolean):Promise<'keep'|'resume'|'discard'|'close'> {
+async function unfinishedChoice(keep:SketchKeep, isCurrent:()=>boolean, newerDraft=false):Promise<'keep'|'resume'|'discard'|'close'> {
   const dialog=document.createElement('dialog');
   dialog.className='drawing-lab dp-recovery';
   dialog.setAttribute('aria-labelledby','sketchRecoveryHeading');
@@ -37,6 +42,10 @@ async function unfinishedChoice(keep:SketchKeep, isCurrent:()=>boolean):Promise<
     <button type="button" data-discard>Discard unfinished save</button>
     <button type="button" data-close>Close</button></div>`;
   dialog.querySelector('[data-name]')!.textContent=keep.name;
+  if(newerDraft){
+    dialog.querySelector('[data-keep]')!.setAttribute('hidden','');
+    dialog.querySelector('[data-name]')!.textContent='Your newer changes are saved too. Open your drawing to continue.';
+  }
   document.body.append(dialog);
   const onChange=()=>{if(!isCurrent())dialog.close('close');};
   window.addEventListener('factory-profile',onChange);window.addEventListener('factory-page',onChange);
@@ -58,7 +67,7 @@ async function unfinishedChoice(keep:SketchKeep, isCurrent:()=>boolean):Promise<
 
 /** My Art and the older drawing entry share this editor and private save path. */
 export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Promise<void>|void,
-  isCurrent:()=>boolean=()=>true, previous?:{item:Drawing;sketch:Sheet}) {
+  isCurrent:()=>boolean=()=>true, previous?:{item:Drawing;sketch:Sheet}, requestedDraftId?:string) {
   const hasEditor=()=>Boolean(document.querySelector('dialog.drawing-paint[open],dialog.dp-recovery[open]'));
   if(hasEditor())return;
   const profile = () => (window as any).FG?.store?.current();
@@ -70,11 +79,15 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   const originPage = document.querySelector<HTMLElement>('.page:not(.hidden)')?.id.replace(/^page-/,'');
   const openingCurrent = () => checkOwner() && isCurrent() && (!originPage || document.getElementById('page-'+originPage)?.classList.contains('hidden')===false);
   let source=previous?.item, initial=previous?.sketch, token:string=crypto.randomUUID();
-  let initialName=source?.name??'', initialCategory:DrawingCategory=source?.category ?? 'other', recovered=false;
+  let initialName=source?.name??'', initialCategory:DrawingCategory=source?.category ?? 'other', recovered=false, initialRevision=0;
   const pending=await readSketchKeep(owner);
   if(!openingCurrent() || hasEditor())return;
   if(pending){
-    const choice=await unfinishedChoice(pending,openingCurrent);
+    const latest=await readSketchDraft(owner,pending.token);
+    if(!openingCurrent())return;
+    const newer=Boolean(latest && (JSON.stringify(readSketch(latest.bytes))!==JSON.stringify(pending.sheet) ||
+      (latest.name.trim() || 'My drawing')!==pending.name || latest.category!==pending.category));
+    const choice=await unfinishedChoice(pending,openingCurrent,newer);
     if(choice==='close' || !openingCurrent())return;
     if(choice==='keep'){
       const saved=await finishSketchKeep(owner,pending.token,openingCurrent);
@@ -84,11 +97,29 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     if(choice==='discard'){
       await discardSketchKeep(owner,pending.token,openingCurrent);
     }else{
-      const checked=await verifySketchKeep(owner,pending.token);
+      const protectedDraft=latest?await verifySketchDraft(owner,latest.id):null;
+      const checked=protectedDraft ? {token:protectedDraft.draft.id,name:protectedDraft.draft.name,category:protectedDraft.draft.category,
+        sheet:protectedDraft.sheet,sourceId:protectedDraft.draft.sourceId,sourceSha256:protectedDraft.draft.sourceSha256} : await verifySketchKeep(owner,pending.token);
       if(!openingCurrent())return;
       source=checked.sourceId?await drawing(owner,checked.sourceId):undefined;
       if(checked.sourceId && source?.sha256!==checked.sourceSha256)throw Error('Restore the earlier version to finish this save. Your unfinished page is safe.');
       token=checked.token;initial=checked.sheet;initialName=checked.name;initialCategory=checked.category;recovered=true;
+      initialRevision=protectedDraft?.draft.revision ?? 0;
+    }
+  }
+  if(!recovered && openingCurrent()){
+    const choice=await chooseSketchDraft(owner,openingCurrent,{sourceId:previous?.item.id,draftId:requestedDraftId,...(previous?{sourceKind:'sheet' as const}:{})});
+    if(choice==='close' || !openingCurrent())return;
+    if(choice!=='new'){
+      const {draft}=choice;
+      source=draft.sourceId?await drawing(owner,draft.sourceId):undefined;
+      if(draft.sourceId && source?.sha256!==draft.sourceSha256)throw Error('Restore the original picture to continue this unfinished drawing.');
+      if('crayons' in choice){
+        if(!source)throw Error('Restore the original picture to continue its crayon drawing.');
+        if(openingCurrent())return editLegacyCrayons(owner,source,onSaved,isCurrent,choice);
+        return;
+      }
+      token=draft.id;initial=choice.sheet;initialName=draft.name;initialCategory=draft.category;initialRevision=draft.revision;recovered=true;
     }
   }
   if(!openingCurrent() || hasEditor())return;
@@ -103,7 +134,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   const extras: Tool[] = ['pencil','brush','marker','fill','line','circle','rectangle','triangle','star','select'];
   dialog.innerHTML = `<header class="dp-head">
     <img src="./jems-art/spot_first_idea.webp" alt="" width="78" height="70">
-    <div><h2>${source || recovered?'Keep drawing':'Draw your idea!'}</h2><p data-hint>${source || recovered?'Keep a new version when you’re ready.':invitations.Anything.hint}</p></div>
+    <div><h2>${source || recovered?'Keep drawing':'Draw your idea!'}</h2><p data-hint>${source?'Keep a new version when you’re ready.':recovered?'Keep your art when you’re ready.':invitations.Anything.hint}</p></div>
     <button type="button" data-exit aria-label="Close drawing page">${iconMarkup('close')} Close</button>
   </header>
   <div class="dp-work">
@@ -134,7 +165,10 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     </aside>
   </div>
   <footer class="dp-keep"><button type="button" data-tray aria-expanded="false">${iconMarkup('edit')} Tools</button><label>Name<input data-title maxlength="60" placeholder="My drawing"></label>
-    <button type="button" data-save>${iconMarkup('save')} Keep my art</button><p role="status" aria-live="polite" data-message></p></footer>`;
+    <button type="button" data-save>${iconMarkup('save')} Keep my art</button><p role="status" aria-live="polite" data-message></p>
+    <div class="dp-protection"><span data-draft-state role="status" aria-live="off"></span><button type="button" data-draft-retry hidden>${iconMarkup('retry')} Retry saving</button>
+    <button type="button" data-draft-download hidden>${iconMarkup('download')} Download drawing</button>
+    <button type="button" data-draft-leave hidden>Leave page</button></div></footer>`;
   document.body.append(dialog);
   const find = <T extends HTMLElement>(selector:string) => dialog.querySelector<T>(selector)!;
   const canvas = find<HTMLCanvasElement>('[data-paper]');
@@ -162,6 +196,46 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     if(!rewardSourceWritable()){status.textContent='Saving is paused. Return to the active Jems tab to continue.';return false;}
     return true;
   };
+  const checkpointCanvas=document.createElement('canvas');
+  checkpointCanvas.width=extent.width;checkpointCanvas.height=extent.height;
+  const checkpointCache=checkpointCanvas.getContext('2d');
+  if(!checkpointCache){dialog.remove();throw Error('This device could not protect a drawing page. Reopen My Art to try again.');}
+  const checkpointContext=checkpointCache;
+  const protection=find<HTMLElement>('.dp-protection'), draftState=find<HTMLElement>('[data-draft-state]');
+  const retry=find<HTMLButtonElement>('[data-draft-retry]'), download=find<HTMLButtonElement>('[data-draft-download]');
+  const leave=find<HTMLButtonElement>('[data-draft-leave]');
+  protection.hidden=initialRevision===0;
+  if(initialRevision)draftState.textContent='Saved on this device';
+  function snapshot(){
+    const sheet=structuredClone(history.sheet);
+    if(drag && selected>=0)sheet.marks[selected]=structuredClone(drag);
+    else if(active)sheet.marks.push(structuredClone(active));
+    renderPaper(checkpointContext,sheet);
+    return {input:{id:token,name:title.value,category,sheet,...(source?{sourceId:source.id,sourceSha256:source.sha256}:{})},canvas:checkpointCanvas};
+  }
+  const autosave=sketchAutosave({owner,revision:initialRevision,
+    // An already-open page may finish its own checkpoint during a route change.
+    // It can never write after disposal or into the newly selected sibling.
+    guard:()=>!disposed && checkOwner(),snapshot,
+    state:state=>{
+      protection.hidden=state.kind==='idle';
+      const failed=state.kind==='failed';retry.hidden=download.hidden=leave.hidden=!failed;
+      draftState.classList.toggle('is-error',failed);
+      draftState.setAttribute('aria-live',failed?'polite':'off');
+      draftState.textContent=state.kind==='saving'?'Saving on this device…':state.kind==='saved'?'Saved on this device':failed?
+        'Latest changes are not saved. '+state.message:'';
+    },
+  });
+  retry.onclick=()=>{if(alive() && !saving){retry.disabled=true;void autosave.flush().finally(()=>{retry.disabled=false;});}};
+  download.onclick=()=>{
+    if(!alive())return;
+    try{const captured=snapshot();downloadSketch(captureSketchPng(captured.canvas,captured.input.sheet),captured.input.name);}
+    catch(error){status.textContent=(error as Error).message;}
+  };
+  leave.onclick=()=>{
+    if(alive() && !saving && confirm('Leave without the latest changes? Download this drawing first to keep those changes. Any earlier saved copy will stay on this device.'))dialog.close();
+  };
+  title.oninput=()=>{if(alive()&&!saving&&!loadingPrevious){dirty=true;autosave.changed();updateControls();}};
 
   function updateControls(){
     const sheet=history.sheet;
@@ -183,6 +257,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     find('[data-grow]').toggleAttribute('disabled',saving || selected<0);
     find('[data-shrink]').toggleAttribute('disabled',saving || selected<0);
     find('[data-next-mark]').toggleAttribute('disabled',saving || !sheet.marks.length);
+    title.disabled=saving;
   }
 
   function display(){
@@ -207,7 +282,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   }
   function refresh(){renderPaper(backing,history.sheet);updateControls();display();}
   function commit(sheet:Sheet){
-    try{history.apply(sheet);dirty=true;status.textContent='';}
+    try{history.apply(sheet);dirty=true;status.textContent='';autosave.changed();}
     catch(error){status.textContent=(error as Error).message;}
     refresh();
   }
@@ -217,6 +292,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
       selected=hitMark(history.sheet,point);start=point;updateControls();
     }else{
       active={tool,color,size,points:[point],...(tool==='stamp'?{stamp}:{})};
+      autosave.changed(750);
     }
     schedule();
   }
@@ -229,6 +305,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
         if(Math.hypot(point.x-last.x,point.y-last.y)>.8 && active.points.length<maxPointsPerMark)active.points.push(point);
       }else if(active.tool!=='fill')active.points[1]=point;
     }
+    if(drag || active)autosave.changed(750);
     schedule();
   }
   function finish(){
@@ -239,7 +316,8 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     else display();
   }
   function selectTool(next:Tool){
-    discardGesture();tool=next;selected=-1;status.textContent=next==='select'?'Pick a mark to move it.':'';
+    const hadGesture=Boolean(active || drag);discardGesture();if(hadGesture)autosave.changed();
+    tool=next;selected=-1;status.textContent=next==='select'?'Pick a mark to move it.':'';
     updateControls();display();
   }
   canvas.addEventListener('pointerdown',event=>{
@@ -255,7 +333,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     if(!canEdit()){discardGesture();display();return;}
     move(pointerPoint(canvas,event));finish();
   });
-  const cancelPointer=(event:PointerEvent)=>{if(pointer===event.pointerId){discardGesture();display();}};
+  const cancelPointer=(event:PointerEvent)=>{if(pointer===event.pointerId){discardGesture();if(alive())autosave.changed();display();}};
   canvas.addEventListener('pointercancel',cancelPointer);
   canvas.addEventListener('lostpointercapture',cancelPointer);
 
@@ -279,7 +357,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
       if(keyboard)move({...cursor});
       else if(tool==='select' && selected>=0)transformSelected(dx,dy);
       else display();
-    }else if(event.code==='Escape' && keyboard){event.preventDefault();discardGesture();display();}
+    }else if(event.code==='Escape' && keyboard){event.preventDefault();discardGesture();autosave.changed();display();}
   });
   canvas.addEventListener('keyup',event=>{if(event.code==='Space' && keyboard){event.preventDefault();finish();}});
   canvas.addEventListener('blur',()=>{if(keyboard)finish();showCursor=false;display();});
@@ -297,6 +375,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     else if(button.dataset.size){size=Number(button.dataset.size);updateControls();}
     else if(button.dataset.idea){
       const idea=invitations[button.dataset.idea];category=idea.category;find('[data-hint]').textContent=idea.hint;
+      dirty=true;autosave.changed();updateControls();
       for(const other of dialog.querySelectorAll('button[data-idea]'))other.setAttribute('aria-pressed',String(other===button));
     }
   });
@@ -306,7 +385,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   };
   paper.onchange=()=>{if(canEdit())commit({...history.sheet,transparent:paper.value==='clear'});};
   for(const action of ['undo','redo'] as const)find('[data-'+action+']').onclick=()=>{
-    if(!canEdit())return;discardGesture();selected=-1;history[action]();dirty=true;refresh();
+    if(!canEdit())return;discardGesture();selected=-1;history[action]();dirty=true;autosave.changed();refresh();
   };
   const mobile=matchMedia('(max-width:600px) and (orientation:portrait)');
   const basicTools=find<HTMLElement>('[aria-label="Drawing tools"]');
@@ -353,8 +432,9 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   };
   find('[data-save]').onclick=async()=>{
     if(!canEdit() || !history.sheet.marks.length)return;
-    discardGesture();saving=true;updateControls();
+    if(active || drag)finish();else discardGesture();saving=true;updateControls();
     try{
+      if(!await autosave.flush() || !alive())return;
       const keep={token,name:title.value.trim() || 'My drawing',category,sheet:history.sheet,
         ...(source?{sourceId:source.id,sourceSha256:source.sha256}:{})};
       const file=await stageSketchKeep(owner,keep,alive,committed);
@@ -365,27 +445,49 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     }catch(error){if(alive())status.textContent=(error as Error).message;}
     finally{saving=false;if(alive())updateControls();}
   };
-  function requestClose(){
+  async function requestClose(){
     if(saving){status.textContent='Finishing your save…';return;}
-    if(dirty && !confirm('Leave without saving your changes?'))return;
-    dialog.close();
+    if(active || drag)finish();
+    saving=true;updateControls();
+    try{if(await autosave.flush() && alive())dialog.close();}
+    finally{saving=false;if(alive())updateControls();}
   }
-  find('[data-exit]').onclick=requestClose;
-  dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose();});
+  find('[data-exit]').onclick=()=>{void requestClose();};
+  dialog.addEventListener('cancel',event=>{event.preventDefault();void requestClose();});
+  const beforeProfile=(event:Event)=>{
+    if(!checkOwner() || disposed)return;
+    if(active || drag)finish();
+    if(!autosave.pending() && !saving)return;
+    if(event.cancelable)event.preventDefault();
+    if(saving){status.textContent='Finishing your save. Then you can switch explorers.';return;}
+    void autosave.flush().then(saved=>{if(saved && alive())status.textContent='Saved. You can switch explorers now.';});
+  };
+  const leaving=(event:BeforeUnloadEvent)=>{
+    if(!disposed && checkOwner() && autosave.pending()){void autosave.flush();event.preventDefault();event.returnValue='';}
+  };
+  const hidden=()=>{if(document.visibilityState==='hidden' && !disposed && checkOwner())void autosave.flush();};
   const onProfile=()=>{if(!checkOwner()){disposed=true;pageCurrent=false;dialog.close();}};
   const onPage=(event:Event)=>{
     pageCurrent=(!originPage || (event as CustomEvent).detail===originPage) && isCurrent();
     if(pageCurrent){refresh();return;}
-    discardGesture();
-    if(!dirty){dialog.close();return;}
-    status.textContent='Your drawing is open. Return to My Art to keep it.';
+    if(active || drag)finish();
+    void autosave.flush().then(saved=>{
+      if(disposed || pageCurrent)return;
+      if(saved)dialog.close();else status.textContent='Your drawing is open. Return to My Art to retry saving or download it.';
+    });
   };
+  window.addEventListener('factory-profile-before-change',beforeProfile);
   window.addEventListener('factory-profile',onProfile);
   window.addEventListener('factory-page',onPage);
+  window.addEventListener('beforeunload',leaving);
+  window.addEventListener('pagehide',hidden);
+  document.addEventListener('visibilitychange',hidden);
   dialog.addEventListener('close',()=>{
-    disposed=true;cancelAnimationFrame(pendingFrame);discardGesture();mobile.removeEventListener('change',placeBasicTools);
+    disposed=true;autosave.dispose();cancelAnimationFrame(pendingFrame);discardGesture();mobile.removeEventListener('change',placeBasicTools);
+    window.removeEventListener('factory-profile-before-change',beforeProfile);
     window.removeEventListener('factory-profile',onProfile);window.removeEventListener('factory-page',onPage);
-    dialog.remove();committed.width=canvas.width=1;
+    window.removeEventListener('beforeunload',leaving);window.removeEventListener('pagehide',hidden);document.removeEventListener('visibilitychange',hidden);
+    dialog.remove();committed.width=checkpointCanvas.width=canvas.width=1;
     if(checkOwner() && pageCurrent && isCurrent() && returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
   },{once:true});
   const needsStamps=history.sheet.marks.some(mark=>mark.tool==='stamp');

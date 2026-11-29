@@ -4,7 +4,7 @@ const http = require('node:http');
 const { build } = require('esbuild');
 const { chromium } = require('playwright');
 (async () => {
- const bundled = await build({ stdin: { contents: `export * from './src/drawing/sketch-keep'; export {renderPaper} from './src/drawing/workspace-engine'; export {IndexedCreationStore} from './src/storage/indexed-creation'; export {nativeScope} from './src/storage/native-workspace'; export {createStarterProject, privateArtId} from './src/creation/projects'; export * from './src/assets/private-drawings'; export * from './src/drawing/store'; export * from './src/drawing/library'; export * from './src/drawing/transfer'; export * from './src/rewards/write-guard';`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife', globalName: 'art', platform: 'browser', define:{'import.meta.env':'globalThis.artTestBuild'} });
+ const bundled = await build({ stdin: { contents: `export * from './src/drawing/sketch-keep'; export * from './src/drawing/sketch-drafts'; export {captureSketchPng,readSketch} from './src/drawing/sketch'; export {renderStrokes,readCrayonSource,verifiedCrayonSource,captureCrayonPng} from './src/drawing/crayon-source'; export {renderPaper} from './src/drawing/workspace-engine'; export {IndexedCreationStore} from './src/storage/indexed-creation'; export {nativeScope} from './src/storage/native-workspace'; export {createStarterProject, privateArtId} from './src/creation/projects'; export * from './src/assets/private-drawings'; export * from './src/drawing/store'; export * from './src/drawing/library'; export * from './src/drawing/transfer'; export * from './src/rewards/write-guard';`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife', globalName: 'art', platform: 'browser', define:{'import.meta.env':'globalThis.artTestBuild'} });
  const server = http.createServer((req, res) => { res.setHeader('Content-Type', req.url === '/test.js' ? 'text/javascript' : 'text/html'); res.end(req.url === '/test.js' ? bundled.outputFiles[0].text : '<!doctype html><html><body><script src="/test.js"></script></body></html>'); }).listen(0, '127.0.0.1');
  await new Promise(resolve => server.listening ? resolve() : server.once('listening', resolve));
  let browser;
@@ -152,6 +152,13 @@ const { chromium } = require('playwright');
   await keepPage.evaluate(require('./sketch-keep-storage.cjs'));
   await keepPage.close();
   console.log('PASS pending sketch ownership, source integrity, exact backup, restore, retry and discard');
+  const draftPage=await browser.newPage();await draftPage.goto(`http://127.0.0.1:${server.address().port}/`);
+  const draftChecks=await draftPage.evaluate(require('./sketch-draft-storage.cjs'));await draftPage.close();
+  console.log(`PASS ${draftChecks.length} automatic sketch checkpoint, quota, concurrency, tombstone and exact Keep contracts`);
+  const crayonPage=await browser.newPage();await crayonPage.goto(`http://127.0.0.1:${server.address().port}/`);
+  const legacyFixture=require('node:fs').readFileSync(require('node:path').join(__dirname,'fixtures/my-art/pebble-binary-v1.png'));
+  const crayonChecks=await crayonPage.evaluate(require('./crayon-draft-storage.cjs'),[...legacyFixture]);await crayonPage.close();
+  console.log(`PASS ${crayonChecks.length} exact legacy binary draft, quota, ancestry, Keep and portable round-trip contracts`);
   const migrationPage = await browser.newPage();
   await migrationPage.goto(`http://127.0.0.1:${server.address().port}/`);
   const migrationResult = await migrationPage.evaluate(async () => {

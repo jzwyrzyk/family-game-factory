@@ -1,5 +1,11 @@
 # Storage reliability and continuity — PR166
 
+The [native artwork continuity contract](ARTWORK-CONTINUITY.md) defines the
+dedicated server-validated copy lane, exact editable source and revision graph,
+parent recovery, independent recovery primitives and erasure exclusions. Its
+explicit runtime/release flag and operational evidence remain separate from the
+historical storage receipts below.
+
 ## Parent copy and recovery journey
 
 The [Parent Center](../family-beta/PARENT-EXPERIENCE.md) distinguishes artwork, learning summaries, recovery backups and family privacy exports. Existing recovery controls live in a full-width disclosure in **Privacy & data**. Sensitive exports, resets and reviewed restores use current Parent Mode and owner-bound write guards; local-only confirmation is explicitly not verified guardian access. A plain-text copy guide inventories supported records, unavailable domains, exact original-art fingerprints and scope omissions without changing the JSON/archive schema or source bytes. A guide is not itself a restorable backup.

@@ -6,6 +6,11 @@ These records explain durable choices without turning chat history into another 
 
 ## Index
 
+The [November 28 family production decision](2026-11-28-family-production-readiness.md)
+authorizes comprehensive development of artwork protection, recovery, About,
+owner operations, measurement and the isolated myjems.com public front door,
+while preserving exact-source release and external-family activation gates.
+
 - [Unified learning workspace](2026-11-26-unified-learning-workspace.md) — shared Math and English presentation with host-owned attempts and curriculum-specific interactions.
 
 - [November 26 — authentic artwork, reusable creative assets and illustrated 2D worlds](2026-11-26-connected-creative-universe.md)

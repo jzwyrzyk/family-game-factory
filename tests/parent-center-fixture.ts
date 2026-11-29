@@ -17,6 +17,9 @@ import {trustedDeviceHandler} from '../server/trusted-devices';
 import {parentDashboardFixture} from './parent-dashboard-fixture';
 import {CREATION_KEY} from '../src/creation/storage';
 import {PROBLEM_SOLVING_KEY} from '../src/problem-solving/model';
+import {ArtworkCopies,artworkRoot} from '../server/beta/artwork-copies';
+import {ARTWORK_COPY_LIMITS,type ArtworkCopyReceipt} from '../src/family-beta/artwork-contract';
+import {manifest,png,sha} from './artwork-copy-fixture';
 
 export const parentStateKey = 'family-game-factory-state-v1';
 
@@ -65,6 +68,30 @@ export async function parentFamilyFixture() {
       }));
       await seedParentRecords(context, profiles);
     },
+    /** Release capability only. The browser must still make its own current,
+     * explicit profile/domain consent through the real Parent Center. */
+    async enableArtworkCopies() {
+      d.config.continuity={enabled:true,nativeArtworkCopies:true,notice:'parent-artwork-fixture-v1',domains:['artwork']};
+      await d.withFamily(family.id,async(tx,record)=>{record.capabilities.artwork=true;tx.set(d.path(family.id),record);});
+      await mutate('storage-domains',family.id,{domains:['artwork']});
+    },
+    /** Exact reviewed external PNG admission exercises the actual service and
+     * byte checks. No renderer stub or direct snapshot/receipt fabrication. */
+    async seedArtwork(position:0|1,variant=false) {
+      const profile=profiles[position],service=new ArtworkCopies(d,fixtureKey);
+      const status=await service.status(family.id,profile,family.cookies);
+      if(!status.epoch||!status.consented)throw Error('FIXTURE_ARTWORK_CONSENT_REQUIRED');
+      const bytes=png(false,variant),data=manifest(bytes),image=data.drawings[0],operation=randomUUID(),epoch=status.epoch;
+      image.name='Synthetic explorer '+(position+1)+' original';
+      await mutate('approve-art',family.id,{digest:sha(bytes)});
+      const request=(name:string,input:Record<string,unknown>)=>service.request(family.id,family.cookies,'/v1/artwork/'+name,{profile,...input});
+      const started=await request('begin',{operation,epoch,base:status.latest?.operation??null,manifest:data}) as {upload:string[]};
+      if(started.upload.includes(image.sha256))for(let offset=0,index=0;offset<bytes.length;offset+=ARTWORK_COPY_LIMITS.chunkBytes,index++)await request('chunk',{operation,epoch,sha256:image.sha256,index,data:bytes.subarray(offset,offset+ARTWORK_COPY_LIMITS.chunkBytes).toString('base64')});
+      await request('verify',{operation,epoch,sha256:image.sha256});
+      const receipt=await request('commit',{operation,epoch}) as ArtworkCopyReceipt;
+      return {receipt,profile,id:image.id,sha256:image.sha256,bytes:[...bytes]};
+    },
+    async artworkUsage() {return d.db.run(tx=>tx.get<{snapshots:number;originals:number;pending:number}>(artworkRoot(family.id)+'/metadata/ledger'),true);},
     async close() {
       server.closeAllConnections();
       await new Promise<void>(resolve => server.close(() => resolve()));

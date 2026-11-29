@@ -31,3 +31,8 @@
 .art-kept-game summary { cursor:pointer; align-content:center; font-weight:800; }
 .art-kept-game p { font-size:18px; }
 .art-kept-game[open] { padding-bottom:14px; }
+.art-unfinished{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:22px 0;padding:20px 24px;border:1px solid var(--jems-color-border,#ded3cc);border-radius:18px;background:var(--jems-color-surface,#fff)}
+.art-unfinished[hidden]{display:none}
+.art-unfinished h2{margin:0 0 6px;font-size:var(--jems-child-heading,22px)}
+.art-unfinished p{margin:0;font-size:var(--jems-child-body,20px);color:var(--jems-color-text-muted,#544764)}
+.art-unfinished .art-button{font-size:var(--jems-child-label,18px);min-height:var(--jems-target-primary,48px)}

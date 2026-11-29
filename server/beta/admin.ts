@@ -11,6 +11,8 @@ import {digest,exact,issueInvitation,verifyParticipation} from './access';
 import type {FamilyDirectory,Usage} from './store';
 import type {Documents} from './documents';
 import {operatorRequestPage,reviewParentRequest} from './requests';
+import {commandEpoch,commandReceiptLifetime,commandFingerprint,commandPath,directoryVersion,familyVersion,operatorActions,operatorRefusals,parseOperatorCommand,platformVersion,pruneOperatorCommands,publicCommand,safeCommandResult,stagedDocuments,type CommandReceipt,type OperatorCommand} from './operator-commands';
+import {readOperatorAudit,readOperatorOverview} from './operator-overview';
 
 const iapKeys=createRemoteJWKSet(new URL('https://www.gstatic.com/iap/verify/public_key-jwk'));
 export async function verifyAdministrator(assertion:string|undefined,config:{administrator:Pick<BetaConfig['administrator'],'audience'|'subject'>}){
@@ -20,10 +22,10 @@ export async function verifyAdministrator(assertion:string|undefined,config:{adm
  return payload.sub;
 }
 function publicFamily(f:Family){
- return {id:f.id,status:f.status,contactRef:f.guardian.contactRef,verifiedAt:f.guardian.verifiedAt??null,
-  capabilities:f.capabilities,storageDomains:f.storageDomains??[],paused:f.paused,generationPaused:f.generationPaused,allowance:f.allowance,
+ return {id:f.id,status:f.status,createdAt:f.createdAt,contactRef:f.guardian.contactRef,verifiedAt:f.guardian.verifiedAt??null,
+  capabilities:Object.fromEntries(scopes.map(scope=>[scope,f.capabilities[scope]])),storageDomains:(f.storageDomains??[]).filter(domain=>storageDomains.includes(domain)),paused:f.paused,generationPaused:f.generationPaused,allowance:f.allowance,
   invitation:f.invitation?{id:f.invitation.id,expiresAt:f.invitation.expiresAt,used:!!f.invitation.usedAt,revoked:!!f.invitation.revokedAt}:null,
-  request:f.request??null};
+  request:f.request?{id:f.request.id,kind:f.request.kind,at:f.request.at,state:f.request.state,...(f.request.approvedAt?{approvedAt:f.request.approvedAt}:{}),...(f.request.parentRequestId?{parentRequestId:f.request.parentRequestId}:{})}:null};
 }
 const cents=(x:unknown)=>{if(typeof x!=='number'||!Number.isSafeInteger(x)||x<0||!Number.isSafeInteger(x*10000))throw Error('INVALID_AMOUNT');return x*10000;};
 function bool(x:unknown){if(typeof x!=='boolean')throw Error('INVALID_REQUEST');return x;}
@@ -52,7 +54,7 @@ export class BetaAdministration {
    const ids=await tx.get<{ids:string[]}>(this.d.root+'/metadata/directory');
    const binding=await tx.get(this.d.root+'/metadata/household');
    const globalUsage=await tx.get<Usage>(this.d.root+'/usage/'+new Date(now).toISOString().slice(0,7));
-   if(!id)return {householdMapped:!!binding,globalUsage:globalUsage??{used:0,reserved:0},mode:'PRIVATE_FAMILY_BETA',policy,storage:{enabled:this.d.config.continuity?.enabled===true,domains:this.d.config.continuity?.enabled?this.d.config.continuity.domains:[]},evidence:this.d.config.providerEvidence.map(e=>({scope:e.scope,provider:e.provider,expiresAt:e.expiresAt,current:e.expiresAt>now})),
+   if(!id)return {asOf:now,version:platformVersion(policy,commandEpoch(now)),createVersion:directoryVersion(ids?.ids??[],commandEpoch(now)),householdMapped:!!binding,globalUsage:{used:globalUsage?.used??0,reserved:globalUsage?.reserved??0},mode:'PRIVATE_FAMILY_BETA',policy,storage:{enabled:this.d.config.continuity?.enabled===true,domains:this.d.config.continuity?.enabled?this.d.config.continuity.domains:[]},evidence:this.d.config.providerEvidence.map(e=>({scope:e.scope,provider:e.provider,expiresAt:e.expiresAt,current:e.expiresAt>now})),
     families:await Promise.all((ids?.ids??[]).map(async k=>publicFamily(await this.d.family(tx,k))))};
    const f=await this.d.family(tx,id);
    const usage=await Promise.all(Array.from({length:13},async(_,i)=>{
@@ -60,17 +62,22 @@ export class BetaAdministration {
     const u=await tx.get<Usage>(this.d.path(id)+'/usage/'+month);return {month,used:u?.used??0,reserved:u?.reserved??0};
    }));
    const requests=await operatorRequestPage(this.d,tx,f,now);
-   if(f.request?.kind==='deletion'&&['deleting','completed'].includes(f.request.state))return {...publicFamily(f),origin:familyOrigin(this.d.config,id),privacy:{status:'withdrawn',noticeVersion:null,scopes:{}},devices:[],pending:[],usage,...requests};
+   if(f.request?.kind==='deletion'&&['deleting','completed'].includes(f.request.state))return {...publicFamily(f),asOf:now,version:familyVersion(f,policy,commandEpoch(now)),origin:familyOrigin(this.d.config,id),privacy:{status:'withdrawn',noticeVersion:null,scopes:{}},devices:[],pending:[],usage,...requests};
    const detail=await this.d.administration(tx,f,policy,now);
-   return {...publicFamily(f),origin:familyOrigin(this.d.config,id),...detail,usage,...requests};
+   return {...publicFamily(f),asOf:now,version:familyVersion(f,policy,commandEpoch(now)),origin:familyOrigin(this.d.config,id),...detail,usage,...requests};
   });
  }
- async change(subject:string,input:unknown,now=Date.now()){
+ async overview(subject:string,now=Date.now()){
   if(subject!==this.d.config.administrator.subject)throw Error('ADMIN_REQUIRED');
-  exact(input,['action','target','confirm','passphrase','params']);
-  const {action,target,passphrase,params}=input;
-  if(typeof action!=='string'||typeof target!=='string'||input.confirm!==action+' '+target||
-     typeof passphrase!=='string'||passphrase.length<12||passphrase.length>128)throw Error('CONFIRMATION_REQUIRED');
+  return this.d.db.run(tx=>readOperatorOverview(this.d,tx,now),true);
+ }
+ async audit(subject:string){
+  if(subject!==this.d.config.administrator.subject)throw Error('ADMIN_REQUIRED');
+  return this.d.db.run(tx=>readOperatorAudit(this.d,tx),true);
+ }
+ private async reauthenticate(subject:string,passphrase:unknown,now:number){
+  if(subject!==this.d.config.administrator.subject)throw Error('ADMIN_REQUIRED');
+  if(typeof passphrase!=='string'||passphrase.length<12||passphrase.length>128)throw Error('CONFIRMATION_REQUIRED');
   const adminPath=this.d.root+'/operators/'+digest(subject);
   // Persist the rate limit and failed reauthentication even when the mutation is refused.
   const allowed=await this.d.db.run(async tx=>{
@@ -78,12 +85,76 @@ export class BetaAdministration {
    const attempts=await tx.get<{failedAttempts:number;lockedUntil:number}>(adminPath);
    const auth:FamilyParentAuth={...this.d.config.administrator.verifier,failedAttempts:attempts?.failedAttempts??0,lockedUntil:attempts?.lockedUntil??0};
    const ok=checkParentPassphrase(auth,passphrase,now);
+   await pruneOperatorCommands(this.d,tx,now);
    tx.set(adminPath,{failedAttempts:auth.failedAttempts,lockedUntil:auth.lockedUntil});tx.set(adminPath+'/limits/mutations',slot);
-   if(!ok)tx.create(this.d.root+'/audit/'+randomUUID(),{actor:digest(subject),action:'reauth-denied',at:now});
+   if(!ok)tx.create(this.d.root+'/audit/'+String(9999999999999-now).padStart(13,'0')+'-'+randomUUID(),{schema:'operator-auth-v1',actor:digest(subject),action:'reauth-denied',at:now});
    return ok;
   });
   if(!allowed)throw Error('ADMIN_REQUIRED');
-  return this.d.db.run(async tx=>{
+ }
+ async commandStatus(subject:string,input:unknown,now=Date.now()){
+  if(subject!==this.d.config.administrator.subject)throw Error('ADMIN_REQUIRED');
+  const cancel=!!input&&typeof input==='object'&&'cancelIfMissing' in input;
+  exact(input,cancel?['commandId','passphrase','cancelIfMissing','action','target']:['commandId','passphrase']);if(!uuid(input.commandId))throw Error('COMMAND_IDENTITY_REQUIRED');
+  if(cancel&&(input.cancelIfMissing!==true||!operatorActions.includes(input.action as never)||
+   (input.action==='create'?input.target!=='new':input.action==='platform'?input.target!=='platform':!uuid(input.target))))throw Error('INVALID_REQUEST');
+  await this.reauthenticate(subject,input.passphrase,now);
+  const receipt=await this.d.db.run(async tx=>{
+   const path=commandPath(this.d,subject,input.commandId as string),previous=await tx.get<CommandReceipt>(path);
+   if(previous){
+    if(previous.actor!==digest(subject)||cancel&&(previous.action!==input.action||previous.target!==input.target))throw Error('COMMAND_ID_REUSED');
+    return previous;
+   }
+   if(!cancel)return undefined;
+   // A cancellation competes in the same transaction as admission. It never
+   // guesses from a timeout; a late original command cannot pass this tombstone.
+   const receipt:CommandReceipt={version:1,commandId:input.commandId as string,actor:digest(subject),action:input.action as OperatorCommand['action'],
+    target:input.target as string,fingerprint:null,at:now,epoch:commandEpoch(now),expiresAt:now+commandReceiptLifetime,status:'refused',errorCode:'COMMAND_CANCELLED',result:{},invitationIssued:false};
+   tx.create(path,receipt);
+   tx.create(this.d.root+'/audit/'+String(9999999999999-now).padStart(13,'0')+'-'+receipt.commandId,
+    {schema:'operator-command-v1',actor:receipt.actor,commandId:receipt.commandId,action:receipt.action,target:receipt.target,at:now,status:'refused',errorCode:receipt.errorCode});
+   return receipt;
+  },!cancel);
+  return receipt?publicCommand(receipt):{commandId:input.commandId,status:'not-found'};
+ }
+ async change(subject:string,input:unknown,now=Date.now()):Promise<ReturnType<typeof publicCommand>&{invitation?:string}>{
+  if(subject!==this.d.config.administrator.subject)throw Error('ADMIN_REQUIRED');
+  const command=parseOperatorCommand(input),fingerprint=commandFingerprint(command),actor=digest(subject);
+  await this.reauthenticate(subject,command.passphrase,now);
+  const outcome=await this.d.db.run(async base=>{
+   const path=commandPath(this.d,subject,command.commandId),previous=await base.get<CommandReceipt>(path);
+   if(previous){
+    if(previous.actor!==actor||previous.action!==command.action||previous.target!==command.target||previous.errorCode!=='COMMAND_CANCELLED'&&previous.fingerprint!==fingerprint)throw Error('COMMAND_ID_REUSED');
+    return publicCommand(previous);
+   }
+   const staged=stagedDocuments(base),tx=staged.tx;
+   let result:Record<string,unknown>={},errorCode:string|null=null;
+   try{
+    const policy=await this.d.policy(tx);
+    const version=command.action==='platform'?platformVersion(policy,commandEpoch(now)):command.action==='create'?
+     directoryVersion((await tx.get<{ids:string[]}>(this.d.root+'/metadata/directory'))?.ids??[],commandEpoch(now)):familyVersion(await this.d.family(tx,command.target),policy,commandEpoch(now));
+    if(version!==command.expectedVersion)throw Error('COMMAND_VERSION_CONFLICT');
+    result=await this.apply(tx,command,now);
+   }catch(error){
+    if(!(error instanceof Error)||!operatorRefusals.has(error.message))throw error;
+    errorCode=error.message;
+   }
+   const receipt:CommandReceipt={version:1,commandId:command.commandId,actor,action:command.action,target:command.target,
+    fingerprint,at:now,epoch:commandEpoch(now),expiresAt:now+commandReceiptLifetime,status:errorCode?'refused':'completed',errorCode,result:safeCommandResult(result),
+    invitationIssued:!errorCode&&typeof result.invitation==='string'};
+   if(!errorCode)staged.commit();
+   base.create(path,receipt);
+   // Ordered, metadata-only audit. Parameters, contact references and receipt
+   // fingerprints belong neither in this index nor in operational metrics.
+   base.create(this.d.root+'/audit/'+String(9999999999999-now).padStart(13,'0')+'-'+command.commandId,
+    {schema:'operator-command-v1',actor,commandId:command.commandId,action:command.action,target:command.target,at:now,status:receipt.status,errorCode});
+   return {...publicCommand(receipt,false),...(!errorCode&&typeof result.invitation==='string'?{invitation:result.invitation}:{})};
+  });
+  if(outcome.status==='refused')throw Error(outcome.errorCode!);
+  return outcome;
+ }
+ private async apply(tx:Documents,command:OperatorCommand,now:number){
+   const {action,target,params}=command;
    const p=await this.d.policy(tx);let result:Record<string,unknown>={ok:true};
    if(action==='platform'){
     exact(params,['invitations','participation','stop','monthlyCents']);if(target!=='platform')throw Error('INVALID_REQUEST');
@@ -163,8 +234,6 @@ export class BetaAdministration {
     }else throw Error('UNKNOWN_ACTION');
     tx.set(this.d.path(target),f);
    }
-   tx.create(this.d.root+'/audit/'+randomUUID(),{actor:digest(subject),action,target,at:now});
    return result;
-  });
  }
 }

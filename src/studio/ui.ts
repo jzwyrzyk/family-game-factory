@@ -2056,7 +2056,7 @@ export async function installStudio(){
   destinationTile('studioJourneyTile','My Journey','Pals, gems & achievements',hostArtworkPath('firstIdea'),()=>act(()=>openJourney())),
   destinationTile('studioPracticeTile','Practice','Play with numbers or words.',hostArtworkPath('blocks'),()=>act(()=>openPractice())),
   destinationTile('studioArt','My Art','Draw it. Make it yours.',hostArtworkPath('companionWave'),()=>act(()=>artStudio.open())),
-  destinationTile('studioScenes','Creative Studio','Make scenes. Try ideas.',hostArtworkPath('workbench'),()=>creation.open())
+  destinationTile('studioScenes','Creative Studio','Make scenes. Code what moves.',hostArtworkPath('creativeStudioTile'),()=>creation.open())
  );
  $('studioContinue').before(destinations);
  const journeySections=installJourneySections({overview:()=>act(()=>openJourney()),pals:()=>palsInterface.open(),rewards:()=>act(openRewards)});

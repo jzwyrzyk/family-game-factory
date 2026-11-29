@@ -13,6 +13,7 @@ import {assertTextContrast} from './helpers/text-contrast.cjs';
 import {parent} from './beta-fixture';
 import {parentFamilyFixture, seedParentRecords} from './parent-center-fixture';
 import {CREATION_KEY} from '../src/creation/storage';
+import {ABOUT_JEMS} from '../src/brand/about-jems';
 
 const browserName = process.env.PARENT_CENTER_BROWSER ?? 'chromium';
 if (browserName !== 'chromium' && browserName !== 'webkit') throw new Error('PARENT_CENTER_BROWSER must be chromium or webkit.');
@@ -22,7 +23,7 @@ const viewports = [
   ['tablet', {width: 768, height: 1024}],
   ['desktop', {width: 1280, height: 900}],
 ] as const;
-const sectionNames = {family: 'Family', learning: 'Learning & play', privacy: 'Privacy & data', account: 'Account & devices', help: 'Help'};
+const sectionNames = {family: 'Family', learning: 'Learning & play', privacy: 'Privacy & data', account: 'Account & devices', help: 'Help', about: 'About jems'};
 const section = (page: Page, key: keyof typeof sectionNames) => page.locator(`[data-parent-section="${key}"]`);
 const results: {journey: string; status: 'passed' | 'failed'; details?: string}[] = [];
 
@@ -189,7 +190,7 @@ async function localJourney(browser: Browser, base: string, name: string, viewpo
     await page.locator('#familyControls').waitFor({state: 'visible'});
     assert.match(await page.locator('#parentSessionScope').innerText(), /Local parent view/);
     assert.match(await page.locator('#parentSessionScope').innerText(), /Online permissions remain separate/);
-    assert.equal(await page.locator('#parentCenterNavigation button').count(), 5);
+    assert.equal(await page.locator('#parentCenterNavigation button').count(), 6);
     for (const [key, label] of Object.entries(sectionNames) as [keyof typeof sectionNames, string][]) {
       assert.equal(await section(page, key).innerText(), label);
       await section(page, key).click();
@@ -198,6 +199,11 @@ async function localJourney(browser: Browser, base: string, name: string, viewpo
       assert.equal(await page.locator('#parentCenterNavigation [aria-current="page"]').count(), 1);
       await fits(page, name + ' ' + key);
       await controlsFit(page, '#parentCenterNavigation button', name + ' navigation');
+      if (key === 'about') {
+        assert.ok((await page.locator('#parentSection-about').innerText()).includes(ABOUT_JEMS.mission), 'parent and public story share the approved mission');
+        assert.match(await page.locator('#parentSection-about').innerText(), /a grown-up supervises play/);
+        await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('#parentSection-about img')].every(image => image.complete && image.naturalWidth > 0));
+      }
       await screenshot(page, `local-${name}-${key}`);
     }
     await section(page, 'learning').click();
@@ -232,7 +238,7 @@ async function localJourney(browser: Browser, base: string, name: string, viewpo
     if (name === 'desktop') await childConcernJourney(page);
     assert.equal(observed.posts.length, 0, 'local navigation never implicitly submits a server request');
     assert.deepEqual(observed.errors, []); assert.deepEqual(observed.paid, []);
-    results.push({journey: 'local-' + name, status: 'passed', details: 'explicit local gate, five sections, report preservation and sibling scope, fit, touch, focus, reduced motion and return relock' + (name === 'desktop' ? '; child safe exit, adult-help gate, delayed real-save completion and exact draft/scenes/original artwork preservation' : '')});
+    results.push({journey: 'local-' + name, status: 'passed', details: 'explicit local gate, five task groups plus About, canonical mission and approved illustration, report preservation and sibling scope, fit, touch, focus, reduced motion and return relock' + (name === 'desktop' ? '; child safe exit, adult-help gate, delayed real-save completion and exact draft/scenes/original artwork preservation' : '')});
   } catch (error) {
     await screenshot(page, 'failure-local-' + name).catch(() => {});
     results.push({journey: 'local-' + name, status: 'failed', details: String(error)});
@@ -419,7 +425,14 @@ async function familyJourney(browser: Browser) {
     await p.locator('#parentCenterPassphrase').fill(parent);
     await p.locator('#parentUnlock').getByRole('button', {name: 'Unlock family controls'}).click();
     await p.locator('#parentFamilyProfiles [data-profile-position="1"]').waitFor();
-    assert.equal(await p.locator('#parentCenterNavigation button').count(), 5);
+    assert.equal(await p.locator('#parentCenterNavigation button').count(), Object.keys(sectionNames).length);
+    await section(p, 'privacy').click();
+    assert.equal(await p.locator('#parentArtworkProfile').inputValue(), '', 'pre-play recovery never guesses the first sibling');
+    assert.equal(await p.locator('#parentArtworkRefresh').isDisabled(), true);
+    await p.locator('#parentArtworkProfile').selectOption(fixture.profiles[1]);
+    assert.equal(await p.locator('#parentArtworkRefresh').isDisabled(), false);
+    assert.equal(await p.locator('#parentArtworkRetry').isVisible(), false, 'parent entrance cannot start an automatic empty upload');
+    assert.match(await p.locator('#parentArtworkStatus').innerText(), /Check verified family copies/);
     await section(p, 'learning').click();
     assert.equal(await p.locator('[data-parent-domain]').count(), 0);
     await p.getByRole('link', {name: 'Open the workshop to review learning'}).waitFor();

@@ -102,7 +102,16 @@
     "docs/operations/DEV-FIRST-ADMIN-SETUP.md",
     "docs/family-beta/PARENT-EXPERIENCE.md",
     "docs/family-beta/PARENT-EXPERIENCE-REVIEW.md",
-    "docs/decisions/2026-11-28-parent-family-experience.md"
+    "docs/decisions/2026-11-28-parent-family-experience.md",
+    "docs/family-beta/PRODUCTION-READINESS.md",
+    "docs/family-beta/PRODUCTION-DEVELOPMENT-REVIEW.md",
+    "docs/family-beta/PRODUCTION-ACCEPTANCE.md",
+    "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
+    "docs/family-beta/OPERATIONS.md",
+    "docs/drawings/DRAFT_PROTECTION.md",
+    "docs/storage/ARTWORK-CONTINUITY.md",
+    "docs/decisions/2026-11-28-family-production-readiness.md",
+    "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
   ],
   "linkCheckPatterns": [
     "README.md",
@@ -172,10 +181,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:56:33.381Z",
-      "sourceDigest": "b9fd9f74190cc130184391a3033346a485e3bedcceb4242a99e294d6ee6a5725",
+      "reviewedAt": "2026-11-29T05:46:38.243Z",
+      "sourceDigest": "cad1f84e33553f38fbcfbac07935888986910e151a26ad930cf149b1ad32bb4b",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the approved direct Practice destination in product doctrine and retained the dated Journey and starter Pal decision.",
+      "reviewReason": "Reviewed the approved family scope and terminal draft identities. Updated doctrine and the accepted decision to separate automatic protection from explicit Keep, preserve exact originals, reuse existing parent authorities and report only observed operator facts.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -316,7 +325,10 @@
         "docs/decisions/2026-11-21-profile-play-and-reading.md",
         "docs/bubble-gum-builders/*.md",
         "docs/family-beta/PARENT-EXPERIENCE*.md",
-        "docs/decisions/2026-11-28-parent-family-experience.md"
+        "docs/decisions/2026-11-28-parent-family-experience.md",
+        "docs/family-beta/PRODUCTION-*.md",
+        "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
+        "docs/storage/ARTWORK-CONTINUITY.md"
       ],
       "sources": [
         "src/main.ts",
@@ -338,10 +350,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T03:40:06.626Z",
-      "sourceDigest": "b62fe8d7cc10f9da1fb032059bef1337cc034bf07d2e968d377e0bf0d6b64625",
+      "reviewedAt": "2026-11-29T05:46:38.798Z",
+      "sourceDigest": "9bb41a75244636962548849b5e2d0092a9e2b934b07f68c76c7d6c56d87d7dac",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed shared navigation, Studio save/exit, parent connection recovery and supervised guidance. Documented one parent shell, safe child handoff, owner-bound access and the separate bounded Make together session; child Practice, original artwork and creative evidence remain unchanged.",
+      "reviewReason": "Reviewed the composed parent and child journeys, guarded recovery and stale legacy export callbacks. The architecture, parent contract, art contract and development review describe six parent sections, truthful save states, reversible kept-art archiving and the separate deliberate draft Discard behavior.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -442,10 +454,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "1a8d87b2844b8f039a9cb4187f42c67ec4dba26a3f7f04e3a65728841542be32",
-      "reviewedAt": "2026-11-29T03:40:08.462Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Only the creation recovery browser journey changes: it enters the actual parent gate, opens Privacy recovery tools, and explicitly returns to Creative Studio after restore. Scene schemas, original bytes, challenge evidence, restore validation and existing creation behavior are unchanged.",
+      "sourceDigest": "91f3af1ff9fafa3dd6a0919c5d4f3a624bd48902f6248203604cc785759343d4",
+      "reviewedAt": "2026-11-29T05:46:39.973Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "Reviewed the shared drawing/source/rig contracts and the latest Creative Studio paths. Architecture and art contracts preserve exact creative ancestry, local-first creation and existing reward meaning; the imported illustration correction retains the same approved image bytes and offline interaction.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -705,7 +717,8 @@
         "docs/adult-pilot/*.md",
         "docs/privacy/*.md",
         "docs/family-beta/*.md",
-        "docs/development/DEV-WORKBENCH.md"
+        "docs/development/DEV-WORKBENCH.md",
+        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
       ],
       "sources": [
         "server/*.ts",
@@ -718,13 +731,19 @@
         "server/privacy/**",
         "server/beta/**",
         "server/Dockerfile.dev-site",
-        "server/Dockerfile.dev-site-source"
+        "server/Dockerfile.dev-site-source",
+        "infra/production/public-front-door/**",
+        "server/Dockerfile.artwork-gateway",
+        "server/Dockerfile.artwork-gateway.dockerignore",
+        "src/brand/about-jems.ts",
+        "src/drawing/picture-transform.ts",
+        "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T03:40:09.240Z",
-      "sourceDigest": "e25fb64aaecb6fd2b06689dc98c31495a1a1f1cb2a3c35a88deddb106239a08a",
+      "reviewedAt": "2026-11-29T05:46:40.344Z",
+      "sourceDigest": "a16469a5ebb13cfb0c8377a9edc1a5549a59e72faab30fa894026c3bae60eba9",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed versioned parent proofs, purpose-limited paused-play requests, strict scoped/idempotent intake, operator case review, export pagination/release recheck and request erasure. Family architecture, privacy inventory and owner procedures document actual enforcement and remaining manual fulfillment evidence.",
+      "reviewReason": "Reviewed bounded artwork admission, recipe proofs, quotas, current consent, terminal removals, durable owner commands and scheduler cleanup. Architecture, operator and storage contracts identify exact purpose boundaries, isolated renderer requirements and source-only versus deployed identity evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -934,7 +953,11 @@
         "docs/ui-review/*.md",
         "docs/evidence/DEVELOPMENT-VELOCITY.md",
         "docs/family-beta/PARENT-EXPERIENCE*.md",
-        "docs/decisions/2026-11-28-parent-family-experience.md"
+        "docs/decisions/2026-11-28-parent-family-experience.md",
+        "docs/family-beta/PRODUCTION-*.md",
+        "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
+        "docs/storage/ARTWORK-CONTINUITY.md",
+        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
       ],
       "sources": [
         "tests/**",
@@ -943,13 +966,16 @@
         "scripts/tests/verify-pal-assets.test.mjs",
         "scripts/ci/**",
         "scripts/environments/ci_evidence.py",
-        "scripts/connected-universe-browser.cjs"
+        "scripts/connected-universe-browser.cjs",
+        "infra/production/public-front-door/**",
+        "server/Dockerfile.artwork-gateway",
+        "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T04:06:52.051Z",
-      "sourceDigest": "7c49feadd018b3a64e522409a64d5323c750236fa9f422813ac37c2696e00679",
+      "reviewedAt": "2026-11-29T05:46:40.878Z",
+      "sourceDigest": "7a4a6310279b642e30a0f074b647fec21e450ac5ae8e017dd201a1086e72887f",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed hosted first-attempt failures and the three focused fixture corrections: real current parent/device proof with copied locked-proof denial in coach HTTP, visible new last menu item with both focus wraps, and actual Parent Mode/Privacy recovery in both migration engines. All original assertions/default CI stages remain. Review evidence now records those failures, successful local corrections and hosted real browser zoom/fullscreen; no runtime source changed.",
+      "reviewReason": "Reviewed existing CI selection and every new focused entry point, preserving full original suites. The development review records positive tests, retained local failures, real IndexedDB versus transport fixtures, strict Chromium proof and actual WebKit compatibility classification without claiming physical-device acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1172,7 +1198,11 @@
         "docs/ui-review/*.md",
         "docs/evidence/DEVELOPMENT-VELOCITY.md",
         "docs/family-beta/PARENT-EXPERIENCE*.md",
-        "docs/decisions/2026-11-28-parent-family-experience.md"
+        "docs/decisions/2026-11-28-parent-family-experience.md",
+        "docs/family-beta/PRODUCTION-*.md",
+        "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
+        "docs/storage/ARTWORK-CONTINUITY.md",
+        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
       ],
       "sources": [
         ".github/workflows/**",
@@ -1192,13 +1222,16 @@
         "infra/nonproduction/**",
         "scripts/environments/ci_evidence.py",
         "scripts/beta/**",
-        "scripts/development/**"
+        "scripts/development/**",
+        "infra/production/public-front-door/**",
+        "server/Dockerfile.artwork-gateway",
+        "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T03:46:45.486Z",
-      "sourceDigest": "a6d09858c9f8beab31a17b851a750e086ea8cc0ea98a3a90e42a6cf90a5c352e",
+      "reviewedAt": "2026-11-29T05:46:41.394Z",
+      "sourceDigest": "8c31fd7404914df18ec525bfe731b8765b7eb230387d32736b8da7a1e68eb006",
       "reviewOutcome": "updated",
-      "reviewReason": "Added Chromium and WebKit Parent Center journeys plus guarded backup checks and both engine artifacts to the existing selected private-family workflow; retained all prior commands, privileges and 25-minute budget. Current upstream DEV operations remain unchanged. ADR and review packet record the held stacked draft, source identities and separate local, hosted, deployment and owner-acceptance evidence.",
+      "reviewReason": "Reviewed source-bound public artifacts, complete DNS/private-host proposals, exact packaging and retained release controls. Delivery and domain documents distinguish this integrated candidate from deployed DEV/TEST, live recovery infrastructure, origin migration and production activation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1453,10 +1486,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T03:40:11.215Z",
-      "sourceDigest": "edb85521fc2f35e842585391b45ad9846b7dde516381a47392993fa63c347e8a",
+      "reviewedAt": "2026-11-29T05:46:42.021Z",
+      "sourceDigest": "1da7f87efd12841f00388addd4873fee0cde5d4ecc19662c824c42d5b2e414f1",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed required-document and area routing changes for the parent contract, review register, ADR and focused tests. The feature index links the new documents and family-beta Markdown links are checked; no review enforcement, required area or evidence gate was removed.",
+      "reviewReason": "Reviewed the documentation routing and newly required scope, acceptance, draft protection, continuity, operator, domain and dependency records. Updated the feature index and registry routes for the new artwork/public runtime sources and exact implementation evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1552,7 +1585,10 @@
         "docs/parent-progress/*.md",
         "docs/decisions/2026-11-19-parent-evidence-reporting.md",
         "docs/family-beta/PARENT-EXPERIENCE*.md",
-        "docs/decisions/2026-11-28-parent-family-experience.md"
+        "docs/decisions/2026-11-28-parent-family-experience.md",
+        "docs/family-beta/PRODUCTION-*.md",
+        "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
+        "docs/storage/ARTWORK-CONTINUITY.md"
       ],
       "sources": [
         "src/parent/**",
@@ -1564,10 +1600,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "aa77a4fb71daec17d1d836095ee1869b2e670f6f0af60a640fd91a1fb872d209",
-      "reviewedAt": "2026-11-29T03:40:11.746Z",
+      "sourceDigest": "aa1c65ef3565c725e8e5592842a84aff420780666f7031aab1d59504bfd252eb",
+      "reviewedAt": "2026-11-29T05:46:42.386Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the shared five-section center, preserved read-only learning report, guarded summaries/resets, local versus remote access, late-response cancellation and parent fixtures. Parent-progress and family contracts explain child/family scope, four copy types, relock, request outcomes and manual fulfillment; evidence meanings remain unchanged.",
+      "reviewReason": "Reviewed the single Parent Center, canonical About story, explicit child selection, copy health and guarded recovery. Parent and architecture documents preserve existing learning-report evidence, scoped rights requests and the separately verified manual child-only fulfillment limit.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",
@@ -1696,13 +1732,15 @@
         "tools/ui-review/drawing-smoke.cjs",
         "src/game-art/**",
         "tests/game-art*",
-        "tests/game-art/**"
+        "tests/game-art/**",
+        "tests/crayon-draft*.cjs",
+        "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "521a4d99b40908e9b01589d7c8a509f7547a5fff3542d14ad7ed2a28b0639593",
-      "reviewedAt": "2026-11-29T01:18:00.282Z",
+      "sourceDigest": "cd406b84f6196927dc34b0588e763e4ab9144f8a0ff7d2fa309d54153ba0c769",
+      "reviewedAt": "2026-11-29T05:46:42.842Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Aligned the onboarding badges and documented where the selected artwork can jump or show its speech bubble without changing original-byte or movement ownership.",
+      "reviewReason": "Reviewed modern and historical drawing checkpoints, exact Keep transactions, bounded portable picture recipes, Archive/Restore and stale download guards. Art and draft documents describe capacity failures, source ancestry, owner invalidation and deliberate unfinished-page removal without promising Trash or automatic rewards.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -1771,7 +1809,10 @@
         "docs/storage/*.md",
         "docs/child-continuity/F06-STORAGE-RECOVERY-EXPERIMENT.md",
         "docs/child-continuity/RELIABILITY-2026-11-23.md",
-        "ARCHITECTURE-CURRENT.md"
+        "ARCHITECTURE-CURRENT.md",
+        "docs/family-beta/PRODUCTION-*.md",
+        "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
+        "docs/storage/ARTWORK-CONTINUITY.md"
       ],
       "sources": [
         "src/storage/**",
@@ -1779,13 +1820,17 @@
         "infra/storage/**",
         "tools/storage-*",
         "docs/storage/**",
-        "scripts/storage/**"
+        "scripts/storage/**",
+        "src/family-beta/artwork-*.ts",
+        "server/beta/artwork-copies.ts",
+        "server/beta/native-art.ts",
+        "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "070dce0d865261329c775636534a3e57c7bfbac2fd5ccbf51fb9eecfb715550d",
-      "reviewedAt": "2026-11-29T03:40:13.925Z",
+      "sourceDigest": "419232b34dfff440b19c1a1908c1baf69963bd2745fc2529ce7876af3490a572",
+      "reviewedAt": "2026-11-29T05:46:43.375Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed parent authority at backup/restore/reset boundaries, owner-change checks, readable copy inventory and truthful private-beta upload unavailability. Storage and family contracts document supported recovery, exact-original preservation and current-device versus server/cross-device export scope; archive schema remains compatible.",
+      "reviewReason": "Reviewed complete artwork graph publication, terminal draft identities, exact portable recipes, persisted outbox receipts and independent catalog/removal/erasure authority. Storage and acceptance documents describe quarantine, incomplete-format failures, consent withdrawal and measured recovery targets rather than unsupported RPO claims.",
       "reviewHistory": []
     },
     {
@@ -1795,7 +1840,10 @@
         "AGENTS.md",
         "PRODUCT-DOCTRINE.md",
         "ARCHITECTURE-CURRENT.md",
-        "docs/ui-review/README.md"
+        "docs/ui-review/README.md",
+        "docs/family-beta/PRODUCTION-*.md",
+        "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
+        "docs/storage/ARTWORK-CONTINUITY.md"
       ],
       "sources": [
         "src/design-system/**",
@@ -1805,10 +1853,10 @@
         "docs/design-system/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "29e75d05fa8d036bb0f15161bb758c490a3439300e314ebdcbe3262442b31899",
-      "reviewedAt": "2026-11-29T03:40:14.347Z",
+      "sourceDigest": "fbbd29d412fb431b2b543faf34e378d9e39297b344c9532cbd7705558588648b",
+      "reviewedAt": "2026-11-29T05:46:43.790Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the actual composed parent shell and narrow report reflow correction. Inventory and UI-review documentation identify reused semantic tokens, native actions, page header, context navigation and cards, with preserved specialist report controls and explicit physical-device acceptance limits."
+      "reviewReason": "Reviewed actual Parent Center and art surfaces using existing semantic tokens, native controls and context navigation. The inventory records About and artwork recovery within the existing shell; responsive browser evidence is separated from physical-device, assistive-technology and owner acceptance."
     }
   ]
 }

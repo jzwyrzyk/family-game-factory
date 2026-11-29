@@ -7,13 +7,14 @@ import {openAnimationEditor} from './animation-editor';
 import {usesOriginalSprite} from './motion';
 import {selectedCreativeImage} from '../assets/creative-library';
 import {roleLabels,roleQuestion,type GameArtPin,type GameArtRole} from '../game-art/bindings';
-import {drawing,drawingPage,drawingBlob,saveDrawing,updateDrawing,deleteArtwork,type Drawing,type DrawingCategory} from '../assets/private-drawings';
+import {drawing,drawingPage,drawingBlob,saveDrawing,updateDrawing,type Drawing,type DrawingCategory} from '../assets/private-drawings';
 import {artUsages,ART_LIMITS,type DrawingMetadata} from './library';
 import {listRigs,loadDrawingDraft,type SavedRig} from './store';
 import {exportArtBundle,importArtBundle,restoreArtBundle} from './transfer';
 import {openDrawingLab} from './lab';
 import {editMotionPath} from './motion-editor';
 import {drawOnTablet} from './paint';
+import {listSketchDrafts} from './sketch-drafts';
 import {hasCrayonSource} from './crayon-source';
 import {editLegacyCrayons} from './legacy-crayon-editor';
 import {readSketch,verifySketchPixels} from './sketch';
@@ -39,6 +40,9 @@ export function installArtStudio(host:Host){
   <input id="artUpload" type="file" accept="image/png,image/jpeg" hidden><input id="artCamera" type="file" accept="image/png,image/jpeg" capture="environment" hidden><input id="artImport" type="file" accept="application/json,.json" hidden>`;
   document.querySelector('main')!.append(page);
   const $=<T extends HTMLElement=HTMLElement>(id:string)=>page.querySelector<T>('#'+id)!;
+  const unfinished=node('section','art-unfinished');unfinished.hidden=true;unfinished.setAttribute('aria-labelledby','artUnfinishedHeading');
+  unfinished.innerHTML='<div><h2 id="artUnfinishedHeading">Finish a drawing</h2><p>Your unfinished pages are saved on this device.</p></div><button type="button" id="artResumeDrafts" class="art-button">Open unfinished drawings</button>';
+  page.querySelector('.art-welcome')!.after(unfinished);
   let visible=false,epoch=0,refreshRun=0,detailsRun=0,selected='',category='all',archive=false,items:DrawingMetadata[]=[],rigs:SavedRig[]=[],urls:string[]=[],nextPage:[string,string]|null=null,total=0;
   const status=(text:string,error=false)=>{$('artStatus').textContent=text;$('artStatus').classList.toggle('is-error',error);$('artStatus').setAttribute('role',error?'alert':'status');};
   const release=()=>{urls.forEach(URL.revokeObjectURL);urls=[];};
@@ -61,7 +65,9 @@ export function installArtStudio(host:Host){
   const download=(data:Blob,name:string)=>{const url=URL.createObjectURL(data),link=node('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   async function refresh(focus=false):Promise<boolean>{
     const id=owner(),run=epoch,request=++refreshRun,active=()=>current(id,run)&&request===refreshRun;$('artGrid').setAttribute('aria-busy','true');
-    try{const loaded=await Promise.all([drawingPage(id,{limit:24,archived:archive,...(category==='all'?{}:{category:category as DrawingCategory}),search:$<HTMLInputElement>('artSearch').value}),listRigs(id)]);if(!active())return false;items=loaded[0].items;nextPage=loaded[0].next;total=loaded[0].total;rigs=loaded[1];
+    try{const loaded=await Promise.all([drawingPage(id,{limit:24,archived:archive,...(category==='all'?{}:{category:category as DrawingCategory}),search:$<HTMLInputElement>('artSearch').value}),listRigs(id),listSketchDrafts(id)]);if(!active())return false;items=loaded[0].items;nextPage=loaded[0].next;total=loaded[0].total;rigs=loaded[1];
+      unfinished.hidden=!loaded[2].length;
+      $('artResumeDrafts').textContent=loaded[2].length===1?'Open unfinished drawing':`Open ${loaded[2].length} unfinished drawings`;
       items.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));if(!items.some(item=>item.id===selected))selected='';renderGrid();
       if(selected)await details(selected);else $('artDetails').hidden=true;
       if(!active())return false;
@@ -119,12 +125,15 @@ export function installArtStudio(host:Host){
     const sketch=item.mime==='image/png'?readSketch(item.bytes):null;
     if(sketch || (item.mime==='image/png' && hasCrayonSource(item.bytes)))actions.append(button('Keep drawing','edit',async()=>{
       const active=()=>current(captured,run) && selected===id && !pane.hidden;
-      const saved=(result:Drawing)=>showKeptDrawing(result,captured,run);
+      let kept=false;
+      const saved=(result:Drawing)=>{kept=true;return showKeptDrawing(result,captured,run);};
+      let editor:HTMLDialogElement|undefined;
       if(!active())return;
       if(sketch){
         await verifySketchPixels(item.bytes,sketch);
-        if(active())await drawOnTablet(captured,saved,()=>current(captured,run),{item,sketch});
-      }else await editLegacyCrayons(captured,item,saved,active);
+        if(active())editor=await drawOnTablet(captured,saved,()=>current(captured,run),{item,sketch});
+      }else editor=await editLegacyCrayons(captured,item,saved,active);
+      editor?.addEventListener('close',()=>{if(!kept&&current(captured,run))void refresh();},{once:true});
     }));
     const editMovement=async(rigId?:string)=>{const editor=await openDrawingLab(captured,item,savedId=>host.openCar(savedId,()=>current(captured,run)),{startWithParts:true,...(rigId && !usesOriginalSprite(versions.find(r=>r.id===rigId)?.assembly.motion)?{rigId}:{}),isCurrent:()=>current(captured,run),onSaved:async()=>{if(current(captured,run)&&await refresh()){status('Movement saved. Choose where it goes next.');notify(captured);}}});editor?.addEventListener('close',()=>{if(current(captured,run))void refresh();},{once:true});};
     const openEditor=button('Bring its parts to life','edit',()=>editMovement(choice.value||undefined));openEditor.id='artEditMovement';
@@ -194,7 +203,7 @@ export function installArtStudio(host:Host){
       if(canDownload())download(visible,'my-picture.png');
     }));
     tools.append(button(item.archived?'Restore to My art':'Archive picture','clock',async()=>{await updateDrawing(captured,id,{archived:!item.archived},()=>current(captured,run));if(!current(captured,run))return;selected='';if(!await refresh())return;status(item.archived?'Picture returned to My art.':'Picture archived. Saved games and scenes can still use it.');notify(captured);}));
-    tools.append(button('Delete unused picture','trash',async()=>{if(!confirm('Delete this picture and its movement versions from this device? Download your art library first to keep a copy. Pictures used by saved work cannot be deleted.'))return;await deleteArtwork(captured,id,()=>current(captured,run));if(!current(captured,run))return;selected='';if(!await refresh())return;status('Unused picture deleted.');notify(captured);}));
+    tools.append(node('p','art-small','Archive keeps your picture and its movement. For permanent removal, ask your grown-up to open For parents → Privacy & data.'+(document.documentElement.dataset.privateBeta==='true'?' Choose Request removal or deletion.':'')));
     if(item.sourceId)tools.append(node('p','art-small','This is an edited copy. The original picture remains saved separately.'));
     pane.append(tools);
     const [draft,usage]=await Promise.all([loadDrawingDraft(captured,id),artUsages(captured,id)]);if(!valid())return;
@@ -302,7 +311,9 @@ export function installArtStudio(host:Host){
     finally{input.value='';controls.forEach(b=>b.disabled=false);}
   };
   for(const id of ['artUpload','artCamera'])$<HTMLInputElement>(id).onchange=()=>void action(()=>upload($<HTMLInputElement>(id)));
-  $('artDrawButton').onclick=()=>void action(async()=>{const id=owner(),run=epoch;await drawOnTablet(id,saved=>showKeptDrawing(saved,id,run),()=>current(id,run));});
+  const openDrawing=()=>void action(async()=>{const id=owner(),run=epoch;let kept=false;const editor=await drawOnTablet(id,saved=>{kept=true;return showKeptDrawing(saved,id,run);},()=>current(id,run));editor?.addEventListener('close',()=>{if(!kept && current(id,run))void refresh();},{once:true});});
+  $('artDrawButton').onclick=openDrawing;
+  $('artResumeDrafts').onclick=openDrawing;
   $('artSearch').oninput=()=>{void action(async()=>{await refresh();});};
   $('artFilters').onclick=e=>{const target=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-category]');if(!target)return;category=target.dataset.category!;void action(async()=>{await refresh();});};
   $('artShowArchive').onclick=()=>{archive=!archive;selected='';$('artDetails').hidden=true;void action(async()=>{await refresh();});};
@@ -317,7 +328,7 @@ export function installArtStudio(host:Host){
   restoreInput.onchange=()=>void action(async()=>{const file=restoreInput.files?.[0],id=owner(),run=epoch;if(!file)return;
     try{if(file.size>ART_LIMITS.bundleBytes)throw Error('Choose an art library smaller than 64 MB.');status('Checking the original art versions…');const raw=await file.text();if(!current(id,run))return;const result=await restoreArtBundle(id,raw,()=>current(id,run));if(!current(id,run))return;selected=result.drawings[0]?.id??'';archive=false;category='all';if(!await refresh())return;status('Original art versions restored for this player. Their saved games and scenes can use them again.');notify(id);}finally{restoreInput.value='';}
   });
-  window.addEventListener('factory-profile',()=>{picker?.close();++epoch;selected='';items=[];rigs=[];release();$('artGrid').replaceChildren();$('artDetails').replaceChildren();$('artDetails').hidden=true;status('');visible=false;});
+  window.addEventListener('factory-profile',()=>{picker?.close();++epoch;selected='';items=[];rigs=[];unfinished.hidden=true;release();$('artGrid').replaceChildren();$('artDetails').replaceChildren();$('artDetails').hidden=true;status('');visible=false;});
   window.addEventListener('factory-page',event=>{const destination=(event as CustomEvent).detail;if(destination!=='art-studio'){picker?.close();visible=false;++epoch;release();$('artGrid').replaceChildren();$('artDetails').replaceChildren();}else visible=true;});
   const api={open,refresh:()=>visible?refresh():Promise.resolve(),version:1};FG.artStudio=api;
   const parentBackup=document.getElementById('importData');

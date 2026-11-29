@@ -8,11 +8,13 @@ import {gradeLabel} from '../learning/grades';
 import {checkParentAccess, clearParentAccess, confirmLocalParentAccess, requireParentAccess, setParentAccessPrompt, unlockParentAccess, type ParentAccessState} from './access';
 import {familyRequest, prepareFamilyExport, safeContact, saveDownload, type RequestKind, type RequestList} from './family-service';
 import {createRequestDesk} from './request-desk';
+import {createParentAbout} from './about';
+import {createArtworkRecovery} from './artwork-recovery';
 import '../design-system/tokens.css';
 import './center.css';
 
-export type ParentSection = 'family' | 'learning' | 'privacy' | 'account' | 'help';
-const sectionNames: Record<ParentSection, string> = {family: 'Family', learning: 'Learning & play', privacy: 'Privacy & data', account: 'Account & devices', help: 'Help'};
+export type ParentSection = 'family' | 'learning' | 'privacy' | 'account' | 'help' | 'about';
+const sectionNames: Record<ParentSection, string> = {family: 'Family', learning: 'Learning & play', privacy: 'Privacy & data', account: 'Account & devices', help: 'Help', about: 'About jems'};
 const node = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') => { const el = document.createElement(tag); el.textContent = text; el.className = cls; if (el instanceof HTMLFormElement) el.method = 'post'; return el; };
 const card = (title: string, copy: string) => { const el = node('section', '', 'pc-card'); el.append(node('h2', title), node('p', copy)); return el; };
 const link = (text: string, href: string) => { const el = node('a', text, 'pc-link'); el.href = href; return el; };
@@ -55,7 +57,7 @@ export function installParentCenter(options: ParentCenterOptions) {
   const connectionRecovery = node('details'); connectionRecovery.id = 'parentConnectionRecovery'; connectionRecovery.hidden = family;
   connectionRecovery.append(node('summary', 'Connect or recover this device'), node('p', 'Use the private invitation from your family’s grown-up. Connecting a device does not unlock learning records or family management.'));
   const connectionRecoverySlot = node('div'); connectionRecoverySlot.id = 'parentConnectionRecoverySlot'; connectionRecovery.append(connectionRecoverySlot); gate.append(connectionRecovery);
-  if (family) { const links = node('div', '', 'pc-links'); links.append(link('Help with access', '/contact'), link('Privacy requests without restarting play', '/privacy-requests')); gate.append(links); }
+  if (family) { const links = node('div', '', 'pc-links'); links.append(link('Help with access', '/contact'), link('Privacy requests without restarting play', '/privacy-requests'), link('About jems', '/about')); gate.append(links); }
   const content = node('div', '', 'pc-content'); content.id = 'familyControls'; content.hidden = true; content.inert = true;
   let selected: ParentSection = 'family', state: ParentAccessState | null = null, epoch = 0, timer: ReturnType<typeof setTimeout> | undefined;
   let requestData: RequestList | null = null, account: any, storage: any, active = false;
@@ -110,6 +112,11 @@ export function installParentCenter(options: ParentCenterOptions) {
   else { const info = card('Learning follows your child', 'The workshop holds each child’s grade, subjects, learning settings and retained observations. Changing grade does not automatically reset their work.'); info.append(link('Open the workshop to review learning', '/acknowledge')); learningPanel.append(info); }
 
   const privacyPanel = sections.get('privacy')!;
+  const artworkRecovery = createArtworkRecovery({family, entry: options.entry === true, current,
+    authorize: purpose => requireParentAccess(purpose), confirm: (title, copy, action) => void confirmAction(title, copy, action),
+    help: () => family ? startRequest('support', null, 'saving') : open('help'),
+    copies: () => {storageState.tabIndex = -1; storageState.scrollIntoView({block: 'center'}); storageState.focus({preventScroll: true});}});
+  privacyPanel.append(artworkRecovery.element);
   const downloads = card('Choose the copy you need', 'Creations, learning summaries, recovery backups and a complete privacy response serve different purposes.'); downloads.id = 'parentDownloads';
   const downloadGrid = node('div', '', 'pc-download-grid');
   const artCard = card('Creations', 'Keep exact original drawings and the project files supported by their editor. A game may still need jems to play.');
@@ -142,8 +149,8 @@ export function installParentCenter(options: ParentCenterOptions) {
   const storageDomains = node('fieldset'); storageDomains.id = 'storageDomains'; storageDomains.append(node('legend', 'Work to copy privately'));
   const saveCopies = createAction({label: 'Save my copy choices', variant: 'primary'}); saveCopies.type = 'submit';
   storageForm.append(storageProfiles, storageDomains, check('acknowledged', 'I understand these copies leave this device and are stored privately by jems.', true), saveCopies);
-  const stopCopies = createAction({label: 'Stop private copies', onPress: () => void act(stopCopies, async () => {await familyRequest('/entry/storage-consent', {notice: storage.notice, profiles: [], domains: [], acknowledged: true}); await loadFamily(); message('Future private transfers stopped. Existing copies have not been erased.');})}); stopCopies.id = 'withdrawStorage'; stopCopies.hidden = true;
-  storageForm.onsubmit = event => {event.preventDefault(); if (!storageForm.reportValidity()) return; void act(saveCopies, async () => {const values = new FormData(storageForm); await familyRequest('/entry/storage-consent', {notice: storage.notice, profiles: storage.profiles.filter((id: string) => values.has(id)), domains: storage.available.filter((id: string) => values.has(id)), acknowledged: values.has('acknowledged')}); await loadFamily(); message('Your private-copy choices are saved.');});};
+  const stopCopies = createAction({label: 'Stop private copies', onPress: () => void act(stopCopies, async () => {await familyRequest('/entry/storage-consent', {notice: storage.notice, profiles: [], domains: [], acknowledged: true}); window.dispatchEvent(new Event('jems-artwork-choices')); await loadFamily(); message('Future private transfers stopped. Existing copies have not been erased.');})}); stopCopies.id = 'withdrawStorage'; stopCopies.hidden = true;
+  storageForm.onsubmit = event => {event.preventDefault(); if (!storageForm.reportValidity()) return; void act(saveCopies, async () => {const values = new FormData(storageForm); await familyRequest('/entry/storage-consent', {notice: storage.notice, profiles: storage.profiles.filter((id: string) => values.has(id)), domains: storage.available.filter((id: string) => values.has(id)), acknowledged: values.has('acknowledged')}); window.dispatchEvent(new Event('jems-artwork-choices')); await loadFamily(); message('Your private-copy choices are saved.');});};
   copies.append(storageState, storageForm, stopCopies); privacyPanel.append(copies);
   const removal = card('Change or remove information', 'Resetting learning, archiving a creation, removing a device copy and deleting retained personal data have different effects. A request lets you choose the scope before anything is removed.');
   if (family) removal.append(createAction({label: 'Request removal or deletion', onPress: () => startRequest('deletion')}), createAction({label: 'Ask to correct a record', onPress: () => startRequest('correction')}));
@@ -181,6 +188,7 @@ export function installParentCenter(options: ParentCenterOptions) {
     ['Can I share my child’s work?', 'Keep original art and private reports somewhere you control. Share only the files you choose, with people you choose; a support request never attaches them automatically.'],
   ]) { const detail = node('details'); detail.append(node('summary', question), node('p', answer)); how.append(detail); }
   helpPanel.append(how);
+  sections.get('about')!.append(createParentAbout({entry: options.entry === true, onHelp: () => open('help')}));
 
   const dialog = node('dialog', '', 'pc-dialog'); dialog.id = 'parentAccessDialog'; dialog.setAttribute('aria-labelledby', 'parentDialogTitle'); root.append(dialog);
   let dialogResolve: ((value: boolean) => void) | undefined, disposeTrap: (() => void) | undefined, opener: HTMLElement | null = null;
@@ -210,6 +218,7 @@ export function installParentCenter(options: ParentCenterOptions) {
 
   function renderProfiles() {
     const list = profiles(); profileCount.textContent = list.length + ' explorer profiles.';
+    artworkRecovery.update(list, String((window as any).FG?.store?.current?.().id ?? ''));
     profileList.replaceChildren();
     for (const [index, profile] of list.entries()) {
       const item = node('article', '', 'pc-profile');
@@ -260,7 +269,7 @@ export function installParentCenter(options: ParentCenterOptions) {
     withdraw.hidden = !['pending', 'verified'].includes(privacy.status);
     const contact = safeContact(account.operatorContact);
     if (contact) helpIntro.querySelector('.pc-contact-address')?.remove();
-    if (contact) {const contactLine = node('p', '', 'pc-contact-address'); contactLine.append(link(contact, 'mailto:' + contact)); helpIntro.append(contactLine);}
+    if (contact) {const contactLine = node('p', '', 'pc-contact-address'); contactLine.append(link(contact, 'mailto:' + encodeURIComponent(contact).replaceAll('%40', '@'))); helpIntro.append(contactLine);}
   }
   async function exportFamily() {
     if (approved.disabled) return; approved.disabled = true;
@@ -276,7 +285,7 @@ export function installParentCenter(options: ParentCenterOptions) {
   }
   function closeLocal() {
     epoch++; active = false; clearTimeout(timer); content.hidden = true; content.inert = true; gate.hidden = false; lockButton.hidden = true;
-    password.value = ''; code.textContent = ''; privacyForm.reset(); storageForm.reset(); desk.clear(); profileList.replaceChildren(); devices.replaceChildren(); requestData = null; account = null;
+    password.value = ''; code.textContent = ''; privacyForm.reset(); storageForm.reset(); desk.clear(); artworkRecovery.clear(); profileList.replaceChildren(); devices.replaceChildren(); requestData = null; account = null;
     if (dialog.open) closeDialog(false);
   }
   async function lock() {closeLocal(); try {await clearParentAccess(); message('Parent area locked. Saved work is unchanged.');} catch (error) {errorMessage(error);} await activate();}

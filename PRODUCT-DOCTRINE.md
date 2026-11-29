@@ -48,6 +48,15 @@ Keep the current playable game and earlier editions safe while a new experiment 
 
 While a build runs, the child can keep playing, make supported local edits and choose optional practice. A ready result must not seize focus, replace a newer decision or interrupt the learning host. Failure, cancellation, disconnection or a stale callback must not destroy the last working version. Report save failures honestly.
 
+The approved family production work protects unfinished artwork before Keep and
+offers separately consented, verified family copies and independent recovery.
+An upload queue is not a completed copy. Preserve exact original pixels and
+editable source, including supported historical formats; never erase the only
+copy to make room or regenerate a child's work to make validation pass. About
+jems tells the same family story publicly and in the Parent Center. Owner metrics
+describe observed operational facts without child-content capture or invented
+sales. [Accepted development decision](docs/decisions/2026-11-28-family-production-readiness.md).
+
 A known failed build offers a working explicit retry, including after reopening its saved idea. An uncertain connection offers a status check when the job is known; neither uncertainty nor closing a dialog authorizes another paid build. Recover an already accepted retry before creating another one, and preserve the exact accepted request and owner.
 
 ## 5. Conversation, dictation and building have distinct actions

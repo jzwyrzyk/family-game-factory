@@ -25,6 +25,50 @@ async function fixture(page,kind='car'){
 }
 async function upload(page,name,kind){await page.setInputFiles('#artUpload',{name,mimeType:'image/png',buffer:await fixture(page,kind)});await page.waitForFunction(()=>document.getElementById('artStatus').textContent.includes('picture is saved'));}
 async function count(page){return page.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('family-private-drawings-v1');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{return await new Promise((resolve,reject)=>{const r=db.transaction('drawings').objectStore('drawings').getAll();r.onsuccess=()=>resolve(r.result.filter(x=>x.owner===window.FG.store.current().id));r.onerror=()=>reject(r.error);});}finally{db.close();}});}
+async function retainedArt(page,id){
+ return page.evaluate(async id=>{
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('family-private-drawings-v1');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  try{
+   const owner=FG.store.current().id,names=['drawings','rigs','drafts','active','usage'],tx=db.transaction(names,'readonly');
+   const records=await Promise.all(names.map(name=>new Promise((resolve,reject)=>{const r=tx.objectStore(name).getAll();r.onsuccess=()=>resolve(r.result.filter(item=>item.owner===owner));r.onerror=()=>reject(r.error);})));
+   const drawing=records[0].find(item=>item.id===id);if(!drawing)throw Error('The retained original is missing.');
+   const {archived,updatedAt,...original}=drawing;
+   original.bytes=Array.from(new Uint8Array(original.bytes));if(original.preview)original.preview=Array.from(new Uint8Array(original.preview));
+   return {archived:!!archived,original,rigs:records[1],drafts:records[2],active:records[3],usage:records[4]};
+  }finally{db.close();}
+ },id);
+}
+async function archiveAndRestore(page,id){
+ // The ordinary device-only build has no copy grants or artwork service. Archive
+ // must protect the only original even when no second copy can rescue it.
+ assert.notEqual(await page.evaluate(()=>document.documentElement.dataset.privateBeta),'true');
+ const before=await retainedArt(page,id),workspace=await page.evaluate(()=>localStorage.getItem('family-game-factory-workspace-v2'));
+ assert.ok(before.rigs.some(rig=>rig.assembly.sourceId===id),'the fixture has retained movement versions');
+ await page.locator('[data-art-id="'+id+'"]').click();await page.locator('.art-detail-tools summary').click();
+ assert.equal(await page.getByRole('button',{name:/Delete unused picture|Delete drawing/i}).count(),0,'child artwork has no permanent-delete control');
+ assert.match(await page.locator('.art-detail-tools').textContent(),/For parents → Privacy & data/,'permanent removal points to the existing parent authority');
+ await page.getByRole('button',{name:'Archive picture',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('artStatus').textContent==='Picture archived. Saved games and scenes can still use it.');
+ assert.equal(await page.locator('[data-art-id="'+id+'"]').count(),0,'Archive removes only the current-shelf card');
+ assert.deepEqual(await retainedArt(page,id),{...before,archived:true},'Archive preserves exact original bytes, previews, movement versions, drafts and references');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-workspace-v2')),workspace,'Archive does not rewrite retained game versions');
+ await page.reload();await ready(page);await waitForWelcome(page);await page.locator('#studioArt').click();
+ assert.equal(await page.locator('[data-art-id="'+id+'"]').count(),0,'an archived picture stays archived after reload');
+ await page.locator('.art-library-more summary').click();await page.locator('#artShowArchive').click();await page.locator('.art-library-more summary').click();
+ await page.locator('[data-art-id="'+id+'"]').click();await page.locator('.art-detail-tools summary').click();
+ assert.deepEqual(await retainedArt(page,id),{...before,archived:true},'reopening the archive retains the exact original and every movement version');
+ await page.locator('#artDetails').screenshot({path:path.join(output,'archived-art-desktop.png')});
+ await page.setViewportSize({width:390,height:844});await noOverflow(page,'archived picture phone');
+ await page.locator('#artDetails').screenshot({path:path.join(output,'archived-art-phone.png')});
+ await page.getByRole('button',{name:'Restore to My art',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('artStatus').textContent==='Picture returned to My art.');
+ assert.deepEqual(await retainedArt(page,id),before,'Restore returns the same original, rigs, drafts and references without a cloud copy');
+ await page.locator('.art-library-more summary').click();await page.locator('#artShowArchive').click();await page.locator('.art-library-more summary').click();
+ await page.locator('[data-art-id="'+id+'"]').click();await page.locator('#artUseRally').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-workspace-v2')),workspace,'Restore keeps earlier game bindings unchanged');
+ await page.setViewportSize({width:1360,height:950});
+ console.log('PASS Art Studio archive: device-only exact bytes, movement versions, retained game pins, reload, phone Restore and parent-removal guidance');
+}
 async function changeRallyCar(page,projectId,originalBinding,originalArt){
  const workspace=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('family-game-factory-workspace-v2')));
  const openMore=async()=>{const menu=page.locator('#studioMore');if(!await menu.evaluate(node=>node.open))await menu.locator(':scope > summary').click();};
@@ -136,6 +180,7 @@ async function noOverflow(page,label){assert.ok(await page.evaluate(()=>document
   await page.screenshot({path:path.join(output,'rally-with-my-art.png'),fullPage:true});
   await changeRallyCar(page,recovered.projects[0].id,originalBinding,before);
   await navigate(page,'#studioNavHome');await page.locator('#studioArt').click();
+  await archiveAndRestore(page,before.id);
   await page.locator('[data-art-id]').first().click();await page.locator('.art-detail-tools summary').click();await page.getByRole('button',{name:'Trim, turn & clean up',exact:true}).click();
   await page.locator('.art-picture').waitFor({state:'visible'});await page.locator('[data-edge="left"]').fill('10');await page.locator('[data-edge="left"]').dispatchEvent('change');
   await page.locator('[data-turn]').click();await page.locator('.art-picture [data-name]').fill('Jellybean close-up');
@@ -173,7 +218,7 @@ async function noOverflow(page,label){assert.ok(await page.evaluate(()=>document
   assert.equal(await page.locator('#studioWelcome').isVisible(),true,'another player’s saved artwork does not dismiss this fresh sibling’s welcome');
   await exploreWelcome(page);await page.locator('#studioArt').click();await page.locator('#artEmpty').waitFor({state:'visible'});assert.equal(await page.locator('.art-card').count(),0,'another player cannot see prior art');
   assert.deepEqual(posts,[],'private artwork makes no POST or model request');assert.deepEqual(errors,[],'no browser exceptions');
-  console.log('PASS Art Studio: default navigation, upload, private shelf, truthful refresh failure, metadata/filter, recovered movement draft, notebook quota retry, optional usage-index failure, saved physical ride, picture transform/original preservation, cross-scene use, art export, mobile reflow, invalid image and profile isolation');
+  console.log('PASS Art Studio: default navigation, upload, private shelf, truthful refresh failure, metadata/filter, recovered movement draft, notebook quota retry, optional usage-index failure, saved physical ride, device-only archive/reload/restore with exact bytes and rigs, picture transform/original preservation, cross-scene use, art export, mobile reflow, invalid image and profile isolation');
  }catch(error){if(page)await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});throw error;}
  finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

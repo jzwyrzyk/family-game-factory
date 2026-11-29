@@ -3,21 +3,64 @@ const root=document.getElementById('console'),msg=document.getElementById('messa
 const labels={games:'Approved local games',learning:'Math and English',coding:'Coding studio',problemSolving:'Problem solving',conversation:'AI conversation coaching',generation:'AI game generation and revision',remoteSpeech:'Remote speech',artwork:'Reviewed adult artwork',adultImport:'Adult game importing',adultPrivate:'Adult Private development'};
 const operatorErrors={REQUEST_VERSION_CONFLICT:'This request changed or was already closed. Reload the family and review its latest status before saving.',REQUEST_PENDING:'An existing controlled case must be handled before this request can be linked or a new case started.',VERIFICATION_REQUIRED:'Verify the exact scope and external receipt. A completed whole-family response also requires its linked execution case to be completed.',RECEIPT_REUSED:'This private verification reference has already been used. Check the evidence and record a distinct reference for this response.',INVALID_REQUEST_CURSOR:'This request page could not be loaded. Reload the family to see the current queue.',REQUEST_OPERATION_REUSED:'This submission reference was already used for a different request. Reload and review the saved request.',REQUEST_LIMIT:'This family has reached the current request limit. Review its existing requests before creating another.',DELETION_PENDING:'Whole-family deletion is awaiting verification. Only request review and the controlled deletion confirmation are available.',ADMIN_REQUIRED:'Operator authentication or passphrase confirmation is required. Check your access and try again.'};
 const operatorError=error=>operatorErrors[error?.code]||error?.message||'The action could not be completed. Check your operator access and try again.';
+Object.assign(operatorErrors,{COMMAND_VERSION_CONFLICT:'This family or platform state changed since you reviewed it. Refresh and review the current values before making a new change.',COMMAND_ID_REUSED:'This command ID belongs to a different action. Check its recorded result; do not repeat it with different details.',COMMAND_CANCELLED:'This uncommitted command was cancelled safely. Refresh before starting a new action.',COMMAND_IDENTITY_REQUIRED:'Reload Operations to obtain a current reviewed command version.',RATE_LIMIT:'Too many operator confirmations. Wait a minute, then check the existing command result.'});
 function el(tag,txt){const e=document.createElement(tag);if(tag==='form'){e.method='post';e.addEventListener('submit',event=>event.preventDefault());}if(txt!==undefined)e.textContent=txt;return e;}
 function field(form,label,type='text',value=''){const wrap=el('label',label),input=el('input');input.type=type;if(type==='checkbox'){wrap.className='check';input.checked=value===true;}else{input.value=value;input.required=true;}wrap.append(input);form.append(wrap);return input;}
-function card(title){const section=el('section');section.className='ops';section.append(el('h2',title));root.append(section);return section;}
-let selected='';
+function card(title){const section=el('section');section.className='ops';section.dataset.opsSection=renderGroup;section.hidden=renderGroup!==currentSection;section.append(el('h2',title));root.append(section);return section;}
+let selected='',refreshEpoch=0,pendingPayload=null,currentSection='overview',renderGroup='overview';
+const versions=new Map(),familyLabels=new Map(),pendingKey='jems.operator.pending.v1';
+let pending=null;
+try{const saved=JSON.parse(sessionStorage.getItem(pendingKey)||'null');if(saved&&/^[a-f0-9-]{36}$/.test(saved.commandId)&&typeof saved.action==='string'&&typeof saved.target==='string')pending={commandId:saved.commandId,action:saved.action,target:saved.target};}catch{/* Storage unavailable: retain this tab's in-memory command only. */}
+function rememberPending(command){pending={commandId:command.commandId,action:command.action,target:command.target};try{sessionStorage.setItem(pendingKey,JSON.stringify(pending));}catch{/* No secret parameters are persisted. */}}
+function clearPending(){pending=null;pendingPayload=null;try{sessionStorage.removeItem(pendingKey);}catch{}}
+function errorFor(code){return Object.assign(Error(operatorErrors[code]||'The recorded action was refused. Review its state and request details.'),{code});}
+async function showResult(result){
+ clearPending();if(result.familyId)selected=result.familyId;
+ if(result.familyId||result.invitation||result.invitationUnavailable)currentSection='families';
+ await refresh();
+ if(result.status==='refused'){msg.textContent=operatorError(errorFor(result.errorCode));return;}
+ if(result.invitation){
+  const c=card('Private invitation');c.append(el('p','Send this workshop address and code separately through your approved private contact. The code is shown once.'),el('p',result.origin),el('output',result.invitation),el('p','Purpose: '+result.purpose+' · Expires '+new Date(result.expiresAt).toLocaleString()));c.scrollIntoView();
+ }else msg.textContent=result.invitationUnavailable?'Invitation issuance committed. Its secret is not stored in the command receipt. Check the family state and deliberately replace the invitation if the original code was not received.':result.replayed?'The previously committed result was found. No action was repeated.':'Change saved.';
+}
+function pendingDialog(){
+ if(!pending)return;
+ const command={...pending},dialog=el('dialog'),form=el('form');dialog.append(form);
+ form.append(el('h2','Resolve the previous command'),el('p',command.action+' · '+(familyLabels.get(command.target)||command.target)),el('p','A missing response does not mean the change failed. Check its receipt before starting another command.'));
+ const password=field(form,'Operator passphrase','password');password.autocomplete='current-password';
+ const status=el('p');status.setAttribute('role','status');form.append(status);
+ const resolve=async(cancel=false)=>{
+  if(!form.reportValidity())return;
+  const result=await request('/manage/command',{commandId:command.commandId,passphrase:password.value,...(cancel?{cancelIfMissing:true,action:command.action,target:command.target}:{})});
+  if(result.status==='not-found'){status.textContent='No committed receipt was found yet. The original may still be running. You may retry the exact in-memory command or atomically cancel it if it has not committed.';return;}
+  password.value='';dialog.close();await showResult(result);
+ };
+ button(form,'Check command result',()=>resolve());
+ if(pendingPayload)button(form,'Retry the same command',async()=>{if(!form.reportValidity())return;const result=await request('/manage/action',{...pendingPayload,passphrase:password.value});password.value='';dialog.close();await showResult(result);});
+ button(form,'Cancel only if not committed',()=>resolve(true));
+ form.append(el('p','Cancellation competes atomically with the original. If the action already committed, its result is shown instead.'));
+ button(form,'Close',()=>dialog.close());document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+}
 function button(parent,title,fn){const b=el('button',title);b.type='button';b.onclick=async()=>{b.disabled=true;try{msg.textContent='';await fn();}catch(e){msg.textContent=operatorError(e);}finally{b.disabled=false;}};parent.append(b);return b;}
 async function confirmAction(action,target,params,description){
- const dialog=el('dialog'),form=el('form');dialog.append(form);form.append(el('h2',description),el('p','Confirm this change for '+target+'.'));
+ if(pending){pendingDialog();return;}
+ const expectedVersion=versions.get(target);if(!expectedVersion)throw Error('Refresh Operations before making this change.');
+ const command={commandId:crypto.randomUUID(),expectedVersion,action,target,confirm:action+' '+target,params};
+ const dialog=el('dialog'),form=el('form');dialog.append(form);form.append(el('h2',description),el('p','Confirm this change for '+(familyLabels.get(target)||target)+'.'),el('p','Exact target: '+target));
+ if(action==='policy'||action==='platform')form.append(el('p','Proposed monthly limit: '+displayMoney(params.monthlyCents*10000)+'. Recorded use and outstanding reservations are preserved. An allowance does not approve processing or provider access.'));
  const pw=field(form,'Operator passphrase','password');pw.autocomplete='current-password';const submit=el('button','Confirm change');form.append(submit);
  button(form,'Cancel',()=>dialog.close());document.body.append(dialog);dialog.showModal();
  form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{
-  const result=await request('/manage/action',{action,target,confirm:action+' '+target,params,passphrase:pw.value});pw.value='';dialog.close();if(result.familyId)selected=result.familyId;
-  await refresh();if(result.invitation){
-   const c=card('Private invitation');c.append(el('p','Send this workshop address and code separately through your approved private contact. The code is shown once.'),el('p',result.origin),el('output',result.invitation),el('p','Purpose: '+result.purpose+' · Expires '+new Date(result.expiresAt).toLocaleString()));c.scrollIntoView();
-  }else msg.textContent='Change saved.';
- }catch(error){pw.value='';dialog.close();msg.textContent=operatorError(error);}finally{submit.disabled=false;}};
+  rememberPending(command);pendingPayload=command;
+  let result;
+  try{result=await request('/manage/action',{...command,passphrase:pw.value});}
+  catch(error){
+   if(['ADMIN_REQUIRED','CONFIRMATION_REQUIRED','COMMAND_IDENTITY_REQUIRED'].includes(error?.code)){clearPending();throw error;}
+   result=await request('/manage/command',{commandId:command.commandId,passphrase:pw.value});
+   if(result.status==='not-found')throw Error('The command result is not yet known. Use Check pending command; do not start a replacement action.');
+  }
+  pw.value='';dialog.close();await showResult(result);
+ }catch(error){pw.value='';dialog.close();msg.textContent=operatorError(error);if(pending)button(msg,'Check pending command',pendingDialog);}finally{submit.disabled=false;}};
  dialog.onclose=()=>dialog.remove();
 }
 const displayMoney=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:4}).format(n/1000000);
@@ -78,6 +121,7 @@ function requestReview(container,record,f){
  });
 }
 function requestsQueue(f){
+ renderGroup='requests';
  const section=card('Family help and privacy requests');section.id='parentRequestQueue';
  section.append(el('p','These are messages a parent deliberately submitted. No child artwork, recording or transcript is attached automatically. Intake is an acknowledgment, not fulfillment.'));
  if(f.request?.kind==='deletion'&&f.request.state==='completed')section.append(el('p','This family’s private request history was erased. Deliver the final verified receipt through the established outside-account contact.'),el('p','Execution case: '+f.request.id+(f.request.parentRequestId?' · Parent reference: JEMS-'+f.request.parentRequestId.toUpperCase():'')));
@@ -90,9 +134,62 @@ function requestsQueue(f){
   if(selected!==f.id||!section.isConnected)return;
   for(const record of page.requests)requestReview(list,record,f);after=page.next;older.hidden=!after;
  });older.hidden=!after;
+ renderGroup='families';
+}
+function showSections(){
+ for(const section of root.querySelectorAll('[data-ops-section]'))section.hidden=section.dataset.opsSection!==currentSection;
+ for(const link of root.querySelectorAll('[data-ops-destination]')){if(link.dataset.opsDestination===currentSection)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
+}
+function navigation(){
+ const nav=el('nav');nav.className='ops-navigation';nav.setAttribute('aria-label','Operations sections');
+ for(const [id,title] of [['overview','Overview'],['families','Families'],['usage','Usage and costs'],['saved','Saved work'],['requests','Requests'],['access','Service and access']]){const a=el('a',title);a.href='#ops-'+id;a.dataset.opsDestination=id;a.onclick=event=>{event.preventDefault();currentSection=id;showSections();};nav.append(a);}root.append(nav);
+ root.append(el('p',selected?'Selected family: '+(familyLabels.get(selected)||selected)+'. Change it in Families.':'Choose a family in Families for its controls, costs and requests.'));
+}
+const when=value=>value===null||value===undefined?'Not observed':new Date(value).toLocaleString();
+function dataTable(parent,headers,rows){const table=el('table'),thead=el('thead'),head=el('tr');for(const title of headers){const th=el('th',title);th.scope='col';head.append(th);}thead.append(head);table.append(thead);const body=el('tbody');for(const values of rows){const row=el('tr');for(const value of values)row.append(el('td',String(value)));body.append(row);}table.append(body);const scroll=el('div');scroll.className='ops-table';scroll.append(table);parent.append(scroll);return table;}
+function overviewCards(data){
+ renderGroup='overview';
+ const section=card('Operations overview');section.id='ops-overview';
+ if(pending){section.append(el('p','A previous command needs a recorded outcome before another change.'));button(section,'Check pending command',pendingDialog);}
+ if(!data){section.append(el('p','Operational summaries are unavailable. Family controls retain their own authorization; no missing metric is treated as zero.'));for(const [group,title] of [['usage','Usage and costs unavailable'],['saved','Saved-work summaries unavailable'],['requests','Request summary unavailable']]){renderGroup=group;const unavailable=card(title);unavailable.append(el('p','Refresh to read the authoritative snapshot. No missing count is treated as zero.'));if(group==='usage')unavailable.append(el('h3','Billing not enabled'),el('p','No billing ledger is connected.'));}return;}
+ section.append(el('p','Private family beta · '+data.environment+' · Read '+when(data.asOf)),el('p',data.capacity.records+' of '+data.capacity.limit+' family identity records. Public enrollment is not enabled. Retired identities are not reused.'));
+ const list=el('dl');list.className='ops-counts';
+ for(const [label,value] of [['Verified guardian records',data.accounts.verified],['Awaiting independent verification',data.accounts.pendingVerification],['Invitation needs attention',data.accounts.awaitingInvitation],['Awaiting redemption',data.accounts.awaitingRedemption],['Suspended families',data.accounts.suspended]]){list.append(el('dt',label),el('dd',String(value)));}section.append(list);
+ const attention=data.families.filter(f=>f.status==='pending'||f.status==='invited'||f.pendingCase&&f.pendingCase.state!=='completed'||(f.openRequests??0)>0);
+ section.append(el('h3','Needs attention'));
+ if(!attention.length)section.append(el('p','No pending onboarding or case state was observed in this snapshot. This is not a guarantee of service health.'));
+ for(const family of attention){const item=el('div');item.className='ops-attention';item.append(el('strong',family.contactRef),el('p',family.nextStep));button(item,'Open '+family.contactRef,async()=>{selected=family.id;currentSection='families';await refresh();document.getElementById('ops-family-detail')?.scrollIntoView();});section.append(item);}
+ renderGroup='usage';
+ const usage=card('Usage and outcomes');usage.id='ops-usage';
+ usage.append(el('p',data.month+' UTC · Recorded use '+displayMoney(data.usage.used)+' · Reservations '+displayMoney(data.usage.reserved)+' · Remaining monthly capacity '+displayMoney(data.usage.remaining)),el('p',data.usage.basis+'. These are allowance-accounting amounts, not reconciled provider invoices or customer sales.'));
+ const outcomes=data.outcomes;usage.append(el('h3','Retained server build states'),el('p',outcomes.familiesObserved+' of '+outcomes.familiesTotal+' family records have a committed operations projection. Missing projections are unknown.'));
+ if(outcomes.state==='observed')dataTable(usage,['State','Observed retained jobs'],Object.entries(outcomes.retainedJobs));else usage.append(el('p','Build outcomes are not yet observed.'));
+ usage.append(el('p',outcomes.basis),el('p',data.productActivity.reason));
+ const billing=el('section');billing.className='ops-notice';billing.append(el('h3','Billing not enabled'),el('p',data.billing.reason));usage.append(billing);
+ renderGroup='saved';const copies=card('Saved work and recovery');copies.id='ops-copies';
+ copies.append(el('p','Family-level receipt counts only. A copied original and an independently tested service restore are different facts. No artwork gallery or restore bypass is provided.'));
+ dataTable(copies,['Family','Copy state','Observed originals','Last verified copy','Independent restore'],data.families.map(f=>[f.contactRef,f.artwork.state,f.artwork.originals??'Unknown',when(f.artwork.lastVerifiedAt),f.artwork.recovery.state==='verified'?when(f.artwork.recovery.lastVerifiedAt):'Not observed']));
+ renderGroup='requests';const requests=card('Requests needing review');requests.id='ops-requests';
+ requests.append(el('p','Open counts come from the committed request desk. Select a family to review the exact parent-authored case. No universal legal deadline or staffed response is implied.'));
+ dataTable(requests,['Family','Open parent requests','Controlled privacy case'],data.families.map(f=>[f.contactRef,f.openRequests??'Unknown',f.pendingCase?f.pendingCase.kind+' · '+f.pendingCase.state:'None recorded']));
+}
+function accessCard(data,audit){
+ renderGroup='access';
+ const section=card('Service, access and audit');section.id='ops-access';
+ section.append(el('p','One configured operator identity. Signed IAP and the separate operator verifier protect this console. Delegated roles, impersonation and child-content browsing are not enabled.'),el('p','MFA, effective ingress policy, live provider availability and independent restoration require deployed acceptance. They are not marked healthy by this source configuration.'));
+ if(data)section.append(el('p',data.service.reason));
+ section.append(el('h3','Recent control outcomes'));
+ if(!audit)section.append(el('p','Audit view unavailable. This does not mean no changes occurred.'));
+ else{section.append(el('p',audit.coverage));dataTable(section,['Time','Action','Target','Outcome'],audit.entries.map(row=>[when(row.at),row.action,row.target??'Operator sign-in',row.status+(row.errorCode?' · '+row.errorCode:'')]));if(audit.more)section.append(el('p','Showing the newest '+audit.limit+' indexed records. Older retained audit requires the approved operations process.'));}
 }
 async function refresh(){
- const overview=await request('/manage/state');root.replaceChildren();const platform=card('Platform controls');
+ const epoch=++refreshEpoch,chosen=selected;
+ const [stateResult,metricsResult,auditResult]=await Promise.allSettled([request('/manage/state'),request('/manage/overview'),request('/manage/audit')]);
+ if(epoch!==refreshEpoch)return;if(stateResult.status!=='fulfilled')throw stateResult.reason;
+ const overview=stateResult.value,metrics=metricsResult.status==='fulfilled'?metricsResult.value:null,audit=auditResult.status==='fulfilled'?auditResult.value:null;
+ versions.clear();versions.set('platform',overview.version);versions.set('new',overview.createVersion);familyLabels.clear();for(const family of overview.families)familyLabels.set(family.id,family.contactRef);
+ root.replaceChildren();document.title='Jems Operations';document.querySelector('main h1').textContent='Jems Operations';root.closest('main').classList.add('operations');navigation();overviewCards(metrics);accessCard(metrics,audit);
+ const platform=card('Platform controls');
  platform.append(el('p','Private Family Beta · '+(overview.policy.participation?'Family access on':'Family access paused')));
  platform.append(el('p','Global use: '+displayMoney(overview.globalUsage.used)+' · Reserved: '+displayMoney(overview.globalUsage.reserved)+' · Household budget '+(overview.householdMapped?'linked':'awaiting explicit mapping')));
  const form=el('form');platform.append(form);const invites=field(form,'Allow new invitations','checkbox',overview.policy.invitations),access=field(form,'Allow external family participation','checkbox',overview.policy.participation),stop=field(form,'Stop all beta AI spending','checkbox',overview.policy.stop),globalLimit=dollars(form,'Global monthly limit (USD)',overview.policy.monthlyLimit);
@@ -100,12 +197,15 @@ async function refresh(){
  platform.append(el('h3','Provider readiness'),el('p',overview.evidence.length?overview.evidence.map(e=>e.scope+' · '+e.provider+' · '+(e.current?'evidence current':'review expired')).join(', '):'No provider evidence is configured. Remote child processing is closed.'));
  if(overview.runtime){const r=overview.runtime;platform.append(el('p','Configured per-game ceiling '+displayMoney(r.jobCeilingMicroUsd)+'. Generation dispatch '+(r.generationDispatch?'configured':'closed')+'. Coaching connection '+(r.coachBridge?'configured':'closed')+'. Speech connection '+(r.speechBridge?'configured':'closed')+'. Live provider acceptance is recorded separately.'));}
  platform.append(el('p','Before invitations open, verify private hosting, operator contact, trusted-device recovery, privacy notices and DEV/TEST acceptance in the activation checklist.'));
- const families=card('Families'),select=el('select');select.setAttribute('aria-label','Choose a family');const first=el('option','Choose a family');first.value='';select.append(first);
+ renderGroup='families';const families=card('Families');families.id='ops-families';const filter=field(families,'Find a family by private contact reference','search');filter.required=false;
+ const select=el('select');select.setAttribute('aria-label','Choose a family');const first=el('option','Choose a family');first.value='';select.append(first);
  for(const f of overview.families){const opt=el('option',f.contactRef+' · '+f.status);opt.value=f.id;select.append(opt);}families.append(select);select.value=selected;select.onchange=()=>{selected=select.value;refresh().catch(e=>msg.textContent=operatorError(e));};
+ filter.oninput=()=>{const term=filter.value.trim().toLowerCase();for(const option of select.options)option.hidden=!!option.value&&!option.textContent.toLowerCase().includes(term);};
  const create=el('form');families.append(create);const ref=field(create,'New family’s private contact reference');ref.pattern='[-A-Za-z0-9_]{3,48}';ref.placeholder='e.g. workshop-04';
- button(create,'Create family',()=>confirmAction('create','new',{contactRef:ref.value},'Create this family'));
- if(!selected)return;const id=selected,f=await request('/manage/family/'+id);const account=card(f.contactRef);
+ button(create,'Create family',()=>{if(create.reportValidity())return confirmAction('create','new',{contactRef:ref.value},'Create this family');});
+ showSections();if(!chosen)return;const id=chosen,f=await request('/manage/family/'+id);if(epoch!==refreshEpoch||selected!==id)return;versions.set(id,f.version);const account=card(f.contactRef);account.id='ops-family-detail';
  account.append(el('p','Status: '+f.status),el('p','Workshop: '+f.origin),el('p','Guardian participation: '+(f.verifiedAt?'verified '+new Date(f.verifiedAt).toLocaleDateString():'awaiting verification')));
+ const summary=metrics?.families.find(family=>family.id===id);if(summary)account.append(el('p',summary.nextStep),el('p','Invitation: '+summary.invitation+' · Family facts read '+when(f.asOf)));
  requestsQueue(f);
  if(f.request?.kind==='deletion'){
   const privacy=card(f.request.state==='completed'?'Deletion completed':'Deletion in progress');
@@ -127,12 +227,12 @@ async function refresh(){
  const budget=card('Features and spending'),features={};for(const [key,name] of Object.entries(labels)){features[key]=field(budget,name,'checkbox',f.capabilities[key]);if(['adultPrivate','adultImport'].includes(key))features[key].disabled=true;}
  const cap=dollars(budget,'Family monthly limit (USD)',f.allowance),pause=field(budget,'Pause all remote AI','checkbox',f.paused),gen=field(budget,'Pause generation','checkbox',f.generationPaused);
  button(budget,'Save family policy',()=>confirmAction('policy',id,{capabilities:Object.fromEntries(Object.entries(features).map(([k,v])=>[k,v.checked])),monthlyCents:cap(),paused:pause.checked,generationPaused:gen.checked},'Change features and spending'));
- const copies=card('Private device copies');copies.append(el('p','This permits a separate guardian choice. Enrollment and AI consent do not authorize copying local work.'));
+ renderGroup='saved';const copies=card('Private device copies');copies.append(el('p','This permits a separate guardian choice. Enrollment and AI consent do not authorize copying local work.'));
  if(overview.storage?.enabled){const options={};for(const domain of overview.storage.domains)options[domain]=field(copies,domain,'checkbox',f.storageDomains.includes(domain));button(copies,'Save allowed copy categories',()=>confirmAction('storage-domains',id,{domains:Object.entries(options).filter(([,input])=>input.checked).map(([domain])=>domain)},'Change allowed private copy categories'));}else copies.append(el('p','Private copies are disabled by the release configuration.'));
  const reviewed=field(budget,'SHA-256 of independently reviewed non-identifying artwork');button(budget,'Approve exact artwork',()=>confirmAction('approve-art',id,{digest:reviewed.value},'Authorize this reviewed image'));
- const usage=card('Usage and pending reservations'),table=el('table');usage.append(table);const head=el('tr');for(const title of ['Month','Used','Reserved'])head.append(el('th',title));table.append(head);for(const u of f.usage){const row=el('tr');for(const val of [u.month,displayMoney(u.used),displayMoney(u.reserved)])row.append(el('td',val));table.append(row);}
+ renderGroup='usage';const usage=card('Usage and pending reservations'),table=el('table');usage.append(table);const head=el('tr');for(const title of ['Month','Used','Reserved'])head.append(el('th',title));table.append(head);for(const u of f.usage){const row=el('tr');for(const val of [u.month,displayMoney(u.used),displayMoney(u.reserved)])row.append(el('td',val));table.append(row);}
  const pending=f.pending??[];usage.append(el('p',pending.length?'Outstanding work':'No outstanding reservations.'));for(const item of pending)usage.append(el('p',item.kind+' · '+item.stage+' · '+displayMoney(item.microUsd)+' · '+item.reference));
- const privacy=card('Privacy and devices');privacy.append(el('p','Consent: '+f.privacy.status+' · '+f.privacy.noticeVersion),el('p','Requested processing: '+Object.keys(f.privacy.scopes).filter(k=>f.privacy.scopes[k]).join(', ')));
+ renderGroup='families';const privacy=card('Privacy and devices');privacy.append(el('p','Consent: '+f.privacy.status+' · '+f.privacy.noticeVersion),el('p','Requested processing: '+Object.keys(f.privacy.scopes).filter(k=>f.privacy.scopes[k]).join(', ')));
  if(f.privacy.status==='pending'){const receipt=field(privacy,'Verification reference for this exact choice','password');button(privacy,'Record verified consent',()=>confirmAction('verify-consent',id,{choiceId:f.privacy.choiceId,receipt:receipt.value},'Verify the requested processing scopes'));}
  button(privacy,'Withdraw processing consent',()=>confirmAction('withdraw',id,{},'Withdraw consent and stop affected work'));
  for(const device of f.devices){const row=el('p',device.name+' · '+(device.revoked?'revoked':'expires '+new Date(device.expiresAt).toLocaleDateString())+' ');privacy.append(row);if(!device.revoked)button(row,'Revoke device',()=>confirmAction('revoke-device',id,{deviceId:device.id},'Revoke this device'));}

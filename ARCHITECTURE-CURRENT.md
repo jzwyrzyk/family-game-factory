@@ -2,6 +2,53 @@
 
 The browser owns play, local creation and the learning host. The family gateway owns authorization and durable job admission. A separate preview origin runs generated content. The private worker and private coach have independent credentials, consent and spending boundaries. The family beta adds per-family workspaces and isolated origins. [Family architecture](docs/family-beta/ARCHITECTURE.md) · [Deployment and acceptance](DELIVERY-STATE.md)
 
+## Family production development candidate
+
+The approved [family production contract](docs/family-beta/PRODUCTION-READINESS.md)
+extends the existing authorities. Automatic drawing checkpoints use the same
+private art database, exact PNG/editable source, owner and compare-and-swap
+revision; explicit Keep remains the reward and retained-version boundary.
+[Draft protection](docs/drawings/DRAFT_PROTECTION.md) describes interruption and
+capacity behavior. The dedicated artwork-copy lane stages bounded immutable
+chunks, independently validates native pixels/source, and atomically publishes
+a verified reference graph. Current consent and erasure state gate each write.
+[Continuity and independent recovery](docs/storage/ARTWORK-CONTINUITY.md) remain
+separate from whole-game/learning recovery and from their live activation.
+
+Current and historical binary crayon drafts retain their respective codecs.
+New Picture-tools derivatives retain a bounded, versioned transform recipe and
+the exact source identity; the isolated copy validator must reproduce the recipe
+from an already admitted parent before accepting its pixels. Child-facing kept
+picture removal uses reversible Archive/Restore. Deliberate unfinished-page
+Discard retains its separate tombstone contract.
+
+The existing authenticated maintenance route coordinates bounded abandoned-upload
+cleanup, owner-command receipt cleanup and explicitly enabled independent artwork
+points. Independent artifacts have their own discoverable catalog and latest
+verified removal checkpoint. Recovery requires the separate current erasure
+authority and leaves the destination quarantined; archived credentials or consent
+cannot grant access. Uncertain writes retain their deletion barriers.
+
+The Parent Center adds the shared About story and an explicit-profile artwork
+recovery view. Local and verified-family states are distinct; recovery captures
+current parent authority, saves a durable safety copy and rejects stale profile
+callbacks. Approved privacy export includes retained artwork and staged records
+through its separate purpose-limited authority. The existing protected owner
+console adds metadata projections and durable command receipts; uncertain
+commands are reconciled before replacement. [Operator contract](docs/family-beta/OPERATIONS.md).
+
+The [public-domain package](docs/family-beta/PUBLIC-DOMAIN-RELEASE.md) contains only
+five static documents and approved assets. It prepares a separate public runtime,
+root/www routing, explicit private-host DNS proposals and rollback observations.
+It never modifies live DNS, private IAP or existing service ingress. The actual
+runtime identity, independent recovery storage, production native renderer,
+physical devices and domain/origin migration retain their release evidence gates.
+
+The [dependency qualification](docs/operations/DEPENDENCY-SECURITY-2026-11-28.md)
+updates Vite and the Firestore/GCS clients, with Node 22 build, emulator and actual
+SDK loopback checks. Runtime images still require their own immutable artifact and
+operating acceptance.
+
 
 ## Unified Learning Workspace
 
@@ -83,7 +130,7 @@ Consult the [feature index](docs/README.md) for API, family isolation, learning,
 
 ## Parent experience and request lifecycle — draft source
 
-The [parent contract](docs/family-beta/PARENT-EXPERIENCE.md) and [review register](docs/family-beta/PARENT-EXPERIENCE-REVIEW.md) describe the increment stacked on family integration PR226. [The production center](src/parent/center.ts) is shared by the in-app parent route and pre-play entry. Five groups keep existing learning reports/settings together while exposing family scope, download types, private copies, trusted devices and help. [Parent access](src/parent/access.ts) gates reads and mutation handlers, captures the current owner, rechecks remote authority and invalidates late results. [Trusted devices](server/trusted-devices.ts) use a revocable parent version; Parent Mode does not grant Adult Private or optional provider permission.
+The [parent contract](docs/family-beta/PARENT-EXPERIENCE.md) and [review register](docs/family-beta/PARENT-EXPERIENCE-REVIEW.md) describe the increment stacked on family integration PR226. [The production center](src/parent/center.ts) is shared by the in-app parent route and pre-play entry. Five task groups plus About jems keep existing learning reports/settings together while exposing family scope, download types, private copies, trusted devices and help. [Parent access](src/parent/access.ts) gates reads and mutation handlers, captures the current owner, rechecks remote authority and invalidates late results. [Trusted devices](server/trusted-devices.ts) use a revocable parent version; Parent Mode does not grant Adult Private or optional provider permission.
 
 [Family requests](server/beta/requests.ts) are bounded private workspace records with idempotent submission, explicit profile/family scope, pagination, versioned operator review, parent-visible responses and distinct outcome/six-location coverage. Existing verified privacy executors remain the authority for whole-family export/erasure. Child-specific fulfillment is an operator-attested external workflow, not a new automatic child erasure engine. The separately authenticated `/privacy-requests` desk works for eligible paused guardians without opening play; lost-device help uses configured contact. Exports include sanitized request history; erasure removes request text/events/indexes and leaves only the minimal completed-case reference. Final deletion delivery is outside the erased account.
 

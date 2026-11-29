@@ -1,4 +1,5 @@
 /** Same-origin family administration. No provider, payment or child-content capture. */
+import {collectArtworkPrivacyExport} from '../family-beta/artwork-privacy-export';
 export const requestKinds = {
   export: 'Get a copy of our data', deletion: 'Remove retained data', correction: 'Correct a record',
   'guardian-change': 'Update adult access', support: 'Ask for help', safety: 'Report a content concern',
@@ -84,6 +85,8 @@ export async function prepareFamilyExport() {
   const records: unknown[] = []; let after = '';
   do { const page = await familyRequest('/entry/export-storage', {after}); records.push(...page.rows); after = page.next; } while (after);
   data.storageRecords = records;
+  if (!Array.isArray(data.profileIds) || data.profileIds.some((id: unknown) => typeof id !== 'string')) throw new FamilyServiceError('EXPORT_INCOMPLETE', 'The approved family profile list is incomplete. Please ask jems to check this export.');
+  data.artwork = await collectArtworkPrivacyExport(familyRequest, data.profileIds);
   try {
     const modulePath = '/entry/export-device.js';
     const {exportFamilyDevice} = await import(/* @vite-ignore */ modulePath);
@@ -93,7 +96,7 @@ export async function prepareFamilyExport() {
     title: 'Your jems family data copy', preparedAt: new Date().toISOString(),
     scope: 'The approved family server records and this browser only.',
     deviceComplete: !data.deviceExportIncomplete,
-    included: ['Family access and processing choices', 'Retained server work and records', 'Support and privacy request history', 'Selected private-copy records', 'This browser’s readable local inventory'],
+    included: ['Family access and processing choices', 'Retained server work and records', 'Support and privacy request history', 'Selected private-copy records', 'Original artwork copies, drafts, transfer records and staged chunks', 'This browser’s readable local inventory'],
     limitations: ['Other browsers and offline tablets are not collected automatically.', 'Provider records and separately retained backups follow the operator’s response and retention schedule.', 'A privacy export is not a guarantee that every game runs outside jems.', 'Keep this private file somewhere you control. It may contain learning responses, nicknames and creative work.'],
     missingDeviceAction: data.deviceExportIncomplete ? 'Keep this browser and ask jems for help recovering its local records. The server portion is still included.' : null,
   };

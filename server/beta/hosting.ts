@@ -6,6 +6,7 @@ import {localCapabilities,type BetaConfig,type Capability} from './model';
 import {page,publicPage} from './pages';
 
 const publicAssets=new Set(['jems-logo.svg','fonts/jems/Nunito-Variable.woff','fonts/jems/Inter-Variable.woff',
+ 'jems-art/spot_first_idea.webp',
  'art/mind-your-jems/scene-sky.webp','art/mind-your-jems/rock-expressions.webp','art/mind-your-jems/miner-poses.webp','art/mind-your-jems/cart-empty.webp']);
 const mime:Record<string,string>={'.woff':'font/woff','.woff2':'font/woff2','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.gif':'image/gif','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.mp3':'audio/mpeg','.wav':'audio/wav'};
 const html=(res:ServerResponse,body:string)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(body);return true;};

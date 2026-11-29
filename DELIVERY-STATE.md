@@ -1,5 +1,31 @@
 # Jems delivery state
 
+## November 28 · Comprehensive family development candidate
+
+The owner approved execution of the [comprehensive family scope](docs/family-beta/PRODUCTION-READINESS.md).
+The isolated development branch combines #226 application/operations input
+`22c2133`, #245 Parent Center through `c9a0bd3`, and #244 approved illustration
+through `2bd5d33`, including the byte-identical asset-path/offline correction to
+`532f80e`. It extends the existing art stores, family consent, Parent Center and
+protected owner console. Protected main, provider activation, external family
+invitations, DNS and production traffic have not been changed by this work.
+
+Source adds automatic editable-art checkpoints, reversible child picture
+archiving, bounded picture-edit provenance, a verified family-copy lane and
+default-off scheduled independent recovery, shared About content, parent recovery
+controls, durable operator commands and observed usage/cost projections. The
+public myjems.com artifact, service and DNS/cutover tools produce reviewable
+preparation with `readyToRelease: false`. The 40-family invitation bound and
+explicit **Billing not enabled** state remain. [Acceptance register](docs/family-beta/PRODUCTION-ACCEPTANCE.md)
+and [domain release evidence](docs/family-beta/PUBLIC-DOMAIN-RELEASE.md) separate
+source behavior from deployed identity, native-renderer isolation, actual-device
+and recovery/migration qualification. Final integration and hosted receipts are
+recorded with the candidate PR; earlier branch tests are scoped evidence only.
+The [development review](docs/family-beta/PRODUCTION-DEVELOPMENT-REVIEW.md)
+maps implemented behavior, local evidence and remaining operating cases.
+The [dependency qualification](docs/operations/DEPENDENCY-SECURITY-2026-11-28.md)
+records the clean full audit and Node 22 database/client compatibility checks.
+
 ## November 28 · Verified DEV plan and release candidate
 
 The [DEV planner identity and upload repair](https://github.com/jzwyrzyk/family-game-factory/pull/241) merged to protected main at `174be159296f6be1d0491fa7ec0f0b7005efeb8e`. The first successful [owner-approved DEV planning run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46207012373) obtained credentials and verified its private plan on readback. Its API-enablement proposal contains one pending command. The planner made zero infrastructure mutations and did not activate paid AI. The [delivery receipt](https://github.com/jzwyrzyk/family-game-factory/pull/242) records the exact run and digest.

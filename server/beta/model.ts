@@ -36,7 +36,7 @@ export interface BetaConfig {
  testReset?:{familyId:string;subject:string};
  environment:string;hubOrigin:string;earlyLearningPreview?:boolean;parentGuidedCreation?:boolean;workerRoute?:'beta-dev'|'beta-test'|'beta-prod';administrator:{audience:string;subject:string;verifier:Pick<FamilyParentAuth,'salt'|'digest'>};
  ownerActivation:string;operatorContact:string;providerEvidence:ProviderEvidence[];
- continuity?:{enabled:boolean;notice:string;domains:StorageDomain[];generatedRecovery?:boolean;backupSchedule?:{enabled:boolean;intervalMs:number;maxPointsPerRun:number}};
+ continuity?:{enabled:boolean;notice:string;domains:StorageDomain[];generatedRecovery?:boolean;nativeArtworkCopies?:boolean;backupSchedule?:{enabled:boolean;intervalMs:number;maxPointsPerRun:number}};
 }
 export function validateBeta(config:BetaConfig|undefined,householdWorkspace:string){
  if(!config||config.earlyLearningPreview!==undefined&&typeof config.earlyLearningPreview!=='boolean'||config.parentGuidedCreation!==undefined&&typeof config.parentGuidedCreation!=='boolean'||config.ownerActivation!=='private-family-beta-v1'||!/^[-a-z0-9]{1,30}$/.test(config.environment)||
@@ -51,7 +51,7 @@ export function validateBeta(config:BetaConfig|undefined,householdWorkspace:stri
   e.provider!==(e.scope==='remoteSpeech'?'google-cloud':'openai')||!Number.isSafeInteger(e.expiresAt)||
   !/^[a-f0-9]{64}$/.test(e.privacyDigest)||!/^[a-f0-9]{64}$/.test(e.safetyDigest)||
   (e.provider==='openai'&&e.zdrApproved!==true))throw Error('PROVIDER_EVIDENCE_REJECTED');
- if(config.continuity){const c=config.continuity;if(typeof c.enabled!=='boolean'||c.generatedRecovery!==undefined&&typeof c.generatedRecovery!=='boolean'||!/^[-a-z0-9]{8,80}$/.test(c.notice)||!Array.isArray(c.domains)||new Set(c.domains).size!==c.domains.length||c.domains.some(d=>!storageDomains.includes(d)))throw Error('STORAGE_POLICY_REQUIRED');}
+ if(config.continuity){const c=config.continuity;if(typeof c.enabled!=='boolean'||c.generatedRecovery!==undefined&&typeof c.generatedRecovery!=='boolean'||c.nativeArtworkCopies!==undefined&&typeof c.nativeArtworkCopies!=='boolean'||!/^[-a-z0-9]{8,80}$/.test(c.notice)||!Array.isArray(c.domains)||new Set(c.domains).size!==c.domains.length||c.domains.some(d=>!storageDomains.includes(d)))throw Error('STORAGE_POLICY_REQUIRED');}
  return config;
 }
 export function createFamily(contactRef:string,now=Date.now()):Family{

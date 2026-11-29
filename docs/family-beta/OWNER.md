@@ -4,6 +4,8 @@ Before inviting a real family, complete the [activation and rollback checklist](
 
 Use the approved management address ending in **/manage**. Sign in with the designated operator account. Keep the operator passphrase separate from any family passphrase. Every change shows the target family and asks for confirmation. Use a private reference such as workshop-04 for your own contact book. Keep real contact details and verification evidence in the separately approved, access-controlled operator system.
 
+**Jems Operations** groups these controls into Overview, Families, Usage and costs, Saved work, Requests, and Service and access. See the [operations and command-recovery contract](OPERATIONS.md) for current source behavior, receipt bounds and remaining live acceptance. Choose a family in **Families** before reviewing its requests or limits. **Billing not enabled** is intentional; recorded AI use is not sales. When a response is lost, check the existing command receipt. Never repeat it under a new ID merely because the connection failed. A committed invitation receipt cannot redisplay its secret; replace that invitation deliberately if the code was not received.
+
 ## Invite a grown-up
 
 1. Check that the activation checklist has been signed for this environment. In **Platform controls**, check family participation and invitation status. The spending stop can stay on for a local-only family.

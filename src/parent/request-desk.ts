@@ -103,7 +103,7 @@ export function createRequestDesk(options: RequestDeskOptions) {
     contact.replaceChildren();
     const email = safeContact(value.operatorContact);
     if (email) {
-      const a = node('a', email); a.href = 'mailto:' + email;
+      const a = node('a', email); a.href = 'mailto:' + encodeURIComponent(email).replaceAll('%40', '@');
       const copy = createAction({label: 'Copy email address', variant: 'quiet', onPress: () => {
         void navigator.clipboard?.writeText(email).then(() => {feedback.textContent = 'Email address copied.';}).catch(() => {feedback.textContent = 'Select and copy the email address shown here.';});
       }});

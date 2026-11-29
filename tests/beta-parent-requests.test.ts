@@ -109,8 +109,7 @@ test('operator pagination retains access to an older open request behind newer c
  for(let i=1;i<=20;i++){
   const now=start+Math.floor(i/5)*61000+i*100;
   const record=await createParentRequest(x.d,x.a.id,input(),x.raw,fixtureKey,now);
-  await x.admin.change(x.d.config.administrator.subject,{action:'review-request',target:x.a.id,confirm:'review-request '+x.a.id,passphrase:operator,
-   params:review(record.request.id,1,{status:'closed',outcome:'cancelled'})},now);
+  await x.mutate('review-request',x.a.id,review(record.request.id,1,{status:'closed',outcome:'cancelled'}),now);
  }
  const now=start+300000,first=await x.admin.requestPage(x.d.config.administrator.subject,{familyId:x.a.id,after:''},now);
  assert.equal(first.requests.length,20);assert.ok(first.next);assert.ok(first.requests.every(r=>r.id!==oldest.request.id&&r.status==='closed'));

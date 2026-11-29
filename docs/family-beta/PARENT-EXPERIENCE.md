@@ -1,5 +1,33 @@
 # Parent experience and family controls
 
+## Comprehensive development extension
+
+The [approved family production work](PRODUCTION-READINESS.md) adds a sixth
+navigation destination, **About jems**, beside the five task groups below.
+The public and parent story use one static source and the approved first-idea
+illustration. Privacy & data adds explicit-profile artwork health, paginated
+verified copies, guarded download/recovery and a downloadable before-recovery
+safety copy. These tools are metadata-only; they do not create a child-content
+gallery for operators. The pre-play entrance requires a deliberate explorer
+selection and never uploads an empty local library. Copies-off and unavailable
+states lead to local downloads, existing copy choices and approved privacy
+requests. Local confirmation remains distinct from verified family authority.
+
+The artwork view reports the last verified family copy, queued copy-operation
+count and oldest waiting age, and the raw family-art allowance. In the active
+workshop it can also read the existing metadata/reservation footprint for this
+browser's shared artwork-library limit. That limit is distinct from browser free
+space; outbox/safety copies and browser overhead are additional. The pre-play
+entrance never performs this local capacity scan, even after selecting a sibling.
+Current copy permission and parent authority are rechecked before reads and again
+at the local recovery boundary. Locking, changing profiles or retrying recovery
+cannot release stale bytes or replace the first recovery safety copy.
+
+Make together warns during its final two minutes and clears expired local
+authority without repeating a paid request. Starting another session remains an
+explicit parent-authorized action. Existing queued work retains its separate
+status/cancel and server expiry settlement rules.
+
 Jems gives an invited grown-up one clear place to manage the family while children keep a simple place to make, practise and play. The Parent Center answers five practical questions: **Who is playing? What can they use? Where is their work? How do I control our data? How do I get help?**
 
 This is the contract for the owner-authorized parent/account/privacy/support draft, based on the November 28, 2026 review. Implementation starts from PR #226 source `632018d1c54501f1e1d392d45bc146cf96cdec2a`. The [review traceability](PARENT-EXPERIENCE-REVIEW.md) retains all 37 findings and their acceptance requirements. Source delivery, executed tests, operator readiness and deployed family acceptance must be recorded separately. This document does not activate participation, providers, analytics or spending.
