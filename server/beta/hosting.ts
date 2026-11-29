@@ -34,13 +34,14 @@ export function betaHosting(directory:string,config:BetaConfig,previewOrigin:str
    return false;
   }
   if(path==='/entry.css'||path==='/entry.js')return file(res,'entry/'+path.slice(1));
+  if(['/entry/parent-center.js','/entry/parent-center.css','/entry/parent-data.js'].includes(path))return file(res,'entry/'+path.slice('/entry/'.length));
   if(path.startsWith('/welcome-assets/')){const name=path.slice('/welcome-assets/'.length);if(!publicAssets.has(name))throw Error('NOT_FOUND');return file(res,name);}
   if(!inPlay){const body=publicPage(path,config,!!c.family);return body?html(res,body):false;}
   const caps=c.capabilities!,full=localCapabilities.every(k=>caps[k]);
   if(path==='/play/'){
    if(!c.profiles?.length){res.writeHead(303,{Location:'/grown-ups'});res.end();return true;}
    const attributes=`data-private-beta="true" data-parent-guidance="${config.earlyLearningPreview===true&&config.parentGuidedCreation===true}" data-family-profile-settings='${JSON.stringify(c.profileSettings??{})}' data-expires="${c.expires}" data-idle="${c.idleUntil}" data-family-profiles='${JSON.stringify(c.profiles)}' data-capabilities='${JSON.stringify(caps)}'`;
-   const controls='<aside class="family-session-controls"><a href="/grown-ups">Family controls</a> <button id="endFamilyPlay">End play</button> <button id="forgetFamilyDevice">Forget device</button> <span id="familyExitStatus" role="status"></span></aside>';
+   const controls='<aside class="family-session-controls"><a href="/grown-ups" id="familyParentCenterLink">For parents</a> <button id="endFamilyPlay">End play</button> <button id="forgetFamilyDevice">Forget device</button> <span id="familyExitStatus" role="status"></span></aside>';
    let body=full?await readFile(resolve(root,'index.html'),'utf8'):page('Family workshop','<h1>Your family workshop</h1><section id="familyTools"></section><section id="familyActivity" hidden></section><button id="familyHome">My workshop</button>',{script:'/play/features/shell.js'});
    body=body.replace('<meta name="referrer" content="no-referrer">','<meta name="referrer" content="strict-origin">').replace('This is a local prototype, not a secure parental login. It stores no child accounts or cloud data. Use a generic nickname and supervise device access.','Use workshop nicknames and supervise each activity. Your family controls describe optional online features and privacy choices.');
    body=body.replace('<html lang="en">','<html lang="en" '+attributes+'>').replace('<head>','<head><script defer src="/play/session.js"></script><link rel="stylesheet" href="/play/family.css">')

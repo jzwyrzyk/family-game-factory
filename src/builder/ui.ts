@@ -7,6 +7,7 @@ import {installParentPrivacy} from './privacy';
 import {profileStorage} from '../adult-pilot/storage';
 import {validateBuildSubmission,type PendingBuildSubmission} from './submission';
 import type { LearningMode } from '../learning/types';
+import {registerParentAccessTransport,unlockParentAccess,requireParentAccess,type ParentAccessState} from '../parent/access';
 const FG=(window as any).FG;
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const messages:Record<string,string>={queued:'Your request is in the builder queue.',building:'The builder is making a private candidate.',testing:'Checking that the new game works safely.',ready:'Your playable preview is ready. Try it, then Keep it or go back.',failed:'That build did not work. Your current game is safe.',cancelled:'Build cancelled. Your current game is safe.'};
@@ -27,13 +28,14 @@ export async function initBuilder(){
  const library=document.createElement('div');library.id='builtGames';library.className='panel';library.innerHTML='<h2>My builder games</h2><p id="builderLibraryStatus">A connected private builder can keep games here.</p><div id="builderGames"></div>';$('page-creations').querySelector('.page-head')!.after(library);
  setIconLabel(library.querySelector('h2')!,'grid','My builder games');
  const create=document.createElement('button');create.type='button';create.id='createTry';create.className='btn primary';setIconLabel(create,'play','Try It');$('inventIdea').after(create);
- let config:BuilderConfig;try{config=validateBuilderConfig(await (await fetch(new URL('factory-config.json',document.baseURI))).json());}catch{config=validateBuilderConfig({version:1,mode:'unavailable'});}
+ let config:BuilderConfig,configurationKnown=false;try{config=validateBuilderConfig(await (await fetch(new URL('factory-config.json',document.baseURI))).json());configurationKnown=true;}catch{config=validateBuilderConfig({version:1,mode:'unavailable'});}
  let previewLearning:ReturnType<typeof attachPreviewLearning>|null=null;
  let readyPreview:{revisionId:string;owner:string;inheritedMode?:LearningMode;jobId?:string}|null=null;
  const pendingKey='family-game-factory-pending-build-v1';let currentKind='star-catcher-v1';let previewSequence=0,profileSequence=0;let currentRevision:string|null=null,currentProject:string|null=null,channel='',artifactId='',previewOwner='',previousPage='create';
  let currentPage=document.querySelector('main > .page:not(.hidden)')?.id.replace(/^page-/,'')||'home';
  function makeClient(){const owner=FG.store.current().id,at=profileSequence;return new BuilderClient(config,(job,submissionId)=>{if(at!==profileSequence||owner!==FG.store.current().id)return;return update(job,submissionId);});}
  let client=makeClient();
+ registerParentAccessTransport({mode:config.mode==='remote'?'remote':configurationKnown?'local':'unavailable',api:(path,body)=>client.api(path,body)});
  FG.verifyParentSettings=async()=>{
   try { const result=await client.api('/v1/devices'); if(!Array.isArray(result.devices))throw Error(); }
   catch { throw Error('Unlock Parent Controls on a trusted family device to save learning settings.'); }
@@ -146,7 +148,7 @@ export async function initBuilder(){
  connection.innerHTML=
   '<h3>Family game workshop</h3><p>A grown-up trusts this browser once. jems renews access automatically during normal use. No repeating invitations every week.</p>'+
   '<p id="connectionStatus" role="status" aria-live="polite">Checking this device…</p>'+
-  '<form id="builderConnectForm"><h4>Trust this device</h4>'+
+  '<form id="builderConnectForm" method="post"><h4>Trust this device</h4>'+
   '<label for="builderDeviceName">Device name</label><input id="builderDeviceName" maxlength="48" required value="Family tablet" autocomplete="off">'+
   '<label for="builderInvite">One-use grown-up invitation</label><input id="builderInvite" type="password" autocomplete="off" maxlength="100" required>'+
   '<label for="builderParentPassphrase">Parent passphrase (at least 12 characters)</label><input id="builderParentPassphrase" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>'+
@@ -154,7 +156,7 @@ export async function initBuilder(){
   '<button class="btn primary" type="submit">Trust this family device</button></form>'+
   '<div id="builderTrustedControls" hidden><p id="builderDeviceSummary"></p>'+
   '<button type="button" class="btn secondary" id="builderDisconnect" hidden>Disconnect this device</button>'+
-  '<form id="builderParentUnlock"><label for="builderParentUnlockPassphrase">Parent passphrase</label>'+
+  '<form id="builderParentUnlock" method="post"><label for="builderParentUnlockPassphrase">Parent passphrase</label>'+
   '<input id="builderParentUnlockPassphrase" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>'+
   '<button type="submit" class="btn secondary">Manage family devices</button></form>'+
   '<button type="button" class="btn secondary" id="builderIssueInvite" hidden>Invite another family device</button>'+ 
@@ -168,7 +170,8 @@ export async function initBuilder(){
    if(FG.learning?.active){FG.learning.focus?.();return;}
    document.querySelector<HTMLButtonElement>('footer [data-page="parent"]')?.click();
    if($('page-parent').classList.contains('hidden'))return;
-   FG.parentDashboard?.openTab('settings');connection.focus();connection.scrollIntoView({block:'start',behavior:'auto'});
+   if(FG.parentDashboard?.center?.openConnection)FG.parentDashboard.center.openConnection();
+   else {connection.focus();connection.scrollIntoView({block:'start',behavior:'auto'});}
   }));
  setIconLabel(connection.querySelector<HTMLButtonElement>('#builderConnectForm button')!,'shield','Trust this family device');
  setIconLabel(connection.querySelector<HTMLButtonElement>('#builderParentUnlock button')!,'parent','Manage family devices');
@@ -276,14 +279,35 @@ export async function initBuilder(){
  $<HTMLFormElement>('builderParentUnlock').onsubmit=e=>{
   e.preventDefault();const at=managementView();if(!sameManagementView(at))return;
   void (async()=>{try{
-    await client.api('/v1/devices/unlock',{parentPassphrase:$<HTMLInputElement>('builderParentUnlockPassphrase').value});
+    await unlockParentAccess($<HTMLInputElement>('builderParentUnlockPassphrase').value);
     $<HTMLInputElement>('builderParentUnlockPassphrase').value='';
     if(!sameManagementView(at))return;
     await showDevices();
     if(!sameManagementView(at))return;
     await privacy.show();$('connectionStatus').textContent='You can now manage trusted devices and permissions.';
-   }catch{if(sameManagementView(at))$('connectionStatus').textContent='Parent access was not verified. Check your passphrase or temporary lock.';}})();
+   }catch{if(sameManagementView(at))$('connectionStatus').textContent='Parent access was not verified. Check your passphrase or temporary lock.';}finally{$<HTMLInputElement>('builderParentUnlockPassphrase').value='';}})();
  };
+ function refreshParentManagement(reportFailure=false){
+  if(config.mode!=='remote'||document.documentElement.dataset.privateBeta==='true')return;
+  const at=managementView();if(!sameManagementView(at))return;
+  void(async()=>{
+   const grant=await requireParentAccess('review connected family devices',{prompt:false});
+   if(!sameManagementView(at))return;
+   await connectionStatus();if(!sameManagementView(at))return;grant.assertCurrent();
+   await showDevices();if(!sameManagementView(at))return;await grant.recheck();
+   await privacy.show();if(!sameManagementView(at))return;grant.assertCurrent();
+   $<HTMLFormElement>('builderParentUnlock').hidden=true;
+  })().catch(()=>{if(reportFailure&&sameManagementView(at))$('connectionStatus').textContent='Family controls could not be refreshed. Check the connection and reopen Parent Mode.';});
+ }
+ window.addEventListener('factory-parent-access',event=>{
+  const access=(event as CustomEvent<ParentAccessState>).detail;
+  if(!access.unlocked){
+   ++managementSequence;privacy.hide();$('builderNewInvitation').replaceChildren();$('builderDeviceList').replaceChildren();
+   $<HTMLButtonElement>('builderIssueInvite').hidden=true;$<HTMLButtonElement>('builderDisconnect').hidden=true;
+   $<HTMLFormElement>('builderParentUnlock').hidden=false;$<HTMLInputElement>('builderParentUnlockPassphrase').value='';return;
+  }
+  if(access.mode==='remote')refreshParentManagement(true);
+ });
  $('builderDisconnect').onclick=()=>{
   if(!confirm('Disconnect this device? Local games and learning progress will stay on this browser.'))return;
   void client.api('/v1/devices/disconnect',{}).then(async()=>{await connectionStatus();$('builderDeviceList').replaceChildren();})
@@ -292,7 +316,7 @@ export async function initBuilder(){
  window.addEventListener('factory-page',event=>{
   ++managementSequence;
   privacy.hide();
-  if((event as CustomEvent<string>).detail==='parent'){void connectionStatus();return;}
+  if((event as CustomEvent<string>).detail==='parent'){void connectionStatus();refreshParentManagement();return;}
   $('builderNewInvitation').replaceChildren();$('builderDeviceList').replaceChildren();
   $<HTMLButtonElement>('builderIssueInvite').hidden=true;
   $<HTMLButtonElement>('builderDisconnect').hidden=true;

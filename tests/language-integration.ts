@@ -1,6 +1,7 @@
 import {assertQuestionEntry} from './learning-entry-viewport.cjs';
 import {answerLanguageChoice} from './language-choice-fixture.cjs';
 import {authorizeLearningParent} from './learning-parent-fixture.cjs';
+import {parentSection} from './parent-mode-fixture.cjs';
 /** Production Family Game Factory ELA journeys; only audited local games and fixtures. */
 import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
@@ -38,8 +39,7 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
       window.FG.math.record(p,q,true,false,Date.now(),1);
       window.FG.store.save();
     });
-    await page.getByRole('button',{name:'Grown-ups',exact:true}).click();
-    await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'learning',{settings:true});
     // Parent reports may legitimately initialize the empty legacy math-v2 record.
     // Compare after initial parent view, before any subject edit, to test actual preservation.
     const oldMath=await page.evaluate(()=>JSON.stringify(window.FG.store.current().learning||null));
@@ -55,6 +55,7 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     assert.ok(skills.every(id=>Number(id[1])<=2));
     await page.selectOption('#parentLanguageSkill','g2-cause-effect');
     await page.click('#saveParent');
+    await page.waitForFunction(()=>window.FG.store.current().learningSubject==='language');
     assert.equal((await saved(page)).learningSubject,'language');
     assert.deepEqual((await saved(page)).languageFocus,['g2-cause-effect']);
     assert.equal(await page.evaluate(()=>JSON.stringify(window.FG.store.current().learning||null)),oldMath,'math data is unchanged');
@@ -144,10 +145,10 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     assert.equal(exited.answers.length,0);
     assert.equal(await page.evaluate(()=>window.FG.math.canAsk(window.FG.store.current())),true,
       'An unanswered exit cannot consume a ten-minute checkpoint and create a learning-free game');
-    await page.getByRole('button',{name:'Grown-ups',exact:true}).click();
-    await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'learning',{settings:true});
     await page.selectOption('#parentSubject','math');
     await page.click('#saveParent');
+    await page.waitForFunction(()=>window.FG.learning.subject==='math');
     assert.equal(await page.evaluate(()=>window.FG.learning.subject),'math');
     assert.equal((await saved(page)).language.totals.presentations,3,'language evidence including an interrupted exit persists through the switch back');
     assert.equal(await page.evaluate(()=>JSON.stringify(window.FG.store.current().learning||null)),oldMath,'switch back restores math without resetting');
@@ -156,6 +157,7 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     assert.equal(await page.locator('#parentLanguageSettings').isVisible(),true);
     assert.equal(await page.locator('#parentMathSettings').isVisible(),true);
     await page.click('#saveParent');
+    await page.waitForFunction(()=>window.FG.store.current().allowSubjectSwitch===true);
     assert.equal((await saved(page)).allowSubjectSwitch,true);
     assert.equal(await page.evaluate(()=>window.FG.learning.subject),'math');
     // This production regression exercises the explicit ?arcade=1 legacy rollback.

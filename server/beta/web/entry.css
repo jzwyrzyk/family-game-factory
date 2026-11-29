@@ -8,3 +8,6 @@ footer{padding:24px 0 30px;margin-top:auto;font-size:.93rem;color:#444057}form{d
 form,label{min-width:0}form{grid-template-columns:minmax(0,1fr)}input,select{min-width:0;max-width:100%}.check input{width:23px;min-width:23px;max-width:23px;padding:0}.ops{min-width:0;overflow-wrap:anywhere}.ops button{max-width:100%;white-space:normal}
 @media(max-width:800px){.hero{grid-template-columns:1fr;gap:25px;max-width:620px}.mine{aspect-ratio:1.55;max-width:520px;justify-self:center}.rock{width:57%;left:13%;top:11%}.miner{width:23%;left:27%;top:0}.cart{width:26%}.mast{flex-wrap:wrap}.mast nav{gap:16px}.mast nav a{font-size:.9rem}.actions>*{flex:1}.hero h1 br{display:none}}
 @media(max-width:440px){.mast{align-items:flex-start}.mast nav{gap:9px;flex-wrap:wrap}.mast nav a{font-size:.82rem}.logo{width:110px}.hero{padding-top:14px}.actions{display:grid;gap:12px}.mine{border-width:4px}.links{display:block}.primary,.secondary{width:100%}}
+
+/* Operator replies use the same readable native form controls. */
+textarea{font:inherit;width:100%;min-width:0;max-width:100%;min-height:120px;padding:.68em .8em;border:2px solid #86769e;border-radius:12px;background:#fff;color:#152945;resize:vertical}

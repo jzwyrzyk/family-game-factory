@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {start}=require('./browser-server.cjs');
 const {exploreWelcome,openRetainedGame}=require('./studio-entry.cjs');
+const {parentSection}=require('./parent-mode-fixture.cjs');
 
 /** Homepage contract: Studio by default, old Arcade only when explicitly requested.
  * The same saved ideas must survive home and reload without ever claiming an AI build.
@@ -50,10 +51,10 @@ const {exploreWelcome,openRetainedGame}=require('./studio-entry.cjs');
    assert.ok(overflow.width<=overflow.view+2,'no horizontal overflow: '+JSON.stringify(overflow));
    assert.ok((await page.locator('.jems-brand-logo').boundingBox()).height>=45,'the jems logo is prominent in the compact header');
    await page.screenshot({path:'test-results/homepage-'+device+'.png',fullPage:true});
-   await page.getByRole('button',{name:'Grown-ups',exact:true}).click();
-   await page.locator('[data-parent-tab="settings"]').click();
+   await parentSection(page,'learning',{settings:true});
    await page.selectOption('#parentSubject','both');
    await page.click('#saveParent');
+   await page.waitForFunction(()=>window.FG.store.current().allowSubjectSwitch===true);
    const savedPermission=await page.evaluate(()=>({allowed:window.FG.store.current().allowSubjectSwitch,subject:window.FG.learning.subject,active:window.FG.learning.active,loadError:window.FG.store.loadError,parentChoice:document.querySelector('#parentSubject').value,handler:typeof document.querySelector('#saveParent').onclick,grade:window.FG.store.current().grade}));
    assert.equal(savedPermission.allowed,true,'a first-time profile can enable Both: '+JSON.stringify({savedPermission,dialogs,errors}));
    assert.ok(dialogs.some(message=>message.startsWith('Learning settings saved')),'parent saved settings successfully: '+JSON.stringify(dialogs));

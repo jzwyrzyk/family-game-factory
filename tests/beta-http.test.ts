@@ -54,12 +54,18 @@ test('entry documents protect native form handling even before their module runs
  const {publicPage}=await import('../server/beta/pages');
  const {betaHosting}=await import('../server/beta/hosting');
  const {fixtureConfig}=await import('./beta-fixture');
- for(const path of ['/invitation','/recovery','/device','/grown-ups','/acknowledge','/renew-participation','/privacy-export']){
+ for(const path of ['/invitation','/recovery','/device','/acknowledge','/renew-participation','/privacy-export','/privacy-requests']){
   const html=publicPage(path,fixtureConfig,true)!;
   const forms=Array.from(html.matchAll(/<form\b[^>]*>/g),m=>m[0]);
   assert.ok(forms.length,path);
   for(const form of forms)assert.match(form,/method="post"/);
  }
+ // The shared Parent Center constructs its POST forms after its module loads;
+ // without JavaScript it exposes contact help and no native credential form.
+ const parentPage=publicPage('/grown-ups',fixtureConfig,true)!;
+ assert.match(parentPage,/src="\/entry\/parent-center\.js"/);
+ assert.match(parentPage,/<noscript>.*href="\/contact"/);
+ assert.equal(Array.from(parentPage.matchAll(/<form\b[^>]*>/g)).length,0);
  const headers=new Map<string,string>();
  const res={setHeader:(key:string,value:string)=>headers.set(key,value),writeHead(){},end(){}};
  await betaHosting('.',fixtureConfig,'https://viewer.example')({method:'GET'} as any,res as any,{path:'/invitation',family:'synthetic'});

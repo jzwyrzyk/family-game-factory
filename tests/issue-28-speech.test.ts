@@ -190,7 +190,9 @@ async function main(){
   });
   await assert.rejects(clean.eraseFamilyReceipts(designer),/FORBIDDEN/);
   const before=(await repo.snapshot()).ledgers[family].used;
-  const result=await clean.eraseFamilyReceipts(parent);
+  const deviceId='synthetic-parent-erase';
+  await repo.transaction(state=>{state.devices??=[];state.devices.push({id:deviceId,familyId:family,name:'Synthetic parent fixture',secretHash:'0'.repeat(64),rotation:0,createdAt:Date.now(),lastSeenAt:Date.now(),expiresAt:Date.now()+86400000});return true;});
+  const result=await clean.eraseFamilyReceipts({...parent,subject:'family-parent',deviceId});
   assert.ok(result.erased>=2,'two completed synthetic audio requests were erased');
   const after=await repo.snapshot();
   assert.equal(after.audioReceipts?.length,0);

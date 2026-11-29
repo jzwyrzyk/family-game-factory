@@ -27,7 +27,7 @@ export interface Family {
  id:string;workspace:string;status:'invited'|'pending'|'active'|'suspended'|'revoked';
  guardian:Guardian;capabilities:Capabilities;allowance:number;paused:boolean;generationPaused:boolean;
  invitation?:Invitation;plays:Play[];createdAt:number;profiles?:string[];profileSettings?:Record<string,LearnerSetting>;parentGuidance?:ParentGuidance[];approvedArt?:string[];storageDomains?:StorageDomain[];
- request?:{id:string;kind:'export'|'deletion';at:number;state:'requested'|'ready'|'deleting'|'completed';approvedAt?:number};
+ request?:{id:string;kind:'export'|'deletion';at:number;state:'requested'|'ready'|'deleting'|'completed';approvedAt?:number;parentRequestId?:string};
 }
 export interface Policy {version:1;invitations:boolean;participation:boolean;stop:boolean;monthlyLimit:number}
 export const closedPolicy=():Policy=>({version:1,invitations:false,participation:false,stop:true,monthlyLimit:0});

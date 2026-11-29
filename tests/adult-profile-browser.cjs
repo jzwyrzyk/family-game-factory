@@ -1,3 +1,4 @@
+const {parentSection}=require('./parent-mode-fixture.cjs');
 const {exploreWelcome}=require('./studio-entry.cjs');
 /* Production frontend integration, explicit API fixtures; no paid provider.
  * The server's real cookie/passphrase/permit tests are separate. */
@@ -6,6 +7,7 @@ const fs=require('node:fs');
 const {chromium}=require('playwright');
 const {start}=require('./browser-server.cjs');
 const PROFILE='adult:12345678-1234-4123-8123-123456789abc',TOKEN='a'.repeat(43),PASSPHRASE='a long adult passphrase';
+const PARENT_PHRASE='separate family management phrase';
 const until=async(predicate)=>{const end=Date.now()+10000;while(!predicate()){if(Date.now()>end)throw Error('Timed out waiting for fixture request');await new Promise(resolve=>setTimeout(resolve,10));}};
 const reply={move:'listen',text:'Your adult test idea is ready to explore.',question:'What should happen next?',suggestions:[],proposedChange:null,planSuggestions:[],childDecisions:[],evidenceIds:[],creationReadiness:{ready:false,evidence:{action:'',consequence:'',experience:'',world:'',goal:'',visualStyle:'',mood:''},unresolved:['The player action and its consequence need clarification.']}};
 (async()=>{
@@ -16,7 +18,7 @@ const reply={move:'listen',text:'Your adult test idea is ready to explore.',ques
    let page=await ctx.newPage();
    page.setDefaultTimeout(10000);page.on('pageerror',error=>errors.push('Primary tab: '+(error.stack||error.message)));
    let configured=true,connected=true,enabled=true,eligible=true,statusUnavailable=false,builderReady=true,dictationReady=true,coachUnavailable=false;
-   let grant=false,holdReply=false,releaseReply,holdUnlock=false,releaseUnlock,holdStatus=false,releaseStatus,ttl=3_600_000;
+   let parentUntil=0,grant=false,holdReply=false,releaseReply,holdUnlock=false,releaseUnlock,holdStatus=false,releaseStatus,ttl=3_600_000;
    await ctx.route('**/factory-config.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(configured?{version:1,mode:'remote',apiBaseUrl:'https://adult-api.test',previewOrigin:'https://adult-preview.test'}:{version:1,mode:'unavailable'})}));
    await ctx.route('https://adult-api.test/**',async route=>{
     const req=route.request(),path=new URL(req.url()).pathname,proof=req.headers()['x-factory-adult-session'];
@@ -39,6 +41,10 @@ const reply={move:'listen',text:'Your adult test idea is ready to explore.',ques
      grant=true;return send({active:true,profileId:PROFILE,sessionToken:TOKEN,expiresAt:Date.now()+ttl});
     }
     if(path==='/v1/sessions/adult/lock'){if(proof===TOKEN)grant=false;return send({active:false});}
+    if(path==='/v1/devices/unlock'){if(!connected||JSON.parse(req.postData()).parentPassphrase!==PARENT_PHRASE)return send({errorCode:'INVALID_PARENT_ACCESS'},403);parentUntil=Date.now()+900000;return send({unlocked:true,expiresAt:parentUntil});}
+    if(path==='/v1/devices/lock'){parentUntil=0;return send({locked:true});}
+    if(path==='/v1/devices')return connected&&parentUntil>Date.now()?send({devices:[],parentExpiresAt:parentUntil}):send({errorCode:'FORBIDDEN'},403);
+    if (path === '/v1/devices/privacy') return connected&&parentUntil>Date.now()?send({status:'not-requested',noticeVersion:'jems-parent-privacy-2026-11-v1',scopes:{generation:false,conversation:false,remoteSpeech:false},externalVerificationRequired:true}):send({errorCode:'FORBIDDEN'},403);
     if(path==='/v1/coach/status')return send({available:active,mode:active?'model':'unavailable'});
     if(path==='/v1/builder/status')return send({available:active&&builderReady});
     if(path==='/v1/coach/audio/status')return send({available:active&&dictationReady,mode:active&&dictationReady?'private':'unavailable'});
@@ -143,8 +149,7 @@ const reply={move:'listen',text:'Your adult test idea is ready to explore.',ques
    enabled=false;await page.reload();await page.waitForFunction(()=>window.FG?.studio&&window.FG?.builder);
    assert.equal(await page.locator('#adultProfileChoice').count(),0,'disabling the server pilot removes the temporary entry');
    const openSettings=async()=>{
-    await page.locator('footer [data-page="parent"]').click();
-    await page.click('#parentTab-settings');
+    await parentSection(page,'account',{passphrase:PARENT_PHRASE});
     await page.locator('#adultParentSessionOpen').click();
    };
    await openSettings();
@@ -161,11 +166,12 @@ const reply={move:'listen',text:'Your adult test idea is ready to explore.',ques
    assert.equal(await page.locator('#adultProfileChoice').count(),0);
    await capture('disconnected');
    await page.click('#adultParentConnect');
-   await page.waitForFunction(()=>!document.getElementById('adultProfileDialog').open&&document.activeElement.id==='builderConnection');
-   assert.equal(await page.locator('#parentPanel-settings').isVisible(),true,'connection action lands in the existing parent settings');
-   await page.locator('#adultParentSessionOpen').click();
-   await page.waitForFunction(()=>document.getElementById('adultProfileDialog').dataset.accessState==='disconnected');
-   connected=true;eligible=false;await page.click('#adultParentRecheck');
+   await page.waitForFunction(()=>!document.getElementById('adultProfileDialog').open);
+   await page.locator('#builderConnectForm').waitFor({state:'visible'});
+   assert.equal(await page.locator('#familyControls').isVisible(),false,'connection recovery keeps parent reports and management locked');
+   // Simulate the restored family connection, then authenticate Parent Mode
+   // again before opening the separately authorized private testing tool.
+   connected=true;eligible=false;await openSettings();
    await page.waitForFunction(()=>document.getElementById('adultProfileDialog').dataset.accessState==='approval');
    assert.match(await page.textContent('#adultProfileStatus'),/review or renew/);
    assert.equal(await page.locator('#adultProfilePassphrase').isVisible(),false,'passphrase cannot replace a missing permit');

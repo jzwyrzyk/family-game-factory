@@ -86,3 +86,9 @@ The exact-source build guard now includes `tools/ui-review` and `tools/design-sy
 The collection gallery shares the standalone file reader with the Learning and Creative checks. The managed-browser loopback mode streams the full original file without duplicating its payload in a browser automation message. Hosted acceptance opens the file directly.
 
 The gallery and drawing checks allow two minutes to open the full original-asset download. The notebook flight uses the toolbar’s full-size play view for its pointer start and arrow-key round. The separate gallery and learning checks cover fitted viewports and zoom.
+
+## Parent experience review routes
+
+The standalone adapter opens the actual short-lived Parent Mode through its form and synthetic service responses. **For parents** opens Family; dedicated routes cover the locked entrance, Learning & play, Privacy & data, Account & devices and Help. Existing report routes stay inside Learning & play. Recovery opens its real Privacy & data disclosure instead of moving live controls into a second dialog. Child concern uses the production stop/save/grown-up handoff.
+
+These standalone responses are fixtures, not guardian verification or family service acceptance. The real synthetic TLS family router, purpose-limited paused rights, idempotent requests, operator responses and cross-tab closure are exercised separately by `tests/parent-center-browser.ts` and `tests/beta-operator-browser.ts`. No live support message, provider call, cloud deployment or real-family record is part of the standalone review.

@@ -14,7 +14,7 @@ import {syntheticQualityEvidence,syntheticQualityReview} from '../server/testing
 import {productionFixture,compiledPipelineFixture,testedPipelineFixture} from './quality-pipeline-fixtures';
 
 const familyId='child-parent-release',deviceId='11111111-2222-3333-4444-555555555555';
-const parent:VerifiedSession={subject:'verified-parent',role:'parent',familyId,deviceId,expiresAt:Date.now()+3600000};
+const parent:VerifiedSession={subject:'family-parent',role:'parent',familyId,deviceId,expiresAt:Date.now()+3600000};
 const child:VerifiedSession={subject:'family-designer',role:'designer',familyId,deviceId,expiresAt:Date.now()+3600000};
 const selection={noticeVersion:PARENT_PRIVACY_NOTICE_VERSION,guardianAffirmed:true,providerAcknowledged:true,
  scopes:{generation:true,conversation:true,remoteSpeech:true}};

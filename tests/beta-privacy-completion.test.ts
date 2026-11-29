@@ -33,11 +33,11 @@ test('verified erasure waits for unsettled storage writes, then removes all scop
  await mutate('request-deletion',a.id);const requestId=(await d.withFamily(a.id,async(_tx,f)=>f)).request!.id;
  await mutate('confirm-deletion',a.id,{requestId,receipt:'synthetic-approved-erasure'});
  const family=await d.withFamily(a.id,async(_tx,f)=>f),path=d.path(a.id),workspace=family.workspace;
- const metadata=['acknowledgments','metadata','usage','continuity','storage-consents','backup-scans','generated-restores'];
+ const metadata=['acknowledgments','metadata','usage','continuity','storage-consents','backup-scans','generated-restores','requests','request-operations','request-events'];
  const operation=`factoryBackupSchedules/${workspace}/activeOperations/${randomUUID()}`;
  const records=new Map<string,any>([[path,family],[operation,{schema:'jems.backup-operation.v1',familyId:a.id,profile:'synthetic',purpose:'artifact-write',startedAt:1}]]);
  for(const root of ['factoryWorkspaces','factoryContinuity','factoryBackupSchedules'])records.set(`${root}/${workspace}/records/synthetic`,{source:'retained until settled'});
- for(const collection of metadata)records.set(path+'/'+collection+'/synthetic',{familyId:a.id});
+ for(const collection of metadata)records.set(path+'/'+collection+'/synthetic',{familyId:a.id,...(collection==='requests'?{message:'Private parent-authored request must be erased.'}:{})});
  records.set(d.root+'/verification/a',{familyId:a.id});records.set(d.root+'/jobs/a',{familyId:a.id});
  const other='factoryBackupSchedules/beta-other/points/synthetic';records.set(other,{familyId:'other'});
  const objects=[`factory/${workspace}/frozen-snapshot`, 'factory/beta-other/untouched'];
@@ -60,7 +60,7 @@ test('verified erasure waits for unsettled storage writes, then removes all scop
 test('approved guardian export includes paged storage consent, schedule and unresolved operation metadata only for its family',async()=>{
  const {d,enroll,mutate}=await betaFixture(),a=await enroll('export-all-storage'),b=await enroll('export-other-storage');
  const session=(await requirePlay(d,a.id,a.cookies,fixtureKey,'check')).session;
- const cookies=a.cookies+'; __Host-factory_parent='+signSession({...session,role:'parent'},fixtureKey);
+ const cookies=a.cookies+'; __Host-factory_parent='+signSession({...session,subject:'family-parent',role:'parent'},fixtureKey);
  const kinds=['storage-consents','backup-scans','backup-schedules','backup-operations','generated-restores'];
  const collection=(id:string,kind:string)=>kind==='backup-schedules'?`factoryBackupSchedules/beta-${id}/points`:kind==='backup-operations'?`factoryBackupSchedules/beta-${id}/activeOperations`:d.path(id)+'/'+kind;
  await d.db.run(async tx=>{for(const kind of kinds){for(let i=0;i<5;i++)tx.set(collection(a.id,kind)+'/'+String(i).padStart(64,'0'),{synthetic:kind+'-'+i});tx.set(collection(b.id,kind)+'/'+'a'.repeat(64),{synthetic:'OTHER FAMILY PRIVATE METADATA'});}});
@@ -116,13 +116,17 @@ test('suspended guardian downloads only its approved privacy case with a separat
   assert.equal((await call('/entry/privacy-export-unlock',{parentPassphrase:'incorrect parent passphrase'})).status,403);
   assert.equal((await d.repository(a.id).snapshot()).parentAuth![a.id].failedAttempts,1);
   assert.equal((await call('/entry/export',{})).status,403);
-  const oldParent=a.cookies+'; __Host-factory_parent='+signSession({...session,role:'parent'},fixtureKey);
+  const oldParent=a.cookies+'; __Host-factory_parent='+signSession({...session,subject:'family-parent',role:'parent'},fixtureKey);
   assert.equal((await call('/entry/export',{},oldParent)).status,403);
   const unlocked=await call('/entry/privacy-export-unlock',{parentPassphrase:parent});assert.equal(unlocked.status,200);
   assert.equal(unlocked.cookies.length,1);assert.match(unlocked.cookies[0],/^__Host-jems-export=/);assert.match(unlocked.cookies[0],/Secure; HttpOnly; SameSite=Strict/);
   assert.ok(unlocked.body.expiresAt<=Date.now()+15*60000);
   const proof=a.cookies+'; '+cookieHeader(unlocked.cookies);
   const exported=await call('/entry/export',{},proof);assert.equal(exported.status,200);assert.equal(exported.body.familyId,a.id);assert.equal(exported.body.revisions[0].projectId,'preserved');
+  const releasedCase=(await d.withFamily(a.id,async(_tx,f)=>f.request))!;
+  assert.deepEqual(exported.body.release,{id:releasedCase.id,approvedAt:releasedCase.approvedAt,expiresAt:releasedCase.approvedAt!+86400000});
+  assert.deepEqual((await call('/entry/export',{},proof)).body.release,exported.body.release,'Repeated reads identify the same real approved case.');
+  assert.ok(!exported.text.includes('receiptDigest'));assert.ok(!exported.text.includes('synthetic-export-'));
   assert.ok(!exported.text.includes('secretHash'));assert.ok(!exported.text.includes('family-export:'));
   for(const [path,body] of [['/entry/export-receipts',{kind:'acknowledgments',after:''}],['/entry/export-storage-metadata',{kind:'generated-restores',after:''}],['/entry/export-storage',{after:''}]] as const)assert.equal((await call(path,body,proof)).status,200,path);
   for(const [path,body] of [['/entry/check',undefined],['/play/',undefined],['/entry/profiles',undefined],['/entry/storage-consent',undefined],['/entry/parent-guidance',{}],['/v1/devices/unlock',{parentPassphrase:parent}],['/v1/jobs',{}]] as const)assert.ok((await call(path,body,proof)).status>=400,path);
@@ -139,6 +143,8 @@ test('suspended guardian downloads only its approved privacy case with a separat
   assert.equal((await call('/entry/export',{},proof)).status,403);
   const fresh=await call('/entry/privacy-export-unlock',{parentPassphrase:parent});assert.equal(fresh.status,200);
   const freshProof=a.cookies+'; '+cookieHeader(fresh.cookies);
+  const replacement=await call('/entry/export',{},freshProof);assert.equal(replacement.status,200);
+  assert.notEqual(replacement.body.release.id,exported.body.release.id,'A replacement release exposes its own case identity, never the prior one.');
   await d.withFamily(a.id,async(tx,f)=>{f.request!.approvedAt=Date.now()-86400001;tx.set(d.path(a.id),f);});
   assert.equal((await call('/entry/export',{},freshProof)).status,403);
   assert.equal((await call('/entry/privacy-export-unlock',{parentPassphrase:parent})).status,403);

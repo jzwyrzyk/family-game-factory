@@ -1,6 +1,5 @@
 /** Explicit trusted-operator erasure of completed model/speech metadata only.
- * This is a recovery/admin path until PR #42 parent device login supports the
- * separately reviewed parent-authorized erase endpoint. It does not erase
+ * This is a recovery/admin path, separate from parent device authorization. It does not erase
  * device-local child notebooks, remote game revisions, backups or provider logs.
  */
 import {readFile} from 'node:fs/promises';
@@ -27,9 +26,7 @@ async function main(){
   privateExecutionApproved:false,model:'',maxInputChars:16000,maxOutputTokens:500,
   maxTurnMicroUsd:0,inputMicroUsdPerMillion:0,outputMicroUsdPerMillion:0,pricesReviewedAt:''
  };
- const result=await new CoachService(repo,disabled).eraseFamilyReceipts({
-  subject:'owner-operator',familyId:requested,role:'parent',expiresAt:Date.now()+60000
- });
+ const result=await new CoachService(repo,disabled).eraseFamilyReceiptsAsOperator(requested);
  console.log('Erased '+result.erased+' completed model/audio receipts for the selected family. No game or learning data was changed.');
 }
 if(process.argv.some(x=>/[/\\]owner-erase\.(?:ts|mjs)$/.test(x)))

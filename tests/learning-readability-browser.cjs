@@ -8,6 +8,7 @@ const { start } = require('./browser-server.cjs');
 const { exploreWelcome, navigate } = require('./studio-entry.cjs');
 const { assertTextContrast } = require('./helpers/text-contrast.cjs');
 const { buildAndRide } = require('./bubble-gum-fixture.cjs');
+const { parentSection } = require('./parent-mode-fixture.cjs');
 
 const devices = [['desktop', { width: 1280, height: 960 }], ['phone', { width: 390, height: 844 }]];
 const language = '#stage-overlay .language-activity';
@@ -35,8 +36,7 @@ async function inspectActivity(page, selector, label) {
 }
 
 async function chooseSubject(page, subject) {
-  await navigate(page, '#studioMenuParent');
-  await page.locator('[data-parent-tab="settings"]').click();
+  await parentSection(page, 'learning', {settings:true});
   await page.selectOption('#parentGrade', '1');
   await page.selectOption('#parentSubject', subject);
   await page.selectOption('#parentIntensity', 'gentle');
@@ -44,6 +44,7 @@ async function chooseSubject(page, subject) {
   if (subject === 'language') await page.selectOption('#parentLanguageSkill', 'g1-cvc-patterns');
   else await page.selectOption('#parentSkill', 'g1-add-20');
   await page.click('#saveParent');
+  await page.waitForFunction(subject => FG.learning.subject === subject, subject);
   assert.equal(await page.evaluate(() => FG.learning.subject), subject);
   await navigate(page, '#studioNavHome');
 }

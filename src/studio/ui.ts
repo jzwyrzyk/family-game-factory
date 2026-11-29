@@ -7,6 +7,7 @@ import {renderArtPlan} from '../game-art/plan-view';
 import {hostArtworkPath} from '../design-system/artwork';
 import { createCollectionHeader as createPageHeader } from '../design-system/templates/collection';
 import {hasParentGuidance,installParentGuidance} from '../family-beta/guidance';
+import {installChildConcernHelp} from '../parent/child-help';
 import {isEarlyGrade} from '../learning/grades';
 import {createEarlyHandoff,FAMILY_CREATION_LABEL} from './early-handoff';
 
@@ -2039,12 +2040,16 @@ export async function installStudio(){
   ++viewIntent;
   stopSpeech();(await flushDraft());(await FG.creation?.flush());closeJourneyMap();hideJourney();disposeGame();
   FG.app.page('parent');route='other';setActiveNav(null);
-  if(connection)FG.parentDashboard?.openTab('settings');
-  const target=connection?$('builderConnection'):$('parentDashboard')?.querySelector<HTMLElement>('h1');
+  if(connection&&FG.parentDashboard?.center){await FG.parentDashboard.center.openConnection();return;}
+  const target=$('parentCenterTitle');
   if(target){target.tabIndex=-1;focusView(target);}
  }
  installStudioNavigation({nav,headerTools,helpButton,subjects:learningChoice,
   openArt:()=>act(()=>artStudio.open()),openParent:()=>act(async ()=>(await openParent())),
+ });
+ installChildConcernHelp({
+  leave:async()=>{stopSpeech();disposeGame();await flushDraft();await FG.creation?.flush();await home();},
+  parent:async()=>{await openParent();FG.parentDashboard?.center?.open('help');},
  });
  const destinations=el('nav','jems-destinations');destinations.id='studioDestinations';destinations.setAttribute('aria-label','Your Jems world');
  destinations.append(

@@ -1,6 +1,6 @@
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {verifySession} from '../pipeline/auth';
-import {assertActiveTrustedDevice,checkParentPassphrase,cookieValue,deviceCredentials,firstPartyCookie,newParentAuth,newTrustedDevice} from '../trusted-devices';
+import {assertActiveTrustedDevice,assertParentSession,checkParentPassphrase,cookieValue,deviceCredentials,firstPartyCookie,newParentAuth,newTrustedDevice} from '../trusted-devices';
 import type {VerifiedSession} from '../contracts/api';
 import type {PipelineState} from '../pipeline/types';
 import {stopJobs} from './stop-jobs';
@@ -32,6 +32,22 @@ export async function metadataSession(directory:FamilyDirectory,tx:Documents,f:F
  const device=metadata?.devices.find(d=>d.id===session.deviceId&&d.familyId===f.id);
  if(!device||device.revokedAt!==null||device.expiresAt<=now||device.lastSeenAt+90*86400000<=now)throw Error('UNAUTHENTICATED');
  return session;
+}
+/** Parent grants are checked against the device's current revocation version.
+ * The projection contains no artifact bytes or device credentials. */
+export async function metadataParent(directory:FamilyDirectory,tx:Documents,f:Family,raw:string|undefined,key:string,now=Date.now()){
+ const session=await metadataSession(directory,tx,f,raw,key,now);
+ const parent=verifySession(cookieValue(internalCookies(raw),'factory_parent'),key,now);
+ const devices=await parentDevices(directory,tx,f);
+ assertParentSession({devices},parent,session,now);return {session,parent};
+}
+export async function parentDevices(directory:FamilyDirectory,tx:Documents,f:Family){
+ const row=await tx.get<{devices:{id:string;familyId:string;expiresAt:number;lastSeenAt:number;revokedAt:number|null;parentVersion?:number}[]}>(directory.path(f.id)+'/metadata/devices');
+ if(!row)throw Error('UNAUTHENTICATED');
+ return row.devices.map(({revokedAt,...device})=>{
+  if(!Number.isSafeInteger(device.parentVersion??0)||(device.parentVersion??0)<0)throw Error('FORBIDDEN');
+  return {...device,...(revokedAt===null?{}:{revokedAt})};
+ });
 }
 export async function metadataPlay(directory:FamilyDirectory,tx:Documents,f:Family,raw:string|undefined,key:string,now=Date.now()){
  const session=await metadataSession(directory,tx,f,raw,key,now),value=cookieValue(raw,'__Host-jems-play');

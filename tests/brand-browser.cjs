@@ -1,4 +1,5 @@
 const {exploreWelcome,navigate}=require('./studio-entry.cjs');
+const {parentSection}=require('./parent-mode-fixture.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {start}=require('./browser-server.cjs');
@@ -210,13 +211,14 @@ async function currentNavigation(page,id){
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    await page.screenshot({path:'test-results/jems-practice-'+label+'.png',fullPage:false});
    console.log('jems brand '+label+': learning screen verified');
-   await page.locator('footer [data-page="parent"]').click();
+   await parentSection(page,'learning');
    assert.equal(await page.locator('#page-parent').isVisible(),true);
    assert.equal(await page.locator('.studio-nav [aria-current="page"]').count(),0,'a parent page does not leave a child destination falsely current');
    await page.screenshot({path:'test-results/jems-parent-overview-'+label+'.png',fullPage:false});
    await page.locator('[data-parent-tab="settings"]').click();
    const parentLabel=await page.locator('#page-parent label[for="parentNickname"]').evaluate(e=>getComputedStyle(e).color);
    assert.equal(parentLabel,'rgb(52, 68, 102)','Parent form labels need strong Ink-on-white contrast');
+   await parentSection(page,'privacy',{recovery:true});
    const restoreLabel=await page.locator('#page-parent label.upload-button').evaluate(e=>({color:getComputedStyle(e).color,bg:getComputedStyle(e).backgroundColor}));
    assert.deepEqual(restoreLabel,{color:'rgb(81, 48, 153)',bg:'rgb(242, 236, 255)'},'Restore progress button must be legible on its light secondary surface');
    await page.screenshot({path:'test-results/jems-parent-'+label+'.png',fullPage:false});

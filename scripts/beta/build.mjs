@@ -33,6 +33,9 @@ for(const dir of ['features','assets']){
  }
 }
 await cp('server/beta/web',out+'/entry',{recursive:true});
+// The pre-play and in-workshop parent areas use the same production component.
+await bundle({entryPoints:['src/parent/entry.ts'],outfile:out+'/entry/parent-center.js',bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'eof'});
+await bundle({entryPoints:['src/parent/family-service.ts'],outfile:out+'/entry/parent-data.js',bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'eof'});
 const html=await readFile(out+'/index.html','utf8');
 if(!html.includes('type="module"')||html.includes('src="/src/'))throw Error('PRIVATE_BUILD_INVALID');
 await writeFile(out+'/beta-build.json',JSON.stringify({version:1,private:true}));

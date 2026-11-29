@@ -48,7 +48,7 @@ export class FamilyDirectory {
   const globalPath=this.root+'/usage/'+period;
   s.ledgers[f.id]={...before,month:period,allowance:f.allowance,paidEnabled:!p.stop&&!f.paused&&p.participation&&f.status==='active'};
   s.betaScopes=Object.fromEntries(remoteScopes.map(scope=>[scope,remoteAllowed(f,p,this.config.providerEvidence,scope,now,this.synthetic)])) as PipelineState['betaScopes'];
-  const deviceStatus=()=>(s.devices??[]).map(({id,familyId,expiresAt,lastSeenAt,revokedAt})=>({id,familyId,expiresAt,lastSeenAt,revokedAt:revokedAt??null}));
+  const deviceStatus=()=>(s.devices??[]).map(({id,familyId,expiresAt,lastSeenAt,revokedAt,parentVersion})=>({id,familyId,expiresAt,lastSeenAt,parentVersion:parentVersion??0,revokedAt:revokedAt??null}));
   const devicesBefore=JSON.stringify(deviceStatus());
   const administration=()=>({pending:pendingReservations(s),devices:(s.devices??[]).map(({id,familyId,name,expiresAt,lastSeenAt,revokedAt})=>({id,familyId,name,expiresAt,lastSeenAt,revokedAt:revokedAt??null})),
    choices:s.parentPrivacyChoices??[]});

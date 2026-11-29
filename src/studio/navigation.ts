@@ -85,12 +85,18 @@ export function installStudioNavigation(options: StudioNavigationOptions) {
   for(const id of ['studioNavRewards','studioNavPals','studioNavProblemSolving']){const control=nav.querySelector<HTMLElement>('#'+id);if(control)move(control,compatibility);}
   nav.append(compatibility);
   move(subjects, learn, false);
-  const parent = button('studioMenuParent', 'parent', 'Parent dashboard');
+  const parent = button('studioMenuParent', 'parent', 'For parents');
   parent.onclick = options.openParent; destinations.add(parent);
   const privateSession = button('studioMenuParentSession', 'lock', 'Private parent session');
   privateSession.onclick = () => window.dispatchEvent(new Event('factory-open-parent-session'));
-  destinations.add(privateSession); grownups.append(parent, privateSession);
+  destinations.add(privateSession); grownups.append(parent);
+  // Developer access remains reachable on the development/household build.
+  // Invited families use the single parent entrance and its own authorization.
+  if (document.documentElement.dataset.privateBeta !== 'true') grownups.append(privateSession);
   move(helpButton, help);
+  const concern = button('studioMenuConcern', 'help', 'Something is wrong');
+  concern.onclick = () => window.dispatchEvent(new Event('factory-content-concern'));
+  destinations.add(concern); help.append(concern);
   dialog.append(top, content); nav.append(menu, dialog);
   nav.classList.add('studio-shell-navigation');
   headerTools.classList.add('studio-shell-tools');

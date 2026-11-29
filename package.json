@@ -89,7 +89,8 @@
     "test:pals-fidelity": "node tests/pals-fidelity-browser.cjs",
     "design:check": "node scripts/check-design-system.mjs",
     "design:test": "node --test scripts/tests/check-design-system.test.mjs",
-    "design:browser": "node tools/design-system/browser.cjs"
+    "design:browser": "node tools/design-system/browser.cjs",
+    "test:parent-center": "node tests/parent-backup-browser.cjs && node --import tsx tests/parent-center-browser.ts"
   },
   "devDependencies": {
     "@google-cloud/firestore": "^7.11.6",

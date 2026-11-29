@@ -34,7 +34,7 @@ try{Object.defineProperty(navigator,'mediaDevices',{value:undefined});}catch{}
 window.open=()=>{log('unsupported','External navigation is disabled in this offline review.');return null;};
 document.addEventListener('click',event=>{const a=event.target.closest?.('a[href]');if(a&&!a.download&&!/^(#|blob:|data:)/.test(a.getAttribute('href'))){event.preventDefault();log('unsupported','External link disabled: '+a.getAttribute('href'));}},true);
 document.addEventListener('submit',event=>event.preventDefault(),true);
-let connected=true,privacy='verified',jobCounter=0;
+let connected=true,privacy='verified',jobCounter=0,parentUntil=0;
 const jobs=new Map();
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -71,7 +71,13 @@ window.fetch=async(input,init={})=>{
  if(p==='/v1/creations')return json([]);
  if(p==='/v1/revisions')return json({revisionId:'review-base'});
  if(p==='/v1/sessions/adult/unlock')return json({active:true,profileId:'adult:11111111-1111-4111-8111-111111111111',sessionToken:'r'.repeat(43),expiresAt:Date.now()+3500000});
- if(p==='/v1/devices')return json({devices:[{id:'review-device',name:'Review browser',current:true,createdAt:Date.now(),lastSeenAt:Date.now()}]});
+ // Synthetic state for reviewing the real parent form; no real family grant.
+ if(p==='/v1/devices/unlock'){
+  if(!connected||cfg.scenario==='locked')return json({errorCode:'INVALID_PARENT_ACCESS'},403);
+  parentUntil=Date.now()+900000;return json({unlocked:true,expiresAt:parentUntil});
+ }
+ if(p==='/v1/devices/lock'){parentUntil=0;return json({locked:true});}
+ if(p==='/v1/devices')return parentUntil>Date.now()?json({parentExpiresAt:parentUntil,devices:[{id:'review-device',name:'Synthetic review browser',current:true,createdAt:Date.now(),lastSeenAt:Date.now()}]}):json({errorCode:'FORBIDDEN'},403);
  if(p==='/v1/devices/privacy'){if(init.method==='POST')privacy='pending';return json({status:privacy,scopes:body.scopes||{generation:true,conversation:true,remoteSpeech:false},choiceId:'11111111-1111-4111-8111-111111111111'});}
  if(p.endsWith('/privacy/revoke')){privacy='revoked';return json({ok:true});}
  if(p.endsWith('/privacy/erase'))return json({ok:true,erased:true});
@@ -90,11 +96,20 @@ Object.defineProperty(HTMLIFrameElement.prototype,'src',{...frameSrc,set(value){
 window.__reviewNavigate=async action=>{
  document.getElementById('design-system-gallery')?.remove();
  const FG=window.FG,click=id=>document.getElementById(id)?.click();
- const enterParent=()=>new Promise((resolve,reject)=>{
+ const enterParent=async(unlock=true)=>{await new Promise((resolve,reject)=>{
   const opened=event=>{if(event.detail==='parent'){clearTimeout(timeout);window.removeEventListener('factory-page',opened);resolve();}};
   const timeout=setTimeout(()=>{window.removeEventListener('factory-page',opened);reject(Error('Parent navigation did not finish. Check the saved-work notice.'));},10000);
   window.addEventListener('factory-page',opened);click('studioMenuParent');
  });
+  const center=FG.parentDashboard.center;await center.activate();
+  if(unlock&&!center.canRead()){
+   document.getElementById('parentCenterPassphrase').value='review-demo-only';
+   document.getElementById('parentUnlock').requestSubmit();
+   const deadline=Date.now()+10000;
+   while(!center.canRead()){if(Date.now()>deadline)throw Error('Synthetic Parent Mode did not open.');await delay(20);}
+  }
+  return center;
+ };
  FG.learning?.dispose();for(const d of document.querySelectorAll('dialog[open]'))d.close();
  if(action.startsWith('learn:')){
   const sample=host.learningSamples.find(sample=>sample.action===action);
@@ -115,25 +130,23 @@ window.__reviewNavigate=async action=>{
  else if(action==='coding-editor'){FG.creation.open();await delay(80);click('creationIntroSkip');click('creationFreeMode');document.querySelector('[data-creation-starter="robot"]')?.click();}
  else if(action==='coding-challenge'){FG.creation.openChallenges();await delay(80);document.querySelector('[data-challenge]')?.click();}
  else if(action==='review-recovery') {
-  await enterParent();
+  const center=await enterParent();center.open('privacy');
+  document.getElementById('parentBackupTools').open=true;
   const section=document.getElementById('jemsRecovery');
   if(!section)throw Error('The recovery controls are unavailable.');
-  const origin=section.parentNode,next=section.nextSibling,dialog=document.createElement('dialog');
-  dialog.setAttribute('aria-label','Synthetic family recovery');
-  dialog.style.cssText='max-width:min(680px,95vw);max-height:86vh;overflow:auto;border-radius:16px';
-  const close=document.createElement('button');close.textContent='Back to parent view';close.onclick=()=>dialog.close();
-  dialog.append(close,section);
-  dialog.addEventListener('close',()=>{origin.insertBefore(section,next?.parentNode===origin?next:null);dialog.remove();},{once:true});
-  document.body.append(dialog);dialog.showModal();section.scrollIntoView();
+  section.scrollIntoView({block:'start'});
  }
- else if(action==='privacy'){await enterParent();FG.parentDashboard.openTab('settings');document.getElementById('builderParentUnlockPassphrase').value='review-demo-only';document.getElementById('builderParentUnlock')?.requestSubmit();}
+ else if(action==='privacy'){const center=await enterParent();center.open('privacy');}
+ else if(action==='parent-gate'){const center=await enterParent(false);await center.lock();}
+ else if(action.startsWith('parent-section:')){const center=await enterParent();center.open(action.split(':')[1]);}
+ else if(action==='child-concern'){await FG.studio.home();dispatchEvent(new Event('factory-content-concern'));}
 
  else if(action==='powers'||action==='math'||action==='english'){if(action!=='powers'){FG.store.current().learningSubject=action==='math'?'math':'language';FG.store.current().allowSubjectSwitch=true;}FG.app.page('lab');}
  else if(action==='reasoning')click('studioNavProblemSolving');
  else if(action==='journey')click('studioNavJourney');
  else if(action==='rewards')click('studioNavRewards');
  else if(action==='pals')FG.pals.open();
- else if(action==='parent'||action.startsWith('parent:')||action==='connection'){await enterParent();FG.parentDashboard.openTab(action.split(':')[1]|| (action==='connection'?'settings':'overview'));}
+ else if(action==='parent'||action.startsWith('parent:')||action==='connection'){const center=await enterParent();if(action==='connection')center.open('account');else if(action==='parent')center.open('family');else FG.parentDashboard.openTab(action.split(':')[1]);}
  else if(action==='adult-session')dispatchEvent(new Event('factory-open-parent-session'));
  else if(action==='menu'){FG.studio.home();click('studioNavMenu');}
  else if(action==='profiles'){FG.studio.home();document.getElementById('studioProfileMenu').open=true;}

@@ -4,6 +4,8 @@
 
 For current release status and the evidence for each gate, start with [delivery state](../DELIVERY-STATE.md). The [November 24 cutover](operations/PRODUCTION_ACTIVATION.md) records the prior household release. Private preview, integrated TEST and production follow the [environment contract](development/DEV-TEST-PROD.md).
 
+[Parent experience](family-beta/PARENT-EXPERIENCE.md) · [37-finding review and implementation disposition](family-beta/PARENT-EXPERIENCE-REVIEW.md) · [accepted draft-PR decision](decisions/2026-11-28-parent-family-experience.md). These cover parent access, profiles, data copies, support, request follow-through and the child-to-parent handoff.
+
 Private family operating procedures are in the [owner guide](family-beta/OWNER.md) and the [consolidated activation and rollback checklist](family-beta/ACTIVATION.md).
 
 [Private family beta architecture and trust boundaries](family-beta/ARCHITECTURE.md) covers the household baseline, independent family accounts, protected browser delivery, approved entry artwork and the synthetic browser acceptance contract.

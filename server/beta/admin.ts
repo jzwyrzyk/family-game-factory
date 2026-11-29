@@ -10,6 +10,7 @@ import {createFamily,familyOrigin,scopes,type BetaConfig,type Capability,type Fa
 import {digest,exact,issueInvitation,verifyParticipation} from './access';
 import type {FamilyDirectory,Usage} from './store';
 import type {Documents} from './documents';
+import {operatorRequestPage,reviewParentRequest} from './requests';
 
 const iapKeys=createRemoteJWKSet(new URL('https://www.gstatic.com/iap/verify/public_key-jwk'));
 export async function verifyAdministrator(assertion:string|undefined,config:{administrator:Pick<BetaConfig['administrator'],'audience'|'subject'>}){
@@ -38,6 +39,12 @@ function revokeConsent(s:PipelineState,id:string,now:number){
 }
 export class BetaAdministration {
  constructor(private d:FamilyDirectory){}
+ async requestPage(subject:string,input:unknown,now=Date.now()){
+  if(subject!==this.d.config.administrator.subject)throw Error('ADMIN_REQUIRED');
+  exact(input,['familyId','after']);if(!uuid(input.familyId)||typeof input.after!=='string')throw Error('INVALID_REQUEST');
+  const id=input.familyId,after=input.after;
+  return this.d.withFamily(id,(tx,f)=>operatorRequestPage(this.d,tx,f,now,after));
+ }
  async view(subject:string,id?:string,now=Date.now()){
   if(subject!==this.d.config.administrator.subject)throw Error('ADMIN_REQUIRED');
   return this.d.db.run(async tx=>{
@@ -52,9 +59,10 @@ export class BetaAdministration {
     const date=new Date(now),month=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()-i,1)).toISOString().slice(0,7);
     const u=await tx.get<Usage>(this.d.path(id)+'/usage/'+month);return {month,used:u?.used??0,reserved:u?.reserved??0};
    }));
-   if(f.request?.kind==='deletion'&&['deleting','completed'].includes(f.request.state))return {...publicFamily(f),origin:familyOrigin(this.d.config,id),privacy:{status:'withdrawn',noticeVersion:null,scopes:{}},devices:[],pending:[],usage};
+   const requests=await operatorRequestPage(this.d,tx,f,now);
+   if(f.request?.kind==='deletion'&&['deleting','completed'].includes(f.request.state))return {...publicFamily(f),origin:familyOrigin(this.d.config,id),privacy:{status:'withdrawn',noticeVersion:null,scopes:{}},devices:[],pending:[],usage,...requests};
    const detail=await this.d.administration(tx,f,policy,now);
-   return {...publicFamily(f),origin:familyOrigin(this.d.config,id),...detail,usage};
+   return {...publicFamily(f),origin:familyOrigin(this.d.config,id),...detail,usage,...requests};
   });
  }
  async change(subject:string,input:unknown,now=Date.now()){
@@ -89,9 +97,11 @@ export class BetaAdministration {
     const f=createFamily(params.contactRef,now);tx.create(this.d.path(f.id),f);tx.set(index,{ids:[...ids,f.id]});result={familyId:f.id};
    }else{
     const f=await this.d.family(tx,target);
-    if(f.request?.kind==='deletion'&&['deleting','completed'].includes(f.request.state))throw Error('INVALID_LIFECYCLE');
-    if(f.request?.kind==='deletion'&&f.request.state==='requested'&&action!=='confirm-deletion')throw Error('DELETION_PENDING');
-    if(action==='invite'||action==='recover'){
+    if(action!=='review-request'&&f.request?.kind==='deletion'&&['deleting','completed'].includes(f.request.state))throw Error('INVALID_LIFECYCLE');
+    if(f.request?.kind==='deletion'&&f.request.state==='requested'&&!['confirm-deletion','review-request'].includes(action))throw Error('DELETION_PENDING');
+    if(action==='review-request'){
+     result=await reviewParentRequest(this.d,tx,f,params,now);
+    }else if(action==='invite'||action==='recover'){
      exact(params,[]);if(!p.invitations||!p.participation||f.status==='revoked')throw Error('INVITATIONS_PAUSED');
      if(action==='recover'){
       if(!['active','suspended','pending'].includes(f.status))throw Error('INVALID_LIFECYCLE');

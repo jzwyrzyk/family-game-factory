@@ -1,0 +1,34 @@
+{
+  "schema": "jems.parent-center-browser.v1",
+  "browser": "chromium",
+  "browserVersion": "141.0.7390.37",
+  "source": "1a4c6e705e1fa8a1ef272dc81216a8b64781d332",
+  "scope": "production builds with synthetic browser records and real fixture beta backend; selected network failure/delay and real-save completion-delay injection",
+  "limitations": [
+    "No live provider or external message delivery",
+    "No legal/guardian/provider operating acceptance",
+    "No physical-device audio/touch or assistive-technology conformance claim"
+  ],
+  "results": [
+    {
+      "journey": "local-phone",
+      "status": "passed",
+      "details": "explicit local gate, five sections, report preservation and sibling scope, fit, touch, focus, reduced motion and return relock"
+    },
+    {
+      "journey": "local-tablet",
+      "status": "passed",
+      "details": "explicit local gate, five sections, report preservation and sibling scope, fit, touch, focus, reduced motion and return relock"
+    },
+    {
+      "journey": "local-desktop",
+      "status": "passed",
+      "details": "explicit local gate, five sections, report preservation and sibling scope, fit, touch, focus, reduced motion and return relock; child safe exit, adult-help gate, delayed real-save completion and exact draft/scenes/original artwork preservation"
+    },
+    {
+      "journey": "verified-family",
+      "status": "passed",
+      "details": "real synthetic family authority, per-child request, no implicit submission, immutable uncertain response/idempotent retry, explicit new-request history reconciliation, family-wide guardian change, busy composer/refresh, honest uncompleted closure, late response after relock, device nickname, three viewport layouts, direct grown-ups, suspended rights without play, two-tab relock, revoked delayed unlock and signed-out contact"
+    }
+  ]
+}

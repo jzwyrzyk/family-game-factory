@@ -1,3 +1,4 @@
+const {parentSection}=require('./parent-mode-fixture.cjs');
 /* Production-dist backup journeys. Scenes and checks use public UI; raw-storage fixtures
  * deliberately simulate corruption and one quota failure. No live provider is configured. */
 const {chromium}=require('playwright');
@@ -31,7 +32,7 @@ const clone=value=>JSON.parse(JSON.stringify(value));
   fs.mkdirSync('test-results',{recursive:true});
   const ready=()=>page.waitForFunction(()=>window.FG?.creation&&window.FG?.studio&&document.getElementById('creationParentProgress'));
   const pacing=()=>page.evaluate(()=>{FG.store.changeProfile({rate:1});FG.store.current().mathWindow=[Date.now()];if(!FG.store.save())throw Error('Pacing fixture did not save');});
-  const parent=async()=>{if(await page.locator('#page-creation.has-scene').isVisible())await page.locator('#creationHome').click();await page.locator('footer [data-page="parent"]').click();await page.locator('#page-parent:not(.hidden)').waitFor();await page.locator('[data-parent-tab="settings"]').click();};
+  const parent=async()=>{if(await page.locator('#page-creation.has-scene').isVisible())await page.locator('#creationHome').click();await parentSection(page,'learning',{settings:true});};
   const switchProfile=async index=>{if(!await page.locator('#studioProfileMenu').evaluate(element=>element.open))await page.locator('#studioProfileMenu summary').click();await page.locator('.profile-choice').nth(index).click();};
   const reopenUnfinished=async id=>{
     // A normal visible exit flushes a version. Preserve the real UI-written
@@ -47,7 +48,7 @@ const clone=value=>JSON.parse(JSON.stringify(value));
     opened.onsuccess=()=>{const database=opened.result,transaction=database.transaction('workspaces','readonly'),request=transaction.objectStore('workspaces').get('family-game-factory-rewards-v1');let value=null;
       request.onsuccess=()=>{value=request.result??null;};transaction.oncomplete=()=>{database.close();resolve(value);};transaction.onerror=transaction.onabort=()=>{database.close();reject(transaction.error);};};
   }));
-  const upload=backup=>page.locator('#importData').setInputFiles({name:'scene-backup-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  const upload=async backup=>{await parentSection(page,'privacy',{recovery:true});await page.locator('#importData').setInputFiles({name:'scene-backup-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});};
   const rejected=async(backup,pattern)=>{
     await upload(backup);await page.waitForFunction(()=>document.getElementById('importData').files.length===0);
     assert.match(await page.locator('#studioGlobalStatus').textContent(),pattern);
@@ -57,6 +58,7 @@ const clone=value=>JSON.parse(JSON.stringify(value));
     await page.waitForFunction(value=>performance.timeOrigin!==value&&window.FG?.creation,prior);await ready();
   };
   const exported=async name=>{
+    await parentSection(page,'privacy',{recovery:true});
     const pending=page.waitForEvent('download');await page.locator('#exportData').click();const download=await pending;
     const path='test-results/'+name;await download.saveAs(path);return JSON.parse(fs.readFileSync(path,'utf8'));
   };
@@ -129,7 +131,7 @@ const clone=value=>JSON.parse(JSON.stringify(value));
     await restore(backup);
     assert.deepEqual(await page.evaluate(()=>FG.creation.export()),backup.factoryCreation);
     assert.equal(await page.evaluate(()=>Object.hasOwn(FG.store.data,'factoryCreation')||Object.hasOwn(FG.store.data,'factoryCreationRecoveryRaw')),false);
-    await pacing();await page.locator(`[data-scene="${projectId}"]`).click();
+    await pacing();await navigate(page,'#studioNavScenes');await page.locator(`[data-scene="${projectId}"]`).click();
     await page.locator('#creationChallengeBrief .creation-goal-help > summary').click();
     assert.equal(await page.getByRole('button',{name:'See my hint again',exact:true}).count(),1);
     await page.locator('#creationCheck').click();await page.waitForFunction(()=>FG.creation.export().attempts.length===2);
@@ -147,7 +149,7 @@ const clone=value=>JSON.parse(JSON.stringify(value));
 
     const retired=clone(backup);retired.factoryCreation.projects[0].challengeId='retired-goal';
     retired.factoryCreation.attempts.forEach(attempt=>attempt.challengeId='retired-goal');
-    await restore(retired);await page.locator(`[data-scene="${projectId}"]`).click();
+    await restore(retired);await navigate(page,'#studioNavScenes');await page.locator(`[data-scene="${projectId}"]`).click();
     assert.equal(await page.locator('#creationChallengeBrief').isVisible(),false);
     assert.equal(await page.locator('#creationTitle').inputValue(),'My backup robot experiment');
     assert.equal(await page.evaluate(()=>FG.creation.export().projects[0].challengeId),'retired-goal');

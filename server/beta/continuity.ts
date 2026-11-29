@@ -1,13 +1,11 @@
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {createHash,randomUUID} from 'node:crypto';
 import {readJsonBody} from '../http-json';
-import {verifySession} from '../pipeline/auth';
-import {cookieValue} from '../trusted-devices';
 import {ContinuityService,DocumentContinuityRepository} from '../storage/continuity';
 import {storageDomains,requiredStorageDomains,type StorageDomain} from '../../src/storage/sync-contract';
 import {recordId,scopeKey,type RecordOperation,type RecordScope} from '../../src/storage/record-contract';
 import {activeFamily,betaNotice,participationNotice,familyOrigin,workspaceOf,type Family} from './model';
-import {exact,internalCookies,metadataSession,metadataPlay} from './access';
+import {exact,metadataParent,metadataPlay} from './access';
 import type {FamilyDirectory} from './store';
 import type {Documents} from './documents';
 
@@ -23,9 +21,7 @@ function allowed(g:StorageGrant|undefined,f:Family,notice:string,profile:string)
  if(!currentGrant(g,f,notice)||!g.profiles.includes(profile)||!f.profiles?.includes(profile))throw Error('STORAGE_CONSENT_REQUIRED');return g;
 }
 async function parent(d:FamilyDirectory,tx:Documents,f:Family,raw:string|undefined,key:string,now:number){
- const session=await metadataSession(d,tx,f,raw,key,now),grant=verifySession(cookieValue(internalCookies(raw),'factory_parent'),key,now);
- if(grant.role!=='parent'||grant.familyId!==f.id||grant.deviceId!==session.deviceId)throw Error('FORBIDDEN');
- return grant;
+ return (await metadataParent(d,tx,f,raw,key,now)).parent;
 }
 /** Guardian UI can narrow or withdraw separately authorized cloud-copy domains.
  * Feature activation remains a deployment policy; no checkbox turns it on. */
