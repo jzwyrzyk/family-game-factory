@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T14:40:15.316Z",
-      "sourceDigest": "c00487bfa347c29e4db73fbd9a9b8e1af5fd2c31e85e9eec2a52cf14f1c42eca",
+      "reviewedAt": "2026-11-29T15:47:55.901Z",
+      "sourceDigest": "e0f175fc62298adda40791f96a45a105201498c3cd80d368a02735b5ac8afd93",
       "reviewOutcome": "updated",
-      "reviewReason": "Document canonical DEV provider inventory, the bounded identity checks, and which phase an interrupted administrator setup reached.",
+      "reviewReason": "Record the owner-approved DEV foundation plan and apply run, exact operation digest, and remaining application activation scope.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
