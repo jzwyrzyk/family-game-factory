@@ -101,6 +101,20 @@ class InitiatorTests(unittest.TestCase):
             with self.assertRaises(r.Stop): r.initiate(api, env(), signer)
             signer.assert_not_called()
 
+    def test_foundation_dispatch_requires_its_own_installation_pin_and_gate(self):
+        settings = {**env(), 'RELEASE_OPERATION':'apply-dev-foundation', 'DEV_API_DISPATCH_APPROVED_SHA':'a' * 40,
+                    'RELEASE_PLAN_RUN_ID':'712', 'RELEASE_PLAN_GENERATION':'31415', 'RELEASE_PLAN_SHA256':'d' * 64}
+        api, signer = FakeGitHub(), Mock(return_value='jwt')
+        with self.assertRaisesRegex(r.Stop, 'dev_foundation_dispatch_not_installed'):
+            r.initiate(api, settings, signer)
+        self.assertFalse(api.calls)
+        signer.assert_not_called()
+        report = r.initiate(api, {**settings, 'DEV_FOUNDATION_DISPATCH_APPROVED_SHA':'a' * 40}, signer)
+        self.assertEqual(report['workflow'], r.FOUNDATION_WORKFLOW)
+        self.assertEqual([x[0].rsplit('/',1)[-1] for x in api.calls
+                          if '/environments/' in x[0] and not x[0].endswith('/deployment-branch-policies')],
+                         [r.FOUNDATION_ENVIRONMENT, r.FOUNDATION_ENVIRONMENT])
+
     def test_uncertain_dispatch_is_not_retried_and_token_revoked(self):
         api = FakeGitHub(); api.dispatch_error = r.Stop('response_uncertain')
         with self.assertRaisesRegex(r.Stop, 'response_uncertain'): r.initiate(api, env(), lambda *_: 'jwt')

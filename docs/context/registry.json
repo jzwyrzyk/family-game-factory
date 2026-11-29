@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T05:03:40.599Z",
-      "sourceDigest": "08868fb472dd8f3ae8e640a1b1ed42e79e6eb1e0c558c6930a3453ae7708dbec",
+      "reviewedAt": "2026-11-29T07:05:13.708Z",
+      "sourceDigest": "8b48aa6135c337bc32895bd0af38f9e8fb070e2607654f05abae746c107bccf8",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the exact pending DEV foundation resource categories and the qualified executor dependency.",
+      "reviewReason": "Recorded verified protected foundation integration and GitHub approval gate and identified the scope needed for cloud setup.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

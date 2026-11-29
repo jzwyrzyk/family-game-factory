@@ -1,5 +1,13 @@
 # Jems delivery state
 
+## Protected DEV foundation source and GitHub gate verified on November 29 Eastern
+
+[PR #246](https://github.com/jzwyrzyk/family-game-factory/pull/246) merged to protected main at `2397813526c17f680503da1a1e238eff0d2fad3c`. The merged tree `41045ad2e22f51a8afdeaa4a8be27c013ab6f301` matches the hosted prospective merge `9ae0c8ac05fb4fb53894096458c684640a0224da`. All nine original hosted workflows and both ready-for-review checks passed. GitHub readback verified environment `28903911146`, the exact `main` branch rule, owner review, self-review prevention, administrator bypass disabled, and all three DEV and dispatcher pins. [Qualification](https://github.com/jzwyrzyk/family-game-factory/pull/246/checks)
+
+Live Google Cloud setup remains pending. The reviewed scope limits policy changes to the named DEV resources. Google's current condition references omit Artifact Registry repositories and service accounts from resources with the name attribute. The proposed administrator preparation moves eight creations and thirteen resource-specific grants from the existing inventory into the one-time setup. This covers the two private image repositories, the six DEV application, build and release service accounts they depend on or whose individual policies must be set, and the named service-account and registry grants. The fixed release role was already an administrator prerequisite. The proposed split lets the workflow use read-only policy access for these resources and leaves their write authority with the administrator. [IAM resource name reference](https://cloud.google.com/iam/docs/conditions-resource-attributes) · [Artifact Registry IAM](https://cloud.google.com/artifact-registry/docs/access-control)
+
+The expired first foundation proposal remains historical evidence. Prepare temporary access and verify it before enabling the new private dispatcher route. The remaining foundation work requires a fresh private plan and the protected owner approval. Application deployment and live acceptance remain pending.
+
 ## DEV API enablement verified on November 28 Eastern
 
 The one-time DEV setup finished at 11:36 p.m. Eastern. The administrator verified the separate keyless executor, its scoped roles and private evidence access, and the exact immutable GitHub subject. The receipt SHA-256 is `2388f7d59de40d670205fad49516cf44f61ac57b39246ed5bd97f4ad662134f6`. GitHub environment `jems-dev-api-enablement` allows only `main`, requires owner review, prevents self-review, and disables administrator bypass. The existing private dispatcher was updated and pinned to `fe012d98008fd1b616ebd40d3aab8083cc0ae88e`.

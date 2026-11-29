@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Initiate the protected DEV planner or the separately installed API executor.
+"""Initiate the protected DEV planner or a separately installed DEV executor.
 
 Runs in a dedicated private Actions repository. No cloud credentials, checkout,
 application execution or approval API. TEST/PROD require separately reviewed lanes.
@@ -26,6 +26,8 @@ WORKFLOW = 'jems-dev-foundation-plan.yml'
 ENVIRONMENT = 'jems-dev-foundation-plan'
 API_WORKFLOW = 'jems-dev-api-enablement.yml'
 API_ENVIRONMENT = 'jems-dev-api-enablement'
+FOUNDATION_WORKFLOW = 'jems-dev-foundation-apply.yml'
+FOUNDATION_ENVIRONMENT = 'jems-dev-foundation-apply'
 PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
 
 
@@ -49,7 +51,7 @@ class GitHub:
         require(path.startswith('/') and not path.startswith('//'), 'invalid_api_path')
         if method != 'GET':
             dispatch_paths = {f'/repos/{REPOSITORY}/actions/workflows/{name}/dispatches'
-                              for name in (WORKFLOW, API_WORKFLOW)}
+                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW)}
             require((method == 'POST' and (re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path)
                                           or path in dispatch_paths))
                     or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
@@ -92,14 +94,21 @@ def intent(env, source):
         require(not any(env.get(name) for name in ('RELEASE_PLAN_RUN_ID', 'RELEASE_PLAN_GENERATION',
                                                   'RELEASE_PLAN_SHA256')), 'unexpected_plan_inputs')
         return WORKFLOW, ENVIRONMENT, inputs
-    require(operation == 'enable-dev-apis', 'unknown_dev_operation')
-    require(env.get('DEV_API_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'), 'dev_api_dispatch_not_installed')
+    if operation == 'enable-dev-apis':
+        require(env.get('DEV_API_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'), 'dev_api_dispatch_not_installed')
+        workflow, environment = API_WORKFLOW, API_ENVIRONMENT
+    elif operation == 'apply-dev-foundation':
+        require(env.get('DEV_FOUNDATION_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'),
+                'dev_foundation_dispatch_not_installed')
+        workflow, environment = FOUNDATION_WORKFLOW, FOUNDATION_ENVIRONMENT
+    else:
+        raise Stop('unknown_dev_operation')
     inputs.update(plan_run_id=env.get('RELEASE_PLAN_RUN_ID', ''),
                   plan_generation=env.get('RELEASE_PLAN_GENERATION', ''),
                   plan_sha256=env.get('RELEASE_PLAN_SHA256', ''))
     require(all(re.fullmatch(r'[1-9][0-9]{0,19}', inputs[k]) for k in ('plan_run_id', 'plan_generation'))
             and re.fullmatch(r'[a-f0-9]{64}', inputs['plan_sha256']), 'exact_dev_api_plan_required')
-    return API_WORKFLOW, API_ENVIRONMENT, inputs
+    return workflow, environment, inputs
 
 
 def gate(api, source, token=None, *, workflow=WORKFLOW, environment=ENVIRONMENT):
