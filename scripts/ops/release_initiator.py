@@ -31,10 +31,17 @@ FOUNDATION_ENVIRONMENT = 'jems-dev-foundation-apply'
 IMAGE_WORKFLOW = 'jems-dev-runtime-images.yml'
 IMAGE_ENVIRONMENT = 'jems-dev-runtime-images'
 PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
+ANONYMOUS_READ_RETRY_MAX_SECONDS = 5
 
 
 class Stop(RuntimeError):
     pass
+
+
+class RequestStop(Stop):
+    def __init__(self, reason, details):
+        super().__init__(reason)
+        self.details = details
 
 
 def require(value, message):
@@ -43,6 +50,43 @@ def require(value, message):
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args): return None
+
+
+def request_details(path, method, token):
+    target = '/repos/' + REPOSITORY
+    workflows = {f'{target}/actions/workflows/{name}' for name in
+                 (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW)}
+    environments = {f'{target}/environments/{name}' for name in
+                    (ENVIRONMENT, API_ENVIRONMENT, FOUNDATION_ENVIRONMENT, IMAGE_ENVIRONMENT)}
+    endpoints = {target: 'repository', target + '/branches/main': 'protected_branch',
+                 '/app': 'app_metadata', '/app/installations?per_page=100': 'app_installations',
+                 '/installation/repositories?per_page=100': 'installation_repositories',
+                 '/installation/token': 'installation_token_revoke'}
+    endpoints.update({p: 'target_workflow' for p in workflows})
+    endpoints.update({p + '/dispatches': 'workflow_dispatch' for p in workflows})
+    endpoints.update({p: 'target_environment' for p in environments})
+    endpoints.update({p + '/deployment-branch-policies': 'environment_branch_policies' for p in environments})
+    endpoint = endpoints.get(path, 'unclassified')
+    if re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path):
+        endpoint = 'installation_token_create'
+    elif re.fullmatch(r'/users/[a-z0-9-]+%5Bbot%5D', path):
+        endpoint = 'bot_metadata'
+    phase = 'read' if method == 'GET' else {'workflow_dispatch': 'dispatch',
+        'installation_token_create': 'token_create', 'installation_token_revoke': 'token_revoke'}.get(endpoint, 'mutation')
+    auth = 'anonymous' if not token else 'app_jwt' if endpoint in {
+        'app_metadata', 'app_installations', 'installation_token_create'} else 'installation_token'
+    return {'endpoint': endpoint, 'method': method, 'phase': phase, 'auth': auth}
+
+
+def rate_limit_headers(headers):
+    values = {}
+    for name, field, max_digits in (('X-RateLimit-Remaining', 'remaining', 8),
+                                    ('X-RateLimit-Reset', 'resetEpochSeconds', 10),
+                                    ('Retry-After', 'retryAfterSeconds', 8)):
+        value = headers.get(name, '') if headers else ''
+        if isinstance(value, str) and re.fullmatch(rf'[0-9]{{1,{max_digits}}}', value):
+            values[field] = int(value)
+    return values
 
 
 class GitHub:
@@ -60,17 +104,37 @@ class GitHub:
         headers = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
         if token: headers['Authorization'] = 'Bearer ' + token
         request = urllib.request.Request('https://api.github.com' + path, method=method, headers=headers, data=json.dumps(body).encode() if body is not None else None)
-        try:
-            with self.opener.open(request, timeout=20) as response:
-                raw = response.read()
-                # No list truncation can silently establish exact scope.
-                require('rel="next"' not in response.headers.get('Link', ''), 'incomplete_api_listing')
-                return json.loads(raw) if raw else {}
-        except Stop: raise
-        except urllib.error.HTTPError as error:
-            raise Stop('github_http_' + str(error.code) + '; do_not_automatically_redispatch') from None
-        except Exception:
-            raise Stop('github_response_uncertain; inspect_run_history_before_any_new_dispatch') from None
+        details = request_details(path, method, token)
+        for attempt in range(2):
+            try:
+                with self.opener.open(request, timeout=20) as response:
+                    raw = response.read()
+                    # No list truncation can silently establish exact scope.
+                    if 'rel="next"' in response.headers.get('Link', ''):
+                        raise RequestStop('incomplete_api_listing', details)
+                    return json.loads(raw) if raw else {}
+            except Stop:
+                raise
+            except urllib.error.HTTPError as error:
+                status = error.code
+                rate = rate_limit_headers(error.headers)
+                error.close()
+                wait = rate.get('retryAfterSeconds')
+                if rate.get('remaining') == 0 and 'resetEpochSeconds' in rate:
+                    wait = max(wait or 0, rate['resetEpochSeconds'] - time.time() + 0.1)
+                limited = status in (403, 429) and (wait is not None or rate.get('remaining') == 0)
+                if (limited and attempt == 0 and method == 'GET' and not token
+                        and details['endpoint'] != 'unclassified' and wait is not None
+                        and 0 < wait <= ANONYMOUS_READ_RETRY_MAX_SECONDS):
+                    time.sleep(wait)
+                    continue
+                kind = 'rate_limit' if limited else 'http_error'
+                if not limited and status == 403:
+                    kind = 'anonymous_access_forbidden' if not token else 'application_access_forbidden'
+                raise RequestStop(f'github_http_{status}', {**details, 'status': status,
+                                  'kind': kind, 'rateLimit': rate}) from None
+            except Exception:
+                raise RequestStop('github_response_uncertain', details) from None
 
 
 def context(env):
@@ -227,7 +291,11 @@ def main():
         print(json.dumps(report, sort_keys=True))
         return 0
     except Stop as error:
-        print(json.dumps({'status': 'stopped', 'reason': str(error), 'instruction': 'Do not rerun an uncertain dispatch; inspect target run history.'}))
+        report = {'status': 'stopped', 'reason': str(error),
+                  'instruction': 'Do not rerun an uncertain dispatch; inspect target run history.'}
+        if isinstance(error, RequestStop):
+            report['githubRequest'] = error.details
+        print(json.dumps(report, sort_keys=True))
         return 1
     except Exception:
         print(json.dumps({'status': 'stopped', 'reason': 'unexpected_response; raw error suppressed', 'instruction': 'Inspect target run history before any new dispatch.'}))

@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T19:40:34.815Z",
-      "sourceDigest": "57f905380fca5967e27d84981e6ab7c31cf59daa9fade0fc153db763e80fad30",
+      "reviewedAt": "2026-11-29T22:26:02.782Z",
+      "sourceDigest": "137ea0296e7abbe81493ab90b5bb70332c5d7d71748e8a0a8d66fcac7fe7191b",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the owner-gated services-only retry, exact predecessor evidence and preservation of the successful app and original submission receipts.",
+      "reviewReason": "Documented bounded GitHub dispatcher API diagnostics and the anonymous metadata read retry while preserving release approval and mutation controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
