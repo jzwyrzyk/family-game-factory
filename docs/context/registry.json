@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T02:11:42.953Z",
-      "sourceDigest": "39e0de78b59c6c3b624e02f8123b26c56e97cfc0bcc6a9d3c37279aa2ee0ec76",
-      "reviewOutcome": "updated",
-      "reviewReason": "Verified the explicit Practice Start from reward shortcuts and kept the indexed native durability tests with one initial layout frame and the strict measured hit target before real pointer input.",
+      "reviewedAt": "2026-11-29T02:27:51.295Z",
+      "sourceDigest": "64c8b51df9b10dcc89be306f4bdb48800e0e7abad76a1dbc168db5609a615dde",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Updated the existing Pal browser journey for the separate Practice route. The test checks both the visible Journey menu action and the direct collection entry without weakening same-attempt, pause, hint or earning assertions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1725,10 +1725,10 @@
         "public/jems-pals-extra/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "cb06f46ccd7351bc3cf19cc71328ca97690423e7151c06005584d87404f11138",
-      "reviewedAt": "2026-11-29T01:56:35.763Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Recorded the two remaining My Journey cards and independent Practice entry in the navigation decision. Starter choices, catalog, thresholds, and saves retain their rules.",
+      "sourceDigest": "c465ce086c0b316f9687083aeb9cfb866df6371e8c1f6f174b9ddcfe18ba1a8a",
+      "reviewedAt": "2026-11-29T02:27:50.697Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the existing My Journey and direct Pal entry guards. The regression now exercises each guard from active Practice and verifies the same attempt remains open. Collection, progression, and saved data behavior are unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
