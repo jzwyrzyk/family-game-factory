@@ -15,8 +15,12 @@ class ImageAdminTests(unittest.TestCase):
     def test_scope_has_expiring_grants_for_exact_builder_registries_and_object_prefixes(self):
         bindings = setup.scope(EXPIRY)
         self.assertEqual(sum(map(len, bindings.values())), 11)
-        self.assertTrue(all(EXPIRY in condition['expression'] for entries in bindings.values()
-                            for _, _, condition in entries))
+        for key, entries in bindings.items():
+            if key[0] == ('artifacts', 'repositories'):
+                self.assertIn(key[1], {'jems-dev-images', 'jems-dev-sandbox'})
+                self.assertEqual(entries, [(setup.MEMBER, 'roles/artifactregistry.reader', None)])
+            else:
+                self.assertTrue(all(EXPIRY in condition['expression'] for _, _, condition in entries))
         self.assertEqual(set(setup.ROLES['jemsDevImageSubmitter']),
                          {'cloudbuild.builds.create', 'cloudbuild.builds.get', 'resourcemanager.projects.get', 'serviceusage.services.use'})
         for key, entries in bindings.items():
@@ -67,6 +71,16 @@ class ImageAdminTests(unittest.TestCase):
         self.assertEqual(set(cloud.policies), set(grants))
         self.assertEqual(len(cloud.operations), 5)
         self.assertFalse(result['buildSubmitted'])
+
+    def test_partial_install_applies_only_missing_registry_readers_and_identity_policy(self):
+        delta = ([], False, False, {key: entries if key == setup.ACCOUNT_POLICY or key[0] == ('artifacts', 'repositories') else []
+                                   for key, entries in setup.scope(EXPIRY).items()})
+        result = setup.proposal(SOURCE, EXPIRY, CONDITION, delta)
+        self.assertEqual({item['resource'] for item in result['grantsToAdd']},
+                         {'jems-dev-images', 'jems-dev-sandbox', setup.runtime.ACCOUNT})
+        self.assertFalse(result['createAccount'])
+        self.assertFalse(result['createProvider'])
+        self.assertEqual(result['rolesToCreate'], {})
 
 
 if __name__ == '__main__':

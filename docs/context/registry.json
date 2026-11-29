@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T18:15:59.171Z",
-      "sourceDigest": "ad92ef922b5526f0ec64d18b4f80ae3c08b1b831335affb618fcdbae1aced566",
+      "reviewedAt": "2026-11-29T18:57:05.778Z",
+      "sourceDigest": "670edafdc1fab5e880dfe003fbe68ac33492dfc29089494bffa1f44d137dffa3",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed first DEV deployment through the private digest-pinned manifest, source and build receipts, write-ahead intent, and protected owner gate. Documented the scoped identity and disabled paid capabilities on the initial runtime.",
+      "reviewReason": "Reviewed exact image IAM recovery with the original federation expiry and documented the first private DEV configuration, immutable manifest and secret-version recovery for protected runtime creation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

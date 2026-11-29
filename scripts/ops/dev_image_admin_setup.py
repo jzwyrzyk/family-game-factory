@@ -83,8 +83,10 @@ def scope(expires_at):
         builder: [(MEMBER, 'roles/iam.serviceAccountUser', condition('builder'))],
         bucket_key(SOURCE_BUCKET): bucket_access(SOURCE_BUCKET, 'source'),
         bucket_key(planner.BUCKET): bucket_access(planner.BUCKET, 'runtime-images', read_objects=True),
-        (registry, 'jems-dev-images', location): [(MEMBER, 'roles/artifactregistry.reader', condition('app-images'))],
-        (registry, 'jems-dev-sandbox', location): [(MEMBER, 'roles/artifactregistry.reader', condition('sandbox-image'))],
+        # Repository policies reject IAM conditions. The keyless submitter
+        # still requires its exact, expiring GitHub federation grant below.
+        (registry, 'jems-dev-images', location): [(MEMBER, 'roles/artifactregistry.reader', None)],
+        (registry, 'jems-dev-sandbox', location): [(MEMBER, 'roles/artifactregistry.reader', None)],
         ACCOUNT_POLICY: [(MEMBER, custom('jemsDevImageIdentityRead'), condition('keyless-read')),
                          (SUBJECT, bootstrap.FEDERATION_ROLE, condition('federation'))],
     }
