@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T18:09:20.750Z",
-      "sourceDigest": "75d51304e0f17845fcc5a9274feae16ed7d40e3d21ca5da00f45092ca66caf68",
+      "reviewedAt": "2026-11-29T18:45:32.138Z",
+      "sourceDigest": "89f58a8dba98561d824767bd69c1422a6ae1ee7dbb4f944cc8086178eed802ff",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact image plan and scoped build workflow, including the candidate metadata read permission and token refresh for build receipts. Existing role boundaries and production operations remain intact.",
+      "reviewReason": "Reviewed the isolated TEST Terraform root and protected GitHub transport from the application candidate. Documented the dedicated identity, state, private generation-pinned plan review and activation prerequisites. Kept application, DEV, production and static TEST source out of this integration. The local operations suite passed all 350 tests. Live credentials, DNS, Terraform execution and cloud readiness require separate evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
