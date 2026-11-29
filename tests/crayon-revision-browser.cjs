@@ -112,6 +112,7 @@ async function mismatch(page,complete,format){
     await mismatch(page,current.bytes,'Current');
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
     console.log('PR199 exact raster, undo/redo of erase, immutable revision, current paper replay and both mismatch fallbacks passed.');
-    await require('./crayon-draft-recovery.cjs')(browser,'http://127.0.0.1:'+server.address().port+'/arcade/?art=1',fixture);
+    await page.context().close();
+    await require('./crayon-draft-recovery.cjs')('http://127.0.0.1:'+server.address().port+'/arcade/?art=1',fixture);
   } finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

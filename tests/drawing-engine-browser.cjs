@@ -206,8 +206,18 @@ async function tryArticulatedWings(page,server,touch,device=touch?'tablet':'desk
    await page.evaluate(()=>FG.app.page('lab'));await lab.waitFor({state:'detached'});
    assert.equal((await readArt(page,'drafts')).find(d=>d.sourceId===source.id).assembly.pieces[0].name,'My route-safe body','same-owner navigation flushes the edited draft before closing');
    await shelf();
-   await openCar();await page.evaluate(()=>{if(!FG.store.choose('player2'))throw Error('Missing fixture player');window.dispatchEvent(new Event('factory-profile'));});await lab.waitFor({state:'detached'});await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===0);
-   await page.locator('#studioProfileSummary').click();await page.locator('.profile-choice').first().click();await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===2);
+   await openCar();const protectedDrafts=await readArt(page,'drafts');const switched=await page.evaluate(()=>{
+    const previews=[...document.querySelectorAll('#drawingList img')].map(image=>image.src),revoked=[],revoke=URL.revokeObjectURL;
+    URL.revokeObjectURL=url=>{revoked.push(url);revoke.call(URL,url);};
+    try{if(!FG.store.choose('player2'))throw Error('Missing fixture player');window.dispatchEvent(new Event('factory-profile'));return {previews,revoked,count:document.querySelectorAll('#drawingList article').length};}finally{URL.revokeObjectURL=revoke;}
+   });
+   assert.equal(switched.count,0,'profile change synchronously removes the previous child’s private shelf even if navigation cancels its replacement read');
+   assert.ok(switched.previews.length===2&&switched.previews.every(url=>switched.revoked.includes(url)),'profile change revokes the previous child’s preview URLs');
+   await lab.waitFor({state:'detached'});await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===0);
+   await page.locator('#page-studio-library').waitFor({state:'visible'});await exploreWelcome(page);await shelf();assert.equal(await page.locator('#drawingList article').count(),0,'the sibling has no inherited art');
+   await page.locator('#studioProfileSummary').click();await page.locator('.profile-choice').first().click();await page.locator('#page-studio-library').waitFor({state:'visible'});await exploreWelcome(page);await shelf();await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===2);
+   const restoredSource=(await readArt(page,'drawings')).find(d=>d.id===source.id);assert.equal(restoredSource.sha256,source.sha256,'profile cleanup never deletes or rewrites the saved original');
+   assert.deepEqual(await readArt(page,'drafts'),protectedDrafts,'profile cleanup preserves the former child’s editable recovery drafts');
    await tryArticulatedWings(page,server,touch);
    assert.deepEqual(sent,[],'drawing flow uses no image uploads or paid requests');assert.deepEqual(errors,[]);
    console.log('PASS drawing '+(touch?'tablet':'desktop')+': draft, drag-to-add, Undo/Redo, pixel masks, actual physics, immutable game binding, unavailable art, painting and profile isolation');await context.close();

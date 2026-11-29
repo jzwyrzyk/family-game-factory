@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
+const {openCrashFixture,crashRenderer}=require('./renderer-crash-fixture.cjs');
 
 async function stored(page) {
   return page.evaluate(async()=>{
@@ -21,14 +22,14 @@ async function saved(page) {
   await page.locator('[data-draft-state]').filter({hasText:/^Saved on this device$/}).waitFor();
 }
 
-module.exports=async function sketchDraftRecovery(browser,base) {
-  const context=await browser.newContext({viewport:{width:1280,height:900},hasTouch:true});
-  const errors=[],posts=[];
-  await context.route('**/factory-config.json',r=>r.fulfill({contentType:'application/json',body:'{"version":1,"mode":"unavailable"}'}));
-  context.on('page',page=>{page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.method()==='POST')posts.push(request.url());});});
-  const output=path.resolve('test-results/sketch-drafts');await fs.mkdir(output,{recursive:true});
-  let page=await context.newPage();
+module.exports=async function sketchDraftRecovery(base) {
+  const {browser,context}=await openCrashFixture({viewport:{width:1280,height:900},hasTouch:true});
   try {
+    const errors=[],posts=[];
+    await context.route('**/factory-config.json',r=>r.fulfill({contentType:'application/json',body:'{"version":1,"mode":"unavailable"}'}));
+    context.on('page',page=>{page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.method()==='POST')posts.push(request.url());});});
+    const output=path.resolve('test-results/sketch-drafts');await fs.mkdir(output,{recursive:true});
+    let page=await context.newPage();
     await page.goto(base);await page.locator('#artDrawButton').click();
     let editor=page.locator('dialog.drawing-paint'),paper=editor.locator('[data-paper]');
     const owners=await page.evaluate(()=>({first:FG.store.current().id,second:FG.store.familyProfiles().find(p=>p.id!==FG.store.current().id).id}));
@@ -42,8 +43,7 @@ module.exports=async function sketchDraftRecovery(browser,base) {
     assert.deepEqual(beforeCrash.images,[],'pre-Keep drawing creates no kept picture');
     await page.screenshot({path:path.join(output,'desktop-saved.png')});
     // Terminate the renderer without keyup, Close, visibility or unload flush.
-    const cdp=await context.newCDPSession(page),crashed=page.waitForEvent('crash');
-    void cdp.send('Page.crash').catch(()=>{});await crashed;await page.close();
+    await crashRenderer(context,page,'modern-held-gesture');
     await context.setOffline(false);
     page=await context.newPage();await page.goto(base);
     await page.locator('#artResumeDrafts').click();
@@ -104,5 +104,5 @@ module.exports=async function sketchDraftRecovery(browser,base) {
     assert.ok(kept.tombstones.some(row=>row.id===protectedDraft.id && row.reason==='kept'));
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
     console.log('PASS held-gesture crash/reopen, offline local save, quota/download/retry, Undo/Redo, sibling isolation and explicit exact Keep; no POSTs or rewards');
-  } finally {await context.close();}
+  } finally {await browser.close();}
 };

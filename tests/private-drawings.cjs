@@ -25,7 +25,9 @@ async function rejectStaleExport(page,boundary){
      document.querySelector('nav [data-page="home"]').click();
      if(!document.getElementById('page-creations').classList.contains('hidden'))throw Error('The export fixture did not leave My Creations.');
     }
-    if(!captured.isConnected)throw Error('The stale card must still exist while its next render is pending.');
+    if(boundary==='profile'){
+     if(captured.isConnected||document.querySelectorAll('#drawingList article').length!==0)throw Error('Profile change must immediately clear the former child’s private cards.');
+    }else if(!captured.isConnected)throw Error('The route fixture must exercise the retained hidden card before its next render.');
     handler.call(captured,new MouseEvent('click'));
     if(boundary==='profile')document.querySelectorAll('.profile-choice')[0].click();
     else document.querySelector('nav [data-page="creations"]').click();
@@ -35,7 +37,7 @@ async function rejectStaleExport(page,boundary){
    }finally{HTMLAnchorElement.prototype.click=nativeClick;}
   },boundary);
   assert.deepEqual(result,[],boundary+' invalidation blocks the old handler, including after returning to the same child/page');
-  await page.waitForFunction(()=>!document.getElementById('drawingList').contains(window.__staleDrawingExport));
+  await page.waitForFunction(()=>{const list=document.getElementById('drawingList');return !list.contains(window.__staleDrawingExport)&&list.querySelectorAll('article').length===2;});
   assert.deepEqual(downloads,[],boundary+' invalidation must not download captured original bytes');
   await page.evaluate(()=>delete window.__staleDrawingExport);
  }finally{page.off('download',observe);}

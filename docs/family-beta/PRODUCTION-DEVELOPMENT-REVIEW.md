@@ -94,6 +94,52 @@ support delivery or cloud mutation. Screenshots are synthetic browser layouts,
 not physical iPad/Android or assistive-technology acceptance. Browser artifacts
 and logs remain under `test-results/`; hosted workflows retain their own receipts.
 
+### First hosted integration attempt
+
+Published source `6dc30663145330f1707acff3521f9989883e5a23`, prospective merge
+`67a41aee81b195b5e453fe51cf90672d84d4fcc0`, completed twelve of fifteen workflows
+successfully, including the full standalone interactive review. Three workflows
+identified the following corrections; their failed receipts are retained.
+
+- [Service image packaging](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46230818925)
+  built/imported the ordinary service images successfully, then found missing
+  pure artwork/About dependencies in the authenticated family's final runtime
+  stage. Its exact COPY list and a projected-runtime import regression now cover
+  that separate multistage image. Local Docker was unavailable; the existing
+  hosted non-root, network-disabled container check supplies the actual proof.
+- [Arcade journeys](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46230819126)
+  exposed a cancelled asynchronous shelf refresh that left former-profile art
+  cards in hidden DOM. Profile lifetime changes now synchronously remove those
+  cards and revoke their URLs. Strengthened browser checks preserve the old
+  child's exact originals/recovery drafts and reload them on return. The same
+  run also exposed two crash-trigger failures in the new draft fixtures; actual
+  abrupt renderer termination remains required, never substituted by reload.
+  Their shared fixture now launches its own local browser and terminates only
+  that browser's validated renderer processes, rechecking exclusive page/context
+  ownership immediately before termination. A native crash notification, failed
+  execution in the old document and survival of the browser are mandatory before
+  exact recovery in the same context. Four local modern/legacy interruptions
+  passed these assertions. The earlier swallowed `Page.crash` response did not
+  establish the hosted timeout's underlying cause, so no such cause is claimed.
+- [Trusted family device security](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46230819058)
+  passed the actual Chromium/WebKit Parent Center, artwork recovery, outbox,
+  entry and emulator gates, then failed one storage fixture shared with Arcade.
+  Its deliberately sixty-second supervision grant correctly entered the new
+  two-minute warning. The fixture now expects that warning while retaining its
+  delayed-operation revocation and zero-paid-request assertions. This synthetic
+  adapter test does not establish Parent authentication or release early grades.
+
+The real WebKit 26 compatibility fixture in that first attempt was **unsupported**
+for both native-parent admission and derivative replay (`ARTWORK_SOURCE_REJECTED`).
+Exact bytes were preserved and no family receipt was published. Passing the
+classification test did not establish Safari copy support. Additional synthetic
+PNG/chunk and direct-raster diagnostics distinguish format admission from exact
+replay without changing the production validator or treating a diagnostic result
+as admission. Supported-device copying remains a release gate.
+
+Current-head hosted results and any subsequent correction belong to the candidate
+PR; the first-attempt source is not represented as a complete successful run.
+
 ## Release case coverage and remaining work
 
 | Acceptance cases | Source coverage | Required live or operational evidence |

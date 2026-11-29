@@ -181,10 +181,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T05:46:38.243Z",
-      "sourceDigest": "cad1f84e33553f38fbcfbac07935888986910e151a26ad930cf149b1ad32bb4b",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the approved family scope and terminal draft identities. Updated doctrine and the accepted decision to separate automatic protection from explicit Keep, preserve exact originals, reuse existing parent authorities and report only observed operator facts.",
+      "reviewedAt": "2026-11-29T06:12:40.973Z",
+      "sourceDigest": "d59b021d2c04c993a364167502880a872a875b96c9215eafa509cbcda58f0df0",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the hosted profile-shelf correction and actual crash fixtures against the existing doctrine. Synchronous private-view clearing restores the already documented ownership guarantee; originals, editable checkpoints, explicit Keep and rewards retain the same product meaning.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -350,10 +350,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T05:46:38.798Z",
-      "sourceDigest": "9bb41a75244636962548849b5e2d0092a9e2b934b07f68c76c7d6c56d87d7dac",
+      "reviewedAt": "2026-11-29T06:12:41.419Z",
+      "sourceDigest": "5cf562e86989b9af9fa7604b3938abd5ff2195a6162aee7bebfa1f8a80e6932f",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the composed parent and child journeys, guarded recovery and stale legacy export callbacks. The architecture, parent contract, art contract and development review describe six parent sections, truthful save states, reversible kept-art archiving and the separate deliberate draft Discard behavior.",
+      "reviewReason": "Reviewed the reproduced hidden-card navigation race and stronger sibling re-entry checks. Art Studio and the hosted development review now describe synchronous old-profile card removal and URL revocation while exact saved pictures and editable recovery drafts survive.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -972,10 +972,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T05:46:40.878Z",
-      "sourceDigest": "7a4a6310279b642e30a0f074b647fec21e450ac5ae8e017dd201a1086e72887f",
+      "reviewedAt": "2026-11-29T06:12:42.450Z",
+      "sourceDigest": "a4e26b65f19d04731cf3161d7d73e34785fa1215118a90247d63991f8c25d2e1",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed existing CI selection and every new focused entry point, preserving full original suites. The development review records positive tests, retained local failures, real IndexedDB versus transport fixtures, strict Chromium proof and actual WebKit compatibility classification without claiming physical-device acceptance.",
+      "reviewReason": "Reviewed all first-attempt hosted failures and their scoped corrections: actual family final-stage imports, synchronous profile cleanup, the sixty-second guidance warning, and fixture-owned abrupt renderer termination with mandatory native crash proof. The report retains failed runs and distinguishes WebKit PNG diagnostics from positive copy compatibility.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1228,10 +1228,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T05:46:41.394Z",
-      "sourceDigest": "8c31fd7404914df18ec525bfe731b8765b7eb230387d32736b8da7a1e68eb006",
+      "reviewedAt": "2026-11-29T06:12:43.044Z",
+      "sourceDigest": "8be415d81783335a5a31a47819fe6e0f223466acd6552b1d43afc72a4acc3aed",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed source-bound public artifacts, complete DNS/private-host proposals, exact packaging and retained release controls. Delivery and domain documents distinguish this integrated candidate from deployed DEV/TEST, live recovery infrastructure, origin migration and production activation.",
+      "reviewReason": "Reviewed the authenticated family final-stage Docker closure and actual failed startup receipt. The runtime README and development report distinguish the local projected-source import from the required hosted non-root network-disabled image check; release and infrastructure activation remain unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1737,10 +1737,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "cd406b84f6196927dc34b0588e763e4ab9144f8a0ff7d2fa309d54153ba0c769",
-      "reviewedAt": "2026-11-29T05:46:42.842Z",
+      "sourceDigest": "8084e07d95bf18245bdfa09be5e7597b190ee8f5b6e07a237014e15fdadce38c",
+      "reviewedAt": "2026-11-29T06:12:43.670Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed modern and historical drawing checkpoints, exact Keep transactions, bounded portable picture recipes, Archive/Restore and stale download guards. Art and draft documents describe capacity failures, source ancestry, owner invalidation and deliberate unfinished-page removal without promising Trash or automatic rewards.",
+      "reviewReason": "Reviewed synchronous private shelf lifetime clearing and the modern/legacy crash tests. The Art Studio contract records immediate view and URL cleanup without deleting records; test fixtures require real renderer termination, reject old-document execution and preserve exact recovery, Keep and sibling assertions.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -1827,10 +1827,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "419232b34dfff440b19c1a1908c1baf69963bd2745fc2529ce7876af3490a572",
-      "reviewedAt": "2026-11-29T05:46:43.375Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed complete artwork graph publication, terminal draft identities, exact portable recipes, persisted outbox receipts and independent catalog/removal/erasure authority. Storage and acceptance documents describe quarantine, incomplete-format failures, consent withdrawal and measured recovery targets rather than unsupported RPO claims.",
+      "sourceDigest": "109cbcc6aeac362901186ff8cb2735c5adb87e9ba87ea3132dec69dae2537bb0",
+      "reviewedAt": "2026-11-29T06:12:44.150Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the family runtime parser inclusion and synthetic WebKit diagnostic evidence. This follow-up changes packaging and test observability, not storage admission, data formats, quotas, current removal authority or recovery policy; unsupported exact copies still receive no complete family receipt.",
       "reviewHistory": []
     },
     {

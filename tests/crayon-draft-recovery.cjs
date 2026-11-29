@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
+const {openCrashFixture,crashRenderer}=require('./renderer-crash-fixture.cjs');
 async function stored(page){return page.evaluate(async()=>{
   const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
   const db=await request(indexedDB.open('family-private-drawings-v1'));
@@ -15,20 +16,18 @@ async function stored(page){return page.evaluate(async()=>{
   }finally{db.close();}
 });}
 const saved=page=>page.locator('.legacy-crayons [data-draft-state]').filter({hasText:/^Saved on this device$/}).waitFor();
-async function crash(context,page){const cdp=await context.newCDPSession(page),done=page.waitForEvent('crash');void cdp.send('Page.crash').catch(()=>{});await done;await page.close();}
-
-module.exports=async function crayonDraftRecovery(browser,base,fixture){
-  const context=await browser.newContext({viewport:{width:1280,height:900}}),errors=[],posts=[];
-  await context.route('**/factory-config.json',r=>r.fulfill({contentType:'application/json',body:'{"version":1,"mode":"unavailable"}'}));
-  context.on('page',page=>{page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.method()==='POST')posts.push(r.url());});});
-  const output=path.resolve('test-results/sketch-drafts');await fs.mkdir(output,{recursive:true});
-  let page=await context.newPage();
-  const reopen=async()=>{
-    page=await context.newPage();await page.goto(base);await page.locator('#artResumeDrafts').click();
-    await page.locator('.dp-draft-picker').getByRole('button',{name:'Open my drawing',exact:true}).click();
-    await page.locator('dialog.legacy-crayons').waitFor();
-  };
+module.exports=async function crayonDraftRecovery(base,fixture){
+  const {browser,context}=await openCrashFixture({viewport:{width:1280,height:900}}),errors=[],posts=[];
   try{
+    await context.route('**/factory-config.json',r=>r.fulfill({contentType:'application/json',body:'{"version":1,"mode":"unavailable"}'}));
+    context.on('page',page=>{page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.method()==='POST')posts.push(r.url());});});
+    const output=path.resolve('test-results/sketch-drafts');await fs.mkdir(output,{recursive:true});
+    let page=await context.newPage();
+    const reopen=async()=>{
+      page=await context.newPage();await page.goto(base);await page.locator('#artResumeDrafts').click();
+      await page.locator('.dp-draft-picker').getByRole('button',{name:'Open my drawing',exact:true}).click();
+      await page.locator('dialog.legacy-crayons').waitFor();
+    };
     await page.goto(base);await page.locator('#artUpload').setInputFiles({name:'Original old Pebble.png',mimeType:'image/png',buffer:fixture});
     await page.getByRole('button',{name:'Keep drawing',exact:true}).click();
     let editor=page.locator('dialog.legacy-crayons'),paper=editor.locator('[data-paper]');
@@ -37,7 +36,7 @@ module.exports=async function crayonDraftRecovery(browser,base,fixture){
     await paper.focus();await page.keyboard.down('Space');await paper.press('ArrowRight');await paper.press('ArrowDown');await saved(page);
     const before=(await stored(page)).drafts[0];assert.equal(before.sourceKind,'crayon');assert.ok(before.strokes>0);
     assert.equal((await stored(page)).images.length,1,'legacy held-gesture checkpoint does not Keep a new original');
-    await crash(context,page);await reopen();editor=page.locator('dialog.legacy-crayons');paper=editor.locator('[data-paper]');
+    await crashRenderer(context,page,'legacy-held-gesture');await reopen();editor=page.locator('dialog.legacy-crayons');paper=editor.locator('[data-paper]');
     assert.equal(await editor.locator('[data-title]').inputValue(),'Protected old Pebble');
     assert.deepEqual((await stored(page)).drafts[0],before,'legacy renderer crash resumes the exact acknowledged binary PNG without rewriting it');
     await page.evaluate(()=>{
@@ -56,7 +55,7 @@ module.exports=async function crayonDraftRecovery(browser,base,fixture){
     assert.equal(await paper.evaluate(canvas=>canvas.getContext('2d').getImageData(0,0,1,1).data[3]),255);
     page.once('dialog',dialog=>dialog.accept());await editor.locator('[data-clear]').click();await saved(page);
     assert.equal((await stored(page)).drafts[0].strokes,0,'cleared binary work remains a protected draft');
-    await crash(context,page);await reopen();editor=page.locator('dialog.legacy-crayons');paper=editor.locator('[data-paper]');
+    await crashRenderer(context,page,'legacy-cleared-draft');await reopen();editor=page.locator('dialog.legacy-crayons');paper=editor.locator('[data-paper]');
     assert.equal(await editor.locator('[data-save]').isEnabled(),false,'reopened empty draft is not implicitly kept');
     await paper.press('Enter');await saved(page);
     const ready=(await stored(page)).drafts[0];
@@ -67,7 +66,7 @@ module.exports=async function crayonDraftRecovery(browser,base,fixture){
     await editor.locator('[data-save]').click();await editor.locator('[data-message]').filter({hasText:/full/i}).waitFor();
     assert.deepEqual((await stored(page)).drafts[0],ready,'failed explicit legacy Keep leaves the exact protected draft');
     assert.equal((await stored(page)).images.length,1);
-    await crash(context,page);await reopen();editor=page.locator('dialog.legacy-crayons');
+    await crashRenderer(context,page,'legacy-interrupted-keep');await reopen();editor=page.locator('dialog.legacy-crayons');
     await page.screenshot({path:path.join(output,'legacy-resumed.png')});
     await editor.locator('[data-save]').click();await editor.waitFor({state:'detached'});
     const result=await stored(page),kept=result.images.find(row=>row.id===ready.id);
@@ -77,5 +76,5 @@ module.exports=async function crayonDraftRecovery(browser,base,fixture){
     assert.deepEqual(result.drafts,[]);await page.getByRole('region',{name:'Your saved drawing'}).waitFor();
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
     console.log('PASS legacy binary held-gesture crash/reopen, quota/download/retry, clear/reopen, interrupted exact Keep and immutable original; zero POSTs');
-  }finally{await context.close();}
+  }finally{await browser.close();}
 };

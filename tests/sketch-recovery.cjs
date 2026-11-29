@@ -103,6 +103,7 @@ async function failNextDrawingWrite(page){
     assert.equal(await recovered.locator('[data-background]').inputValue(),'clear');
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
     console.log('PASS sketch retry across reload, true transparency, editable reopen, immutable version and private bundle restore');
-    await require('./sketch-draft-recovery.cjs')(browser,base);
+    await context.close();await restored.close();
+    await require('./sketch-draft-recovery.cjs')(base);
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

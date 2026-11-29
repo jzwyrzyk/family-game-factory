@@ -13,6 +13,17 @@ import {ChromiumNativeArtworkVerifier,admitArtwork,admitPictureArtwork} from '..
 
 const sha=(value:Buffer|string)=>createHash('sha256').update(value).digest('hex');
 const output=resolve('test-results/artwork-picture-compatibility/results.json');
+function pngStructure(bytes:Buffer){
+  const chunks:{kind:string;length:number}[]=[];
+  let at=8,reachedIend=false,overrun=false,ihdr:Record<string,number>|null=null;
+  while(at+12<=bytes.length&&chunks.length<64){
+    const length=bytes.readUInt32BE(at),kind=bytes.toString('ascii',at+4,at+8),end=at+length+12;
+    chunks.push({kind,length});if(end>bytes.length){overrun=true;break;}
+    if(kind==='IHDR'&&length===13)ihdr={width:bytes.readUInt32BE(at+8),height:bytes.readUInt32BE(at+12),bitDepth:bytes[at+16],colorType:bytes[at+17],compression:bytes[at+18],filter:bytes[at+19],interlace:bytes[at+20]};
+    at=end;if(kind==='IEND'){reachedIend=true;break;}
+  }
+  return {signature:bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),chunks,ihdr,reachedIend,overrun,chunksTruncated:chunks.length===64&&!reachedIend,remainingBytes:Math.max(0,bytes.length-at)};
+}
 const recipe:PictureTransform={schema:'jems.picture-transform.v1',left:8,top:5,right:11,bottom:9,turns:1,flip:true,paper:true,smooth:true};
 const sheet:Sheet={version:1,transparent:false,marks:[
   {tool:'crayon',color:'#6942c9',size:16,points:[{x:70,y:90,p:0.4},{x:240,y:300,p:0.7},{x:380,y:130,p:0.6}]},
@@ -43,7 +54,7 @@ test('records actual WebKit picture compatibility without claiming unsupported f
   const unchanged=()=>{if(parent&&originalParent)assert.deepEqual(parent,originalParent,'Compatibility evaluation must preserve every original parent byte.');if(derivative&&originalDerivative)assert.deepEqual(derivative,originalDerivative,'Compatibility evaluation must preserve every derivative byte.');};
   try{
     for(const path of ['tests/artwork-picture-compatibility.test.ts','server/beta/native-art.ts','src/drawing/native-art-replay.ts','src/drawing/workspace-engine.ts','src/drawing/picture-transform.ts','src/drawing/png-replay.ts','src/family-beta/artwork-contract.ts'])evidence.source.files[path]=sha(await readFile(path));
-    parseSheet(sheet);parsePictureTransform(recipe);
+    const parsedSheet=parseSheet(sheet);parsePictureTransform(recipe);
     const compiled=await build({stdin:{contents:"import {renderPaper,sheetSize} from './src/drawing/workspace-engine'; import {createPictureTransformBase,renderPictureTransform} from './src/drawing/picture-transform'; window.fixture={renderPaper,sheetSize,createPictureTransformBase,renderPictureTransform};",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
     evidence.source.fixtureBundleSha256=sha(compiled.outputFiles[0].text);
     stage='webkit-launch';browser=await webkit.launch({headless:true,env:{PATH:'/usr/bin:/bin'}});
@@ -70,6 +81,18 @@ test('records actual WebKit picture compatibility without claiming unsupported f
     evidence.validator.version=probe.version();await probe.close();probe=undefined;
     const runtime=new ChromiumNativeArtworkVerifier({executablePath,syntheticUnsandboxed:true,timeoutMs:15000});
     stage='native-parent-admission';const parentAdmission=await classify(()=>admitArtwork(parent!,[],runtime));unchanged();evidence.parentAdmission=parentAdmission;
+    // Synthetic diagnosis only: bypass the format-admission decision to learn
+    // whether the unchanged parent raster also differs from its parsed marks.
+    // This result never grants admission or changes complete-copy eligibility.
+    stage='diagnostic-only-parent-raster-replay';
+    let rasterDiagnostic:{state:'matched'|'mismatch'|'rejected';code?:string};
+    try{await runtime.verify(parent,parsedSheet);rasterDiagnostic={state:'matched'};}
+    catch(error){
+      if(error instanceof Error&&(error.message==='ARTWORK_SOURCE_MISMATCH'||error.message==='ARTWORK_SOURCE_REJECTED'))rasterDiagnostic={state:error.message==='ARTWORK_SOURCE_MISMATCH'?'mismatch':'rejected',code:error.message};
+      else throw error;
+    }
+    unchanged();evidence.parentRasterReplayDiagnostic={diagnosticOnly:true,admissionGranted:false,...rasterDiagnostic};
+    t.diagnostic('Diagnostic-only WebKit parent raster replay: '+JSON.stringify(evidence.parentRasterReplayDiagnostic));
     // Evaluate recipe raster compatibility independently even when the native
     // parent is unsupported. This helper result grants no family admission.
     stage='independent-derivative-replay';const derivativeReplay=await classify(()=>admitPictureArtwork(derivative!,parent!,recipe,runtime));unchanged();evidence.derivativeReplay=derivativeReplay;
@@ -84,6 +107,17 @@ test('records actual WebKit picture compatibility without claiming unsupported f
   }catch(error){
     evidence.status='failed';evidence.failure={stage,code:error instanceof Error?error.name:'UnknownError',message:error instanceof Error?error.message.slice(0,1800):'Unknown test failure'};throw error;
   }finally{
-    await browser?.close().catch(()=>{});await probe?.close().catch(()=>{});await mkdir(dirname(output),{recursive:true});await writeFile(output,JSON.stringify(evidence,null,2)+'\n');
+    await browser?.close().catch(()=>{});await probe?.close().catch(()=>{});await mkdir(dirname(output),{recursive:true});
+    // Persist only the fixed synthetic outputs generated above, including when
+    // ordinary admission correctly classifies their format as unsupported.
+    evidence.syntheticPngDiagnostics={};
+    for(const [kind,bytes,original] of [['parent',parent,originalParent],['derivative',derivative,originalDerivative]] as const){
+      if(!bytes)continue;assert.ok(original);assert.deepEqual(bytes,original);
+      const file='synthetic-webkit-'+kind+'.png',fingerprint=sha(original);await writeFile(resolve(dirname(output),file),bytes);
+      const saved=await readFile(resolve(dirname(output),file));assert.deepEqual(saved,original);assert.equal(sha(saved),fingerprint);
+      evidence.syntheticPngDiagnostics[kind]={file,sha256:fingerprint,bytes:saved.length,...pngStructure(saved)};
+      t.diagnostic('Synthetic WebKit '+kind+' PNG: '+JSON.stringify(evidence.syntheticPngDiagnostics[kind]));
+    }
+    await writeFile(output,JSON.stringify(evidence,null,2)+'\n');
   }
 });
