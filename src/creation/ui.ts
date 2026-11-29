@@ -1,4 +1,5 @@
 import {createPickerArtwork} from '../drawing/picker-create';
+import {hostArtworkPath} from '../design-system/artwork';
 import {createWorldEditor} from './world-editor';
 import {worldEditorView,applyWorldEditorView} from './model';
 import {mountCreativeAssetPicker,catalogueChoices,listPickerChoices} from '../drawing/asset-collection';
@@ -97,10 +98,10 @@ export function installCreationStudio(host: Host) {
   const store=async()=>{const captured=owner();if(!activeStore||storeOwner!==captured){const old=activeStore;storeOwner=captured;indexedAuthority=false;activeStore=CreationWorkspace.open(profileStorage(localStorage),owner).then(value=>{if(owner()===captured)indexedAuthority=!!value.indexed;return value;});void old?.then(value=>value.close()).catch(()=>{});}return activeStore;};
   const page = node('section', 'page hidden'); page.id = 'page-creation';
   page.innerHTML = `
-    <header class="creation-heading"><div class="creation-heading-copy"><span class="creation-identity">Creative Studio</span><h1 id="creationHeading" tabindex="-1">Make it. <span>Make it move.</span></h1><p id="creationSubtitle">Bring your imagination to life.</p></div><div id="creationHeadingActions" class="creation-heading-actions"><button class="creation-button" id="creationHome">${iconMarkup('arrow', 'jems-icon--back')} My Games</button></div></header>
+    <header class="creation-heading"><div class="creation-heading-copy"><span class="creation-identity">Creative Studio</span><h1 id="creationHeading" tabindex="-1">Make it. <span>Make it move.</span></h1><p id="creationSubtitle">Build scenes with coding blocks.</p></div><div id="creationHeadingActions" class="creation-heading-actions"><button class="creation-button" id="creationHome">${iconMarkup('arrow', 'jems-icon--back')} My Games</button></div></header>
     <div id="creationStatus" class="creation-status" role="status" aria-live="polite"></div>
     <div id="creationShelf">
-      <section id="creationWelcome" class="creation-welcome"><div class="creation-welcome-copy"><h2>Every idea<br>can come to life.</h2><p>Start with a scene.<br>See what you can make it do.</p></div><img src="./jems-art/character_spark_wave.webp" alt="" class="creation-welcome-art"><div class="creation-starts"><button id="creationFreeMode" class="creation-start">${iconMarkup('star')}<span><strong>Make a scene</strong><small>Bring your ideas to life.</small></span>${iconMarkup('arrow')}</button><button id="creationChallengeMode" class="creation-start">${iconMarkup('grid')}<span><strong>Rebuild a scene</strong><small>Watch it. Can you make it?</small></span>${iconMarkup('arrow')}</button><div id="creationExperimentSlot"></div></div></section>
+      <section id="creationWelcome" class="creation-welcome"><div class="creation-welcome-copy"><h2>Start with a scene.</h2><p>Put blocks together to move a character.</p></div><img src="${hostArtworkPath('creativeStudio')}" alt="" width="1080" height="692" decoding="async" class="creation-welcome-art"><div class="creation-starts"><button id="creationFreeMode" class="creation-start">${iconMarkup('star')}<span><strong>Make a scene</strong><small>Bring your ideas to life.</small></span>${iconMarkup('arrow')}</button><button id="creationChallengeMode" class="creation-start">${iconMarkup('grid')}<span><strong>Rebuild a scene</strong><small>Watch it. Can you make it?</small></span>${iconMarkup('arrow')}</button><div id="creationExperimentSlot"></div></div></section>
       <button id="creationLandingBack" class="creation-button" hidden>${iconMarkup('arrow','jems-icon--back')} Creative Studio</button>
       <section id="creationFreeShelf"><div class="creation-shelf-heading"><h2>Choose your world</h2></div><div id="creationStarters" class="creation-starters"></div></section>
       <section id="creationChallengeShelf" hidden><div class="creation-shelf-heading"><div><h2>Watch. Build. Try.</h2><p>Can your blocks make it happen?</p></div></div><div id="creationChallenges" class="creation-challenge-grid"></div><div id="creationPracticeGuideSlot"></div></section>
@@ -448,7 +449,7 @@ export function installCreationStudio(host: Host) {
     $('creationWorkspace').hidden = true; $('creationShelf').hidden = false;
     introduction.hide();$('creationWelcome').hidden=mode!=='landing';$('creationLandingBack').hidden=mode==='landing';
     $('creationHeading').innerHTML=mode==='landing'?'Make it. <span>Make it move.</span>':mode==='free'?'Make a scene':'Rebuild a scene';
-    $('creationSubtitle').textContent=mode==='landing'?'Bring your imagination to life.':mode==='free'?'Choose a world. Imagine what happens next.':'Watch it. Build it. Try again.';
+    $('creationSubtitle').textContent=mode==='landing'?'Build scenes with coding blocks.':mode==='free'?'Choose a world. Imagine what happens next.':'Watch it. Build it. Try again.';
     $('creationFreeShelf').hidden = mode !== 'free'; $('creationChallengeShelf').hidden = mode !== 'challenge';
     $('creationFreeMode').setAttribute('aria-pressed', String(mode === 'free')); $('creationChallengeMode').setAttribute('aria-pressed', String(mode === 'challenge'));
     await renderShelf(); status(''); if (mode === 'challenge') renderGuide('practice'); $('creationHeading').focus({ preventScroll: true });

@@ -40,7 +40,22 @@ try{for(const [name,width,height]of [['desktop',1440,1000],['landscape',1180,820
  await page.mouse.move(1,1);await capture('practice');
  await page.locator('#lab-next').click();await page.locator('#lab-question .math-activity').waitFor();
  assert.equal(await page.evaluate(()=>FG.learning.active),true,'Start is required to open the activity');
- await navigate(page,'#studioNavHome');await page.locator('#studioScenes').click();await page.locator('#creationIntroduction').waitFor({state:'visible'});await assertTextContrast(page,'.creation-intro-heading h2,.creation-intro-heading p,#creationIntroResult','movement instructions');await capture('introduction');
+ await navigate(page,'#studioNavHome');await page.locator('#studioScenes').click();await page.locator('#creationIntroduction').waitFor({state:'visible'});await assertTextContrast(page,'.creation-intro-heading h2,.creation-intro-heading p,#creationIntroResult','movement instructions');
+ const backdropPixels=await page.evaluate(async()=>{
+  const picture=new Image();picture.src=new URL('art/creative-studio/intro-backdrop-v1.webp',document.baseURI).href;await picture.decode();
+  const expected=document.createElement('canvas');expected.width=800;expected.height=450;
+  const context=expected.getContext('2d');
+  const scale=Math.max(expected.width/picture.width,expected.height/picture.height);
+  const width=picture.width*scale,height=picture.height*scale;
+  context.drawImage(picture,(expected.width-width)/2,(expected.height-height)/2,width,height);
+  return [...context.getImageData(352,52,64,16).data];
+ });
+ await page.waitForFunction(expected=>{
+  const stage=document.querySelector('#creationIntroduction canvas');
+  const actual=stage.getContext('2d').getImageData(352,52,64,16).data;
+  return actual.every((channel,index)=>channel===expected[index]);
+ },backdropPixels);
+ await capture('introduction');
  const read=page.locator('#creationRead');
  assert.equal(await page.evaluate(()=>window.playedStudioReadings),0,'reading requires a tap');
  await read.click();await page.waitForFunction(()=>window.playedStudioReadings===1);

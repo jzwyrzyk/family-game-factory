@@ -168,10 +168,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:56:33.381Z",
-      "sourceDigest": "b9fd9f74190cc130184391a3033346a485e3bedcceb4242a99e294d6ee6a5725",
-      "reviewOutcome": "updated",
-      "reviewReason": "Recorded the approved direct Practice destination in product doctrine and retained the dated Journey and starter Pal decision.",
+      "reviewedAt": "2026-11-29T04:12:51.310Z",
+      "sourceDigest": "336a7f064cc5756a35add59342c7aa86b48ee53a04167e306feeb6dc0a251fa3",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The doctrine already covers Creative Studio and child-owned creation. The brand glossary provides exact usage and file paths.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -332,10 +332,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:56:33.604Z",
-      "sourceDigest": "b8178f510e50c6e3d7958e21a20df46c00a500ac72fcdbad9ae6dbf553c3f2e7",
+      "reviewedAt": "2026-11-29T04:12:51.740Z",
+      "sourceDigest": "70b47d398a4dbca6b1da018a16711b576078e93f10bdddefae2ba493d7649222",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented direct Practice entry and shared heading and focus, and documented the recorded Creative Studio clips in all three build variants.",
+      "reviewReason": "The brand glossary links the exact Home, welcome and introduction artwork names used by the offline release.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -436,10 +436,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "e0e139dc9bd58a28a2f08e0e883def366642f11dfd3cbdb900b7dc9a38b63145",
-      "reviewedAt": "2026-11-29T01:56:34.361Z",
+      "sourceDigest": "02d1025706e31788f76246273a6f60ed18a995bc722ca78679d3ecc7760dbcaa",
+      "reviewedAt": "2026-11-29T03:16:56.704Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented where existing creative practice now opens and reviewed that authored audio remains a device-local clip and saved scene observations retain their owner scope.",
+      "reviewReason": "Creation entrances document the matching backdrop for the live first-visit coding exercise.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T02:27:51.295Z",
-      "sourceDigest": "64c8b51df9b10dcc89be306f4bdb48800e0e7abad76a1dbc168db5609a615dde",
+      "reviewedAt": "2026-11-29T14:19:39.227Z",
+      "sourceDigest": "5f2fcc4a0cfcd20da0cb3b7c32676c2eafc60c8c5d757b8da122e2c0c43c5bf0",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Updated the existing Pal browser journey for the separate Practice route. The test checks both the visible Journey menu action and the direct collection entry without weakening same-attempt, pause, hint or earning assertions.",
+      "reviewReason": "The existing standalone learning journey now drives the native Undo and Redo buttons with keyboard activation and verifies the canvas pixels. Its test command and reviewed learning behavior are current.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1786,10 +1786,10 @@
         "docs/design-system/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "d9363f1b1bde6837a617aab0fffb74b7abe4817c17abdeeb4cdf0842e09e30ae",
-      "reviewedAt": "2026-11-29T01:56:36.573Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Documented the standalone Practice surface using the shared page header and destination cards with existing keyboard focus and responsive behavior."
+      "sourceDigest": "fcc5e8a73d238617cc2cc1f7f79c800c53e147ed0035166535e899ff58851a6e",
+      "reviewedAt": "2026-11-29T04:12:53.054Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The shared registry API and consumer components stay consistent. The Creative Studio glossary lists each revised path."
     }
   ]
 }

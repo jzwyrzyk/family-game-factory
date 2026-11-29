@@ -115,14 +115,20 @@ async function artworkIdentities(frame) {
       if (subject === 'math') {
         const scratch = dialog.locator('.learning-scratchpad');
         await scratch.locator('summary').click();
-        await scratch.locator('canvas').focus();
-        await page.keyboard.press('Enter');
+        const paper = scratch.locator('canvas');
         const undo = scratch.getByRole('button', { name: 'Undo', exact: true });
-        assert.ok(await undo.isEnabled());
-        await undo.click();
-        await scratch
-          .getByRole('button', { name: 'Redo', exact: true })
-          .click();
+        const redo = scratch.getByRole('button', { name: 'Redo', exact: true });
+        const hasInk = () => paper.evaluate((canvas) =>
+          canvas.getContext('2d')
+            .getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0);
+        await paper.press('Enter');
+        assert.equal(await hasInk(), true, 'Enter draws a dot on scratch paper');
+        assert.ok(await undo.isEnabled(), 'the drawn dot can be undone');
+        await undo.press('Space');
+        assert.equal(await hasInk(), false, 'Undo clears the dot');
+        assert.ok(await redo.isEnabled(), 'the undone dot can be restored');
+        await redo.press('Space');
+        assert.equal(await hasInk(), true, 'Redo restores the dot');
       } else {
         const directions = dialog.getByRole('button', {
           name: 'Hear directions',
