@@ -898,10 +898,10 @@
         "scripts/environments/ci_evidence.py"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T14:49:23.600Z",
-      "sourceDigest": "cfced2f0c95ff4b7311ee399da44107cffabb548134c2b29b6e9b0c27a7b02bf",
+      "reviewedAt": "2026-11-29T18:22:19.601Z",
+      "sourceDigest": "f2794cbed80e81a1cb27ffd035cd421a4c50dbf855a4e60248648b94d689f10c",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The guided-creation browser fixture waits for the exact synthetic POST from the Build click and retains its original evidence, single-submit, and approval assertions.",
+      "reviewReason": "The construction browser fixtures now wait for saved-progress recovery to unlock source writes before changing a profile or reopening a game. Gameplay, persistence and recovery assertions remain in place.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T14:40:15.316Z",
-      "sourceDigest": "c00487bfa347c29e4db73fbd9a9b8e1af5fd2c31e85e9eec2a52cf14f1c42eca",
+      "reviewedAt": "2026-11-29T18:09:20.750Z",
+      "sourceDigest": "75d51304e0f17845fcc5a9274feae16ed7d40e3d21ca5da00f45092ca66caf68",
       "reviewOutcome": "updated",
-      "reviewReason": "Document canonical DEV provider inventory, the bounded identity checks, and which phase an interrupted administrator setup reached.",
+      "reviewReason": "Reviewed the exact image plan and scoped build workflow, including the candidate metadata read permission and token refresh for build receipts. Existing role boundaries and production operations remain intact.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

@@ -92,6 +92,22 @@ class InitiatorTests(unittest.TestCase):
             self.assertFalse(rejected.calls)
             signer.assert_not_called()
 
+    def test_dev_image_dispatch_requires_an_installed_pin_and_exact_plan(self):
+        settings = {**env(), 'RELEASE_OPERATION': 'build-dev-images', 'DEV_IMAGE_DISPATCH_APPROVED_SHA': 'a' * 40,
+                    'RELEASE_IMAGE_CANDIDATE': 'e' * 40, 'RELEASE_PLAN_RUN_ID': '712', 'RELEASE_PLAN_SHA256': 'd' * 64}
+        api = FakeGitHub()
+        r.initiate(api, settings, signer=lambda *_: 'jwt')
+        dispatch, = [entry for entry in api.calls if entry[0].endswith('/dispatches')]
+        self.assertTrue(dispatch[0].endswith('/' + r.IMAGE_WORKFLOW + '/dispatches'))
+        self.assertEqual(dispatch[3]['inputs'], {'source': 'b' * 40, 'operation': 'build', 'candidate': 'e' * 40,
+                                                 'plan_run_id': '712', 'plan_sha256': 'd' * 64})
+        for change in ({'DEV_IMAGE_DISPATCH_APPROVED_SHA': ''}, {'RELEASE_IMAGE_CANDIDATE': 'main'},
+                       {'RELEASE_PLAN_GENERATION': '3'}, {'RELEASE_OPERATION': 'plan'}):
+            rejected = FakeGitHub()
+            with self.subTest(change=change), self.assertRaises(r.Stop):
+                r.initiate(rejected, {**settings, **change})
+            self.assertFalse(rejected.calls)
+
     def test_approval_safeguard_changes_block_before_key(self):
         for change in ('bypass', 'self_review', 'reviewer'):
             api, signer = FakeGitHub(), Mock()

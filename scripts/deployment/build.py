@@ -120,9 +120,9 @@ def verify_service_copy_inputs(context):
                     raise RuntimeError('Reviewed service source is incomplete: '+name+' (Dockerfile.'+kind+' COPY)')
 
 
-def source_archive(root,tmp,sha):
+def source_archive(root,tmp,sha,*,scope=None):
     context=Path(tmp)/'context'
-    stage_sources(root,context,sha,SERVICE_SCOPE,services=True)
+    stage_sources(root,context,sha,SERVICE_SCOPE if scope is None else scope,services=True)
     for name in ['package.json','package-lock.json','.dockerignore','server/Dockerfile.gateway','server/Dockerfile.preview','src/studio/design.ts','src/runtime/types.ts','src/runtime/manifests.ts']:
         if not (context/name).is_file():raise RuntimeError('Reviewed service source is incomplete: '+name)
     verify_service_copy_inputs(context)
