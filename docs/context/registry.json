@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T05:10:52.255Z",
-      "sourceDigest": "558fec955744303978b6923302caaf11328625ea8630e83ef635c0e4804a68be",
+      "reviewedAt": "2026-11-29T14:18:38.117Z",
+      "sourceDigest": "1ea107339e75fa3cfa07dc25b60b680f3fbf85bc17fdc59d9b501c74dd7cb877",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the protected DEV foundation executor, extended dispatcher, separate release-role administration and temporary IAM scope.",
+      "reviewReason": "Reviewed merged #241/#243/#246 identity, plan generation, expiry, policy etag and readback contracts against the actual successful API and foundation inventory workflow logs. Corrected stale DEV and TEST gates, distinguished private worker checkout and frozen candidate from effective execution, and linked held #226/#244/#245/#247 acceptance and artwork/domain contracts. Retained historical blockers and all other area reviews; no runtime, permission, provider or activation change.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
