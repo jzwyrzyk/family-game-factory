@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T14:10:15.810Z",
-      "sourceDigest": "816e94e5816f5103d22f4f4db03d134a41b370b2ee4e133832512984a9b8afbd",
+      "reviewedAt": "2026-11-29T14:32:29.340Z",
+      "sourceDigest": "db39779895585efc690d057cb1c0dcb102f474f2af3c119ba1926f74a76c6236",
       "reviewOutcome": "updated",
-      "reviewReason": "Document the owner-approved foundation preparation split and time-limited administrator installer.",
+      "reviewReason": "Record the observed DEV administrator failure and the shared explicit version-three IAM policy read and write contract.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

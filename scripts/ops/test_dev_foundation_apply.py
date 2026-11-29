@@ -139,9 +139,37 @@ class FoundationApplyTests(unittest.TestCase):
     def test_policy_guard_refuses_to_write_without_concurrency_metadata(self):
         for policy, check in (({'bindings': []}, 'POLICY_ETAG_REQUIRED'),
                               ({'etag': 'older', 'bindings': [{'role': 'roles/viewer_withcond_23'}]},
+                               'POLICY_VERSION_REQUIRED'),
+                              ({'etag': 'older', 'version': 3, 'bindings': [{'role': 'roles/viewer_withcond_23'}]},
                                'POLICY_VERSION_REQUIRED')):
             with self.subTest(check=check), self.assertRaisesRegex(planner.DevError, check):
                 executor.exact_policy(policy)
+
+    def test_policy_reads_request_version_three_and_writes_keep_etag(self):
+        policy = {'etag': 'entry-version', 'version': 3,
+                  'bindings': [{'role': 'roles/viewer', 'members': ['user:fixture@example.invalid'],
+                                'condition': {'title': 'existing', 'expression': 'true'}}]}
+        cloud = executor.Cloud(TARGET, 'fixture-token')
+        cloud.policy_request = Mock(return_value=policy)
+        bucket = (('storage', 'buckets'), 'gs://' + planner.BUCKET, ())
+        endpoint = 'https://storage.googleapis.com/storage/v1/b/' + planner.BUCKET + '/iam'
+        self.assertEqual(cloud.get_policy(bucket), policy)
+        cloud.policy_request.assert_called_once_with(endpoint + '?optionsRequestedPolicyVersion=3', 'GET')
+        cloud.set_policy(bucket, policy)
+        cloud.policy_request.assert_called_with(endpoint, 'PUT', policy)
+        project = (('projects',), TARGET['projectId'], ())
+        endpoint = 'https://cloudresourcemanager.googleapis.com/v3/projects/' + TARGET['projectNumber']
+        self.assertEqual(cloud.run('projects', 'get-iam-policy', TARGET['projectId']), policy)
+        cloud.policy_request.assert_called_with(endpoint + ':getIamPolicy', 'POST',
+                                                {'options': {'requestedPolicyVersion': 3}})
+        cloud.set_policy(project, policy)
+        cloud.policy_request.assert_called_with(endpoint + ':setIamPolicy', 'POST', {'policy': policy})
+        with self.assertRaisesRegex(planner.DevError, 'POLICY_TARGET_INVALID'):
+            cloud.get_policy((('storage', 'buckets'), 'gs://unreviewed-production-bucket', ()))
+
+    def test_version_zero_one_and_three_for_unconditional_policy_are_equivalent(self):
+        self.assertEqual(executor.exact_policy({'etag': 'before', 'version': 3}),
+                         executor.exact_policy({'etag': 'after', 'version': 1, 'bindings': []}))
 
 
 if __name__ == '__main__':

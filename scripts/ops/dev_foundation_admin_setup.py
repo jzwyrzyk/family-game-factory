@@ -58,8 +58,8 @@ require = planner.require
 
 
 class AdminCloud(executor.Cloud):
-    def __init__(self):
-        super().__init__(TARGET, '')
+    def __init__(self, token):
+        super().__init__(TARGET, token)
         # The inventory checks that the existing planner identity is keyless.
         # The CLI calls below use the administrator who runs this Cloud Shell.
         self.identity = planner.ACCOUNT
@@ -76,12 +76,6 @@ class AdminCloud(executor.Cloud):
 
     def gcloud(self, *args, timeout=90):
         return json.loads(self.raw(*args, '--format=json', timeout=timeout) or b'null')
-
-    def run(self, *args):
-        if args == ('storage', 'buckets', 'list'):
-            args = (*args, '--raw')
-        return self.gcloud(*args)
-
 
 def github_gate():
     opener = urllib.request.build_opener(bootstrap.NoRedirect())
@@ -233,6 +227,8 @@ def setup(cloud, raw, condition, expiry, apply):
     live = planner.foundation.inventory(TARGET, cloud)
     require(live.get('missingApis') == [], 'DEV_SETUP_APIS_REQUIRED')
     planner.foundation.validate_resource_policies(TARGET, cloud, live)
+    present_secrets = {resource['name'].rsplit('/', 1)[-1] for resource in live['secrets']}
+    executor.verify_empty_secret_containers(cloud, present_secrets & executor.SECRET_NAMES)
     current_ops = tuple(map(tuple, planner.foundation.mutations(TARGET, live)))
     missing = [op for op in creates if op in current_ops and op[:2] != ('iam', 'roles')]
     cloud_role_missing = inspect_roles(cloud)
@@ -305,7 +301,9 @@ def main():
         now = datetime.now(timezone.utc)
         require(now < expiry <= now + timedelta(hours=4), 'DEV_SETUP_EXPIRY_OUT_OF_RANGE')
         condition = github_gate()
-        cloud = AdminCloud()
+        token = planner.command(['gcloud', 'auth', 'print-access-token', '--quiet']).decode().strip()
+        require(bool(token) and len(token.split()) == 1, 'DEV_SETUP_CLOUD_LOGIN_REQUIRED')
+        cloud = AdminCloud(token)
         raw = cloud.raw('storage', 'cat', f'gs://{planner.BUCKET}/foundation/{PLAN_RUN}/plan.json#{PLAN_GENERATION}')
         stage = 'setup' if args.apply else 'readback'
         result = setup(cloud, raw, condition, args.expires_at, args.apply)
@@ -319,6 +317,7 @@ def main():
         if not re.fullmatch(r'[A-Z_0-9]{5,95}', check):
             check = type(error).__name__
         print(json.dumps({'status': 'dev_foundation_setup_stopped', 'stage': stage, 'check': check,
+                          'temporaryAccessExpiresAt': args.expires_at,
                           'instruction': 'Verify current state before trying the same approved expiry again.'}, sort_keys=True))
         return 2
 
