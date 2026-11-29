@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T04:12:52.599Z",
-      "sourceDigest": "113aca01bee2f68a3270d11324678df5e75541f3a95b42b64a4ff9e04810e1b4",
+      "reviewedAt": "2026-11-29T14:19:39.227Z",
+      "sourceDigest": "5f2fcc4a0cfcd20da0cb3b7c32676c2eafc60c8c5d757b8da122e2c0c43c5bf0",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The existing offline shell and child modernization commands cover updated Creative Studio asset paths, precache presence and offline bytes.",
+      "reviewReason": "The existing standalone learning journey now drives the native Undo and Redo buttons with keyboard activation and verifies the canvas pixels. Its test command and reviewed learning behavior are current.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
