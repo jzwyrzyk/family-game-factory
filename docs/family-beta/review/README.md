@@ -21,7 +21,7 @@ Committed machine-readable receipts preserve the observed scope:
 
 The operation/review-tool changes from the application checkpoint to the standalone checkpoint do not change `src`, `server`, `public`, the entry HTML, Vite configuration or the family build script. The final PR identifies its test/documentation checkpoint separately; compare material inputs before reusing a receipt.
 
-### Other executed local checks
+### Other executed validation
 
 | Check | Observed result and scope |
 | --- | --- |
@@ -33,9 +33,13 @@ The operation/review-tool changes from the application checkpoint to the standal
 | Family entry and history | Chromium and WebKit entry/Back stages passed. The targeted receipt is explicitly partial; it does not claim all family-browser stages ran in this invocation. |
 | CI and documentation contracts | 122 CI-policy tests and 18 documentation-checker tests passed. These are policy/checker tests, separate from final documentation review and hosted integration. |
 | Design system | Static design check and four contract tests passed. The rendered gallery passed four viewports, touch targets, keyboard/dialog behavior, text contrast and six production template consumers. |
-| Standalone learning zoom/fullscreen | Local full command remains environment-blocked: headless shell lacks the browser settings page, and the installed full Chromium cannot open its required process socket under this executor's restrictions. No assertion was removed or skipped. The normal hosted full-browser gate remains required. |
+| Standalone learning zoom/fullscreen | Hosted `review:test` on source `f3a635b61e97dded271a53de93aad9a0b720a17b` passed actual 150% browser zoom and native fullscreen in [run 46222464357](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46222464357). The local full command remains environment-blocked: headless shell lacks the settings page, and full Chromium cannot open its required process socket. No assertion was removed or skipped. |
 
 The initial broad editing loop found obsolete parent navigation in existing learning fixtures. Those consumers were updated and their focused journeys passed; the final broader rerun and hosted prospective-merge checks are reported in the PR. Earlier standalone smoke also lost its renderer during a capture; the unchanged full smoke rerun passed, and the test now preserves the original error even if a diagnostic screenshot fails. These results are source/fixture evidence, with no live provider or deployment implied.
+
+The first hosted candidate `f3a635b61e97dded271a53de93aad9a0b720a17b` exposed three more obsolete fixture assumptions. The coach HTTP test fabricated a parent by changing a designer's role; it now uses a live synthetic device/current parent version and additionally rejects a locked proof copied into the play cookie. The native menu test expected the old final focusable item; it now asserts the new concern action is visible and preserves focus wrapping in both directions. Application migration opened old Parent settings directly to reach recovery; both source and destination now use the actual parent entry and Privacy recovery disclosure. The complete focused HTTP/navigation checks and migration assertions in Chromium and WebKit passed after those corrections. No application, server, artwork or build code changed in this correction.
+
+The first [security run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46222464440) passed the new joined parent/backup step in both engines and subsequent WebKit storage/recovery, but its two application-migration fixture failures prevented overall success. The first [Arcade run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46222464389) passed 12 of 14 regression shards; the coach and menu fixture failures correctly blocked its aggregate evidence. Follow [PR #245 checks](https://github.com/jzwyrzyk/family-game-factory/pull/245/checks) for the final published correction instead of treating those first attempts as an overall pass.
 
 The sources are [Parent Center browser](../../../tests/parent-center-browser.ts), its [synthetic family fixture](../../../tests/parent-center-fixture.ts), and the [operator browser](../../../tests/beta-operator-browser.ts). Rebuild the generic and private-family outputs before running their respective suites. The Parent Center run writes its machine-readable result and additional captures under `test-results/parent-center/`; the operator suite writes under `test-results/family-beta/`.
 

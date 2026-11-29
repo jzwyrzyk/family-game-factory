@@ -946,10 +946,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T03:46:44.987Z",
-      "sourceDigest": "80dd870e76ad7ce1e25da4fe433a110a16324a387a3240d6ca45f339d34a6ebe",
+      "reviewedAt": "2026-11-29T04:06:52.051Z",
+      "sourceDigest": "7c49feadd018b3a64e522409a64d5323c750236fa9f422813ac37c2696e00679",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed new parent-access, request, backup and joined Chromium/WebKit journeys; migrated existing parent consumers through the real gate without removing their learning, artwork, recovery or isolation assertions. Review docs retain exact runtime/source receipts, initial fixture failures, partial family-entry scope, standalone full-browser environment limitation and remaining hosted/device/operator acceptance.",
+      "reviewReason": "Reviewed hosted first-attempt failures and the three focused fixture corrections: real current parent/device proof with copied locked-proof denial in coach HTTP, visible new last menu item with both focus wraps, and actual Parent Mode/Privacy recovery in both migration engines. All original assertions/default CI stages remain. Review evidence now records those failures, successful local corrections and hosted real browser zoom/fullscreen; no runtime source changed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
