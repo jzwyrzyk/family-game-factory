@@ -23,8 +23,9 @@ PLAN_GENERATION = '1795928363128672'
 PLAN_SHA = '458953b833ad218f2ad7a7b777b4e289580a54b1da19f72388672a44f5f5581f'
 ENV_ID = 28903911146
 BOT, BOT_ID = 'jems-dev-plan-initiator[bot]', '362406375'
-POOL_ID = 'jems-dev-operations'
 PROVIDER = executor.PROVIDER
+POOL_URL = 'https://iam.googleapis.com/v1/' + bootstrap.POOL
+PROVIDER_RESOURCE = bootstrap.POOL + '/providers/' + PROVIDER
 ACCOUNT = executor.ACCOUNT
 MEMBER = 'serviceAccount:' + ACCOUNT
 SUBJECT = bootstrap.SUBJECT.replace('environment:jems-dev-foundation-plan', 'environment:' + executor.ENVIRONMENT)
@@ -63,6 +64,7 @@ class AdminCloud(executor.Cloud):
         # The inventory checks that the existing planner identity is keyless.
         # The CLI calls below use the administrator who runs this Cloud Shell.
         self.identity = planner.ACCOUNT
+        self.apply_phase_reached = False
 
     def raw(self, *args, timeout=90):
         group_length = 3 if args[0] in {'iam', 'artifacts', 'firestore'} or args[:2] == (
@@ -182,28 +184,35 @@ def update_policy(cloud, key, additions, *, exclusive=False):
 
 
 def inspect_providers(cloud, condition):
-    pool = cloud.gcloud('iam', 'workload-identity-pools', 'describe', POOL_ID, '--location=global')
+    pool = cloud.iam_request(POOL_URL, 'GET')
     require(pool.get('name') == bootstrap.POOL and pool.get('state') == 'ACTIVE' and not pool.get('disabled'),
             'DEV_SETUP_EXACT_POOL_REQUIRED')
-    flags = ('--location=global', '--workload-identity-pool=' + POOL_ID)
-    names = {p['name'].rsplit('/', 1)[-1] for p in
-             cloud.gcloud('iam', 'workload-identity-pools', 'providers', 'list', *flags)}
+    # IAM list returns full provider objects from the numeric project path.
+    response = cloud.iam_request(POOL_URL + '/providers?pageSize=100&showDeleted=true', 'GET')
+    require(not response.get('nextPageToken'), 'DEV_SETUP_PROVIDER_LIST_INCOMPLETE')
+    providers = response.get('workloadIdentityPoolProviders', [])
+    require(not any(p.get('name') == PROVIDER_RESOURCE and p.get('state') == 'DELETED' for p in providers),
+            'DEV_SETUP_APPLY_PROVIDER_SOFT_DELETED')
+    active = [p for p in providers if p.get('state') != 'DELETED']
     expected = {
         'github-dev-foundation-plan': condition.replace(executor.ENVIRONMENT, 'jems-dev-foundation-plan'),
         'github-dev-api-enablement': condition.replace(executor.ENVIRONMENT, 'jems-dev-api-enablement'),
         PROVIDER: condition,
     }
-    require(names == set(expected) or names == set(expected) - {PROVIDER}, 'DEV_SETUP_OTHER_POOL_PROVIDER')
-    for name in sorted(names):
-        p = cloud.gcloud('iam', 'workload-identity-pools', 'providers', 'describe', name, *flags)
+    expected = {bootstrap.POOL + '/providers/' + name: value for name, value in expected.items()}
+    names = {p['name'] for p in active}
+    require(len(names) == len(active), 'DEV_SETUP_PROVIDER_LIST_DUPLICATE')
+    require(names == set(expected) or names == set(expected) - {PROVIDER_RESOURCE}, 'DEV_SETUP_OTHER_POOL_PROVIDER')
+    for p in active:
         oidc = p.get('oidc', {})
         require(p.get('state') == 'ACTIVE' and not p.get('disabled')
                 and p.get('attributeMapping') == {'google.subject': 'assertion.sub'}
-                and p.get('attributeCondition') == expected[name]
+                and p.get('attributeCondition') == expected[p['name']]
                 and oidc.get('issuerUri') == 'https://token.actions.githubusercontent.com'
-                and not oidc.get('allowedAudiences') and not oidc.get('jwksJson'),
+                and not oidc.get('allowedAudiences') and not oidc.get('jwksJson')
+                and not any(p.get(kind) for kind in ('aws', 'saml', 'x509')),
                 'DEV_SETUP_PROVIDER_CONFLICT')
-    return PROVIDER in names
+    return PROVIDER_RESOURCE in names
 
 
 def inspect_roles(cloud):
@@ -232,7 +241,8 @@ def setup(cloud, raw, condition, expiry, apply):
     current_ops = tuple(map(tuple, planner.foundation.mutations(TARGET, live)))
     missing = [op for op in creates if op in current_ops and op[:2] != ('iam', 'roles')]
     cloud_role_missing = inspect_roles(cloud)
-    provider_present = inspect_providers(cloud, condition)
+    with planner.plan_stage('dev_setup_provider_preflight'):
+        provider_present = inspect_providers(cloud, condition)
     accounts = {a['email']: a for a in live['accounts']}
     registries = {r['name'].rsplit('/', 1)[-1] for r in live['registries']}
     bindings = install_bindings(expiry)
@@ -254,6 +264,7 @@ def setup(cloud, raw, condition, expiry, apply):
         return {**result, 'status': 'dev_foundation_setup_check', 'missingResources': len(missing),
                 'missingRoles': cloud_role_missing, 'bootstrapPresent': ACCOUNT in accounts,
                 'providerPresent': provider_present}
+    cloud.apply_phase_reached = True
     for role in cloud_role_missing:
         cloud.gcloud('iam', 'roles', 'create', role, '--title=' + role, '--stage=GA',
                      '--permissions=' + ','.join(sorted(ROLES[role])))
@@ -274,11 +285,11 @@ def setup(cloud, raw, condition, expiry, apply):
     require(cloud.gcloud('iam', 'service-accounts', 'keys', 'list', '--iam-account', ACCOUNT,
                          '--managed-by=user') == [], 'DEV_SETUP_BOOTSTRAP_ACCOUNT_CONFLICT')
     if not provider_present:
-        cloud.gcloud('iam', 'workload-identity-pools', 'providers', 'create-oidc', PROVIDER,
-                     '--location=global', '--workload-identity-pool=' + POOL_ID,
+        cloud.gcloud('iam', 'workload-identity-pools', 'providers', 'create-oidc', PROVIDER_RESOURCE,
                      '--issuer-uri=https://token.actions.githubusercontent.com',
                      '--attribute-mapping=google.subject=assertion.sub', '--attribute-condition=' + condition)
-    require(inspect_providers(cloud, condition), 'DEV_SETUP_PROVIDER_READBACK_FAILED')
+    with planner.plan_stage('dev_setup_provider_readback'):
+        require(inspect_providers(cloud, condition), 'DEV_SETUP_PROVIDER_READBACK_FAILED')
     for key, additions in bindings.items():
         update_policy(cloud, key, additions, exclusive=key == ACCOUNT_POLICY)
     remaining_creates, remaining_policies = executor.reviewed_changes(remaining, TARGET)
@@ -294,6 +305,7 @@ def main():
     parser.add_argument('--expires-at', required=True, help='UTC date and time, within four hours.')
     args = parser.parse_args()
     stage = 'preflight'
+    cloud = None
     try:
         require(re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', args.expires_at),
                 'DEV_SETUP_USE_EXACT_UTC_EXPIRY')
@@ -317,6 +329,7 @@ def main():
         if not re.fullmatch(r'[A-Z_0-9]{5,95}', check):
             check = type(error).__name__
         print(json.dumps({'status': 'dev_foundation_setup_stopped', 'stage': stage, 'check': check,
+                          'applyPhaseReached': cloud is not None and cloud.apply_phase_reached,
                           'temporaryAccessExpiresAt': args.expires_at,
                           'instruction': 'Verify current state before trying the same approved expiry again.'}, sort_keys=True))
         return 2

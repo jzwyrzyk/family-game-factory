@@ -150,20 +150,20 @@ class FoundationApplyTests(unittest.TestCase):
                   'bindings': [{'role': 'roles/viewer', 'members': ['user:fixture@example.invalid'],
                                 'condition': {'title': 'existing', 'expression': 'true'}}]}
         cloud = executor.Cloud(TARGET, 'fixture-token')
-        cloud.policy_request = Mock(return_value=policy)
+        cloud.iam_request = Mock(return_value=policy)
         bucket = (('storage', 'buckets'), 'gs://' + planner.BUCKET, ())
         endpoint = 'https://storage.googleapis.com/storage/v1/b/' + planner.BUCKET + '/iam'
         self.assertEqual(cloud.get_policy(bucket), policy)
-        cloud.policy_request.assert_called_once_with(endpoint + '?optionsRequestedPolicyVersion=3', 'GET')
+        cloud.iam_request.assert_called_once_with(endpoint + '?optionsRequestedPolicyVersion=3', 'GET')
         cloud.set_policy(bucket, policy)
-        cloud.policy_request.assert_called_with(endpoint, 'PUT', policy)
+        cloud.iam_request.assert_called_with(endpoint, 'PUT', policy)
         project = (('projects',), TARGET['projectId'], ())
         endpoint = 'https://cloudresourcemanager.googleapis.com/v3/projects/' + TARGET['projectNumber']
         self.assertEqual(cloud.run('projects', 'get-iam-policy', TARGET['projectId']), policy)
-        cloud.policy_request.assert_called_with(endpoint + ':getIamPolicy', 'POST',
+        cloud.iam_request.assert_called_with(endpoint + ':getIamPolicy', 'POST',
                                                 {'options': {'requestedPolicyVersion': 3}})
         cloud.set_policy(project, policy)
-        cloud.policy_request.assert_called_with(endpoint + ':setIamPolicy', 'POST', {'policy': policy})
+        cloud.iam_request.assert_called_with(endpoint + ':setIamPolicy', 'POST', {'policy': policy})
         with self.assertRaisesRegex(planner.DevError, 'POLICY_TARGET_INVALID'):
             cloud.get_policy((('storage', 'buckets'), 'gs://unreviewed-production-bucket', ()))
 

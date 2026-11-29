@@ -139,11 +139,11 @@ class Cloud(protected.Cloud):
         label, url, method = policy_endpoint(self.target, key)
         with planner.plan_stage(f'foundation_{label}_policy_read'):
             if label == 'bucket':
-                policy = self.policy_request(url + '?optionsRequestedPolicyVersion=3', method)
+                policy = self.iam_request(url + '?optionsRequestedPolicyVersion=3', method)
             elif method == 'POST':
-                policy = self.policy_request(url + ':getIamPolicy', method, {'options': {'requestedPolicyVersion': 3}})
+                policy = self.iam_request(url + ':getIamPolicy', method, {'options': {'requestedPolicyVersion': 3}})
             else:
-                policy = self.policy_request(url + ':getIamPolicy?options.requestedPolicyVersion=3', method)
+                policy = self.iam_request(url + ':getIamPolicy?options.requestedPolicyVersion=3', method)
             exact_policy(policy)
             return policy
 
@@ -152,11 +152,11 @@ class Cloud(protected.Cloud):
         with planner.plan_stage(f'foundation_{label}_policy_write'):
             exact_policy(policy)
             if label == 'bucket':
-                self.policy_request(url, 'PUT', policy)
+                self.iam_request(url, 'PUT', policy)
             else:
-                self.policy_request(url + ':setIamPolicy', 'POST', {'policy': policy})
+                self.iam_request(url + ':setIamPolicy', 'POST', {'policy': policy})
 
-    def policy_request(self, url, method, body=None):
+    def iam_request(self, url, method, body=None):
         headers = {**self.headers, 'Content-Type': 'application/json'}
         data = None if body is None else planner.canonical(body)
         request = urllib.request.Request(url, headers=headers, method=method, data=data)

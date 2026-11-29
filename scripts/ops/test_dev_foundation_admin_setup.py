@@ -1,8 +1,9 @@
 import copy
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import dev_foundation_admin_setup as setup
+import b1_admin_bootstrap as bootstrap
 import dev_foundation_plan as planner
 
 
@@ -72,6 +73,46 @@ class AdminSetupTests(unittest.TestCase):
         with self.assertRaisesRegex(planner.DevError, 'UNEXPECTED_EXISTING_GRANT'):
             setup.update_policy(cloud, setup.PROJECT_POLICY, bindings)
         cloud.set_policy.assert_called_once()
+
+    def test_federation_preflight_validates_provider_records_from_the_numeric_pool(self):
+        condition = bootstrap.bot_condition(setup.BOT, setup.BOT_ID)
+        condition = condition.replace('jems-dev-foundation-plan', setup.executor.ENVIRONMENT)
+
+        def provider(name, environment):
+            return {'name': bootstrap.POOL + '/providers/' + name, 'state': 'ACTIVE',
+                    'attributeMapping': {'google.subject': 'assertion.sub'},
+                    'attributeCondition': condition.replace(setup.executor.ENVIRONMENT, environment),
+                    'oidc': {'issuerUri': 'https://token.actions.githubusercontent.com'}}
+
+        providers = [provider('github-dev-foundation-plan', 'jems-dev-foundation-plan'),
+                     provider('github-dev-api-enablement', 'jems-dev-api-enablement')]
+        pool = {'name': bootstrap.POOL, 'state': 'ACTIVE'}
+        cloud = Mock()
+        response = {'workloadIdentityPoolProviders': providers}
+        cloud.iam_request.side_effect = [pool, response]
+        self.assertFalse(setup.inspect_providers(cloud, condition))
+        self.assertEqual(cloud.iam_request.call_args_list, [
+            call(setup.POOL_URL, 'GET'), call(setup.POOL_URL + '/providers?pageSize=100&showDeleted=true', 'GET')])
+        cloud.gcloud.assert_not_called()
+
+        providers.append(provider(setup.PROVIDER, setup.executor.ENVIRONMENT))
+        cloud.iam_request.side_effect = [pool, response]
+        self.assertTrue(setup.inspect_providers(cloud, condition))
+
+        providers[-1]['state'] = 'DELETED'
+        cloud.iam_request.side_effect = [pool, response]
+        with self.assertRaisesRegex(planner.DevError, 'APPLY_PROVIDER_SOFT_DELETED'):
+            setup.inspect_providers(cloud, condition)
+
+        providers[-1]['state'] = 'ACTIVE'
+        providers[-1]['attributeCondition'] = 'true'
+        cloud.iam_request.side_effect = [pool, response]
+        with self.assertRaisesRegex(planner.DevError, 'PROVIDER_CONFLICT'):
+            setup.inspect_providers(cloud, condition)
+
+        cloud.iam_request.side_effect = [pool, {**response, 'nextPageToken': 'next'}]
+        with self.assertRaisesRegex(planner.DevError, 'LIST_INCOMPLETE'):
+            setup.inspect_providers(cloud, condition)
 
 
 if __name__ == '__main__':

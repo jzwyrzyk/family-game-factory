@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T14:32:29.340Z",
-      "sourceDigest": "db39779895585efc690d057cb1c0dcb102f474f2af3c119ba1926f74a76c6236",
+      "reviewedAt": "2026-11-29T14:40:15.316Z",
+      "sourceDigest": "c00487bfa347c29e4db73fbd9a9b8e1af5fd2c31e85e9eec2a52cf14f1c42eca",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the observed DEV administrator failure and the shared explicit version-three IAM policy read and write contract.",
+      "reviewReason": "Document canonical DEV provider inventory, the bounded identity checks, and which phase an interrupted administrator setup reached.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
