@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T04:54:45.583Z",
-      "sourceDigest": "e20a07ce20b24d64a4371d4e5da83fb6fd93cada80f5d291a852d4ea9c4cd6f3",
+      "reviewedAt": "2026-11-29T05:00:21.912Z",
+      "sourceDigest": "3a4fedc29c0a328a5e494f5adb82ba713517ffb21bc3c70638e3403e7d1d87b0",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the successful owner-approved DEV API batch and exact private verification receipt.",
+      "reviewReason": "Recorded the successful post-enablement DEV foundation inventory and its private receipt.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
