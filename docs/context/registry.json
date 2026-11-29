@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T03:08:57.011Z",
-      "sourceDigest": "dd4e8c5e348acad0b37fc75bd44147b28b23c538ba2709718d718e871656f621",
+      "reviewedAt": "2026-11-29T05:10:52.255Z",
+      "sourceDigest": "558fec955744303978b6923302caaf11328625ea8630e83ef635c0e4804a68be",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the opt-in, protected DEV API enablement workflow, separate keyless permissions, digest and approval verification, one-time write-ahead receipt, and administrator reconciliation after an uncertain result.",
+      "reviewReason": "Documented the protected DEV foundation executor, extended dispatcher, separate release-role administration and temporary IAM scope.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
