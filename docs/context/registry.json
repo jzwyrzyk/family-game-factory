@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T07:05:13.708Z",
-      "sourceDigest": "8b48aa6135c337bc32895bd0af38f9e8fb070e2607654f05abae746c107bccf8",
+      "reviewedAt": "2026-11-29T14:18:38.117Z",
+      "sourceDigest": "1ea107339e75fa3cfa07dc25b60b680f3fbf85bc17fdc59d9b501c74dd7cb877",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded verified protected foundation integration and GitHub approval gate and identified the scope needed for cloud setup.",
+      "reviewReason": "Reviewed merged #241/#243/#246 identity, plan generation, expiry, policy etag and readback contracts against the actual successful API and foundation inventory workflow logs. Corrected stale DEV and TEST gates, distinguished private worker checkout and frozen candidate from effective execution, and linked held #226/#244/#245/#247 acceptance and artwork/domain contracts. Retained historical blockers and all other area reviews; no runtime, permission, provider or activation change.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
