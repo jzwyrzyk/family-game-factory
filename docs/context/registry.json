@@ -898,10 +898,10 @@
         "scripts/environments/ci_evidence.py"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-28T05:06:39.790Z",
-      "sourceDigest": "c2138da1c1699f0f75f5a5dbbc5f648df7a9d3f22da530e99822aa7718147b1d",
+      "reviewedAt": "2026-11-29T14:49:23.600Z",
+      "sourceDigest": "cfced2f0c95ff4b7311ee399da44107cffabb548134c2b29b6e9b0c27a7b02bf",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The static TEST tag fixtures exercise rollback retention, failed readback, and retry. Required browser checks and source gates are unchanged.",
+      "reviewReason": "The guided-creation browser fixture waits for the exact synthetic POST from the Build click and retains its original evidence, single-submit, and approval assertions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
