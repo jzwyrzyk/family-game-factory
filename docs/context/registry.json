@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T05:10:52.255Z",
-      "sourceDigest": "558fec955744303978b6923302caaf11328625ea8630e83ef635c0e4804a68be",
+      "reviewedAt": "2026-11-29T14:10:15.810Z",
+      "sourceDigest": "816e94e5816f5103d22f4f4db03d134a41b370b2ee4e133832512984a9b8afbd",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the protected DEV foundation executor, extended dispatcher, separate release-role administration and temporary IAM scope.",
+      "reviewReason": "Document the owner-approved foundation preparation split and time-limited administrator installer.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
