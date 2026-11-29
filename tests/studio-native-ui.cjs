@@ -64,6 +64,8 @@ async function checkPendingNativeChange(page){
   assert.equal(after.panel,'talk','the newer Change action wins over delayed local playback');assert.equal(after.fitted,false);assert.equal(after.hill,false);assert.equal(await page.locator('#studioPrompt').isVisible(),true);
   assert.deepEqual({owner:after.owner,id:after.id,draft:after.draft},before);assert.equal(after.input,before.draft);
   await page.click('#studioPlay');await page.waitForFunction(()=>document.getElementById('page-studio').classList.contains('studio-play-mode'));assert.equal(await page.evaluate(()=>FG.runtime.snapshot().config.wheelSize),.57,'a later explicit Play still opens the exact kept revision');
+  // Let the new play view apply its scheduled initial fit before measuring stability.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
   await clickFittedControl(page,'#studioChange');await page.waitForFunction(()=>!document.querySelector('.quality-hill'));
  }
 }
@@ -117,7 +119,10 @@ async function checkUnwrappedNativeLifecycle(context,url,viewport){
    if(process.env.STUDIO_NOTEBOOK==='1'){phase='prepare notebook authority and reload';originalNotebook=await page.evaluate(()=>localStorage.getItem('family-game-factory-studio-v1'));assert.deepEqual(await page.evaluate(()=>window.__hillResizeEffects),[],'preparation does not write canvas dimensions during observer delivery');await Promise.all([page.waitForNavigation(),page.evaluate(()=>FG.studio.prepareIndexedNotebook())]);await page.waitForFunction(()=>FG.studio&&FG.factory);}
    phase='open prepared Rally';await page.click('[data-starter="hill"]');await page.waitForSelector('.quality-hill');
    phase='garage mechanic change';await clickFittedControl(page,'.quality-hill summary');await page.getByRole('button',{name:'Make the wheels bigger',exact:true}).click();await page.waitForFunction(()=>FG.runtime.snapshot().config.wheelSize===.57);
-   phase='Keep prepared Rally';await page.click('#studioKeep');await page.waitForFunction(async()=>{const book=await FG.studio.captureNotebook();return !book.sessions.find(s=>s.id===book.active[FG.store.current().id]).candidate;});
+   phase='Keep prepared Rally';
+   await page.locator('#studioKeep:not([disabled])').waitFor({state:'visible'});
+   await clickFittedControl(page,'#studioKeep');
+   await page.waitForFunction(async()=>{const book=await FG.studio.captureNotebook();return !book.sessions.find(s=>s.id===book.active[FG.store.current().id]).candidate;});
    const kept=await page.evaluate(async()=>{const s=(await FG.studio.captureNotebook()).sessions.find(s=>s.game==='hill'),w=await FG.factory.captureWorkspace();return {session:s.id,head:w.projects.find(p=>p.id===s.projectId).headId,config:w.revisions.find(r=>r.id===w.projects.find(p=>p.id===s.projectId).headId).config};});assert.equal(kept.config.wheelSize,.57);
    phase='open change and copy';await clickFittedControl(page,'#studioChange');await page.click('#studioMore > summary');await page.click('#studioCopy');await page.fill('#studioCopyName','Indexed road trip');await page.click('#studioCopyForm button[type="submit"]');await page.waitForFunction(()=>document.getElementById('studioTitle')?.textContent==='Indexed road trip').catch(async error=>{console.error(await page.evaluate(()=>({status:document.getElementById('studioStatus')?.textContent,global:document.getElementById('studioGlobalStatus')?.textContent,title:document.getElementById('studioTitle')?.textContent})),errors);throw error;});
    assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-workspace-v2')),before,'Studio kept using indexed native authority');

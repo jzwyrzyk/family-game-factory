@@ -23,7 +23,7 @@ const noOverflow = async page => assert.ok(await page.evaluate(() => document.do
 
 async function startMath(page) {
   await navigate(page,'#studioNavPowers');
-  if (!await page.evaluate(() => FG.learning.active)) await page.click('#lab-next');
+  await page.click('#lab-next');
   await activeMath(page).waitFor({ state: 'visible' });
 }
 async function answerMath(page, { hint = false, wrong = false } = {}) {
@@ -178,6 +178,7 @@ async function installAuthFixture(context) {
     assert.equal(await page.evaluate(() => FG.learning.subject), 'math');
     await expectTotal(page, 0);
     await page.click('[data-reward-activity="math"]');
+    await page.click('#lab-next');
     await activeMath(page).waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => FG.learning.subject), 'math', 'The permitted current subject opens even when switching is locked');
     assert.deepEqual(await page.evaluate(() => ({ subject: FG.store.current().learningSubject, switchAllowed: FG.store.current().allowSubjectSwitch })), lockedSettings);
@@ -225,9 +226,9 @@ async function installAuthFixture(context) {
     await page.locator('footer [data-page="parent"]').click(); await page.locator('[data-parent-tab="settings"]').click();
     await page.selectOption('#parentSubject', 'both'); await page.click('#saveParent');
     await openRewards(page); await page.click('[data-reward-activity="language"]');
+    await page.click('#lab-next');
     assert.equal(await page.evaluate(() => FG.learning.subject), 'language');
     assert.equal(await page.evaluate(() => FG.store.current().allowSubjectSwitch), true);
-    if (!await page.evaluate(() => FG.learning.active)) await page.click('#lab-next');
     await page.locator('.language-activity:visible').waitFor();
     await answerLanguage(page); await expectTotal(page, 32);
     assert.equal((await summary(page)).counts.language, 1);
