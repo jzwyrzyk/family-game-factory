@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T00:15:50.729Z",
-      "sourceDigest": "87907eff61aab2cf64f0745eb830f741158a7e12fcf0272b800ff2704f93ffb8",
+      "reviewedAt": "2026-11-29T03:08:57.011Z",
+      "sourceDigest": "dd4e8c5e348acad0b37fc75bd44147b28b23c538ba2709718d718e871656f621",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the DEV bootstrap subject, administrator repair and runner upload. The DEV setup guide now documents exact-object creation and generation-specific readback using the existing prefix grants.",
+      "reviewReason": "Documented the opt-in, protected DEV API enablement workflow, separate keyless permissions, digest and approval verification, one-time write-ahead receipt, and administrator reconciliation after an uncertain result.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
