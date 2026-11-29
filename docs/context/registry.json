@@ -98,7 +98,8 @@
     "docs/game-art/evidence/README.md",
     "docs/decisions/2026-11-26-private-game-art.md",
     "docs/design-system/README.md",
-    "docs/design-system/INVENTORY.md"
+    "docs/design-system/INVENTORY.md",
+    "docs/operations/DEV-FIRST-ADMIN-SETUP.md"
   ],
   "linkCheckPatterns": [
     "README.md",
@@ -1182,10 +1183,10 @@
         "scripts/development/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T07:17:49.928Z",
-      "sourceDigest": "0537d5baa96472882929a5b15be4c73cbe60a0a29b216cd83efbe8ee1e5df929",
+      "reviewedAt": "2026-11-29T01:02:43.339Z",
+      "sourceDigest": "dd0f92815b93e9e98d633854bd8d5bcbc37e7df173b6c76da72e24ed00e69814",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the planning-only follow-up against the unchanged qualified candidate: complete DEV/TEST workload pricing, owner ceilings, additive resource inventory, minimum delegated DNS, administrator batch, and the existing 24-hour/$5 TEST trial constraint. No deployment or spending evidence changed.",
+      "reviewReason": "Preserved the protected DEV planner and recorded its successful private-plan readback alongside the held #226 release and unchanged live acceptance gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1440,10 +1441,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-28T06:26:37.578Z",
-      "sourceDigest": "5945b459bce7eeb92e64170102a222d5e08d5a470d6104d893e242ff256ab6b7",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Reviewed normalized registry changes: route the reused DEV source, Dockerfiles and workbench into their existing service/delivery/authorization areas. No checker policy, required coverage, review interval or historical evidence was removed.",
+      "reviewedAt": "2026-11-29T01:02:43.871Z",
+      "sourceDigest": "331913bf9191347d98821836c52583bbdd7fda7859f78929b042e6dc1ed73c47",
+      "reviewOutcome": "updated",
+      "reviewReason": "Retained the registered Creative, Learning and shared-design references and added the protected DEV administrator handoff to the combined documentation map.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

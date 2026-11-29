@@ -310,12 +310,13 @@ def validate_resource_policies(m: dict, cloud: Cloud, i: dict, *, complete: bool
         if m["projectId"] + suffix in buckets:
             policy = cloud.run("storage", "buckets", "get-iam-policy", "gs://" + m["projectId"] + suffix)
             check_resource_grants(policy, {"serviceAccount:" + account(m, k): v for k, v in expected.items()}, complete=complete)
+    approved_sandbox_image = m.get("images", {}).get("sandbox")
     for registry in ("jems-dev-images", "jems-dev-sandbox"):
         if any(x.get("name", "").endswith("/repositories/" + registry) for x in i.get("registries", [])):
             policy = cloud.run("artifacts", "repositories", "get-iam-policy", registry, "--location", m["region"])
             check_resource_grants(policy, {"serviceAccount:" + account(m, "build"): {"roles/artifactregistry.writer"},
                 "serviceAccount:" + account(m, "release"): {"roles/artifactregistry.reader"}}, complete=complete,
-                public_role="roles/artifactregistry.reader" if registry == "jems-dev-sandbox" and m["images"]["sandbox"] else None)
+                public_role="roles/artifactregistry.reader" if registry == "jems-dev-sandbox" and approved_sandbox_image else None)
     if complete:
         for email, roles in wanted_project_roles(m).items():
             require(roles_for(i["projectPolicy"], "serviceAccount:" + email) == roles, "DEV project grant incomplete")
