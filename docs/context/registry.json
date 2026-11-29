@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T19:27:18.900Z",
-      "sourceDigest": "37901f73a05bb42fb298d4391867a8f9f5daefe192f6356d9f7791a58ea6ba2e",
+      "reviewedAt": "2026-11-29T19:35:57.768Z",
+      "sourceDigest": "d01cbe27d2ef0891cd8ad9cfd293c457497253f7fcf239b5009bcda331f62d91",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented etag-checked removal of the two temporary DEV image submitter Reader bindings after both pinned verified image receipts. No cloud access or live cleanup occurred.",
+      "reviewReason": "Documented exact original and repaired build evidence for removing the two bootstrap DEV repository readers after both groups verify.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

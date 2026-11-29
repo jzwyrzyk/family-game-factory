@@ -120,6 +120,21 @@ class DevImageReaderCleanupTests(unittest.TestCase):
         with self.assertRaisesRegex(cleanup.planner.DevError, 'DEV_IMAGE_CLEANUP_POLICY_READBACK_MISMATCH'):
             execute(cloud, plan['planSha256'])
 
+    def test_repaired_services_need_an_explicit_exact_separate_run_and_plan(self):
+        cloud = Cloud()
+        services_run = '47300000001'
+        services_plan = 'e' * 64
+        cloud.data['services'].update(submitRunId=services_run, planSha256=services_plan, planRunId='47300000000')
+        with self.assertRaisesRegex(cleanup.planner.DevError, 'DEV_IMAGE_CLEANUP_VERIFIED_BUILD_REQUIRED'):
+            execute(cloud)
+        with self.assertRaisesRegex(cleanup.planner.DevError, 'DEV_IMAGE_CLEANUP_EXACT_REPAIRED_BUILD_REQUIRED'):
+            cleanup.cleanup(cloud, CANDIDATE, RUN, PLAN_SHA, GENERATIONS, None, services_run=services_run)
+        plan = cleanup.cleanup(cloud, CANDIDATE, RUN, PLAN_SHA, GENERATIONS, None,
+                               services_run=services_run, services_plan_sha=services_plan)
+        self.assertEqual(plan['imageBuilds']['services'], {'submitRunId': services_run, 'buildPlanSha256': services_plan})
+        self.assertEqual(plan['bindingsToRemove'], list(cleanup.REPOSITORIES))
+        self.assertEqual(cloud.writes, [])
+
 
 if __name__ == '__main__':
     unittest.main()

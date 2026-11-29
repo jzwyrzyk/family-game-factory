@@ -24,23 +24,26 @@ REPOSITORIES = {
 require = planner.require
 
 
-def validate_builds(cloud, candidate, run, plan_sha, generations):
+def validate_builds(cloud, candidate, provenance, generations):
     manifest = {**TARGET, 'sourceSha': candidate}
     plan_runs, build_ids = set(), set()
     for group, components in runtime.GROUPS.items():
+        expected = provenance[group]
         raw = cloud.read(f'{runtime.RECEIPTS}{candidate}/{group}/verified.json', generations[group], 100_000)
         receipt = json.loads(raw)
         require(validate_receipt(manifest, receipt) == components
                 and receipt.get('status') == 'build-verified' and receipt.get('verified') is True
-                and receipt.get('submitRunId') == run and receipt.get('planSha256') == plan_sha,
+                and receipt.get('submitRunId') == expected['submitRunId'] and receipt.get('planSha256') == expected['buildPlanSha256'],
                 'DEV_IMAGE_CLEANUP_VERIFIED_BUILD_REQUIRED')
         images = receipt.get('images')
         require(isinstance(images, dict) and set(images) == set(components)
                 and all(valid_image(manifest, component, images[component]) for component in components),
                 'DEV_IMAGE_CLEANUP_VERIFIED_DIGESTS_REQUIRED')
-        plan_runs.add(receipt.get('planRunId'))
+        plan_run = receipt.get('planRunId')
+        require(valid_number(plan_run) and plan_run != expected['submitRunId'], 'DEV_IMAGE_CLEANUP_BUILD_RUN_MISMATCH')
+        plan_runs.add(plan_run)
         build_ids.add(receipt['buildId'])
-    require(len(plan_runs) == 1 and all(valid_number(value) and value != run for value in plan_runs)
+    require(len(plan_runs) == len({item['submitRunId'] for item in provenance.values()})
             and len(build_ids) == len(runtime.GROUPS), 'DEV_IMAGE_CLEANUP_BUILD_RUN_MISMATCH')
 
 
@@ -64,13 +67,21 @@ def without_reader(current):
     return policy
 
 
-def cleanup(cloud, candidate, run, plan_sha, generations, approved_sha):
+def cleanup(cloud, candidate, run, plan_sha, generations, approved_sha, *, services_run=None, services_plan_sha=None):
+    require((services_run, services_plan_sha) == (None, None)
+            or (valid_number(services_run) and services_run != run and isinstance(services_plan_sha, str)
+                and re.fullmatch(r'[a-f0-9]{64}', services_plan_sha) and services_plan_sha != plan_sha),
+            'DEV_IMAGE_CLEANUP_EXACT_REPAIRED_BUILD_REQUIRED')
+    provenance = {
+        'app': {'submitRunId': run, 'buildPlanSha256': plan_sha},
+        'services': {'submitRunId': services_run or run, 'buildPlanSha256': services_plan_sha or plan_sha},
+    }
     cloud.verify_target()
-    validate_builds(cloud, candidate, run, plan_sha, generations)
+    validate_builds(cloud, candidate, provenance, generations)
     current = {name: cloud.get_policy(key) for name, key in REPOSITORIES.items()}
     updated = {name: without_reader(policy) for name, policy in current.items()}
     changes = [name for name in REPOSITORIES if policies.exact_policy(current[name]) != policies.exact_policy(updated[name])]
-    plan = {'target': TARGET, 'candidate': candidate, 'submitRunId': run, 'buildPlanSha256': plan_sha,
+    plan = {'target': TARGET, 'candidate': candidate, 'imageBuilds': provenance,
             'receiptGenerations': generations, 'member': setup.MEMBER, 'role': READ_ROLE,
             'repositories': list(REPOSITORIES), 'bindingsToRemove': changes,
             'policyFingerprints': {name: planner.digest({**policies.exact_policy(value), 'etag': value['etag']})
@@ -85,7 +96,7 @@ def cleanup(cloud, candidate, run, plan_sha, generations, approved_sha):
         require(policies.exact_policy(cloud.get_policy(key)) == policies.exact_policy(updated[name]),
                 'DEV_IMAGE_CLEANUP_POLICY_READBACK_MISMATCH')
     return {'status': 'DEV_IMAGE_READER_CLEANUP_VERIFIED', 'target': TARGET, 'candidate': candidate,
-            'submitRunId': run, 'receiptGenerations': generations, 'planSha256': digest,
+            'imageBuilds': provenance, 'receiptGenerations': generations, 'planSha256': digest,
             'repositories': list(REPOSITORIES), 'bindingsRemoved': len(changes)}
 
 
@@ -93,6 +104,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('candidate', 'submit-run', 'build-plan-sha256', 'app-image-generation', 'service-image-generation'):
         parser.add_argument('--' + name, required=True)
+    parser.add_argument('--services-submit-run')
+    parser.add_argument('--services-plan-sha256')
     parser.add_argument('--approve-plan-sha256')
     args = parser.parse_args()
     try:
@@ -105,7 +118,8 @@ def main():
         token = planner.command(['gcloud', 'auth', 'print-access-token', '--quiet']).decode().strip()
         require(bool(token) and len(token.split()) == 1, 'DEV_IMAGE_CLEANUP_ADMIN_LOGIN_REQUIRED')
         result = cleanup(setup.AdminCloud(token), args.candidate, args.submit_run, args.build_plan_sha256,
-                         generations, args.approve_plan_sha256)
+                         generations, args.approve_plan_sha256, services_run=args.services_submit_run,
+                         services_plan_sha=args.services_plan_sha256)
         print(json.dumps(result, sort_keys=True))
         return 0
     except (planner.DevError, AttributeError, KeyError, ValueError, OSError, TypeError) as error:
