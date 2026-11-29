@@ -30,6 +30,10 @@ on:
         description: Required for build-dev-images. Exact reviewed draft PR 226 head.
         required: false
         type: string
+      services_retry:
+        description: Optional original run, plan and receipt identities for a services-only build retry
+        required: false
+        type: string
 permissions: {}
 concurrency:
   group: dev-release-initiation
@@ -51,6 +55,7 @@ jobs:
       RELEASE_PLAN_GENERATION: ${{ inputs.plan_generation }}
       RELEASE_PLAN_SHA256: ${{ inputs.plan_sha256 }}
       RELEASE_IMAGE_CANDIDATE: ${{ inputs.candidate }}
+      RELEASE_IMAGE_SERVICES_RETRY: ${{ inputs.services_retry }}
       RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
       RELEASE_INSTALLATION_ID: ${{ vars.RELEASE_INSTALLATION_ID }}
       RELEASE_BOT_ID: ${{ vars.RELEASE_BOT_ID }}

@@ -108,6 +108,20 @@ class InitiatorTests(unittest.TestCase):
                 r.initiate(rejected, {**settings, **change})
             self.assertFalse(rejected.calls)
 
+    def test_services_retry_uses_the_same_protected_dispatch_route(self):
+        settings = {**env(), 'RELEASE_OPERATION': 'build-dev-images', 'DEV_IMAGE_DISPATCH_APPROVED_SHA': 'a' * 40,
+                    'RELEASE_IMAGE_CANDIDATE': 'e' * 40, 'RELEASE_PLAN_RUN_ID': '712', 'RELEASE_PLAN_SHA256': 'd' * 64}
+        retry = {'runId': '95', 'planRunId': '94', 'operatorSource': 'c' * 40, 'planSha256': 'c' * 64,
+                 'appSubmittedGeneration': '9888', 'servicesSubmittedGeneration': '9889',
+                 'servicesBuildId': 'aaaaaaaa-aabb-ccdd-eeff-bbbbbbbbbbbb'}
+        route, gate, inputs = r.intent({**settings, 'RELEASE_IMAGE_SERVICES_RETRY': json.dumps(retry)}, 'b' * 40)
+        self.assertEqual((route, gate), (r.IMAGE_WORKFLOW, r.IMAGE_ENVIRONMENT))
+        self.assertEqual(json.loads(inputs['services_retry']), retry)
+        for invalid in ({**retry, 'planRunId': '712'}, {**retry, 'extra': 'fixture'},
+                        {**retry, 'servicesSubmittedGeneration': 'latest'}):
+            with self.subTest(invalid=invalid), self.assertRaises(r.Stop):
+                r.intent({**settings, 'RELEASE_IMAGE_SERVICES_RETRY': json.dumps(invalid)}, 'b' * 40)
+
     def test_approval_safeguard_changes_block_before_key(self):
         for change in ('bypass', 'self_review', 'reviewer'):
             api, signer = FakeGitHub(), Mock()

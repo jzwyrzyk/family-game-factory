@@ -67,6 +67,8 @@ The [runtime image workflow](../../.github/workflows/jems-dev-runtime-images.yml
 
 The build job publishes one app image and one group of four service and sandbox images through the existing DEV `jems-dev-build` account. Both recipes use E2_MEDIUM in `us-east5`, with a 30-minute job limit each. At the published $0.003 per minute, the two builds would use up to $0.18 of compute. Cloud Logging, source and image storage, and applicable network charges are separate. [Cloud Build price by region](https://cloud.google.com/build/pricing-update#columbus_us-east5)
 
+The sandbox Dockerfile uses BuildKit features. The DEV recipe enables `DOCKER_BUILDKIT=1` for that build step and records the choice in the immutable receipt. The verifier uses the recipe recorded at submission, including for older receipts. [Cloud Build Docker version](https://docs.cloud.google.com/build/docs/interacting-with-dockerhub-images#working_with_docker_client_versions)
+
 | Setup item | Proposed scope to validate before installation |
 | --- | --- |
 | GitHub environment | `jems-dev-runtime-images` for `main` only, sole owner reviewer, self-review prevention and administrator bypass disabled. Pin the existing DEV dispatcher bot's allocated login and numeric ID in this environment. |
@@ -76,6 +78,10 @@ The build job publishes one app image and one group of four service and sandbox 
 | Private dispatcher | Update the existing credential-free template and approved commit pin after source integration. Set `DEV_IMAGE_DISPATCH_APPROVED_SHA` after the GitHub and Google settings pass readback. Existing repository selection and key custody apply. |
 
 Before each submission, the helper creates and reads back an immutable intent at `runtime-images/<candidate>/<group>/intent.json`. The first accepted response records `submitted.json`. Only Cloud Build provenance and digest verification in Artifact Registry earn `verified.json`. A lost response, expired plan, changed source or an existing intent stops submission. For recovery, inspect the existing intent and exact Cloud Build operation tag before any separate retry decision. Image publication is the only cloud execution in this workflow. Runtime configuration, service deployment, narration and coach activation, worker execution and Family Beta staging retain their existing gates.
+
+For an observed terminal sandbox build-step failure after all three preceding service steps succeeded, the owner can request one services-only retry. The credential-free `plan` takes a `services_retry` JSON object with `runId`, `operatorSource`, `planRunId`, `planSha256`, `appSubmittedGeneration`, `servicesSubmittedGeneration` and `servicesBuildId` from the original protected run and its immutable submission receipts. The new plan binds those exact inputs and the service recipe. Pass the same JSON through `build-dev-images` with the new plan run and digest. The existing GitHub owner gate still applies. The build independently checks the original approval, verifies the recorded failure and source archive, and recovers the original app proof if its verification receipt is missing. It submits only the services group and saves the new intent and submission under `services/retry-1/`. The successful retry writes the create-only `services/verified.json`. The original app and services submissions remain available for audit. Image verification and cleanup may use different submission run IDs for app and services.
+
+For a terminal Cloud Build failure, the hosted job reports the image group, the build status and any recognized failure category. Detailed Cloud Build output remains in Google Cloud. [Cloud Build result metadata](https://docs.cloud.google.com/build/docs/api/reference/rest/v1/projects.builds)
 
 ## Why this custody boundary
 

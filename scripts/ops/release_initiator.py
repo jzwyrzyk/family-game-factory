@@ -93,6 +93,7 @@ def intent(env, source):
     operation = env.get('RELEASE_OPERATION', 'plan')
     inputs = {'source': source}
     candidate = env.get('RELEASE_IMAGE_CANDIDATE', '')
+    services_retry = env.get('RELEASE_IMAGE_SERVICES_RETRY', '')
     if operation == 'build-dev-images':
         require(env.get('DEV_IMAGE_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'),
                 'dev_image_dispatch_not_installed')
@@ -101,8 +102,23 @@ def intent(env, source):
         require(re.fullmatch(r'[a-f0-9]{40}', candidate) and re.fullmatch(r'[1-9][0-9]{0,19}', inputs['plan_run_id'])
                 and re.fullmatch(r'[a-f0-9]{64}', inputs['plan_sha256']) and not env.get('RELEASE_PLAN_GENERATION'),
                 'exact_dev_image_plan_required')
+        if services_retry:
+            require(len(services_retry) <= 1024, 'exact_dev_image_retry_inputs_required')
+            try:
+                retry = json.loads(services_retry)
+            except ValueError:
+                raise Stop('exact_dev_image_retry_inputs_required') from None
+            patterns = {'runId': r'[1-9][0-9]{0,19}', 'planRunId': r'[1-9][0-9]{0,19}',
+                        'operatorSource': r'[a-f0-9]{40}', 'planSha256': r'[a-f0-9]{64}',
+                        'appSubmittedGeneration': r'[1-9][0-9]{0,19}', 'servicesSubmittedGeneration': r'[1-9][0-9]{0,19}',
+                        'servicesBuildId': r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'}
+            require(isinstance(retry, dict) and set(retry) == set(patterns)
+                    and all(isinstance(retry[key], str) and re.fullmatch(pattern, retry[key])
+                            for key, pattern in patterns.items()) and retry['runId'] != retry['planRunId']
+                    and inputs['plan_run_id'] not in (retry['runId'], retry['planRunId']), 'exact_dev_image_retry_inputs_required')
+            inputs['services_retry'] = json.dumps(retry, sort_keys=True, separators=(',', ':'))
         return IMAGE_WORKFLOW, IMAGE_ENVIRONMENT, inputs
-    require(not candidate, 'unexpected_dev_image_candidate')
+    require(not candidate and not services_retry, 'unexpected_dev_image_candidate')
     if operation == 'plan':
         require(not any(env.get(name) for name in ('RELEASE_PLAN_RUN_ID', 'RELEASE_PLAN_GENERATION',
                                                   'RELEASE_PLAN_SHA256')), 'unexpected_plan_inputs')

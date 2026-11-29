@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T18:09:20.750Z",
-      "sourceDigest": "75d51304e0f17845fcc5a9274feae16ed7d40e3d21ca5da00f45092ca66caf68",
+      "reviewedAt": "2026-11-29T19:40:34.815Z",
+      "sourceDigest": "57f905380fca5967e27d84981e6ab7c31cf59daa9fade0fc153db763e80fad30",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact image plan and scoped build workflow, including the candidate metadata read permission and token refresh for build receipts. Existing role boundaries and production operations remain intact.",
+      "reviewReason": "Documented the owner-gated services-only retry, exact predecessor evidence and preservation of the successful app and original submission receipts.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
