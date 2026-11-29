@@ -6,7 +6,7 @@ The administrator verified the exact immutable-subject replacement on the DEV pl
 
 The direct-upload fix merged to protected main at `174be159296f6be1d0491fa7ec0f0b7005efeb8e` on November 28 at 7:33 p.m. Eastern. Its tree matched the tested head `6d8258b678d0b324d922bb6a5b5c36c0deca4ca0`. Nine hosted runs across seven workflows passed. Arcade journeys passed on its second attempt after the guided-creation browser check failed on the first. The runner creates `foundation/<run-id>/plan.json` with a generation-zero precondition and compares the created generation's bytes before reporting a SHA-256. [PR #241](https://github.com/jzwyrzyk/family-game-factory/pull/241) · [Arcade checks](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46205584249)
 
-The private dispatcher initiated one new plan for that merge. The App-attributed public run reached the owner gate on its first attempt. [Run 46207012373](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46207012373)
+The private dispatcher initiated the plan for that merge. After the owner approved the first-attempt App run, the planner obtained a token, wrote the private object and verified its generation byte for byte at 7:50 p.m. Eastern. The receipt binds run `46207012373` to generation `1795913437887173` and SHA-256 `499ae1334a6fd7bb3245981ce74b688833c9c2741b6d76e79a4135be2e46565b`. The API-enablement proposal contained one pending command. The run recorded zero infrastructure mutations. [Run 46207012373](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46207012373)
 
 ## DEV-first planning preparation — November 28
 
