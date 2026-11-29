@@ -83,9 +83,9 @@ The illustration makes both parts of Creative Studio visible. Layered paper-cut 
 
 | Asset | Placement |
 |---|---|
-| [Scene and code](../../public/art/creative-studio/v1/scene-and-code.webp) | Creative Studio welcome and other introductions to the feature. Use the transparent illustration beside the real action labels. |
-| [Scene and code tile](../../public/art/creative-studio/v1/scene-and-code-tile.webp) | Home destination and compact Creative Studio links. Use the smaller export of the same illustration. |
-| [Intro backdrop](../../public/art/creative-studio/v1/intro-backdrop.webp) | The first-visit arrow exercise. Keep the center quiet so children can follow the live dragon and gem. |
+| [Scene and code](../../public/art/creative-studio/scene-and-code-v1.webp) | Creative Studio welcome and other introductions to the feature. Use the transparent illustration beside the real action labels. |
+| [Scene and code tile](../../public/art/creative-studio/scene-and-code-tile-v1.webp) | Home destination and compact Creative Studio links. Use the smaller export of the same illustration. |
+| [Intro backdrop](../../public/art/creative-studio/intro-backdrop-v1.webp) | The first-visit arrow exercise. Keep the center quiet so children can follow the live dragon and gem. |
 
 These versioned feature assets are listed in the [shared illustration registry](../../src/design-system/artwork.ts). The approved factory workshop illustration supplied the style reference for the new raster art. The transparent welcome art depicts the concept, and the exercise background supports live sprites and controls. Follow the My Art layout standard for clear Creative Studio actions.
 

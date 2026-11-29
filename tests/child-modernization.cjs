@@ -42,7 +42,7 @@ try{for(const [name,width,height]of [['desktop',1440,1000],['landscape',1180,820
  assert.equal(await page.evaluate(()=>FG.learning.active),true,'Start is required to open the activity');
  await navigate(page,'#studioNavHome');await page.locator('#studioScenes').click();await page.locator('#creationIntroduction').waitFor({state:'visible'});await assertTextContrast(page,'.creation-intro-heading h2,.creation-intro-heading p,#creationIntroResult','movement instructions');
  const backdropPixels=await page.evaluate(async()=>{
-  const picture=new Image();picture.src=new URL('art/creative-studio/v1/intro-backdrop.webp',document.baseURI).href;await picture.decode();
+  const picture=new Image();picture.src=new URL('art/creative-studio/intro-backdrop-v1.webp',document.baseURI).href;await picture.decode();
   const expected=document.createElement('canvas');expected.width=800;expected.height=450;
   const context=expected.getContext('2d');
   const scale=Math.max(expected.width/picture.width,expected.height/picture.height);
