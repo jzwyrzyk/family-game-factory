@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T18:09:20.750Z",
-      "sourceDigest": "75d51304e0f17845fcc5a9274feae16ed7d40e3d21ca5da00f45092ca66caf68",
+      "reviewedAt": "2026-11-29T18:10:06.382Z",
+      "sourceDigest": "632a182f152843b2bcb4170f65c90c69539c68f2db9b8c0a6df072955416d61d",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact image plan and scoped build workflow, including the candidate metadata read permission and token refresh for build receipts. Existing role boundaries and production operations remain intact.",
+      "reviewReason": "Documented the initial expiring image-build trust setup, its exact approved scope, and policy readback before runtime image publication.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
