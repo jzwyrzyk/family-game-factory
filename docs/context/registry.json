@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T18:10:06.382Z",
-      "sourceDigest": "632a182f152843b2bcb4170f65c90c69539c68f2db9b8c0a6df072955416d61d",
+      "reviewedAt": "2026-11-29T18:53:05.792Z",
+      "sourceDigest": "0124f082777b08398c794cb3e707fe4289d76eb162109ae8b51de00266d088d7",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the initial expiring image-build trust setup, its exact approved scope, and policy readback before runtime image publication.",
+      "reviewReason": "Corrected the first DEV image setup for the unsupported Artifact Registry repository-level IAM condition and verified partial-install recovery with the original federation expiry.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
