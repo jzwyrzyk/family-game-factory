@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T14:40:15.316Z",
-      "sourceDigest": "c00487bfa347c29e4db73fbd9a9b8e1af5fd2c31e85e9eec2a52cf14f1c42eca",
+      "reviewedAt": "2026-11-29T16:11:53.809Z",
+      "sourceDigest": "cbe7aef17d3b30338ea14bf0ecb753662fc485c2c6cbc67960b733ceca08f87b",
       "reviewOutcome": "updated",
-      "reviewReason": "Document canonical DEV provider inventory, the bounded identity checks, and which phase an interrupted administrator setup reached.",
+      "reviewReason": "Documented the portable DEV deployment helper source and the requirement to reserve a privately retained build intent before submitting from a protected workflow. Operations CI runs the DEV helper fixtures without cloud credentials. No active deployment workflow or authority is introduced.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
