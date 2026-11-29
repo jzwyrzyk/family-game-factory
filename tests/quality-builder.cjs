@@ -52,7 +52,8 @@ const { chromium } = require('playwright');
       };
       await page.clock.install();
       await page.goto(`http://127.0.0.1:${server.address().port}/arcade/?arcade=1`);
-      await page.waitForFunction(() => window.FG?.app);
+      // The legacy app is present before saved-progress recovery unlocks writes.
+      await page.waitForFunction(() => window.FG?.app && window.FG?.rewards);
       await page.evaluate(() => {
         // This suite isolates physical behavior using the normal recent-question budget.
         FG.store.changeProfile({ rate: 1 });
@@ -319,7 +320,7 @@ const { chromium } = require('playwright');
       await button('Toggle music').click();
       const music = (await state()).audio.music;
       await page.reload();
-      await page.waitForFunction(() => window.FG?.app);
+      await page.waitForFunction(() => window.FG?.app && window.FG?.rewards);
       await page.evaluate(() => FG.app.openGame('gum', {config:{qualityVersion:1,gravity:10,thrust:1,originalRules:true,gumBudget:10,jointStrength:1,highlightMatches:false,extraDecoys:0}}));
       assert.equal((await state()).mission, 'free');
       assert.deepEqual(await blueprint(), free);
