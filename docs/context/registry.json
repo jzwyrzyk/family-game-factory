@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T05:00:21.912Z",
-      "sourceDigest": "3a4fedc29c0a328a5e494f5adb82ba713517ffb21bc3c70638e3403e7d1d87b0",
+      "reviewedAt": "2026-11-29T05:03:40.599Z",
+      "sourceDigest": "08868fb472dd8f3ae8e640a1b1ed42e79e6eb1e0c558c6930a3453ae7708dbec",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the successful post-enablement DEV foundation inventory and its private receipt.",
+      "reviewReason": "Recorded the exact pending DEV foundation resource categories and the qualified executor dependency.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
