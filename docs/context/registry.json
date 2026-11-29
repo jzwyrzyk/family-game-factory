@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T18:09:20.750Z",
-      "sourceDigest": "75d51304e0f17845fcc5a9274feae16ed7d40e3d21ca5da00f45092ca66caf68",
+      "reviewedAt": "2026-11-29T18:53:05.792Z",
+      "sourceDigest": "0124f082777b08398c794cb3e707fe4289d76eb162109ae8b51de00266d088d7",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact image plan and scoped build workflow, including the candidate metadata read permission and token refresh for build receipts. Existing role boundaries and production operations remain intact.",
+      "reviewReason": "Corrected the first DEV image setup for the unsupported Artifact Registry repository-level IAM condition and verified partial-install recovery with the original federation expiry.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
