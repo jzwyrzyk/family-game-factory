@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-28T23:35:57.873Z",
-      "sourceDigest": "43658ce3b110dbefb848e7d8de0f10e29d5e309a5e4687586ddfb55fdb756a47",
+      "reviewedAt": "2026-11-29T00:15:50.729Z",
+      "sourceDigest": "87907eff61aab2cf64f0745eb830f741158a7e12fcf0272b800ff2704f93ffb8",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed DEV planner bootstrap, inventory and launcher pin. The DEV setup contract now records the repository-ID subject, scoped etag-guarded replacement and protected-plan evidence.",
+      "reviewReason": "Reviewed the DEV bootstrap subject, administrator repair and runner upload. The DEV setup guide now documents exact-object creation and generation-specific readback using the existing prefix grants.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

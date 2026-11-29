@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+import urllib.parse
 from pathlib import Path
 from unittest.mock import Mock, patch
 import dev_foundation_plan as p
@@ -121,38 +122,41 @@ class PlanTests(unittest.TestCase):
             with self.assertRaisesRegex(p.DevError, "Public DEV data access forbidden"):
                 p.build_plan(target, "a" * 40, "1234", cloud)
 
+    def setUp(self):
+        self.plan = {'runId': '1234', 'operatorSource': 'a' * 40, 'kind': 'dev-foundation-proposal',
+                     'stage': 'foundation', 'pendingCommands': [['private-command']], 'reviewBy': 'later'}
+        self.metadata = {'projectNumber': p.PROJECT_NUMBER, 'location': 'US-EAST5',
+                         'iamConfiguration': {'uniformBucketLevelAccess': {'enabled': True},
+                                              'publicAccessPrevention': 'enforced'}}
+        self.created = {'bucket': p.BUCKET, 'name': 'foundation/1234/plan.json', 'generation': '7123'}
+
     def test_private_storage_and_readback(self):
-        m=p.target('300049441641');plan={'runId':'1234','operatorSource':'a'*40,'kind':'dev-foundation-proposal',
-         'stage':'foundation','pendingCommands':[['private-command','adult@example.invalid']], 'reviewBy':'later'}
-        calls=[];raw=None
-        def run(args):
-            nonlocal raw
-            calls.append(args)
-            if args[2:4]==['buckets','describe']:
-                self.assertIn('--raw', args)
-                return json.dumps({
-                    'projectNumber': m['projectNumber'],
-                    'location': 'US-EAST5',
-                    'iamConfiguration': {
-                        'uniformBucketLevelAccess': {'enabled': True},
-                        'publicAccessPrevention': 'enforced',
-                    },
-                }).encode()
-            if args[2]=='cp':
-                self.assertIn('--if-generation-match=0', args)
-                self.assertEqual(args[4], f'gs://{p.BUCKET}/foundation/1234/')
-                self.assertEqual(Path(args[3]).name, 'plan.json')
-                raw = Path(args[3]).read_bytes()
-                return b''
-            if args[2]=='cat':
-                self.assertEqual(args[3], f'gs://{p.BUCKET}/foundation/1234/plan.json')
-                return raw
-            raise AssertionError(args)
-        with tempfile.TemporaryDirectory() as tmp,patch.object(p,'command',side_effect=run):
-            receipt=p.store_plan(m,plan,{'RUNNER_TEMP':tmp})
-        self.assertNotIn('adult@example.invalid',json.dumps(receipt))
-        self.assertEqual(receipt['planSha256'],p.digest(plan))
-        self.assertEqual(len(calls),3)
+        raw = p.canonical(self.plan)
+        opener = Mock()
+        opener.open.side_effect = [io.BytesIO(p.canonical(self.created)), io.BytesIO(raw)]
+        with patch.object(p, 'command', side_effect=[p.canonical(self.metadata), b'fixture-token']) as cmd, \
+             patch.object(p.urllib.request, 'build_opener', return_value=opener) as build:
+            receipt = p.store_plan(p.target(p.PROJECT_NUMBER), self.plan)
+        self.assertEqual([c.args[0] for c in cmd.call_args_list], [
+            ['gcloud', 'storage', 'buckets', 'describe', 'gs://' + p.BUCKET, '--raw', '--format=json'],
+            ['gcloud', 'auth', 'print-access-token', '--account=' + p.ACCOUNT, '--project=' + p.PROJECT, '--quiet']])
+        self.assertIsInstance(build.call_args.args[0], p.NoRedirect)
+        upload, download = [c.args[0] for c in opener.open.call_args_list]
+        base, query = upload.full_url.split('?')
+        self.assertEqual(base, f'https://storage.googleapis.com/upload/storage/v1/b/{p.BUCKET}/o')
+        self.assertEqual(urllib.parse.parse_qs(query), {
+            'uploadType': ['media'], 'name': ['foundation/1234/plan.json'],
+            'ifGenerationMatch': ['0'], 'fields': ['bucket,name,generation']})
+        self.assertEqual((upload.get_method(), upload.data), ('POST', raw))
+        self.assertEqual(download.full_url, f'https://storage.googleapis.com/storage/v1/b/{p.BUCKET}/'
+                         'o/foundation%2F1234%2Fplan.json?alt=media&generation=7123')
+        self.assertEqual((download.get_method(), download.data), ('GET', None))
+        for request in (upload, download):
+            self.assertEqual(request.get_header('Authorization'), 'Bearer fixture-token')
+        self.assertEqual(receipt['objectGeneration'], '7123')
+        self.assertEqual(receipt['planSha256'], p.digest(self.plan))
+        self.assertNotIn('private-command', json.dumps(receipt))
+        self.assertNotIn('fixture-token', json.dumps(receipt))
 
     def test_foreign_or_public_bucket_cannot_receive_plan(self):
         for extra in [{'project_number':'1092405124984'},{'public_access_prevention':'inherited'},
@@ -160,17 +164,42 @@ class PlanTests(unittest.TestCase):
             metadata={'project_number':'300049441641','location':'US-EAST5',
                       'uniform_bucket_level_access':True,'public_access_prevention':'enforced',**extra}
             with patch.object(p,'command',return_value=json.dumps(metadata).encode()) as command:
-                with self.assertRaises(p.DevError):p.store_plan(p.target('300049441641'),{}, {})
+                with self.assertRaises(p.DevError): p.store_plan(p.target(p.PROJECT_NUMBER), {})
                 self.assertEqual(command.call_count,1)
 
-    def test_upload_failure_does_not_replay(self):
-        metadata={'project_number':'300049441641','location':'US-EAST5',
-                  'uniform_bucket_level_access':True,'public_access_prevention':'enforced'}
-        with patch.object(p,'command',side_effect=[json.dumps(metadata).encode(),p.DevError('uncertain')]) as command:
-            with self.assertRaises(p.PlanStageFailure) as failure:
-                p.store_plan(p.target('300049441641'), {'runId': '1234'}, {})
-            self.assertEqual(failure.exception.stage, 'private_plan_upload')
-            self.assertEqual(command.call_count,2)
+    def test_failed_or_uncertain_upload_never_replays_or_emits_receipt(self):
+        for error in [urllib.error.HTTPError('private-url', n, 'private-error', {}, io.BytesIO(b'private-body'))
+                      for n in (302, 403, 412)] + [TimeoutError('private-error')]:
+            with self.subTest(error=type(error).__name__):
+                opener = Mock()
+                opener.open.side_effect = error
+                with patch.object(p, 'command', side_effect=[p.canonical(self.metadata), b'fixture-token']), \
+                     patch.object(p.urllib.request, 'build_opener', return_value=opener), \
+                     self.assertRaises(p.PlanStageFailure) as failure:
+                    p.store_plan(p.target(p.PROJECT_NUMBER), self.plan)
+                self.assertEqual(failure.exception.stage, 'private_plan_upload')
+                self.assertNotIn('private-', str(failure.exception))
+                self.assertEqual(opener.open.call_count, 1)
+
+    def test_mismatched_object_generation_or_readback_never_returns_receipt(self):
+        for change, readback, stage in [
+            ({'name': 'other'}, None, 'private_plan_upload'),
+            ({'bucket': 'other'}, None, 'private_plan_upload'),
+            ({'generation': '1&alt=media'}, None, 'private_plan_upload'),
+            ({}, b'different', 'private_plan_readback'),
+            ({}, p.canonical(self.plan) + b'x', 'private_plan_readback')]:
+            with self.subTest(change=change, stage=stage):
+                responses = [io.BytesIO(p.canonical({**self.created, **change}))]
+                if readback is not None:
+                    responses.append(io.BytesIO(readback))
+                opener = Mock()
+                opener.open.side_effect = responses
+                with patch.object(p, 'command', side_effect=[p.canonical(self.metadata), b'fixture-token']), \
+                     patch.object(p.urllib.request, 'build_opener', return_value=opener), \
+                     self.assertRaises(p.PlanStageFailure) as failure:
+                    p.store_plan(p.target(p.PROJECT_NUMBER), self.plan)
+                self.assertEqual(failure.exception.stage, stage)
+                self.assertEqual(opener.open.call_count, len(responses))
 
     def test_public_failure_reports_only_the_stage_and_error_type(self):
         output = io.StringIO()
@@ -231,7 +260,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual([r.full_url for r in requests], [root, root + ':testIamPermissions'])
         self.assertEqual(json.loads(requests[1].data), {'permissions': ['resourcemanager.projects.get', 'serviceusage.services.use']})
         self.assertNotIn('private', json.dumps(result))
-        self.assertIsNone(p.NoDiagnosticRedirect().redirect_request())
+        self.assertIsNone(p.NoRedirect().redirect_request())
 
     def test_access_probe_diagnostic_denial_is_unknown_not_denied_and_never_retried(self):
         payload = {'error': {'message': 'private-token', 'details': [

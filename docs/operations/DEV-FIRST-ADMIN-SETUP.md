@@ -231,7 +231,7 @@ The administrator found the legacy name-only member on the planner account. GitH
 
 For this correction, use the pinned bootstrap helper with `--replace-planner-subject`. Its default is a read-only preview. After owner authorization, add `--apply` for a single etag-guarded replacement in the unconditional planner binding. The helper requests policy version 3, preserves the returned policy version and all other members and bindings, and compares the policy after the write. A conflict or uncertain write requires readback before proceeding. The helper prints a sanitized receipt.
 
-After a verified repair, use the private DEV initiator for one fresh request at the approved protected-main SHA. The owner approves the actual App-attributed run. Verify an authenticated planner API operation and the workflow's byte-for-byte readback of the private plan object for that run. Record the source, run ID and plan digest.
+After a verified repair, use the private DEV initiator for one fresh request at the approved protected-main SHA. The runner creates the exact `foundation/<run-id>/plan.json` object using a Cloud Storage media upload with `ifGenerationMatch=0`. It reads the returned generation directly, compares the downloaded bytes with the proposal and reports the SHA-256. The owner approves the run in GitHub. The runner handles the entire file transfer.
 
 ## Cost and spending boundaries
 
