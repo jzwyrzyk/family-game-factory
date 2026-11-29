@@ -32,6 +32,8 @@ The local backup uses known female English voices with `localService=true`, pref
 
 The natural route accepts at most 2,000 characters and 4,000 UTF-8 bytes in one explicit read. Longer content is read completely with an eligible device voice; the client does not truncate it or turn one tap into several metered requests. If no eligible voice exists, it reports unavailability and leaves the text visible.
 
+Creative Studio includes short recordings of its fixed welcome, first activity directions and two completion messages. They play on an explicit tap, including in a disconnected preview or on a device without an installed voice. The trusted interface selects the clip. Child-authored dialogue, actor names and scene text keep the existing narration rules. Recordings were synthesized locally from authored text using Kokoro 82M v1.0 ONNX (revision `1939ad2a8e416c0acfeecc08a694d14ef25f2231`, Apache-2.0), the `af_heart` voice and `kokoro-js` 1.2.1. The app ships only the four compressed clips. [Model provenance](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/1939ad2a8e416c0acfeecc08a694d14ef25f2231)
+
 ## Validation boundary
 
 Narrator units cover explicit start/stop, delayed voice discovery, quality ordering, local-only preview, status-before-text, late/cancelled results, actual media-start evidence, object URL cleanup and no replay after failure. Math/English browser cases cover the rendered controls, ordinary keyboard order and evidence behavior. Production browser/physical-device acceptance and a listening review of the intended natural voice remain separate from synthetic audio tests.

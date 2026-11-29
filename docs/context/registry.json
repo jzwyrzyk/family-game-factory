@@ -168,10 +168,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-26T22:12:16.152Z",
-      "sourceDigest": "4c7a1db83673a81b4d7e5ac0192ad982e3d684643b4be3af1f33fc31e441ed03",
-      "reviewOutcome": "updated",
-      "reviewReason": "Documented shared presentation and retained creator choice in the consolidated release.",
+      "reviewedAt": "2026-11-29T01:17:58.055Z",
+      "sourceDigest": "4f20b3606e4a3e1f3cb71e0fd4f3ce39b9ea4ab34b2c03c4fae866b50cf75849",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Recorded authored directions preserve the established tap-only narration and the child remains the author of scene dialogue and artwork.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -332,10 +332,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-26T22:12:16.318Z",
-      "sourceDigest": "5993bf02b11990959cf73d7e4cbd5218fa296d91b015d2aa2ad6b95e127e75d9",
+      "reviewedAt": "2026-11-29T01:17:58.507Z",
+      "sourceDigest": "4ff1b577072d6afb97b4dce60b44b8757d442a7b6b82f7fbc1dba0d23625919a",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected component imports, destination callbacks, context navigation and specialist host styles.",
+      "reviewReason": "Documented the bundled Creative Studio readings and kept authored instructions distinct from profile-specific or hosted narration.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -436,10 +436,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "47a8d0911954e9fbe6367ff63ae3413b6a1b1b4b86483cec5a9cde97ab1737ab",
-      "reviewedAt": "2026-11-26T22:12:17.359Z",
+      "sourceDigest": "6bd123cb686e924e0bf6ffdfbca93b8873fcdf92d7ca6221730523de56f091cc",
+      "reviewedAt": "2026-11-29T01:17:59.558Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Checked Creative canvas and state ownership against the joined branch. Only host presentation is migrated.",
+      "reviewReason": "Documented playback of the fixed introduction and its two outcomes without a browser voice or a remote provider.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-28T06:26:38.371Z",
-      "sourceDigest": "d9bf19d414efb8cdf30c2be9fc6773550d5e91a9134414298d840ea388a2c237",
-      "reviewOutcome": "updated",
-      "reviewReason": "Qualified the restored DEV archive dependency closure and documented credential-free GitHub transport fault tests, native remote-state durability and limits. Hosted package and aggregate failures from the first port checkpoint remain recorded pending the corrected run.",
+      "reviewedAt": "2026-11-29T01:17:59.890Z",
+      "sourceDigest": "5baaf1c9c176aedce57c2a7d97894dc35b1aa789b93e4cf30bd84652865a9767",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Extended the existing child modernization fixture to observe real bundled audio with an empty voice list, with no change to workflow coverage or release gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1680,10 +1680,10 @@
         "tests/game-art/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "75da86ee38ffd413983144a65841797ae3cad93bdfb260fc95862a556ce3eb29",
-      "reviewedAt": "2026-11-26T22:35:33.549Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Verified that the drawing smoke still saves and reloads original art with identical privacy, artwork and revision contracts after adjusting the full-size download timeout.",
+      "sourceDigest": "521a4d99b40908e9b01589d7c8a509f7547a5fff3542d14ad7ed2a28b0639593",
+      "reviewedAt": "2026-11-29T01:18:00.282Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "Aligned the onboarding badges and documented where the selected artwork can jump or show its speech bubble without changing original-byte or movement ownership.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",

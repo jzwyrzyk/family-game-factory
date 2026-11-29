@@ -41,6 +41,7 @@ import './style.css';
 import './landing.css';
 import { applyPalArtworkMask } from '../pals/presentation-image';
 import {createStudioIntroduction} from './introduction';
+import {STUDIO_WELCOME, studioDirectionRecording} from './recorded-directions';
 
 type Host = {
   enter(): boolean | Promise<boolean>;
@@ -175,8 +176,8 @@ export function installCreationStudio(host: Host) {
   const status = (message: string, error = false) => { $('creationStatus').textContent = message; $('creationStatus').classList.toggle('is-error', error); };
   const readingTools=node('div','creation-reading-tools'); readingTools.id='creationReadingTools';
   function readingText() {
-    if(!introduction.element.hidden)return 'Can you reach the gem? Choose arrows. Press Play. See what happens. You can skip for now.';
-    if(!$('creationWelcome').hidden)return 'Creative Studio. Make a scene, rebuild a scene, or try an experiment. Choose what you want to make.';
+    if(!introduction.element.hidden)return introduction.readingText();
+    if(!$('creationWelcome').hidden)return STUDIO_WELCOME;
     const message=$('creationStatus').textContent?.trim();
     const feedback=$('creationFeedback');
     if(scene && !feedback.hidden && feedback.textContent?.trim())return [message,feedback.textContent,$('creationChallengeBrief').querySelector('.creation-hint')?.textContent].filter(Boolean).join('. ');
@@ -184,7 +185,9 @@ export function installCreationStudio(host: Host) {
     if(scene){const actor=scene.actors.find(actor=>actor.id===selectedActor);return [message,'Choose a character, add an action, then press Play to see what happens.',actor?'You are editing '+actor.name+'.':'',$('creationSceneWords').textContent].filter(Boolean).join(' ');}
     return [message,$('creationSubtitle').textContent,$('creationChallengeShelf').hidden?'Choose a world or open one of your saved scenes.':'Choose a scene challenge. Watch it, then rebuild it your way.'].filter(Boolean).join('. ');
   }
-  const sceneReading=createReadAloudControl({text:readingText,deviceOnly:()=>isEarlyGrade(profileGrade(FG.store.current())),canRead:()=>visible&&!FG.learning.active});
+  const sceneReading=createReadAloudControl({text:readingText,recording:text=>
+    !introduction.element.hidden||!$('creationWelcome').hidden?studioDirectionRecording(text):undefined,
+    deviceOnly:()=>isEarlyGrade(profileGrade(FG.store.current())),canRead:()=>visible&&!FG.learning.active});
   sceneReading.button.id='creationRead';sceneReading.button.dataset.action='read-creation';
   readingTools.append(sceneReading.element);$('creationHeadingActions').prepend(readingTools);
   const actorReading=createReadAloudControl({text:()=>[$('creationActorDialogTitle').textContent,$('creationActorArtStatus').textContent,'Choose a character to add it to your scene.'].filter(Boolean).join('. '),canRead:()=>visible&&!FG.learning.active&&$<HTMLDialogElement>('creationActorDialog').open});

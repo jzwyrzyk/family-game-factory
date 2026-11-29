@@ -144,10 +144,13 @@ export function installArtStudio(host:Host){
     const path=button('Draw a path','edit',()=>openPath(false));path.id='artDrawPath';
     const steps=button('Plot a path with arrows','edit',()=>openPath(true));steps.id='artStepPath';
     const scene=button('Use in Creative Studio','grid',async()=>{await host.openScene({drawingId:item.id,...(choice.value?{rigId:choice.value}:{})});});scene.id='artUseScene';
+    const sceneTip=node('p','art-small','In a scene, make your picture jump or give it something to say.');
+    sceneTip.id='artSceneTip';
+    scene.setAttribute('aria-describedby',sceneTip.id);
     const hunt=button('Make a picture hunt','play',()=>host.openScene({drawingId:item.id,...(choice.value?{rigId:choice.value}:{})},'picture-hunt'));
     hunt.id='artPictureHunt';
     const car=button('Make a Rally game','arrow',async()=>{const at=epoch;await host.openCar(choice.value,()=>current(captured,at));});car.id='artUseRally';
-    const updateCar=()=>{car.hidden=!versions.some(r=>r.id===choice.value&&r.assembly.kind==='car');};choice.onchange=updateCar;updateCar();actions.append(animate,openEditor,path,steps,scene,hunt,car);pane.append(actions);
+    const updateCar=()=>{car.hidden=!versions.some(r=>r.id===choice.value&&r.assembly.kind==='car');};choice.onchange=updateCar;updateCar();actions.append(animate,openEditor,path,steps,scene,hunt,car);pane.append(actions,sceneTip);
     if(!item.archived){
       const roleLabel=node('label','art-version-label','In my game, this picture is a…');
       const role=node('select');role.id='artGameRole';
@@ -217,7 +220,7 @@ export function installArtStudio(host:Host){
     game.append(node('p','','Give your picture wheels to drive it in Rally.'),button('Build a Rally car','edit',()=>{
       if(current(captured,run) && selected===saved.id) $<HTMLButtonElement>('artEditMovement').click();
     }));
-    options.append(move,scene,game,button('Keep it in My Art','check',async()=>{
+    options.append(move,scene,$('artSceneTip'),game,button('Keep it in My Art','check',async()=>{
       if(!current(captured,run)) return;
       selected=''; pane.hidden=true; renderGrid();
       const card=Array.from($('artGrid').querySelectorAll<HTMLButtonElement>('[data-art-id]')).find(card=>card.dataset.artId===saved.id);

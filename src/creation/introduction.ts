@@ -4,6 +4,7 @@ import {createIllustratedStarter} from './projects';
 import type {CreationBlock} from './model';
 import type {GuideHost} from '../studio/guide-card';
 import {iconMarkup} from '../brand/icons';
+import {INTRO_COMPLETE, INTRO_DIRECTIONS, INTRO_TRY_AGAIN} from './recorded-directions';
 
 /** A transient first try in the real interpreter. No project, reward or assessment write. */
 export function createStudioIntroduction(guidance:GuideHost|undefined,leave:()=>void){
@@ -26,11 +27,12 @@ export function createStudioIntroduction(guidance:GuideHost|undefined,leave:()=>
   stop();if(!actions.length){result.textContent='Choose an arrow to give your dragon a step.';return;}
   const token=epoch;try{await stage.prepare(project,()=>token===epoch&&!element.hidden);}catch{return;}if(token!==epoch)return;
   engine=new SceneEngine(project);engine.start();running=true;prior=0;result.textContent='Your instructions are moving the dragon.';
-  const animate=(time:number)=>{if(!running||element.hidden)return;const delta=prior?Math.min(50,time-prior):16;prior=time;const snapshot=engine.advance(delta);draw();if(snapshot.status==='completed'){running=false;const actor=snapshot.actors.find(a=>a.id==='explorer')!;result.textContent=Math.abs(actor.x-500)<45&&Math.abs(actor.y-225)<45?'You reached it! Your steps made that happen.':'Where did your dragon stop? Change a step and try again.';}else frame=requestAnimationFrame(animate);};frame=requestAnimationFrame(animate);
+  const animate=(time:number)=>{if(!running||element.hidden)return;const delta=prior?Math.min(50,time-prior):16;prior=time;const snapshot=engine.advance(delta);draw();if(snapshot.status==='completed'){running=false;const actor=snapshot.actors.find(a=>a.id==='explorer')!;result.textContent=Math.abs(actor.x-500)<45&&Math.abs(actor.y-225)<45?INTRO_COMPLETE:INTRO_TRY_AGAIN;}else frame=requestAnimationFrame(animate);};frame=requestAnimationFrame(animate);
  };
  const finish=()=>{try{guidance?.dismiss('studio-intro');stop();element.hidden=true;leave();}catch{result.textContent='Could not save your choice. Try again.';}};
  element.querySelector<HTMLButtonElement>('#creationIntroSkip')!.onclick=finish;element.querySelector<HTMLButtonElement>('#creationIntroDone')!.onclick=finish;
  window.addEventListener('factory-profile-before-change',()=>{stop();element.hidden=true;stage.clear();});
  window.addEventListener('factory-page',()=>{stop();});
- return {element,show(){element.hidden=false;reset();element.querySelector<HTMLElement>('h2')!.focus({preventScroll:true});},hide(){stop();element.hidden=true;},needed:()=>!!guidance&&!guidance.isDismissed('studio-intro')};
+ return {element,show(){element.hidden=false;reset();element.querySelector<HTMLElement>('h2')!.focus({preventScroll:true});},hide(){stop();element.hidden=true;},needed:()=>!!guidance&&!guidance.isDismissed('studio-intro'),
+  readingText(){const feedback=result.textContent;return feedback===INTRO_COMPLETE||feedback===INTRO_TRY_AGAIN?feedback:INTRO_DIRECTIONS;}};
 }
