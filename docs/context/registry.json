@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T03:33:01.556Z",
-      "sourceDigest": "da11ccf9094a9955ea554f5bbb9a713e17594976e8a9358d54ad39eccd6890c3",
+      "reviewedAt": "2026-11-29T04:54:45.583Z",
+      "sourceDigest": "e20a07ce20b24d64a4371d4e5da83fb6fd93cada80f5d291a852d4ea9c4cd6f3",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled the approved private plan receipt with the verified protected-main API executor merge and the remaining administrator setup and apply gates.",
+      "reviewReason": "Recorded the successful owner-approved DEV API batch and exact private verification receipt.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

@@ -1,10 +1,18 @@
 # Jems delivery state
 
+## DEV API enablement verified on November 28 Eastern
+
+The one-time DEV setup finished at 11:36 p.m. Eastern. The administrator verified the separate keyless executor, its scoped roles and private evidence access, and the exact immutable GitHub subject. The receipt SHA-256 is `2388f7d59de40d670205fad49516cf44f61ac57b39246ed5bd97f4ad662134f6`. GitHub environment `jems-dev-api-enablement` allows only `main`, requires owner review, prevents self-review, and disables administrator bypass. The existing private dispatcher was updated and pinned to `fe012d98008fd1b616ebd40d3aab8083cc0ae88e`.
+
+The owner approved [read-only plan 46225855912](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46225855912) on protected main `5e3e2443ba8e9af2699ea230578197689dd2cf10`. The owner read the private plan generation `1795927486628618` and confirmed its SHA-256 `137b558a3cda477e5ffc8b8871d0ce088d18751d3a5172be60b7e1180ea019a8`. The verified batch listed Artifact Registry, Cloud Build, Firestore, Identity-Aware Proxy, Cloud Run, Secret Manager, Speech-to-Text and Text-to-Speech.
+
+The owner then approved [API enablement run 46226604357](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46226604357). It finished successfully on its first attempt at 11:53 p.m. Eastern. The keyless executor verified the live inventory after the change and read back the private `API_ENABLEMENT_VERIFIED` receipt at generation `1795928029031925`. All eight APIs are enabled in `jems-jzw-dev`. The next protected inventory determines which foundation resources remain to provision. Application deployment, live chat and Family Beta acceptance remain pending.
+
 ## DEV API enablement workflow source — November 28 Eastern
 
 [PR #243](https://github.com/jzwyrzyk/family-game-factory/pull/243) merged to protected main at `5e3e2443ba8e9af2699ea230578197689dd2cf10` at 10:31 p.m. Eastern. Its tree `5eb4bdbf989d40b3e0db128c8a1d7dc9d56dc98f` matches the tested prospective merge. All nine original hosted workflows passed, including the first-attempt Arcade run. [Qualification](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46219214448)
 
-The next milestone is the one-time approved DEV setup for the new GitHub environment, keyless executor and private dispatcher binding. Their live configuration and effective permissions have no acceptance receipt. Use a fresh plan on the installed source after setup. The 9:38 p.m. plan stays valid as a read-only inventory receipt for its earlier source. Applying the exact reviewed API batch earns a verified receipt, then the next inventory shows the remaining DEV foundation. [Executor setup and verification](docs/operations/RELEASE-INITIATION.md#first-dev-api-enablement-executor)
+At workflow merge time, the GitHub environment, keyless executor and private dispatcher binding still needed setup. The 9:38 p.m. plan stays valid as a historical read-only inventory receipt for its earlier source. Setup and live API acceptance were later verified as recorded above. [Executor setup and verification](docs/operations/RELEASE-INITIATION.md#first-dev-api-enablement-executor)
 
 ## DEV planner identity and private receipt — November 28 Eastern
 
@@ -16,7 +24,7 @@ The private dispatcher initiated the plan for that merge. After the owner approv
 
 The fresh owner-approved plan succeeded at 9:38 p.m. Eastern on the same protected source. The runner verified generation `1795919905200174` of `gs://jems-jzw-dev-infrastructure-plans/foundation/46215729917/plan.json` with SHA-256 `b91e2f553ea286ac2bfb76ed1073e2ccd66435119864f23a293807147f7a99a9`. The receipt reports one proposed API-enablement command, zero infrastructure mutations and no AI activation. The private proposal's recorded review window ends at 10:38 p.m. Eastern on November 28. The prior run remains historical evidence. [Fresh planning run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46215729917)
 
-Cloud Console access in the shared browser returned HTTP 403 before the private object could be opened. Only the planner's generation and digest readback are verified from this session. Review the exact API list with authorized DEV access and qualify the separate protected executor before applying the approved phase. Re-inventory DEV after API enablement to obtain the actual remaining foundation delta. [DEV approval order](docs/operations/DEV-FIRST-ADMIN-SETUP.md#approval-and-live-acceptance-order)
+Cloud Console access in the shared browser returned HTTP 403 before the earlier private object could be opened. The planner verified that generation and digest. The subsequent exact API review and successful application are recorded above. [DEV approval order](docs/operations/DEV-FIRST-ADMIN-SETUP.md#approval-and-live-acceptance-order)
 
 ## DEV-first planning preparation — November 28
 
