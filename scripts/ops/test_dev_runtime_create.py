@@ -76,6 +76,16 @@ class FirstRuntimeTests(unittest.TestCase):
         create.assert_not_called()
         self.assertEqual(cloud.writes, [])
 
+    def test_protected_readback_never_calls_create_and_appends_only_verified_evidence(self):
+        cloud = Cloud(MANIFEST)
+        with patch.object(runtime.image_ops, 'verify_current'), patch.object(runtime, 'create') as create, \
+             patch.object(runtime, 'verify_installed', return_value={'app': {'internal': 'fixture-only'}}):
+            result = runtime.readback(cloud, TARGET, cloud.request())
+        create.assert_not_called()
+        self.assertEqual([path for path, _ in cloud.writes], [CANDIDATE + '/protected-verified.json'])
+        self.assertEqual(result['status'], 'DEV_CREATE_READBACK_VERIFIED')
+        self.assertNotIn('fixture-only', json.dumps(result))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -363,6 +363,16 @@ class ReleaseTests(unittest.TestCase):
             command = release.first_deploy_commands(m, component)[0]
             self.assertEqual(command[command.index("--max") + 1], "1")
 
+    def test_first_readback_inspects_named_services_without_listing_or_changing_them(self):
+        m = fixture_manifest(); cloud = FakeCloud(m)
+        self.assertEqual(set(release.verify_installed(m, cloud, [])), set(contract.COMPONENTS))
+        self.assertFalse(cloud.writes())
+        self.assertFalse(any(c[:3] == ("run", "services", "list") for c in cloud.calls))
+        cloud.services["jems-dev-gateway"]["status"]["traffic"] = [{"revisionName": "jems-dev-gateway-other", "percent": 100}]
+        with self.assertRaisesRegex(contract.DevError, "serve all traffic"):
+            release.verify_installed(m, cloud, [])
+        self.assertFalse(cloud.writes())
+
     def test_inactive_and_audio_only_coach_start_without_model_key(self):
         for audio in (False, True):
             m = fixture_manifest(); m["secretVersions"]["coach-key"] = None

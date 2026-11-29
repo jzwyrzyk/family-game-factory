@@ -14,7 +14,7 @@ import dev_api_enablement as protected
 import dev_foundation_plan as planner
 import dev_runtime_images as image_ops
 from dev_contract import validate
-from dev_release import create
+from dev_release import create, verify_installed
 
 
 ENVIRONMENT = 'jems-dev-runtime-create'
@@ -62,7 +62,7 @@ def load_inputs(cloud, target, request):
     return manifest, receipts
 
 
-def install(cloud, target, request):
+def install(cloud, target, request, *, verify_operator=None):
     cloud.verify_target()
     manifest, receipts = load_inputs(cloud, target, request)
     key = request['candidate'] + '/initial-'
@@ -71,13 +71,27 @@ def install(cloud, target, request):
         image_ops.verify_current(request)
         cloud.append(key + 'intent.json', {**request, 'status': 'DEV_CREATE_STARTED', 'target': target})
 
-    result = create(manifest, cloud, receipts, reserve=reserve)
+    identity_check = {} if verify_operator is None else {'verify_operator': verify_operator}
+    result = create(manifest, cloud, receipts, reserve=reserve, **identity_check)
     record = {'status': 'DEV_CREATE_VERIFIED', 'candidate': request['candidate'], 'run': request['run'],
               'manifestSha256': request['manifestSha256'], 'target': target, 'services': result['services'],
               'adultLoginVerified': False, 'paidAIVerified': False}
     generation = cloud.append(key + 'verified.json', record)
     return {'status': record['status'], 'candidate': record['candidate'], 'manifestSha256': record['manifestSha256'],
             'receiptGeneration': generation, 'readyServices': sorted(result['services'])}
+
+
+def readback(cloud, target, request):
+    cloud.verify_target()
+    manifest, receipts = load_inputs(cloud, target, request)
+    services = verify_installed(manifest, cloud, receipts)
+    image_ops.verify_current(request)
+    record = {'status': 'DEV_CREATE_READBACK_VERIFIED', 'candidate': request['candidate'], 'run': request['run'],
+              'manifestSha256': request['manifestSha256'], 'target': target, 'services': services,
+              'adultLoginVerified': False, 'paidAIVerified': False}
+    generation = cloud.append(request['candidate'] + '/protected-verified.json', record)
+    return {'status': record['status'], 'candidate': request['candidate'], 'manifestSha256': request['manifestSha256'],
+            'receiptGeneration': generation, 'readyServices': sorted(services)}
 
 
 def main():
@@ -97,7 +111,7 @@ def main():
             planner.credentials(os.environ, target, provider_name=PROVIDER, account=ACCOUNT, mode='runtime_create')
             cloud = image_ops.Cloud(target, account=ACCOUNT, receipts=RECEIPTS)
         with planner.plan_stage('initial_dev_services'):
-            result = install(cloud, target, request)
+            result = readback(cloud, target, request)
         print(json.dumps(result, sort_keys=True))
         return 0
     except planner.PlanStageFailure as error:

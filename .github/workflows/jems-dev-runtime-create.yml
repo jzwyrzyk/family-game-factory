@@ -68,5 +68,5 @@ jobs:
           create_credentials_file: true
           export_environment_variables: true
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
-      - name: Deploy the exact reviewed DEV images and verify service and IAP settings
+      - name: Independently verify the installed DEV images and exact service and IAP settings
         run: python3 scripts/ops/dev_runtime_create.py

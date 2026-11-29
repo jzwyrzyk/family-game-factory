@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T18:57:05.778Z",
-      "sourceDigest": "670edafdc1fab5e880dfe003fbe68ac33492dfc29089494bffa1f44d137dffa3",
+      "reviewedAt": "2026-11-29T19:07:12.781Z",
+      "sourceDigest": "5345f9137416694a94196efed5e7b6ac9a20944264bf403a86992fa937b1f949",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed exact image IAM recovery with the original federation expiry and documented the first private DEV configuration, immutable manifest and secret-version recovery for protected runtime creation.",
+      "reviewReason": "Documented a one-time admin initial deploy and narrowly scoped protected readback without a new project-wide Run mutation grant.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
