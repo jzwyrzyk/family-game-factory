@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T14:19:39.227Z",
-      "sourceDigest": "5f2fcc4a0cfcd20da0cb3b7c32676c2eafc60c8c5d757b8da122e2c0c43c5bf0",
+      "reviewedAt": "2026-11-29T15:52:51.577Z",
+      "sourceDigest": "5b360f2b168ab6f959dbd2af8f66709984a3613d4e483eef9ff392e99180ff41",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The existing standalone learning journey now drives the native Undo and Redo buttons with keyboard activation and verifies the canvas pixels. Its test command and reviewed learning behavior are current.",
+      "reviewReason": "The protected guided-creation fixture waits for the synthetic build POST without changing application behavior, existing assertions, or retained validation coverage.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1143,6 +1143,20 @@
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed the measured 550-second Mining dependency installation and preserved every visual assertion, viewport, capture and timeout while applying the hosted-verified Chromium-only setup pattern. The 99 CI contracts and workflow lint pass; new-source visual acceptance remains pending.",
           "sourceCommit": "daec8cf53ed0d0cd267943ed03722675e8bafd87"
+        },
+        {
+          "sourceCommit": "705ac9ff5e918649ab7c18aa2db7f96a4a20bbe8",
+          "reviewedAt": "2026-11-29T14:19:39.227Z",
+          "sourceDigest": "5f2fcc4a0cfcd20da0cb3b7c32676c2eafc60c8c5d757b8da122e2c0c43c5bf0",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The existing standalone learning journey now drives the native Undo and Redo buttons with keyboard activation and verifies the canvas pixels. Its test command and reviewed learning behavior are current."
+        },
+        {
+          "sourceCommit": "a88601fef0e9492149edac9c2bfa65d9711f2eb8",
+          "reviewedAt": "2026-11-29T14:49:23.600Z",
+          "sourceDigest": "cfced2f0c95ff4b7311ee399da44107cffabb548134c2b29b6e9b0c27a7b02bf",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The guided-creation browser fixture waits for the exact synthetic POST from the Build click and retains its original evidence, single-submit, and approval assertions."
         }
       ]
     },
@@ -1183,10 +1197,10 @@
         "scripts/development/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T14:40:25.561Z",
-      "sourceDigest": "ce7570dfe6cd903041b1c51ab73daca15fa623a3bcd97ad402a6f393a3de2e53",
+      "reviewedAt": "2026-11-29T15:52:52.002Z",
+      "sourceDigest": "ea6012f106ea44f1b812751f5635a87d0ad549d05b3b6cc06524e95866a1a47f",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the actual Creative Studio source merge into draft PR 226 and the hosted results on its exact reviewed tree.",
+      "reviewReason": "Reconcile protected DEV provisioning and its successful operation receipt with the held app candidate and the remaining runtime approval boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1418,6 +1432,20 @@
           "reviewOutcome": "updated",
           "reviewReason": "Reconciled daec8cf Mining setup adjustment and both parent review histories with the unchanged second-stage release-evidence policy. Guide and ledger retain the exact 559-second Arcade pass, successful Bubble Gum setup improvement and GitHub-confirmed Mining timeout, separating all prior-source results from pending follow-up validation. Existing 228-operation results cover unchanged operations code; no release transition, authority, approval or activation changed.",
           "sourceCommit": "2b170306c4ce5596742c72c69819399dcf4022a1"
+        },
+        {
+          "sourceCommit": "705ac9ff5e918649ab7c18aa2db7f96a4a20bbe8",
+          "reviewedAt": "2026-11-29T14:40:25.561Z",
+          "sourceDigest": "ce7570dfe6cd903041b1c51ab73daca15fa623a3bcd97ad402a6f393a3de2e53",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded the actual Creative Studio source merge into draft PR 226 and the hosted results on its exact reviewed tree."
+        },
+        {
+          "sourceCommit": "a88601fef0e9492149edac9c2bfa65d9711f2eb8",
+          "reviewedAt": "2026-11-29T14:40:15.316Z",
+          "sourceDigest": "c00487bfa347c29e4db73fbd9a9b8e1af5fd2c31e85e9eec2a52cf14f1c42eca",
+          "reviewOutcome": "updated",
+          "reviewReason": "Document canonical DEV provider inventory, the bounded identity checks, and which phase an interrupted administrator setup reached."
         }
       ]
     },
