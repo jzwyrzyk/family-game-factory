@@ -108,6 +108,24 @@ class InitiatorTests(unittest.TestCase):
                 r.initiate(rejected, {**settings, **change})
             self.assertFalse(rejected.calls)
 
+    def test_initial_runtime_dispatch_requires_an_exact_manifest_and_both_image_receipts(self):
+        settings = {**env(), 'RELEASE_OPERATION': 'create-dev-runtime', 'DEV_CREATE_DISPATCH_APPROVED_SHA': 'a' * 40,
+                    'RELEASE_IMAGE_CANDIDATE': 'e' * 40, 'RELEASE_PLAN_GENERATION': '24', 'RELEASE_PLAN_SHA256': 'd' * 64,
+                    'RELEASE_APP_IMAGE_GENERATION': '25', 'RELEASE_SERVICE_IMAGE_GENERATION': '26'}
+        api = FakeGitHub()
+        r.initiate(api, settings, signer=lambda *_: 'jwt')
+        dispatch, = [entry for entry in api.calls if entry[0].endswith('/dispatches')]
+        self.assertTrue(dispatch[0].endswith('/' + r.CREATE_WORKFLOW + '/dispatches'))
+        self.assertEqual(dispatch[3]['inputs'], {'source': 'b' * 40, 'candidate': 'e' * 40,
+            'manifest_generation': '24', 'manifest_sha256': 'd' * 64, 'app_image_generation': '25',
+            'service_image_generation': '26'})
+        for change in ({'DEV_CREATE_DISPATCH_APPROVED_SHA': ''}, {'RELEASE_APP_IMAGE_GENERATION': 'latest'},
+                       {'RELEASE_PLAN_RUN_ID': '123'}, {'RELEASE_OPERATION': 'plan'}):
+            rejected = FakeGitHub()
+            with self.subTest(change=change), self.assertRaises(r.Stop):
+                r.initiate(rejected, {**settings, **change})
+            self.assertFalse(rejected.calls)
+
     def test_approval_safeguard_changes_block_before_key(self):
         for change in ('bypass', 'self_review', 'reviewer'):
             api, signer = FakeGitHub(), Mock()

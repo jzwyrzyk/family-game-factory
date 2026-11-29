@@ -388,6 +388,15 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(contract.DevError): release.create(m, cloud)
         self.assertFalse(cloud.writes())
 
+    def test_first_create_stops_before_service_writes_if_intent_cannot_be_saved(self):
+        m = fixture_manifest(); cloud = FakeCloud(m, empty=True)
+        def reserve():
+            self.assertFalse(cloud.writes())
+            raise contract.DevError('Existing release intent')
+        with self.assertRaisesRegex(contract.DevError, 'Existing release intent'):
+            release.create(m, cloud, reserve=reserve)
+        self.assertFalse(cloud.writes())
+
     def changed_images(self):
         old = fixture_manifest(); target = deepcopy(old); target["sourceSha"] = "d" * 40
         target["images"] = {c: value.split("@", 1)[0] + "@sha256:" + "e" * 64 for c, value in old["images"].items()}

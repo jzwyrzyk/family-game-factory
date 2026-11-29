@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T18:10:06.382Z",
-      "sourceDigest": "632a182f152843b2bcb4170f65c90c69539c68f2db9b8c0a6df072955416d61d",
+      "reviewedAt": "2026-11-29T18:15:59.171Z",
+      "sourceDigest": "ad92ef922b5526f0ec64d18b4f80ae3c08b1b831335affb618fcdbae1aced566",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the initial expiring image-build trust setup, its exact approved scope, and policy readback before runtime image publication.",
+      "reviewReason": "Reviewed first DEV deployment through the private digest-pinned manifest, source and build receipts, write-ahead intent, and protected owner gate. Documented the scoped identity and disabled paid capabilities on the initial runtime.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

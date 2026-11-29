@@ -30,6 +30,8 @@ FOUNDATION_WORKFLOW = 'jems-dev-foundation-apply.yml'
 FOUNDATION_ENVIRONMENT = 'jems-dev-foundation-apply'
 IMAGE_WORKFLOW = 'jems-dev-runtime-images.yml'
 IMAGE_ENVIRONMENT = 'jems-dev-runtime-images'
+CREATE_WORKFLOW = 'jems-dev-runtime-create.yml'
+CREATE_ENVIRONMENT = 'jems-dev-runtime-create'
 PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
 
 
@@ -53,7 +55,7 @@ class GitHub:
         require(path.startswith('/') and not path.startswith('//'), 'invalid_api_path')
         if method != 'GET':
             dispatch_paths = {f'/repos/{REPOSITORY}/actions/workflows/{name}/dispatches'
-                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW)}
+                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW)}
             require((method == 'POST' and (re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path)
                                           or path in dispatch_paths))
                     or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
@@ -93,6 +95,19 @@ def intent(env, source):
     operation = env.get('RELEASE_OPERATION', 'plan')
     inputs = {'source': source}
     candidate = env.get('RELEASE_IMAGE_CANDIDATE', '')
+    app_generation, service_generation = (env.get(name, '') for name in
+                                          ('RELEASE_APP_IMAGE_GENERATION', 'RELEASE_SERVICE_IMAGE_GENERATION'))
+    if operation == 'create-dev-runtime':
+        require(env.get('DEV_CREATE_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'), 'dev_runtime_dispatch_not_installed')
+        inputs.update(candidate=candidate, manifest_generation=env.get('RELEASE_PLAN_GENERATION', ''),
+                      manifest_sha256=env.get('RELEASE_PLAN_SHA256', ''), app_image_generation=app_generation,
+                      service_image_generation=service_generation)
+        require(re.fullmatch(r'[a-f0-9]{40}', candidate) and re.fullmatch(r'[a-f0-9]{64}', inputs['manifest_sha256'])
+                and all(re.fullmatch(r'[1-9][0-9]{0,19}', inputs[k]) for k in
+                        ('manifest_generation', 'app_image_generation', 'service_image_generation'))
+                and not env.get('RELEASE_PLAN_RUN_ID'), 'exact_dev_runtime_inputs_required')
+        return CREATE_WORKFLOW, CREATE_ENVIRONMENT, inputs
+    require(not app_generation and not service_generation, 'unexpected_dev_runtime_image_receipt')
     if operation == 'build-dev-images':
         require(env.get('DEV_IMAGE_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'),
                 'dev_image_dispatch_not_installed')

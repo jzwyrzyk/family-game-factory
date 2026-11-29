@@ -20,6 +20,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Callable
 from dev_bootstrap import Cloud, verify_project
 from dev_contract import (COMPONENTS, SECRETS, DevError, account, fingerprint, native_origin,
                           read_manifest, require, required_secrets, resource_summary, service, valid_image)
@@ -260,13 +261,15 @@ def preflight(m: dict, cloud: Cloud, receipts: list[dict] | None = None, *, veri
     return {x.get("metadata", {}).get("name"): x for x in existing}
 
 
-def create(m: dict, cloud: Cloud, receipts: list[dict] | None = None) -> dict:
+def create(m: dict, cloud: Cloud, receipts: list[dict] | None = None, *, reserve: Callable[[], None] | None = None) -> dict:
     existing = preflight(m, cloud, receipts)
     # Validate all pre-existing targets before writing any new service.
     for component in ORDER:
         if service(component) in existing:
             verify_service(m, component, describe(m, cloud, component))
             verify_access(m, cloud, component, allow_missing=True)
+    if reserve is not None:
+        reserve()
     states = {}
     for component in ORDER:
         commands = first_deploy_commands(m, component)
