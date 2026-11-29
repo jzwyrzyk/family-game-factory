@@ -42,18 +42,21 @@ def components(value: list[str]) -> list[str]:
     return [c for c in COMPONENTS if c in value]
 
 
-def recipe(m: dict, selected: list[str], operation: str) -> dict:
+def recipe(m: dict, selected: list[str], operation: str, *, sandbox_buildkit: bool = True) -> dict:
     selected = components(selected)
     require(bool(UUID.fullmatch(operation)), "Exact DEV build operation ID required")
     steps = []
     for component in selected:
         dockerfile = "server/Dockerfile.dev-site-source" if component == "app" else "server/sandbox/Dockerfile" if component == "sandbox" else "server/Dockerfile." + component
-        steps.append({"name": "gcr.io/cloud-builders/docker", "args": ["build", "--pull",
+        step = {"name": "gcr.io/cloud-builders/docker", "args": ["build", "--pull",
             "--label", "org.opencontainers.image.revision=" + m["sourceSha"],
             "--label", "org.opencontainers.image.source=https://github.com/jzwyrzyk/family-game-factory",
             "--label", "org.opencontainers.image.environment=development",
             *(["--build-arg", "REVIEWED_SOURCE_SHA=" + m["sourceSha"]] if component == "app" else []),
-            "-f", dockerfile, "-t", image_tag(m, component, operation), "."]})
+            "-f", dockerfile, "-t", image_tag(m, component, operation), "."]}
+        if component == "sandbox" and sandbox_buildkit:
+            step["env"] = ["DOCKER_BUILDKIT=1"]
+        steps.append(step)
     return {"steps": steps, "images": [image_tag(m, c, operation) for c in selected],
         "serviceAccount": f"projects/{m['projectId']}/serviceAccounts/{account(m, 'build')}",
         "options": {"logging": "CLOUD_LOGGING_ONLY", "machineType": "E2_MEDIUM", "sourceProvenanceHash": ["SHA256"]},
@@ -107,12 +110,15 @@ def validate_receipt(m: dict, receipt: dict) -> list[str]:
             and receipt.get("sourceSha") == m["sourceSha"] and receipt.get("region") == m["region"], "DEV build receipt target mismatch")
     require(bool(UUID.fullmatch(receipt.get("operationId", ""))) and bool(UUID.fullmatch(receipt.get("buildId", "")))
             and bool(HASH.fullmatch(receipt.get("sourceArchiveSha256", ""))), "DEV build/source identity required")
-    return components(receipt.get("components", []))
+    selected = components(receipt.get("components", []))
+    require("sandboxBuildKit" not in receipt or (receipt["sandboxBuildKit"] is True and "sandbox" in selected),
+            "DEV sandbox BuildKit receipt is invalid")
+    return selected
 
 
 def verify_build_metadata(m: dict, receipt: dict, result: dict) -> dict[str, str]:
     selected = validate_receipt(m, receipt)
-    expected = recipe(m, selected, receipt["operationId"])
+    expected = recipe(m, selected, receipt["operationId"], sandbox_buildkit=receipt.get("sandboxBuildKit", False))
     require(result.get("id") == receipt["buildId"] and result.get("projectId") == m["projectId"], "DEV Cloud Build identity mismatch")
     require(result.get("status") == "SUCCESS", "DEV_BUILD_NOT_SUCCESSFUL: inspect the existing build; do not resubmit")
     for key in ("serviceAccount", "images", "tags", "timeout"):
@@ -220,6 +226,8 @@ def submit_build(m: dict, cloud: Cloud, root: Path, selected: list[str], operati
             "manifestSha256": fingerprint(m), "operationId": operation, "sourceArchiveSha256": digest,
             "components": selected, "buildId": None, "verified": False,
             "status": "submission-uncertain", "images": {}, "deployed": False}
+        if "sandbox" in selected:
+            receipt["sandboxBuildKit"] = True
         record_intent(receipt)
         result = cloud.run("builds", "submit", str(archive), "--config", str(cfg), "--region", m["region"],
             "--gcs-source-staging-dir", "gs://" + m["projectId"] + "-build-source/source", "--async")

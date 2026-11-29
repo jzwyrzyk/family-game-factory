@@ -29,7 +29,8 @@ def result(m=None, r=None):
     m = m or manifest()
     r = r or receipt(m)
     source = {"bucket": m["projectId"] + "-build-source", "object": "source/reviewed.tgz", "generation": "1234567890"}
-    return {**images.recipe(m, r["components"], r["operationId"]), "id": r["buildId"], "projectId": m["projectId"],
+    return {**images.recipe(m, r["components"], r["operationId"], sandbox_buildkit=r.get("sandboxBuildKit", False)),
+        "id": r["buildId"], "projectId": m["projectId"],
         "status": "SUCCESS", "source": {"storageSource": source},
         "sourceProvenance": {"resolvedStorageSource": source, "fileHashes": {"gs://" + source["bucket"] + "/" + source["object"]:
             {"fileHash": [{"type": "SHA256", "value": base64.b64encode(bytes.fromhex(r["sourceArchiveSha256"])).decode()}]}}},
@@ -63,6 +64,23 @@ class ImageProvenanceTests(unittest.TestCase):
                 with self.assertRaises(DevError):images.verify_build_metadata(manifest(), receipt(), b)
         b = result();b["steps"][0].update(status="SUCCESS", timing={"startTime": "observed"}, exitCode=0)
         images.verify_build_metadata(manifest(), receipt(), b)
+
+    def test_sandbox_buildkit_is_explicit_in_new_recipe_and_receipt(self):
+        m, old_receipt = manifest(), receipt()
+        new_receipt = {**old_receipt, "sandboxBuildKit": True}
+        new_build = result(m, new_receipt)
+        self.assertEqual(new_build["steps"], images.recipe(m, new_receipt["components"], new_receipt["operationId"])["steps"])
+        self.assertEqual(new_build["steps"][-1]["env"], ["DOCKER_BUILDKIT=1"])
+        self.assertTrue(all("env" not in step for step in new_build["steps"][:-1]))
+        self.assertEqual(images.verify_build_metadata(m, new_receipt, new_build),
+                         images.verify_build_metadata(m, old_receipt, result(m, old_receipt)))
+        with self.assertRaises(DevError):
+            images.verify_build_metadata(m, new_receipt, result(m, old_receipt))
+        with self.assertRaises(DevError):
+            images.verify_build_metadata(m, old_receipt, new_build)
+        new_build["steps"][-1]["env"].append("UNREVIEWED=yes")
+        with self.assertRaises(DevError):
+            images.verify_build_metadata(m, new_receipt, new_build)
 
     def test_source_generation_hash_and_image_result_substitution_fail(self):
         mutations = [lambda b: b["sourceProvenance"]["resolvedStorageSource"].update(bucket="production"),
@@ -134,16 +152,25 @@ class BuildSubmissionTests(unittest.TestCase):
 
         class AcceptedCloud:
             def run(self, *args):
+                config = json.loads(Path(args[4]).read_text())
+                expected_env = ["DOCKER_BUILDKIT=1"] if recorded[0]["components"] == ["sandbox"] else None
+                assert config["steps"][-1].get("env") == expected_env
                 return {"id": known["buildId"]}
 
         with patch.object(images, "verify_project"), \
              patch.object(images, "reviewed_archive", return_value=(Path("source.tgz"), "b" * 64)):
-            submitted = images.submit_build(m, AcceptedCloud(), Path("."), ["app"], known["operationId"],
-                                            recorded.append, recorded.append)
-        self.assertEqual([record["status"] for record in recorded], ["submission-uncertain", "submitted-awaiting-verification"])
-        self.assertIsNone(recorded[0]["buildId"])
-        self.assertEqual(submitted, recorded[1])
-        self.assertEqual(submitted["buildId"], known["buildId"])
+            for component in ("app", "sandbox"):
+                with self.subTest(component=component):
+                    recorded.clear()
+                    submitted = images.submit_build(m, AcceptedCloud(), Path("."), [component], known["operationId"],
+                                                    recorded.append, recorded.append)
+                    self.assertEqual([record["status"] for record in recorded],
+                                     ["submission-uncertain", "submitted-awaiting-verification"])
+                    self.assertIsNone(recorded[0]["buildId"])
+                    self.assertEqual(submitted, recorded[1])
+                    self.assertEqual(submitted["buildId"], known["buildId"])
+                    self.assertEqual(recorded[0].get("sandboxBuildKit"), True if component == "sandbox" else None)
+                    self.assertEqual(submitted.get("sandboxBuildKit"), recorded[0].get("sandboxBuildKit"))
 
 
 class ExactAppSourceTests(unittest.TestCase):
