@@ -33,6 +33,8 @@ const replies={
    const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=await context.newPage(),errors=[],requests=[];
    page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
    const api='https://guided-fixture.test',preview='https://guided-preview.test';
+   const isBuildRequest=request=>request.method()==='POST'&&request.url()===api+'/v1/jobs';
+   page.on('request',request=>{if(isBuildRequest(request))requests.push(request.postDataJSON());});
    const headers={'Access-Control-Allow-Origin':new URL(url).origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Content-Type, X-Factory-Request','Access-Control-Allow-Methods':'GET, POST, OPTIONS'};
    let acknowledge;const acceptance=new Promise(resolve=>{acknowledge=resolve;});let phase='building';
    await page.route('**/factory-config.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({version:1,mode:'remote',apiBaseUrl:api,previewOrigin:preview})}));
@@ -46,7 +48,7 @@ const replies={
      const input=req.postDataJSON().context;assert.equal(input.creation?.version,2);
      assert.ok(replies[input.message],'the fixture responds only to the child’s authored turns');
      data={mode:'model',reply:replies[input.message]};
-    }else if(path==='/v1/jobs'&&req.method()==='POST'){requests.push(req.postDataJSON());await acceptance;data={jobId:'guided-job',status:'queued',adapter:'mock'};}
+    }else if(isBuildRequest(req)){await acceptance;data={jobId:'guided-job',status:'queued',adapter:'mock'};}
     else if(path==='/v1/jobs/guided-job')data={jobId:'guided-job',status:phase,adapter:'mock',...(phase==='ready'?{revisionId:'guided-ready'}:{})};
     else throw Error('Unexpected fixture request: '+req.method()+' '+path);
     await route.fulfill({headers,contentType:'application/json',body:JSON.stringify(data)});
@@ -104,11 +106,11 @@ const replies={
     assert.equal(requests.length,0,'the earlier review cannot automatically authorize the correction');
     await page.fill('#studioPrompt','');
     assert.equal(await page.locator('#studioSend').isVisible(),true);
-    await page.click('#studioSend');
+    await Promise.all([page.waitForRequest(isBuildRequest),page.click('#studioSend')]);
     await page.waitForFunction(()=>document.getElementById('studioBuildHandoff').open);
     assert.equal(await page.locator('#studioBuildHandoff').getAttribute('data-phase'),'sending');
     assert.equal(await page.locator('#studioBuildHandoffPlay').isDisabled(),true);
-    await page.waitForTimeout(40);assert.equal(requests.length,1);
+    assert.equal(requests.length,1);
     const payload=requests[0].prompt;
     for(const required of [idea,action,evidence.experience,evidence.consequence,evidence.world,'No timer, points or enemies.'])assert.ok(payload.includes(required),required+' survives into the actual job');
     assert.match(payload,/style \(jems suggested "cartoon clouds", child chose\): I want soft blue and pink cartoon clouds/);

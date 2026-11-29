@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import copy
+import http.client
 import json
 import os
-from pathlib import Path
 import re
 import sys
-import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 
 import dev_api_enablement as protected
 import dev_foundation_plan as planner
@@ -84,10 +86,34 @@ def exact_policy(policy):
                         config['exemptedMembers'].sort()
                 value['auditLogConfigs'].sort(key=planner.canonical)
         comparison[key] = sorted(values, key=planner.canonical)
-    require(comparison['version'] == 3 or all(not binding.get('condition') and
-            '_withcond_' not in binding['role'] for binding in comparison['bindings']),
+    require(all('_withcond_' not in binding['role'] for binding in comparison['bindings'])
+            and (comparison['version'] == 3 or not any(b.get('condition') for b in comparison['bindings'])),
             'DEV_FOUNDATION_POLICY_VERSION_REQUIRED')
+    # Some services return version 1 even when version 3 was requested for an unconditional policy.
+    if not any(binding.get('condition') for binding in comparison['bindings']):
+        comparison['version'] = 1
     return comparison
+
+
+def policy_endpoint(target, key):
+    service, name, flags = key
+    project, number, region = (target[field] for field in ('projectId', 'projectNumber', 'region'))
+    account_names = {planner.foundation.account(target, suffix) for suffix in
+                     (*foundation.IDENTITIES, 'bootstrap')}
+    if service == ('projects',) and name == project and not flags:
+        return 'project', f'https://cloudresourcemanager.googleapis.com/v3/projects/{number}', 'POST'
+    if service == ('iam', 'service-accounts') and name in account_names and not flags:
+        return 'account', f'https://iam.googleapis.com/v1/projects/{project}/serviceAccounts/{name}', 'POST'
+    if service == ('storage', 'buckets') and not flags:
+        allowed = {planner.BUCKET, f'{project}-artifacts', f'{project}-build-source'}
+        if name.startswith('gs://') and name[5:] in allowed:
+            return 'bucket', f'https://storage.googleapis.com/storage/v1/b/{name[5:]}/iam', 'GET'
+    if service == ('artifacts', 'repositories') and flags == ('--location', region) and name in {
+            'jems-dev-images', 'jems-dev-sandbox'}:
+        return 'repository', f'https://artifactregistry.googleapis.com/v1/projects/{project}/locations/{region}/repositories/{name}', 'GET'
+    if service == ('secrets',) and name in SECRET_NAMES and not flags:
+        return 'secret', f'https://secretmanager.googleapis.com/v1/projects/{number}/secrets/{name}', 'GET'
+    raise planner.DevError('DEV_FOUNDATION_POLICY_TARGET_INVALID')
 
 
 class Cloud(protected.Cloud):
@@ -99,6 +125,9 @@ class Cloud(protected.Cloud):
         # Preserve planner inventory shapes, in particular raw bucket metadata.
         require(any(args[:len(prefix)] == prefix for prefix in (*planner.READ_PREFIXES, *READ_POLICY_PREFIXES)),
                 'DEV_FOUNDATION_UNREVIEWED_READ')
+        if 'get-iam-policy' in args[:3]:
+            action = args.index('get-iam-policy')
+            return self.get_policy((args[:action], args[action + 1], args[action + 2:]))
         if args == ('storage', 'buckets', 'list'):
             args = (*args, '--raw')
         return self.gcloud(*args)
@@ -107,15 +136,40 @@ class Cloud(protected.Cloud):
         self.gcloud(*cmd, timeout=420 if cmd[:2] == ('firestore', 'databases') else 160)
 
     def get_policy(self, key):
-        service, name, flags = key
-        return self.run(*service, 'get-iam-policy', name, *flags)
+        label, url, method = policy_endpoint(self.target, key)
+        with planner.plan_stage(f'foundation_{label}_policy_read'):
+            if label == 'bucket':
+                policy = self.iam_request(url + '?optionsRequestedPolicyVersion=3', method)
+            elif method == 'POST':
+                policy = self.iam_request(url + ':getIamPolicy', method, {'options': {'requestedPolicyVersion': 3}})
+            else:
+                policy = self.iam_request(url + ':getIamPolicy?options.requestedPolicyVersion=3', method)
+            exact_policy(policy)
+            return policy
 
     def set_policy(self, key, policy):
-        service, name, flags = key
-        with tempfile.TemporaryDirectory(prefix='jems-dev-policy-') as path:
-            file = Path(path) / 'policy.json'
-            file.write_bytes(planner.canonical(policy))
-            self.gcloud(*service, 'set-iam-policy', name, str(file), *flags)
+        label, url, _ = policy_endpoint(self.target, key)
+        with planner.plan_stage(f'foundation_{label}_policy_write'):
+            exact_policy(policy)
+            if label == 'bucket':
+                self.iam_request(url, 'PUT', policy)
+            else:
+                self.iam_request(url + ':setIamPolicy', 'POST', {'policy': policy})
+
+    def iam_request(self, url, method, body=None):
+        headers = {**self.headers, 'Content-Type': 'application/json'}
+        data = None if body is None else planner.canonical(body)
+        request = urllib.request.Request(url, headers=headers, method=method, data=data)
+        try:
+            with self.opener.open(request, timeout=55) as response:
+                raw = response.read(1024 * 1024 + 1)
+        except urllib.error.HTTPError as error:
+            error.close()
+            raise planner.PlanCommandFailure(f'DEV_IAM_HTTP_{error.code}') from None
+        except (OSError, http.client.HTTPException):
+            raise planner.PlanCommandFailure('DEV_IAM_TRANSPORT_ERROR') from None
+        require(len(raw) <= 1024 * 1024, 'DEV_FOUNDATION_POLICY_RESPONSE_TOO_LARGE')
+        return json.loads(raw)
 
 
 def verify_empty_secret_containers(cloud, names):

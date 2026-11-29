@@ -898,10 +898,10 @@
         "scripts/environments/ci_evidence.py"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-28T05:06:39.790Z",
-      "sourceDigest": "c2138da1c1699f0f75f5a5dbbc5f648df7a9d3f22da530e99822aa7718147b1d",
+      "reviewedAt": "2026-11-29T14:49:23.600Z",
+      "sourceDigest": "cfced2f0c95ff4b7311ee399da44107cffabb548134c2b29b6e9b0c27a7b02bf",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The static TEST tag fixtures exercise rollback retention, failed readback, and retry. Required browser checks and source gates are unchanged.",
+      "reviewReason": "The guided-creation browser fixture waits for the exact synthetic POST from the Build click and retains its original evidence, single-submit, and approval assertions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T05:10:52.255Z",
-      "sourceDigest": "558fec955744303978b6923302caaf11328625ea8630e83ef635c0e4804a68be",
+      "reviewedAt": "2026-11-29T14:40:15.316Z",
+      "sourceDigest": "c00487bfa347c29e4db73fbd9a9b8e1af5fd2c31e85e9eec2a52cf14f1c42eca",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the protected DEV foundation executor, extended dispatcher, separate release-role administration and temporary IAM scope.",
+      "reviewReason": "Document canonical DEV provider inventory, the bounded identity checks, and which phase an interrupted administrator setup reached.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
