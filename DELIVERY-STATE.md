@@ -1,5 +1,12 @@
 # Jems delivery state
 
+
+## November 29 · Creative Studio in the draft release
+
+[PR #244](https://github.com/jzwyrzyk/family-game-factory/pull/244) merged into draft [PR #226](https://github.com/jzwyrzyk/family-game-factory/pull/226) at [`e16e5df`](https://github.com/jzwyrzyk/family-game-factory/commit/e16e5dfa28a8328af9382cf1d912b49fb6bc3d2b). The merge tree matches the reviewed source `ea6d6da4034dd4be406f4c174e78fe36ffe41d05`. The Home tile, welcome, and first coding exercise now use the Creative Studio illustrations with the approved jems logo in the shared header.
+
+All 12 hosted workflows passed on the reviewed source. The earlier offline asset path collision was corrected. After two standalone scratchpad timeouts, the review now checks that keyboard Undo removes the drawn dot and Redo restores it. The separate pointer and touch scratchpad tests passed locally. The combined app still needs private DEV and integrated TEST acceptance before production promotion. [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46272313486) · [Standalone UI review](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46272313376)
+
 ## November 28 · Verified DEV plan and release candidate
 
 The [DEV planner identity and upload repair](https://github.com/jzwyrzyk/family-game-factory/pull/241) merged to protected main at `174be159296f6be1d0491fa7ec0f0b7005efeb8e`. The first successful [owner-approved DEV planning run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46207012373) obtained credentials and verified its private plan on readback. Its API-enablement proposal contains one pending command. The planner made zero infrastructure mutations and did not activate paid AI. The [delivery receipt](https://github.com/jzwyrzyk/family-game-factory/pull/242) records the exact run and digest.
