@@ -133,6 +133,21 @@ recipe identity. These are
 source-defined beta limits, with honest rate/capacity errors and bounded client
 retry. No limit prunes a child's picture or invents a successful copy.
 
+Automatic artwork status belongs to the visible family workshop. Hiding or
+leaving it cancels an outstanding background status read and pauses queued
+status checks. Returning to the visible workshop schedules a fresh check of
+the current explorer's consent and remote receipt. A transfer already admitted
+under the existing outbox completes its usual acknowledgement or recovery
+path. Explicit parent reads, downloads and restores retain their normal
+authorization and timeouts.
+
+The [private HTTPS fixture](../../tests/beta-early-browser.ts) holds the real
+same-origin artwork status request while navigating, verifies a fresh authorized
+status on return, and separately exercises the pagehide handler with the request
+still pending. The [continuity fixture](../../tests/artwork-continuity-browser.cjs)
+holds an admitted commit across pagehide and recovers its original receipt
+after the reply is lost.
+
 The browser records an owner-scoped outbox in the existing artwork database.
 Local checkpoint and outbox capture are separate transactions; a foreground
 rescan heals an interrupted event delivery. Online/foreground/change events

@@ -199,7 +199,11 @@ async function main(){
     });
 
     await journey('lost commit reply reopens the durable outbox and recovers one receipt',async({page,remote,fixture})=>{
-      remote.failOnce('commit');await start(page);await waitState(page,'waiting-connection');const before=await stateRecord(page);assert.ok(before.pending);assert.equal((await status(page)).pendingCount,1);assert.ok((await status(page)).oldestPendingAt>0);
+      const held=remote.pause('commit');remote.failOnce('commit');await start(page);
+      const commit=await bounded(held.waiting,'Admitted artwork commit');
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
+      assert.equal(await page.evaluate(id=>window.__aborted.some(call=>call.id===id),commit.id),false,'The pagehide handler must leave an admitted commit to its existing recovery path.');
+      held.release();await waitState(page,'waiting-connection');const before=await stateRecord(page);assert.ok(before.pending);assert.equal((await status(page)).pendingCount,1);assert.ok((await status(page)).oldestPendingAt>0);
       const count=remote.calls.length;await page.reload();remote.failOnce('status','application','SYNTHETIC_STATUS_UNAVAILABLE');await start(page);await waitState(page,'needs-help');
       assert.equal((await status(page)).pendingCount,1,'reopening exposes the durable pending copy even before server authority can be checked');assert.equal((await status(page)).oldestPendingAt,before.pending.queuedAt);assert.equal((await stateRecord(page)).pending.operation,before.pending.operation);
       await retry(page);await waitState(page,'saved-family');const recovered=await stateRecord(page);

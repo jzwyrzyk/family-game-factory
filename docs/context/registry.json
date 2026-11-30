@@ -366,10 +366,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T21:10:37.237Z",
-      "sourceDigest": "9f1b5583b220c504fdcdb54440d95afd717aba7885079e086c6ab0c9cd841736",
+      "reviewedAt": "2026-11-30T22:11:17.876Z",
+      "sourceDigest": "844da1ae2e0b96cd29dd4f65baa85d0d601e72ceb0185e94366fb4d283e50172",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented native My Creations pagination, current-player read ownership, stable ordering, focused keyboard continuation and recovery after a failed page read.",
+      "reviewReason": "Documented visible private workshop lifecycle for automatic artwork status and the authorized checks when returning to the same family page.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T21:10:38.175Z",
-      "sourceDigest": "93083396b219d5bb13183b635b133be9bf26c9cc605353946b6b49d29e59ba27",
+      "reviewedAt": "2026-11-30T22:15:10.734Z",
+      "sourceDigest": "34ab34024ecbd113b44d7708ba7749d5e498a04a6013533e15061f0a7acc4736",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented bounded native reload readiness, real writer contention and normal recovery, pointer and keyboard pagination under controlled indexed reads, and retained synthetic original bytes.",
+      "reviewReason": "Documented three real same-origin HTTPS status reads, separate native and explicit navigation evidence, and the admitted artwork commit recovery test across pagehide.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2075,10 +2075,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "6b063a15007593421c1a90c37d9ea0d9ce859315a5b1cd2b07fa2bf84a054c69",
-      "reviewedAt": "2026-11-30T01:57:33.448Z",
+      "sourceDigest": "e394148910efb55b7e9d91748f9c55c5348f47712b6e2ed3592276aed9ba7f0c",
+      "reviewedAt": "2026-11-30T22:11:18.952Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented shared editable capacity and bounded optional alpha masks/polygon outlines in family-copy and portable recovery. Exact original bytes, replay, immutable IDs/hashes, consent and family quotas remain; older readers can reject new fields and require integration before deployment.",
+      "reviewReason": "Documented the distinction between cancelling a pending read-only artwork status request and allowing an admitted outbox transaction to finish its existing durable recovery path.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
