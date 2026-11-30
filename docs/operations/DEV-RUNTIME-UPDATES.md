@@ -8,13 +8,13 @@ Runtime configuration, numeric secret versions, adult access, worker identity, b
 
 ## Source and CI gates
 
-The delivery source remains the exact open draft [PR #226](https://github.com/jzwyrzyk/family-game-factory/pull/226), branch `execution/coordinated-activation`, in the same repository as protected `main`. The initial reviewed combined source is `e5e8b99fd3684421a14fef25e5fac0131c8f7265`, tree `df7ad6054c2b71a1a0e60703fceb642a8ac12bcf`. A changed head requires fresh review and evidence.
+The delivery source remains the exact open draft [PR #226](https://github.com/jzwyrzyk/family-game-factory/pull/226), branch `execution/coordinated-activation`, in the same repository as protected `main`. The reviewed source is `2079be2886dd8c52220d2cee9a5c61ecf4f28eea`, tree `f0db2d697f56c56f9ab21f10892d9e8d4f874447`. A changed head requires fresh review and evidence. This source preserves the combined application's runtime bytes and corrects the isolated tablet drawing fixture to serve and decode the approved public artwork. The earlier `e5e8b99` [Arcade run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46375146737) failed that fixture's asset resolution; its failure is not converted into a pass by the correction. Qualification must use fresh receipts for the corrected source.
 
 The protected runtime uses the fixed [runtime CI profile](../../scripts/deployment/reviewed-dev-runtime-policy.json) and the shared [full CI verifier](../../scripts/environments/ci_evidence.py). The existing static DEV profile for PR #223 remains the default for the static lane. No workflow or dispatcher input can select a profile path. The runtime profile binds the exact source/tree, installed CI-policy digest, candidate CI-policy digest, three reviewed policy blobs and fully expanded command digest. Operations and profile-document changes do not themselves alter the CI-policy projection, avoiding a source-pin refresh cycle.
 
 Qualification requires all protected required checks with authenticated provenance, all full-suite jobs, one first-attempt PR receipt tied to the current merge/base, and, when the prospective merge tree differs from the source tree, a separate later first-attempt full manual receipt for the exact source head. Passing only selected jobs or a run on an earlier head does not qualify. The approved image receipts must independently verify the same source archive, Cloud Build recipe, immutable image digests and actual build provenance. Candidate code is read from Git and built in the existing build lane; it is never executed as privileged operations code on the Actions runner.
 
-Installing the operations package causes a review-record conflict with the held application source. The fixed profile permits the existing companion mechanism on `ops/dev-runtime-resolution-226`, using baseline `63eb6e975b700871ccb8dede3527e968c374b1c7`. The companion head must have exactly `[e5e8b99, current protected main]` as its parents; its prospective merge must preserve that exact resolved tree. The profile pins the reviewed combined CI-verifier blob, retaining both the application's merged-release branch and the installed runtime profile logic. Registry governance must remain identical to the application tree, with only delivery/validation review fields reconciled. No third application bytes, omitted files or arbitrary resolution are allowed. Qualification requires complete first-attempt CI for the companion PR and a later complete first-attempt manual run for the unchanged exact `e5e8b99` application head. The companion is validation evidence; it does not replace the deployed candidate or require circular candidate/profile repinning.
+Installing the operations package causes a review-record conflict with the held application source. The fixed profile permits the existing companion mechanism on `ops/dev-runtime-resolution-226`, using baseline `63eb6e975b700871ccb8dede3527e968c374b1c7`. The companion head must have exactly `[2079be2, current protected main]` as its parents; its prospective merge must preserve that exact resolved tree. The profile pins the reviewed combined CI-verifier blob, retaining both the application's merged-release branch and the installed runtime profile logic. Registry governance must remain identical to the application tree, with only delivery/validation review fields reconciled. No third application bytes, omitted files or arbitrary resolution are allowed. Qualification requires complete first-attempt CI for the companion PR and a later complete first-attempt manual run for the unchanged exact `2079be2` application head. The companion is validation evidence; it does not replace the deployed candidate or require circular candidate/profile repinning.
 
 Every phase requires current protected main, the first workflow attempt, the fixed workflow path, the fixed repository/owner identity, the allocated DEV App bot as both actor and triggering actor, and the owner's approval of environment `jems-dev-runtime-update`. `inspect` and pre-promotion `rollback` retain the main/actor/owner gates but can observe or retire already sealed evidence after the candidate PR head moves. They cannot update a runtime image or send traffic to an old revision.
 
@@ -75,7 +75,7 @@ The [bounded renewal helper](../../scripts/ops/dev_image_access_renewal.py) requ
 ```sh
 python3 scripts/ops/dev_image_access_renewal.py \
   --source "$OPS_SOURCE" \
-  --candidate e5e8b99fd3684421a14fef25e5fac0131c8f7265 \
+  --candidate 2079be2886dd8c52220d2cee9a5c61ecf4f28eea \
   --expires-at "$BUILD_WINDOW_UTC"
 ```
 
@@ -93,7 +93,7 @@ Every private dispatcher request uses `operation=update-dev-runtime`, `source=$O
 {
   "operation": "prepare",
   "request": {
-    "candidate": "e5e8b99fd3684421a14fef25e5fac0131c8f7265",
+    "candidate": "2079be2886dd8c52220d2cee9a5c61ecf4f28eea",
     "previousCandidate": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
     "previousManifestKind": "initial",
     "previousManifestGeneration": "1796018854836929",
