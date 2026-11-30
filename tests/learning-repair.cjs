@@ -1,4 +1,5 @@
 const {authorizeLearningParent}=require('./learning-parent-fixture.cjs');
+const {parentSection}=require('./parent-mode-fixture.cjs');
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 
@@ -14,14 +15,14 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>window.FG?.app&&window.FG?.learning?.version===2);
 
   // Multiplication is available only when the parent has selected grade 3+.
-  await page.getByRole('button',{name:'Grown-ups',exact:true}).click();
-  await page.locator('[data-parent-tab="settings"]').click();
+  await parentSection(page,'learning',{settings:true});
   assert.equal(await page.locator('#parentFacts').isDisabled(),true);
   await authorizeLearningParent(page);
     await page.selectOption('#parentGrade','3');
   await page.selectOption('#parentIntensity','balanced');
   await page.fill('#parentFacts','8x7');
   await page.click('#saveParent');
+  await page.waitForFunction(()=>FG.store.current().grade===3);
   assert.equal(await page.evaluate(()=>FG.store.current().grade),3);
   assert.deepEqual(await page.evaluate(()=>FG.store.current().factTargets),['mul:8x7']);
 

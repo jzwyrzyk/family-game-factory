@@ -30,6 +30,10 @@ Keep a challenge's brief, Watch and Check near the active scene. Help can reveal
 
 Inspect text inside a scaled canvas as well as DOM text. Supply readable scene speech and counters outside the canvas when necessary; an 18px CSS label elsewhere does not make a tiny speech bubble readable. Approved Pals should belong visually in their world, with their original colors, white details and gem anatomy preserved when the renderer removes a paper background. See the [Creation Studio contract](../creation-studio/README.md#first-steps-and-more-tools) for the actual presentation and compatibility boundaries.
 
+## Drawing after the tablet trial
+
+The [November 29 drawing decision](../decisions/2026-11-29-tablet-drawing.md) makes **Draw → Save → Done** complete. Show Draw, Erase, Fill, five sizes and one color set; disclose shapes, stamps and detailed options when chosen. Save and Undo are clear actions. Support pinch/two-finger navigation and zoom buttons. After saving, show the picture and Done/Make it move without the library banner and technical metadata. Background correction and moving parts remain optional. The [drawing contract](../drawings/TABLET_DRAWING.md) covers touch cancellation, simple hinges, automatic cleanup and the premature full-page bug.
+
 ## Readability holds on phones
 
 | Element | Product target |
@@ -47,7 +51,7 @@ Use `--jems-child-label` and `--jems-child-body` from [the shared brand layer](.
 
 Light activities use dark ink; dark activities and game results use appropriate light ink. Set the foreground and background together. Do not apply a dark card's heading or form rules to every descendant of a host container. Native learning mounts use `learning-modal-card`, separate from dark result `modal-card` styling. Language edit and creative labels own their dark ink even inside an older panel. Save failures have an explicit readable warning background and foreground. Selected answers and used letter tiles remain instructional content: do not fade their text when the control becomes disabled.
 
-Inspect actual composed screens. An isolated component can pass while a more specific outer selector turns its heading white. Test native Studio games, the legacy game shell, My Powers and generated-preview covers, including visible error and help states. Keep dark Math and result-card checks so a light-surface repair cannot reverse that defect elsewhere.
+Inspect actual composed screens. An isolated component can pass while a more specific outer selector turns its heading white. Test native Studio games, the legacy game shell, Practice and generated-preview covers, including visible error and help states. Verify the light Math and English workspace and the separate dark game-result surface, including transitions between them. Grade-specific target sizes, model labels and interaction states follow the [learning workspace standard](../learning/LEARNING_WORKSPACE_STANDARD.md).
 
 ## Friendly optional narration
 
@@ -81,13 +85,13 @@ In the graphical editor, Jump and Dance display existing Spark poses with their 
 
 ## Shared landing-page reference
 
-The existing My Art composition is the owner-approved visual standard for Home, My Journey and Creative Studio: illustrated purpose, readable task cards, one clear primary next action, and progressive details. Preserve its artwork and original composition while repairing undersized text. My Journey groups actual Pals, gems, achievements and powers; Creative Studio separates Make a scene, Rebuild a scene and Try an experiment. See the [modernization decision](../decisions/2026-11-25-child-experience-modernization.md).
+The existing My Art composition is the owner-approved visual standard for Home, My Journey and Creative Studio. Keep the illustrated purpose, readable task cards, one clear primary next action and progressive details. My Journey groups Pals, gems, achievements and maker progress. Practice opens directly from My Games and Menu. Creative Studio separates Make a scene, Rebuild a scene and Try an experiment. See the [modernization decision](../decisions/2026-11-25-child-experience-modernization.md).
 
 ## Secondary page headers and focus
 
-My Journey, My Pals (including Choose your Pal), Gems & achievements, My Powers, My Creations and Notifications use the shared Jems page header. Put the back action first, followed by one left-aligned title and a short description. Place optional owner-scoped progress beside the title on wide screens and beneath the description on phones. Align the section navigation and the content below to the same edge. Use approved illustrations in the activity, collection and reward content.
+My Journey, My Pals (including Choose your Pal), Gems & achievements, Practice, My Creations and Notifications use the shared Jems page header. Put the back action first, followed by one left-aligned title and a short description. Place optional owner-scoped progress beside the title on wide screens and beneath the description on phones. Align the section navigation and the content below to the same edge. Use approved illustrations in the activity, collection and reward content.
 
-Move focus to the route heading when a reader needs the new page announced. Keep this ordinary title outside the Tab order and visually quiet during navigation. Give keyboard-operated buttons, links and disclosure controls a visible focus ring. Dialogs return focus to their opener. An active learning question retains its own announcement and intentional focus treatment. On phones, My Powers keeps the existing global navigation above the learning workspace so it cannot cover answers. Its section navigation, back action, title and description use the same spacing as the other Journey pages.
+Move focus to the route heading when a reader needs the new page announced. Keep this ordinary title outside the Tab order and visually quiet during navigation. Give keyboard-operated buttons, links and disclosure controls a visible focus ring. Dialogs return focus to their opener. An active learning question retains its own announcement and intentional focus treatment. On phones, Practice keeps global navigation above the learning workspace so it cannot cover answers. Its back action, title and description use the shared secondary page spacing.
 
 Home and first-visit onboarding lead with an invitation and a maker choice. My Art and Creative Studio use illustrated workspaces; creation conversations, experiments, learning questions and gameplay put the current task first. Grown-ups and guardian screens keep the information hierarchy of their management forms and reports. These experiences retain their own headers. [Shared header implementation](../../src/brand/page-header.ts)
 

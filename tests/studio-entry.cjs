@@ -32,7 +32,7 @@ exports.navigate=async function navigate(page,id){
  if(await page.locator('#page-studio-library').isVisible())await waitForWelcome(page);
  if(await page.locator('#page-studio.studio-play-mode').isVisible())await page.locator('#studioHome').click();
  if(await page.locator('#page-creation.has-scene').isVisible())await page.locator('#creationHome').click();
- const sections={'#studioNavPals':'pals','#studioNavRewards':'rewards','#studioNavPowers':'powers','#jemsRewardsWidget':'rewards'};
+ const sections={'#studioNavPals':'pals','#studioNavRewards':'rewards','#jemsRewardsWidget':'rewards'};
  if(sections[selector]){
   const current=page.locator('.page:not(.hidden) [data-journey-section="'+sections[selector]+'"]');
   if(await current.isVisible()){await current.click();return;}

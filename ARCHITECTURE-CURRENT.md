@@ -2,6 +2,99 @@
 
 The browser owns play, local creation and the learning host. The family gateway owns authorization and durable job admission. A separate preview origin runs generated content. The private worker and private coach have independent credentials, consent and spending boundaries. The family beta adds per-family workspaces and isolated origins. [Family architecture](docs/family-beta/ARCHITECTURE.md) · [Deployment and acceptance](DELIVERY-STATE.md)
 
+## Merged family production development source
+
+The combined drawing, parent, family-readiness and DEV sign-in source entered protected main in [#226](https://github.com/jzwyrzyk/family-game-factory/pull/226) on November 30. This section describes the implemented source boundary, not current serving configuration, external invitations or domain activation. See [delivery evidence](DELIVERY-STATE.md) for exact merge, last observed DEV runtime and the one-release static TEST hold.
+
+The approved [family production contract](docs/family-beta/PRODUCTION-READINESS.md)
+extends the existing authorities. Automatic drawing checkpoints use the same
+private art database, exact PNG/editable source, owner and compare-and-swap
+revision; explicit Keep remains the reward and retained-version boundary.
+[Draft protection](docs/drawings/DRAFT_PROTECTION.md) describes interruption and
+capacity behavior. The dedicated artwork-copy lane stages bounded immutable
+chunks, independently validates native pixels/source, and atomically publishes
+a verified reference graph. Current consent and erasure state gate each write.
+[Continuity and independent recovery](docs/storage/ARTWORK-CONTINUITY.md) remain
+separate from whole-game/learning recovery and from their live activation.
+
+Current and historical binary crayon drafts retain their respective codecs.
+New Picture-tools derivatives retain a bounded, versioned transform recipe and
+the exact source identity; the isolated copy validator must reproduce the recipe
+from an already admitted parent before accepting its pixels. Child-facing kept
+picture removal uses reversible Archive/Restore. Deliberate unfinished-page
+Discard retains its separate tombstone contract.
+
+The existing authenticated maintenance route coordinates bounded abandoned-upload
+cleanup, owner-command receipt cleanup and explicitly enabled independent artwork
+points. Independent artifacts have their own discoverable catalog and latest
+verified removal checkpoint. Recovery requires the separate current erasure
+authority and leaves the destination quarantined; archived credentials or consent
+cannot grant access. Uncertain writes retain their deletion barriers.
+
+The Parent Center adds the shared About story and an explicit-profile artwork
+recovery view. Local and verified-family states are distinct; recovery captures
+current parent authority, saves a durable safety copy and rejects stale profile
+callbacks. Approved privacy export includes retained artwork and staged records
+through its separate purpose-limited authority. The existing protected owner
+console adds metadata projections and durable command receipts; uncertain
+commands are reconciled before replacement. [Operator contract](docs/family-beta/OPERATIONS.md).
+
+The [public-domain package](docs/family-beta/PUBLIC-DOMAIN-RELEASE.md) contains only
+five static documents and approved assets. It prepares a separate public runtime,
+root/www routing, explicit private-host DNS proposals and rollback observations.
+It never modifies live DNS, private IAP or existing service ingress. The actual
+runtime identity, independent recovery storage, production native renderer,
+physical devices and domain/origin migration retain their release evidence gates.
+
+The [dependency qualification](docs/operations/DEPENDENCY-SECURITY-2026-11-28.md)
+updates Vite and the Firestore/GCS clients, with Node 22 build, emulator and actual
+SDK loopback checks. Runtime images still require their own immutable artifact and
+operating acceptance.
+
+
+## Unified Learning Workspace
+
+The trusted Math and English activity entry points present a common light workspace. The active profile supplies its age band. The authored item supplies its stimulus, answer contract and subject-specific interactions. Host adapters handle admission, saves, interruption, profile scope, pause and continuation. A child can change tools or revise an answer within the same attempt. Dark game-result surfaces retain their own styles. [Learning workspace standard](docs/learning/LEARNING_WORKSPACE_STANDARD.md) · [Child interface](docs/brand/CHILD_INTERFACE.md)
+
+[The workspace shell](src/learning/workspace/shell.ts) accepts the subject, captured owner, profile grade, trusted game identity, leave action and lifetime signal. The host owns its navigation boundary. [Math model routing](src/learning/workspace/math.ts) distinguishes answer construction from exploration. [English interaction routing](src/language/reading-workspace.ts) binds passages, tiles and local writing to the declared content pack. The host injects the equipped Pal portrait through the [theme registry](src/learning/workspace/theme.ts). Games receive the existing pause/continue protocol. Workspace gestures, scratch marks and portrait reactions have no storage or reward writer.
+
+## Connected creative workspace
+
+The [tablet drawing revision](docs/drawings/TABLET_DRAWING.md) keeps the same immutable art authority while simplifying Draw → Save → Done. New sheets are transparent beneath white display paper. Automatic paper derivatives and optional alpha corrections retain an exact parent and shared replayable recipe; simple polygon parts use the existing saved-rig/draft stores and Planck hinge preview. Viewport transforms are separate from source marks. The shared sheet validator and native-copy admission accept the same bounded source; no fill-specific count blocks a lightly drawn page. Historical codecs and previously pinned scenes/games remain readable.
+
+The trusted My Art host stores one exact PNG per kept sketch revision in the existing private drawings database. Its private ancillary chunk carries the ordered, bounded paper document. The raster remains readable without that editor. Explicit Keep recovery uses the same database, owner and capacity controls. Existing image and rig pins remain the unit of saved playback. Drawing input and history can run without a store. [Drawing Workspace](docs/drawings/ART_STUDIO.md)
+
+Creative Studio reads the private library through its owner-scoped picker. The scene owns the actor role, pinned world and framing. A saved path can become editable movement actions. Generated V2 playback has a local synthetic qualification adapter with an explicit actor slot, bounded raster re-encoding and frame revocation. Production workers and generated clients have no route to My Art. [Creative Asset & World Design Standard](docs/creative-universe/STANDARD.md) · [Secure local game qualification](docs/game-intelligence/PREMIUM-BUILDER.md)
+
+
+Workstream E adds owner-notebook game-art plans and immutable local review tests on the existing My Art store. The synthetic review packager uses the archived premium worker and its trusted raster renderer. Online construction with selected art is held before dispatch. [Binding protocol](docs/game-art/README.md)
+
+The owner-scoped drawing, rig, native game and scene authorities implement separate parts of the [creative asset standard](docs/creative-universe/STANDARD.md). A family workshop's reviewed import verifies format, digest approval and the active profile before persisting the exact permitted PNG. Metadata-bearing files require another eligible file and exact operator review. Previously stored workshop reconstructions remain the recoverable copies available for those imports. The private game worker has no library access.
+
+The nonproduction partial-recovery operator preserves the original evidence and
+plans against a private successor state. It accepts only the two remaining
+provider/budget creations or exact no-op imports, with all 25 existing instances
+unchanged. The IAP controller retains per-service invocation grants. Source
+implementation and actual cloud acceptance remain separate.
+[Recovery contract](docs/operations/NONPRODUCTION_RECOVERY.md)
+
+## Integrated TEST release infrastructure
+
+The isolated TEST candidate connects the existing family gateway, household, untrusted preview and private Coach to dedicated service identities, the named Firestore database `jems-test`, a versioned private bucket and an independent signed-sandbox worker. Gateway, preview, recovery and household administration select the named database only for its exact TEST project/bucket. The existing release controller qualifies the same numeric configuration versions, immutable images and protected routes. An approved funded window adds expiring private Coach permissions and separately enrolled adult spending admission. Infrastructure, identity and authenticated UAT receipts remain live acceptance gates. [Plan phases and operating boundaries](infra/nonproduction/family-beta/TEST.md)
+
+## Operational access and recovery
+
+The PR #222 source candidate keeps direct managed identity qualification fail-closed
+while independent GitHub diagnostics and nonproduction setup advance. Broker setup
+requires source/archive/build/image provenance and accepts only Cloud Build's exact
+image-list mirror. Static DEV/TEST use distinct zero-role runtime accounts; the
+baseline leaves federation disabled and the $15 project budget is notification-only.
+Source-only preflight does not select credentials. Historical cleanup requires
+remote recoverability, unchanged file hashes and explicit deletion approval; unique
+records/Git/Terraform are preserved. Handoffs use sparse temporary source and private
+minimal recovery journals. [Setup](docs/operations/PERMANENT_CLOUD_SETUP.md) ·
+[Recovery](docs/operations/OPERATIONS_RECOVERY.md).
+
 ## Component and source map
 
 | Component | Responsibility and source of truth |
@@ -17,7 +110,7 @@ The browser owns play, local creation and the learning host. The family gateway 
 | Creation Studio | [Scene UI](src/creation/ui.ts), [model](src/creation/model.ts), [deterministic engine](src/creation/engine.ts), [source adapters](src/creation/projects.ts), [challenges](src/creation/challenges.ts), and [observations](src/creation/progress.ts) share editable actions between free scenes and rebuild practice. `?creation=1` and the Studio navigation open the separate page; supported games link exact source revisions through Animate & code. |
 | Local changes | [Interpreter](src/factory/interpreter.ts), [routing](src/factory/remix-routing.ts), and [workspace](src/factory/workspace.ts) implement bounded supported edits and immutable local revision history. Unsupported mechanics need the builder; a label change is not a mechanic change. |
 | Learning | [Math engine](src/learning/engine.ts), [language engine](src/language/engine.ts), [host](src/learning/host.ts), and [remote adapter](src/learning/remote.ts) keep subject evidence, checkpoint policy and pause/resume in trusted host code. Generated game code does not choose grades or bypass learning. |
-| Formative problem-solving observations | [Evidence modules](src/problem-solving/) retain versioned, owner-scoped activity context and structured reasoning choices. Trusted-host signals/adapters observe Math, Language, Creation and Studio; original deterministic practice supplies specific rule outcomes. Try an idea (`?problem-solving=1`) is optional. Parent/My Powers reports preserve source, support and coverage; no LLM or generated-game grader is introduced. |
+| Formative problem-solving observations | [Evidence modules](src/problem-solving/) retain versioned, owner-scoped activity context and structured reasoning choices. Trusted-host signals/adapters observe Math, Language, Creation and Studio; original deterministic practice supplies specific rule outcomes. Try an idea (`?problem-solving=1`) is optional. Grown-ups and Practice reports preserve source, support and coverage; no LLM or generated-game grader is introduced. |
 | Browser remote client | [Builder client](src/builder/client.ts) validates configuration, submits/polls/cancels durable jobs and checks preview origin. [familyFetch](src/builder/session.ts) handles trusted-session checks and renewal. |
 | Temporary adult profile | [Profile UI](src/adult-pilot/ui.ts), [tab session](src/adult-pilot/session.ts) and [storage adapter](src/adult-pilot/storage.ts) integrate the switch with the existing selector, cancel stale UI work and isolate local adult records. [Server policy](server/adult-pilot.ts) and [trusted-device routes](server/trusted-devices.ts) issue and verify the revocable grant. |
 | Guardian privacy choices | [Parent panel](src/builder/privacy.ts), [consent policy](server/privacy/parent-consent.ts) and [owner verification](server/privacy/owner-verify.ts) separate pending choices from externally verified scope evidence. Both guardian and adult owner commands reuse the configured workspace/artifact bucket. Parent management and adult development authorization are different grants. |
@@ -37,9 +130,23 @@ Speak creates an editable draft. Send requests coaching. Build submits the selec
 
 The production browser bundle, disconnected DEV/TEST bundle, offline HTML reviewer and published Pages artifact have separate source and configuration identities. Required Arcade aggregates verify immutable build and command receipts. Release consumers enforce exact reviewed source, artifacts, configuration and environment. The private environment controller reconciles protected source and validates downloaded data before privileged deployment. [Environment contract](docs/development/DEV-TEST-PROD.md) · [CI evidence](docs/evidence/README.md#ci-architecture-and-performance)
 
-The [combined owner-review draft #223](https://github.com/jzwyrzyk/family-game-factory/pull/223) extends these boundaries with shared learning interruption/return and owner-local pinned original artwork, including exact image or rig revisions. Its source and fixture evidence are not current-main or general remote private-art support; see the [delivery gates](DELIVERY-STATE.md). The existing architecture above remains the merged baseline until integration. Merged [#225](https://github.com/jzwyrzyk/family-game-factory/pull/225) adds exact-held-source DEV verification; [#230](https://github.com/jzwyrzyk/family-game-factory/pull/230) installs the bound static environment controller. Static fixture previews remain disconnected and are not integrated TEST. Separate draft [#226](https://github.com/jzwyrzyk/family-game-factory/pull/226) prepares isolated TEST services, named storage, protected UAT receipts and exact-manifest production/recovery gates; [#235](https://github.com/jzwyrzyk/family-game-factory/pull/235) prepares persistent DEV planning only. See [delivery state](DELIVERY-STATE.md) for deployment and acceptance evidence.
-
 Consult the [feature index](docs/README.md) for API, family isolation, learning, drawing, gameplay and operations contracts. The [November 26 architecture record](docs/history/2026-11-26/ARCHITECTURE-CURRENT.md) preserves the full subsystem notes, prior integrations and source identities.
+
+## Parent experience and request lifecycle — draft source
+
+The [parent contract](docs/family-beta/PARENT-EXPERIENCE.md) and [review register](docs/family-beta/PARENT-EXPERIENCE-REVIEW.md) describe the increment stacked on family integration PR226. [The production center](src/parent/center.ts) is shared by the in-app parent route and pre-play entry. Five task groups plus About jems keep existing learning reports/settings together while exposing family scope, download types, private copies, trusted devices and help. [Parent access](src/parent/access.ts) gates reads and mutation handlers, captures the current owner, rechecks remote authority and invalidates late results. [Trusted devices](server/trusted-devices.ts) use a revocable parent version; Parent Mode does not grant Adult Private or optional provider permission.
+
+[Family requests](server/beta/requests.ts) are bounded private workspace records with idempotent submission, explicit profile/family scope, pagination, versioned operator review, parent-visible responses and distinct outcome/six-location coverage. Existing verified privacy executors remain the authority for whole-family export/erasure. Child-specific fulfillment is an operator-attested external workflow, not a new automatic child erasure engine. The separately authenticated `/privacy-requests` desk works for eligible paused guardians without opening play; lost-device help uses configured contact. Exports include sanitized request history; erasure removes request text/events/indexes and leaves only the minimal completed-case reference. Final deletion delivery is outside the erased account.
+
+[Readable copy guides](src/storage/backup-guide.ts) accompany existing local exports without changing original bytes or archive formats. Unsupported beta file-import controls are absent. [Child concern help](src/parent/child-help.ts) stops the activity, preserves drafts and offers a grown-up handoff without uploading child content. Source and synthetic browser evidence do not establish staffed support, live guardian/provider approval, retention execution, deployed acceptance or release. The owner authorized combined private DEV integration and review on November 30; [the decision](docs/decisions/2026-11-28-parent-family-experience.md) preserves the original hold and its DEV-only supersession. Family hosting, TEST, production and provider activation retain their separate evidence boundaries.
+
+## Shared design-system increment
+
+`src/design-system/` owns semantic foundations, extracted headers/dashboard/destination cards, native actions, Journey contextual navigation, collection layout and the existing Menu focus-containment utility. Six actual secondary pages use the collection template; legacy brand imports delegate for active-branch compatibility. Studio, Creation, Art, Pals, Rewards and Parent CSS consume exact semantic aliases. Feature controllers retain all domain authority. The review-only `tools/design-system/` gallery imports production exports and is embedded by the existing standalone review build; it is not a second deployed frontend. [Guide and interfaces](docs/design-system/README.md) · [remaining archetypes and dependencies](docs/design-system/INVENTORY.md).
+
+## Persistent DEV release preparation
+
+The consolidated release candidate adds the existing isolated DEV contract to the current gateway, preview, private coach and worker adapters. Exact adult IAP plus trusted-device authorization bounds a synthetic workspace; actual adult operation retains permit and tab proof. Its separate durable expiring allowance includes generation, coach, dictation, narration and extra premium repair holds. DEV configuration cannot select TEST or production destinations. The [runtime contract](docs/development/DEV-WORKBENCH.md) distinguishes source qualification from live activation and acceptance. Existing static preview and TEST controllers remain operational.
 
 <details>
 <summary>Previous section links</summary>

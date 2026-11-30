@@ -1,3 +1,7 @@
+import {installParentCenter} from './center';
+import {requireParentAccess} from './access';
+import {isPrivateFamily} from './family-service';
+import {createAction} from '../design-system/components/action';
 import {CreationWorkspace} from '../storage/creation-workspace';
 import {profileStorage} from '../adult-pilot/storage';
 import {gradeLabel} from '../learning/grades';
@@ -14,7 +18,7 @@ const node = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''
   const n = document.createElement(tag); n.className = cls; if (text) n.textContent = text; return n;
 };
 const button = (text: string, action: () => void, cls = 'pd-button') => {
-  const b = node('button', cls, text); b.type = 'button'; b.onclick = action; return b;
+  return createAction({label: text, className: cls, onPress: action});
 };
 const date = (at: number) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const number = (value: number) => value.toLocaleString();
@@ -34,6 +38,7 @@ export function installParentDashboard() {
   let subject: ParentSubjectId | 'all' = 'all', skillFilter = 'all', query = '';
   let evidenceSkill = '', evidenceId = '', evidenceIds: string[] = [], evidenceSource = 'all', evidenceLimit = 30;
   let snapshot: ParentSnapshot | null = null;
+  let center: ReturnType<typeof installParentCenter> | undefined;
   let owner = '';
   const legacyHead = host.querySelector<HTMLElement>(':scope > .page-head');
   if (legacyHead) legacyHead.hidden = true;
@@ -57,7 +62,7 @@ export function installParentDashboard() {
   const tabs = node('div', 'pd-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Parent report sections');
   const panels = new Map<Tab, HTMLElement>();
   const tabButtons = new Map<Tab, HTMLButtonElement>();
-  const sections: [Tab, string][] = [['overview', 'Overview'], ['skills', 'Skills & progress'], ['evidence', 'Evidence journal'], ['school', 'School connections'], ['settings', 'Settings']];
+  const sections: [Tab, string][] = [['overview', 'Overview'], ['skills', 'Skills & progress'], ['evidence', 'Evidence journal'], ['school', 'School connections'], ['settings', 'Learning settings']];
   sections.forEach(([id, label], index) => {
     const b = button(label, () => openTab(id), 'pd-tab'); b.id = `parentTab-${id}`; b.dataset.parentTab = id;
     b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', `parentPanel-${id}`);
@@ -68,9 +73,9 @@ export function installParentDashboard() {
   const status = node('p', 'pd-status'); status.id = 'parentReportStatus'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.hidden = true;
   shell.append(tabs, status, ...panels.values());
   const settings = panels.get('settings')!;
-  settings.append(titleBlock('Learning, privacy & saved work', 'Your existing family controls, together in one place.'));
+  settings.append(titleBlock('Learning settings', 'These choices belong to the selected child. Grade changes preserve earlier work and learning evidence.'));
   const notice = host.querySelector<HTMLElement>(':scope > .notice');
-  if (notice) { notice.textContent = 'These learning reports are stored on this browser and are visible to people who use it. Remote workshop access and guardian permissions are managed separately below.'; settings.append(notice); }
+  if (notice) { notice.textContent = 'These settings and retained learning reports belong to this browser’s selected child. Family-wide online permissions are in Privacy & data.'; settings.append(notice); }
   const controls = host.querySelector<HTMLElement>(':scope > .two-column');
   if (controls) {
     settings.append(controls);
@@ -85,11 +90,19 @@ export function installParentDashboard() {
   const problemControls = node('section', 'pd-card'); problemControls.id = 'problemSolvingParentControls';
   problemControls.hidden = true; settings.append(problemControls);
   function adoptPrivacyPanels() {
-    for (const id of ['builderPrivacyPanel']) { const panel = document.getElementById(id); if (panel && !settings.contains(panel)) settings.append(panel); }
+    for (const id of ['builderPrivacyPanel']) { const panel = document.getElementById(id); const destination = center?.privacyPanel ?? settings; if (panel && !destination.contains(panel)) destination.append(panel); if (panel && isPrivateFamily()) {panel.hidden = true; panel.inert = true; panel.dataset.replacedByParentCenter = 'true';} }
+    const connection = document.getElementById('builderConnection'); if (connection && center && !center.connectionSlot.contains(connection)) center.connectionSlot.append(connection);
+    if (connection && isPrivateFamily()) {connection.hidden = true; connection.inert = true;}
+    if (connection && center && !isPrivateFamily()) {
+      const destination = center.canRead() ? connection : center.connectionRecoverySlot;
+      for (const id of ['connectionStatus', 'builderConnectForm']) {const control = document.getElementById(id); if (control && !destination.contains(control)) destination.append(control);}
+    }
+    const developer = document.getElementById('copyFeedback'); if (developer && isPrivateFamily()) developer.hidden = true;
+    const companions = document.getElementById('parentPals'); if (companions && !settings.contains(companions)) settings.append(companions);
     for (const id of ['creationParentProgress']) { const panel = document.getElementById(id); if (panel && !legacyObservations.contains(panel)) { legacyObservations.append(panel); legacyObservations.hidden = false; } }
   }
   adoptPrivacyPanels();
-  new MutationObserver(adoptPrivacyPanels).observe(host, { childList: true });
+  new MutationObserver(adoptPrivacyPanels).observe(host, { childList: true, subtree: true });
   function current() { return !!snapshot && String(FG.store.current().id) === snapshot.ownerId; }
   function message(text: string) { status.textContent = text; status.hidden = !text; }
   function renderProblemControls() {
@@ -101,12 +114,15 @@ export function installParentDashboard() {
     problemControls.append(titleBlock('Problem-solving observations', 'Saved on this browser and included in the family backup. Skills & progress and the Evidence journal show results for the selected report period.'));
     if (FG.problemSolving?.open) problemControls.append(button('Open Try an idea', () => { if (String(FG.store.current().id) === capturedOwner) FG.problemSolving.open(); }));
     problemControls.append(node('p', 'pd-fine', 'Clearing these observations also clears this profile’s unfinished Try an idea activities. Original Math, Language Arts, creation work and engagement rewards keep their own histories.'));
-    const clear = button('Clear these observations for this profile', () => {
+    const clear = button('Clear these observations for this profile', async () => {
+      try {
+      const grant = await requireParentAccess('clear this child’s observations'); grant.assertCurrent();
       if (String(FG.store.current().id) !== capturedOwner) return;
       if (!confirm('Clear this profile’s problem-solving observations and unfinished Try an idea activities on this browser?')) return;
       if (String(FG.store.current().id) !== capturedOwner) return;
       try { api.clearCurrent(); refresh(); message('This profile’s problem-solving observations and unfinished activities were cleared.'); }
       catch (error) { message((error as Error).message); }
+      } catch (error) { message((error as Error).message); }
     }, 'pd-text-button');
     clear.id = 'clearProblemSolving';
     clear.disabled = snapshot!.dashboard.subjects.find(domain => domain.id === 'problem-solving')?.availability !== 'available';
@@ -127,13 +143,17 @@ export function installParentDashboard() {
   function resetFilters(data: ParentSnapshot) { subject = 'all'; skillFilter = defaultSkillFilter(data); query = ''; evidenceSkill = ''; evidenceId = ''; evidenceIds = []; evidenceSource = 'all'; evidenceLimit = 30; }
   let reportEpoch=0;
   async function refresh() {
+    if (!center?.canRead()) return;
     const request=++reportEpoch,capturedOwner=String(FG.store.current().id),capturedRange=range,now=Date.now();
     try {
+      const grant = await requireParentAccess('review learning records', {prompt: false}); grant.assertCurrent();
+      if (request !== reportEpoch || String(FG.store.current().id) !== capturedOwner || !center?.canRead()) return;
       let creation:Parameters<typeof captureParentSnapshot>[3];
       let source:CreationWorkspace|undefined;
       try{source=await CreationWorkspace.open(profileStorage(localStorage),()=>String(FG.store.current().id));creation={snapshot:await source.read()};}
       catch(error){creation={error};}finally{source?.close();}
-      if(request!==reportEpoch||String(FG.store.current().id)!==capturedOwner)return;
+      if(request!==reportEpoch||String(FG.store.current().id)!==capturedOwner||!center?.canRead())return;
+      grant.assertCurrent();
       const next = captureParentSnapshot(FG, capturedRange,now,creation);
       if (next.ownerId !== owner) { owner = next.ownerId; resetFilters(next); for (const [id, panel] of panels) if (id !== 'settings') panel.replaceChildren(); }
       snapshot = next; download.disabled = false;
@@ -382,8 +402,11 @@ export function installParentDashboard() {
     conversation.append(prompts, button('↓ Save this learner’s summary', () => downloadSummary()), node('p', 'pd-fine', 'The summary is generated locally from the selected records. Nothing is sent to a teacher or uploaded. It may contain private learning responses.')); panel.append(conversation);
   }
   function methodNote() { const detail = node('details', 'pd-method'); detail.append(node('summary', '', 'How to read this report'), node('p', '', 'Independent means no hint, retry or other support recorded by that activity’s rules. Help outside Jems is not observable. Creation checks describe the checked scene and version. Problem-solving observations describe reviewed tasks and their recorded help; they are not aptitude or mastery scores.'), node('p', '', 'The date filter applies to retained dated records. Older records may have been trimmed while the original skill totals remain. Skill status can therefore summarize more history than the examples shown. Missing, interrupted or unscored work is not automatically an incorrect answer.'), node('p', '', 'Different tasks have different demands. More activity, a changing support mix or a matched scene does not prove a learning gain. Grade labels describe content. Jems does not calculate a global thinking score or a comparison with other children.')); return detail; }
-  function downloadSummary() {
-    if (!current()) return;
+  async function downloadSummary() {
+    try {
+    const grant = await requireParentAccess('download a learning summary');
+    if (!current() || !center?.canRead()) return;
+    grant.assertCurrent();
     const captured = snapshot!;
     const lines = ['JEMS · PARENT CONVERSATION SUMMARY', captured.name, `${periodLabel()} · Generated ${date(captured.dashboard.through)}`, '', 'LOCAL FORMATIVE OBSERVATIONS', 'These are Jems task observations, not a standardized score, school grade, diagnosis, or comparison with other children.', 'Only retained dated records are included. Each subject uses its own activity rules.', '', ...captured.warnings.map(warning => 'REPORT NOTICE: ' + warning), ...captured.dashboard.notes.map(note => 'RECORD LIMIT: ' + note), ''];
     for (const domain of captured.dashboard.subjects) {
@@ -393,17 +416,24 @@ export function installParentDashboard() {
     for (const item of captured.dashboard.evidence.slice(0, 12)) lines.push(`${date(item.at)} · ${labels[item.subject]} · ${item.skillTitle}`, item.observation, `Task: ${item.prompt.slice(0, 2000)}`, `First response: ${item.firstResponse?.slice(0, 1000) ?? 'Not recorded'}`, `${item.subject === 'problem-solving' ? 'Recorded decision note' : 'Final response'}: ${item.finalResponse?.slice(0, 1000) ?? 'Not recorded'}`, `Support: ${item.support.join('; ') || 'No support recorded; help outside Jems is unknown.'}`, `Source: ${[item.context.source, item.context.gameId, item.context.projectId, item.context.revisionId, item.context.itemId].filter(Boolean).join(' / ') || 'Local activity'}`, ...(item.provenance ? [`Authorship: ${item.provenance.authorship}; help: ${item.provenance.support}; elicitation: ${item.provenance.elicitation}`, `Task family: ${item.context.taskFamily ?? 'Unknown'}; version: ${item.context.taskVersion ?? 'Unknown'}; exposure: ${item.context.exposure ?? 'Unknown'}; first attempt: ${String(item.context.firstAttempt ?? 'Unknown')}`] : []), '');
     lines.push('SUGGESTED NEXT STEPS'); for (const action of captured.dashboard.opportunities.slice(0, 4)) lines.push(`${action.title}: ${action.reason}`, action.action, action.prompt, '');
     lines.push('QUESTIONS FOR A TEACHER', 'Does this match what you see in class?', 'What kind of support would help?', 'Which one skill should we revisit next?', '', 'This file may contain private learner information. Share only with people you choose.');
+    await grant.recheck(); if (!current() || snapshot?.ownerId !== captured.ownerId || !center?.canRead()) return;
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
     const a = node('a'); a.href = url; a.download = `jems-learning-summary-${new Date(captured.dashboard.through).toISOString().slice(0, 10)}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1200);
     message('Download requested for this learner’s selected records. No report was sent or uploaded.');
+    } catch (error) { message((error as Error).message); }
   }
   window.addEventListener('factory-profile-changing', () => { reportEpoch++;snapshot = null; owner = ''; download.disabled = true; renderProblemControls(); for (const [id, panel] of panels) if (id !== 'settings') panel.replaceChildren(); message(''); });
   const refreshVisible=()=>{if(!document.getElementById('page-parent')?.classList.contains('hidden'))void refresh();};
   window.addEventListener('factory-profile', refreshVisible);
-  window.addEventListener('factory-page', event => { if ((event as CustomEvent).detail === 'parent') refresh(); });
+  window.addEventListener('factory-page', event => { if ((event as CustomEvent).detail !== 'parent') {reportEpoch++; snapshot = null;} });
   window.addEventListener('factory-problem-solving-updated', refreshVisible);
   window.addEventListener('storage', event => { if (event.key === null || event.key.endsWith(PROBLEM_SOLVING_KEY)) refreshVisible(); });
-  FG.parentDashboard = { refresh, openTab };
-  refreshVisible();
+  center = installParentCenter({host, family: isPrivateFamily(), reports: shell, onReports: () => {void refresh();}, onLearningSettings: () => openTab('settings'), onReturn: async () => {if (FG.studio?.home) await FG.studio.home(); else FG.app.page('home');}, onArt: () => {document.getElementById('studioMenuArt')?.click();}});
+  const backupPanel = controls?.querySelector<HTMLElement>(':scope > .panel:nth-child(2)');
+  if (backupPanel) center.backupSlot.append(backupPanel);
+  adoptPrivacyPanels();
+  window.addEventListener('factory-parent-access', event => {if (!(event as CustomEvent).detail.unlocked) {reportEpoch++; snapshot = null; download.disabled = true; for (const [id,panel] of panels) if (id !== 'settings') panel.replaceChildren();}});
+  FG.parentDashboard = {refresh, openTab: (tab: Tab) => {center!.open('learning'); openTab(tab);}, center};
+  if (!host.classList.contains('hidden')) void center.activate();
   return FG.parentDashboard;
 }

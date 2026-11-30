@@ -1,3 +1,5 @@
+import './parent-access.test';
+import './backup-guide.test';
 import './household-generated-recovery.test';
 import './storage-generated-recovery.test';
 import './storage-cloud-recovery.test';

@@ -38,6 +38,10 @@ Use actual physics when weight, contact, balance, momentum, suspension or anothe
 
 ### Original drawings belong to the child across creations
 
+Drawing and saving must be a complete, approachable journey. The [November 29 tablet-trial decision](docs/decisions/2026-11-29-tablet-drawing.md) requires a minimal Draw/Erase/Fill workspace, visible Undo, zoom, automatic reversible paper cleanup, and optional simple moving parts after Save. A child must not lose the ability to continue a lightly drawn page because of a small fill-action limit. Simplification preserves editable originals, recoverable drafts and the child's authored choices.
+
+A child's drawing is the finished artistic creation. Keeping or importing it preserves the exact original bytes. Never send private art or its rendered captures to a generative model, redraw it, beautify it, synthesize a substitute or change its appearance to match a game. Explicit deterministic preparation saves a traceable derivative. New games use 2D sprites and environments. The same original can play different roles in different adventures, each pinned to the version the child chose. [Creative Asset & World Design Standard](docs/creative-universe/STANDARD.md)
+
 The [Art Studio](docs/drawings/ART_STUDIO.md) is a dedicated place to import or draw pictures, prepare separate derivatives, develop meaningful parts and motion, and reuse chosen versions in games and scenes. Preserve original pixels and the child’s decisions. A saved use pins the chosen image or movement revision; later library edits cannot silently change an earlier adventure. Keep local storage, export/restore and missing-asset recovery explicit. Supported physical and block-scene adapters do not imply arbitrary generated-game compatibility, universal recognition or cloud synchronization. [The accepted decision](docs/decisions/2026-11-19-private-art-studio.md) records this extension.
 
 ## 4. Experiments are recoverable; choosing a favorite is explicit
@@ -45,6 +49,15 @@ The [Art Studio](docs/drawings/ART_STUDIO.md) is a dedicated place to import or 
 Keep the current playable game and earlier editions safe while a new experiment is built. New alternatives start from the selected main edition unless the child explicitly continues a particular test. Compare, Keep, Undo, copy and return must preserve ownership and provenance. Autosave protects work; it does not select a favorite, publish or silently promote an experiment.
 
 While a build runs, the child can keep playing, make supported local edits and choose optional practice. A ready result must not seize focus, replace a newer decision or interrupt the learning host. Failure, cancellation, disconnection or a stale callback must not destroy the last working version. Report save failures honestly.
+
+The approved family production work protects unfinished artwork before Keep and
+offers separately consented, verified family copies and independent recovery.
+An upload queue is not a completed copy. Preserve exact original pixels and
+editable source, including supported historical formats; never erase the only
+copy to make room or regenerate a child's work to make validation pass. About
+jems tells the same family story publicly and in the Parent Center. Owner metrics
+describe observed operational facts without child-content capture or invented
+sales. [Accepted development decision](docs/decisions/2026-11-28-family-production-readiness.md).
 
 A known failed build offers a working explicit retry, including after reopening its saved idea. An uncertain connection offers a status check when the job is known; neither uncertainty nor closing a dialog authorizes another paid build. Recover an already accepted retry before creating another one, and preserve the exact accepted request and owner.
 
@@ -57,6 +70,8 @@ The approved voice interaction is **Speak → finish/transcribe → editable dra
 Read-aloud stays discoverable across child interactions, including saved replies, questions, revealed help and Creator. A speaker requests reading; a microphone requests dictation. The target voice is natural, caring and clearly spoken by a young adult female voice. Hosted narration has separate approval and spending boundaries; choosing a device voice cannot authorize it. [The reading contract](docs/speech/READ_ALOUD.md) records implementation and its device-listening limits.
 
 ## 6. Learning belongs to the trusted host and needs honest evidence
+
+The child can explore a model or passage, try an answer, revise it and resume play in one shared Math and English workspace. Match the presentation to the child's configured grade and the tools to the selected skill. Preserve the distinction between solving a task using its normal representation and receiving a scaffold that teaches a solution. [Learning workspace standard](docs/learning/LEARNING_WORKSPACE_STANDARD.md)
 
 The parent-selected subject, grade boundary and learning settings travel with the child across games and versions. Game difficulty is separate from learning difficulty. The selected Math or Language Arts host controls activities, answers, assistance and progress; generated code cannot grade the child, bypass checkpoints or award proficiency. Additional practice while waiting is optional and does not replace ordinary required checkpoints.
 
@@ -72,9 +87,9 @@ The [parent area](docs/parent-progress/README.md) should help a parent see what 
 
 ## Child destinations and visual standard
 
-The [November 25 modernization decision](docs/decisions/2026-11-25-child-experience-modernization.md) consolidates the child mental model: **My Games → Invent a game → play and improve → My Journey**. **My Art** holds drawings and **Creative Studio** offers Make a scene, Rebuild a scene and Try an experiment. Notifications retains one continuation authority. My Journey gathers Pals, lifetime gems, achievements, maker progression and powers through progressive disclosure; these concepts keep their distinct evidence and economies.
+The [November 25 modernization decision](docs/decisions/2026-11-25-child-experience-modernization.md) consolidates the child mental model: **My Games → Invent a game → play and improve → My Journey**. **My Art** holds drawings and **Creative Studio** offers Make a scene, Rebuild a scene and Try an experiment. Notifications retains one continuation authority. My Journey gathers Pals, lifetime gems, achievements and maker progression. Children open **Practice** directly from My Games or Menu to practice Math and English at their grown-up's settings. Creative practice also links to the existing scene and experiment flows. [Navigation decision](docs/decisions/2026-11-25-journey-cards-and-starter-pals.md)
 
-**The existing Art Studio establishes the visual quality standard for Jems landing pages.** Preserve its artwork and composition while sharing navy headings, purple emphasis, soft gradients, readable white action cards and purposeful whitespace. A child's ordinary home keeps one hero action, then My Journey / My Art / Creative Studio, meaningful continuation, Ready to Play jems and My jems. Existing first-character onboarding remains creation-first.
+**The existing Art Studio establishes the visual quality standard for Jems landing pages.** Preserve its artwork and composition while sharing navy headings, purple emphasis, soft gradients, readable white action cards and purposeful whitespace. A child's ordinary home keeps one hero action, then My Journey / My Art / Creative Studio / Practice, meaningful continuation, Ready to Play jems and My jems. Existing first-character onboarding remains creation-first.
 
 ## 7. The experience must work across devices and retain its identity
 

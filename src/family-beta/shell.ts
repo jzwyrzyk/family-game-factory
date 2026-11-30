@@ -1,5 +1,6 @@
 import '../legacy/store.js';
 import {installRewardWriteGuard} from '../rewards/write-guard';
+import {installArtworkContinuity} from './artwork-continuity';
 const FG=(window as any).FG;
 const main=document.querySelector<HTMLElement>('#familyTools')!,target=document.querySelector<HTMLElement>('#familyActivity')!;
 const caps=JSON.parse(document.documentElement.dataset.capabilities!);
@@ -10,6 +11,7 @@ function home(){dispose?.();dispose=undefined;target.replaceChildren();main.hidd
 FG.learning={active:false,checkpoint:()=>false};FG.app={page:home};
 void installRewardWriteGuard().then(writable=>{
  if(!writable)return;
+ installArtworkContinuity({owner:()=>String(FG.store.current()?.id??'')||null});
  const select=document.createElement('select');select.setAttribute('aria-label','Explorer profile');
  for(const p of FG.store.data.profiles){const opt=new Option(p.name,p.id);select.append(opt);}select.value=FG.store.current().id;
  select.onchange=()=>{home();FG.store.choose(select.value);};main.append(select);

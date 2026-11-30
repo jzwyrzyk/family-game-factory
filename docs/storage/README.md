@@ -1,5 +1,18 @@
 # Storage reliability and continuity — PR166
 
+The [native artwork continuity contract](ARTWORK-CONTINUITY.md) defines the
+dedicated server-validated copy lane, exact editable source and revision graph,
+parent recovery, independent recovery primitives and erasure exclusions. Its
+explicit runtime/release flag and operational evidence remain separate from the
+historical storage receipts below.
+
+## Parent copy and recovery journey
+
+The [Parent Center](../family-beta/PARENT-EXPERIENCE.md) distinguishes artwork, learning summaries, recovery backups and family privacy exports. Existing recovery controls live in a full-width disclosure in **Privacy & data**. Sensitive exports, resets and reviewed restores use current Parent Mode and owner-bound write guards; local-only confirmation is explicitly not verified guardian access. A plain-text copy guide inventories supported records, unavailable domains, exact original-art fingerprints and scope omissions without changing the JSON/archive schema or source bytes. A guide is not itself a restorable backup.
+
+Private family beta hides unsupported recovery-file upload controls and explains the approved recovery alternatives. It preserves the existing file-admission restriction. Separate private originals recovery, prepared stores, provider records and other offline devices retain their own authority and recovery contract. [Review findings and evidence](../family-beta/PARENT-EXPERIENCE-REVIEW.md) distinguish synthetic recovery checks from actual device/live acceptance.
+
+
 **Current-main completion continuation, November 25:** the application now combines protected main `0f459f5` with the preserved storage and family-beta/audit source. The [combined acceptance register](../family-beta/COMPLETION.md) records current requirements and dispositions; the [nine-stage runbook](../family-beta/ACTIVATION.md#nine-stage-activation-plan) is the consolidated future cloud plan. The dated PR166 measurements and implementation record below remain historical evidence for their original tree. Final-source implementation/evidence must not be inferred from those old results.
 
 ## Current integrated implementation
@@ -9,6 +22,12 @@ The combined candidate now selects actual `NativeWorkspace`, `NotebookWorkspace`
 Actual same-origin continuity routes and the native private-copy controls bind current device, guardian, profile and category consent. Local/server versions are separate, uncertain acknowledgments use receipt lookup, and explicit Keep both preserves a playable branch before resolving the original conflict. Complete Parent recovery captures active sources and original drawing/rig/draft bytes; preview, rollback, interrupted recovery and private cloud-copy controls are integrated. The private schedule, split encoder, remote continuity and migrations remain off unless explicitly selected and authorized. [Rollout and compatibility](ROLLOUT.md) gives the current operational contract; the November 24 section below is preserved history.
 
 The source-backed acceptance includes real IndexedDB notebook tests (ten scenario groups: resumed migration, metadata-only pages, exact oversized Unicode/chapter recovery, projection parity, concurrency/quota, backup/duplicate restore, awaited facade/rewards, compound commit and source guard, scope revocation, corruption); actual ordinary and prepared Studio desktop/phone journeys; native continuity conflict/receipt/Keep both fixtures; and complete Parent recovery desktop/tablet/phone controls. The [combined register](../family-beta/COMPLETION.md) distinguishes those component receipts from the final exact-head hosted gate, physical devices and live TEST.
+
+### Interrupted My Art saves
+
+**Keep my art** captures the finished canvas and its editable source together in a PNG. Before thumbnail preparation, the existing private artwork database commits that exact image, its intended revision ID, the selected name and any original image pin to a single owner-scoped pending record. A small reservation counts its revision against the current image count and byte limits. Pending copies also share an eight MiB device ceiling. An earlier pending request can be reopened, completed or explicitly discarded. Completion adds the immutable image and its catalog entry and removes the pending record in one transaction. A quota failure leaves the committed request recoverable. A shutdown before the first pending transaction commits can still lose the open sheet.
+
+A full art or Parent recovery export includes an interrupted Keep as an ordinary editable image with the captured bytes and intended immutable identity. A scene export takes only its own pinned artwork. Restoring the matching complete image consumes the local pending request and requires no later replay. An unrelated local pending page remains available under the existing additive art restoration rules. Erasing a referenced original requires finishing or discarding its pending derivative first. The private-family device inventory already includes the artwork database. The feature adds no keys to localStorage and no background transmission.
 
 ### Comparable application benchmark v2
 
@@ -262,3 +281,5 @@ The main drivers are original/derived artwork accumulation, revision duplication
 Gross projected end-of-year-five storage/operations/network monthly subtotals are **$0.02 / $0.30 / $2.58** for low/typical/high, before the excluded services. These unusually small storage-only figures must not be presented as the total Jems bill. Typical retained assets are 4.69 GiB and metadata 0.41 GiB; high assets are 42.19 GiB and metadata 2.36 GiB. A full independent asset copy per revision would multiply the asset portion by 5 / 20 / 50 in the model. Actual duplication rates are unknown.
 
 Chromium measurements overlap other local work: the [prior run](evidence/browser-prior.json) includes a 10k-record latency spike, and the [five-boundary run](evidence/browser-five-boundaries.json) includes a 1k-record spike. The final six-boundary run is also retained rather than selecting favorable samples. No stable throughput SLA or complete-application startup claim follows from this single run.
+
+The native Rally browser journey reopens the exact kept car with both notebook authorities. On the fitted stage it verifies that the child-facing control is enabled, its center stays still across two frames and that center hits the intended control. It sends an ordinary pointer press at the verified position. The garage still scrolls its own viewport to reveal controls below the fold. The journey then verifies Change, the saved draft, owner isolation, Keep, copy and replay.

@@ -1,3 +1,5 @@
+import {exploreWelcome} from './studio-entry.cjs';
+import {parentSection} from './parent-mode-fixture.cjs';
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {createServer,type ServerOptions} from 'node:https';
@@ -145,7 +147,7 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    d.config.parentGuidedCreation=true;
    d.config.providerEvidence=[{scope:'generation',provider:'openai',notice:betaNotice,expiresAt:Date.now()+600000,privacyDigest:'a'.repeat(64),safetyDigest:'b'.repeat(64),zdrApproved:true}];
    await mutate('policy',family.id,{capabilities:{...defaultCapabilities(),generation:true},paused:false,generationPaused:false,monthlyCents:100});
-   const choice=await submitParentPrivacyChoice(d.repository(family.id),{...session,role:'parent'},{noticeVersion:betaNotice,guardianAffirmed:true,providerAcknowledged:true,scopes:{generation:true,conversation:false,remoteSpeech:false}});
+   const choice=await submitParentPrivacyChoice(d.repository(family.id),{...session,subject:'family-parent',role:'parent'},{noticeVersion:betaNotice,guardianAffirmed:true,providerAcknowledged:true,scopes:{generation:true,conversation:false,remoteSpeech:false}});
    await recordExternalGuardianVerification(d.repository(family.id),{familyId:family.id,choiceId:choice.choiceId,receipt:'synthetic-browser-guidance',verifiedByOwner:true});
    // Separately exercise the actual cancellation handler before a browser can
    // preempt it. This is explicitly a simulated lifecycle notification, followed
@@ -168,18 +170,24 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    // Open Parent in the same task as profile switching: the notebook's async
    // rebind must not later override the adult's explicit navigation with Home.
    await page.evaluate(profileId=>{const w=window as any,FG=w.FG;w.parentNavigation=[];window.addEventListener('factory-page',event=>w.parentNavigation.push((event as CustomEvent).detail));FG.store.choose(profileId);window.dispatchEvent(new Event('factory-profile'));window.dispatchEvent(new Event('factory-open-parent-connection'));},profiles[0]);
+   await parentSection(page,'learning',{passphrase:parent,settings:true});
    await page.locator('#parentGuidanceStart').click();await page.waitForFunction(()=>document.getElementById('parentGuidanceStatus')?.textContent?.includes('Stay together'));
    const navigation=await page.evaluate(()=>(window as any).parentNavigation as string[]);assert.ok(navigation.includes('parent'));assert.ok(!navigation.slice(navigation.indexOf('parent')+1).includes('home'));assert.equal(await page.locator('#page-parent').isVisible(),true);
    await page.screenshot({path:'test-results/family-beta/'+engine+'-beta-parent-guidance-pending-config.png',fullPage:true});
    releaseConfig();pendingConfig=undefined;
-   await page.locator('#builderConnection').waitFor();
+   await page.locator('#builderConnection').waitFor({state:'attached'});
+   assert.equal(await page.locator('#builderConnection').isVisible(),false,'The replaced connection panel stays hidden behind the unified family controls.');
    assert.equal(await page.locator('#parentGuidanceStart').count(),1,'Completing remote setup must not duplicate or replace guidance.');
-   await page.locator('#homeBtn').click();await page.locator('#studioNew').click();await page.locator('#studioPrompt').waitFor({state:'visible'});
+   const guidedBefore=await d.withFamily(family.id,async(_tx,f)=>f.parentGuidance);
+   const managementClosed=page.waitForResponse(response=>response.url()===origin+'/entry/parent-lock'&&response.request().method()==='POST');
+   await page.locator('#parentReturnToPlay').click();assert.equal((await managementClosed).status(),200);
+   assert.ok((await ctx.request.get(origin+'/v1/devices')).status()>=400,'Return closes parent-management authority.');
+   assert.deepEqual(await d.withFamily(family.id,async(_tx,f)=>f.parentGuidance),guidedBefore,'The separately granted Make together session keeps exactly its original scope and expiry.');
+   await exploreWelcome(page);await page.locator('#studioNew').click();await page.locator('#studioPrompt').waitFor({state:'visible'});
    assert.equal(await page.locator('#earlyCreationHandoff[open]').count(),0);assert.equal(await page.locator('#guidedCreationTogether').isVisible(),true);
    await page.screenshot({path:'test-results/family-beta/'+engine+'-beta-parent-guided-creation.png',fullPage:true});
    await page.evaluate(profileId=>{const FG=(window as any).FG;FG.store.choose(profileId);window.dispatchEvent(new Event('factory-profile'));},profiles[1]);
-   await page.waitForFunction(()=>document.getElementById('page-studio-library')?.getAttribute('aria-busy')==='false');
-   if(await page.locator('#studioWelcome').isVisible()){await page.locator('[data-welcome-character="spark"]').click();await page.waitForFunction(()=>(document.getElementById('studioWelcomeMake') as HTMLButtonElement)?.disabled===false);await page.locator('#homeBtn').click();}
+   await exploreWelcome(page);
    await page.locator('#studioNew').click();await page.locator('#earlyCreationHandoff[open]').waitFor();await page.locator('#earlyCreationHandoff').getByRole('button',{name:'Play games'}).click();
    assert.equal((await d.repository(family.id).snapshot()).jobs.length,0,'Opening supervised tools does not start a paid build.');
    await d.withFamily(family.id,async(tx,f)=>{f.guardian.participationVersion='old-participation';f.guardian.noticeVersion='old-privacy';tx.set(d.path(f.id),f);});

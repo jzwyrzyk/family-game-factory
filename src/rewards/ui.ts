@@ -1,5 +1,6 @@
-import { createPageHeader } from '../brand/page-header';
-import { createDashboardCard } from '../brand/dashboard-card';
+import {createAction} from '../design-system/components/action';
+import { createCollectionHeader as createPageHeader } from '../design-system/templates/collection';
+import { createDashboardCard } from '../design-system/components/dashboard-card';
 import { createJourneyGem, createJourneyRankThumbnail, type JourneyState } from '../brand/journey';
 import { GEM_MILESTONE_START, REWARD_AMOUNTS, type RewardGrant, type RewardsSummary } from './model';
 import { createGuideCard, type GuideHost } from '../studio/guide-card';
@@ -36,10 +37,7 @@ const node = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
   return element;
 };
 const button = (className: string, text: string, action: () => void) => {
-  const element = node('button', className, text);
-  element.type = 'button';
-  element.addEventListener('click', action);
-  return element;
+  return createAction({label: text, className, onPress: action});
 };
 const image = (path: string, className = '') => {
   const element = node('img', className);
@@ -126,7 +124,7 @@ export function createRewardsPage(options: RewardsPageOptions) {
   hero.append(copy, maker);
   const progressExplanation = createGuideCard({
     id: 'jemsRewardsExplanation', tip: 'progress', title: 'More than one way to grow',
-    description: 'Your gems add up across activities. Your maker level grows as you test and improve your saved games. My Powers shows your practice; gems are not a skill score.',
+    description: 'Your gems add up across activities. Your maker level grows as you test and improve your saved games. See what you’ve tried in Practice. Your gems are not a skill score.',
     host: options.guidance,
     canAct: () => !disposed && !element.hidden && state.summary.owner === state.journey.ownerId,
     onError: message => { status.hidden = false; statusText.textContent = message; retry.hidden = true; },

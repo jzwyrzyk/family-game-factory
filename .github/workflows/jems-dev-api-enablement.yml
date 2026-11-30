@@ -1,0 +1,61 @@
+name: Jems DEV API enablement
+run-name: DEV APIs from plan ${{ inputs.plan_run_id }}, generation ${{ inputs.plan_generation }}, SHA-256 ${{ inputs.plan_sha256 }}
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact protected-main SHA used by the reviewed plan
+        required: true
+        type: string
+      plan_run_id:
+        description: Successful read-only DEV planning run
+        required: true
+        type: string
+      plan_generation:
+        description: Reviewed private Cloud Storage object generation
+        required: true
+        type: string
+      plan_sha256:
+        description: SHA-256 of the exact reviewed API-only plan
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: jems-dev-api-enablement
+  cancel-in-progress: false
+jobs:
+  enable:
+    if: github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: jems-dev-api-enablement
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEV_API_SOURCE: ${{ inputs.source }}
+      DEV_API_PLAN_RUN_ID: ${{ inputs.plan_run_id }}
+      DEV_API_PLAN_GENERATION: ${{ inputs.plan_generation }}
+      DEV_API_PLAN_SHA256: ${{ inputs.plan_sha256 }}
+      DEV_PROJECT_NUMBER: ${{ vars.DEV_PROJECT_NUMBER }}
+      DEV_API_DISPATCHER_ID: ${{ vars.DEV_API_DISPATCHER_ID }}
+      DEV_API_DISPATCHER_LOGIN: ${{ vars.DEV_API_DISPATCHER_LOGIN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify protected source and planner run before authentication
+        run: python3 scripts/ops/dev_api_enablement.py --preflight
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
+        with:
+          workload_identity_provider: projects/${{ vars.DEV_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/jems-dev-operations/providers/github-dev-api-enablement
+          service_account: jems-dev-api-enable@jems-jzw-dev.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
+      - name: Verify and apply the approved DEV API batch
+        run: python3 scripts/ops/dev_api_enablement.py

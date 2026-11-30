@@ -20,6 +20,7 @@ validation-evidence.json
 /diagnostics-output/
 
 /dist-family-beta/
+/dist-public/
 # Standalone review builds and development scratch
 /dist-review/
 /work/

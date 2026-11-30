@@ -1,0 +1,102 @@
+# Install only in family-game-factory-lab/jems-release-dispatch-dev.
+# Render the two immutable public-source pins before committing; never use a branch URL.
+name: Initiate approved DEV operations
+run-name: DEV ${{ inputs.operation }} request for ${{ inputs.source }}
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Plan by default; provisioning requires the separately installed executor for that phase
+        type: choice
+        options: [plan, enable-dev-apis, apply-dev-foundation, build-dev-images, create-dev-runtime, update-dev-runtime]
+        default: plan
+      source:
+        description: Exact current protected public main SHA
+        required: true
+        type: string
+      plan_run_id:
+        description: Required for apply or image build. Successful reviewed DEV planner run ID.
+        required: false
+        type: string
+      plan_generation:
+        description: Reviewed plan generation for apply, or manifest generation for runtime creation.
+        required: false
+        type: string
+      plan_sha256:
+        description: Reviewed plan hash for apply or build, or manifest hash for runtime creation.
+        required: false
+        type: string
+      candidate:
+        description: Exact reviewed draft PR 226 head for image build or runtime creation.
+        required: false
+        type: string
+      app_image_generation:
+        description: Verified private app image receipt generation for runtime creation.
+        required: false
+        type: string
+      service_image_generation:
+        description: Verified private services image receipt generation for runtime creation.
+        required: false
+        type: string
+      services_retry:
+        description: Optional original run, plan and receipt identities for a services-only build retry
+        required: false
+        type: string
+      runtime_update:
+        description: Exact operation and immutable input JSON for the separately installed image-only runtime update lane
+        required: false
+        type: string
+permissions: {}
+concurrency:
+  group: dev-release-initiation
+  cancel-in-progress: false
+jobs:
+  initiate:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.actor_id == '356692244' && github.sha == vars.DISPATCHER_APPROVED_SHA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      DISPATCH_REPOSITORY_ID: ${{ vars.DISPATCH_REPOSITORY_ID }}
+      DISPATCHER_APPROVED_SHA: ${{ vars.DISPATCHER_APPROVED_SHA }}
+      DEV_API_DISPATCH_APPROVED_SHA: ${{ vars.DEV_API_DISPATCH_APPROVED_SHA }}
+      DEV_FOUNDATION_DISPATCH_APPROVED_SHA: ${{ vars.DEV_FOUNDATION_DISPATCH_APPROVED_SHA }}
+      DEV_IMAGE_DISPATCH_APPROVED_SHA: ${{ vars.DEV_IMAGE_DISPATCH_APPROVED_SHA }}
+      DEV_CREATE_DISPATCH_APPROVED_SHA: ${{ vars.DEV_CREATE_DISPATCH_APPROVED_SHA }}
+      DEV_UPDATE_DISPATCH_APPROVED_SHA: ${{ vars.DEV_UPDATE_DISPATCH_APPROVED_SHA }}
+      RELEASE_OPERATION: ${{ inputs.operation }}
+      RELEASE_SOURCE: ${{ inputs.source }}
+      RELEASE_PLAN_RUN_ID: ${{ inputs.plan_run_id }}
+      RELEASE_PLAN_GENERATION: ${{ inputs.plan_generation }}
+      RELEASE_PLAN_SHA256: ${{ inputs.plan_sha256 }}
+      RELEASE_IMAGE_CANDIDATE: ${{ inputs.candidate }}
+      RELEASE_APP_IMAGE_GENERATION: ${{ inputs.app_image_generation }}
+      RELEASE_SERVICE_IMAGE_GENERATION: ${{ inputs.service_image_generation }}
+      RELEASE_IMAGE_SERVICES_RETRY: ${{ inputs.services_retry }}
+      RELEASE_RUNTIME_UPDATE: ${{ inputs.runtime_update }}
+      RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
+      RELEASE_INSTALLATION_ID: ${{ vars.RELEASE_INSTALLATION_ID }}
+      RELEASE_BOT_ID: ${{ vars.RELEASE_BOT_ID }}
+      RELEASE_BOT_LOGIN: ${{ vars.RELEASE_BOT_LOGIN }}
+      GITHUB_REPOSITORY_VISIBILITY: ${{ github.event.repository.private && 'private' || 'public' }}
+    steps:
+      - name: Load immutable reviewed initiator without credentials
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, urllib.request
+          source = '__PUBLIC_SOURCE_SHA__'
+          expected = '__INITIATOR_SHA256__'
+          if not re.fullmatch(r'[a-f0-9]{40}', source) or not re.fullmatch(r'[a-f0-9]{64}', expected):
+              raise SystemExit('Unrendered source pins; stopped.')
+          url = f'https://raw.githubusercontent.com/jzwyrzyk/family-game-factory/{source}/scripts/ops/release_initiator.py'
+          data = urllib.request.urlopen(url, timeout=20).read()
+          if hashlib.sha256(data).hexdigest() != expected:
+              raise SystemExit('Source checksum mismatch; stopped.')
+          (pathlib.Path(os.environ['RUNNER_TEMP']) / 'jems-release-initiator.py').write_bytes(data)
+          PY
+      - name: Validate private workflow context and release inputs before loading App key
+        run: python3 "$RUNNER_TEMP/jems-release-initiator.py" --preflight
+      - name: Verify live approval controls, initiate once and revoke the token
+        env:
+          RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: python3 "$RUNNER_TEMP/jems-release-initiator.py"

@@ -3,6 +3,7 @@ import {createFriendlyNarrator} from './friendly-narrator';
 
 export interface ReadAloudOptions {
   text(): string;
+  recording?(text: string): Blob | undefined;
   canRead?(): boolean;
   label?: string;
   buttonClass?: string;
@@ -36,7 +37,7 @@ export function createReadAloudControl(options: ReadAloudOptions) {
       onMode: mode => {button.dataset.voiceMode=mode;},
       onFinished: showIdle, onDelivered: options.onDelivered,
       onUnavailable: () => { options.onUnavailable?.(); notice.textContent = 'Voice is not ready here. Ask a grown-up to read with you.'; },
-    },{deviceOnly:typeof options.deviceOnly==='function'?options.deviceOnly():options.deviceOnly});
+    },{deviceOnly:typeof options.deviceOnly==='function'?options.deviceOnly():options.deviceOnly,recording:options.recording?.(text)});
   };
   showIdle();
   return { element, button, notice,

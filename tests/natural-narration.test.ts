@@ -130,7 +130,9 @@ test('parent receipt erasure includes narration, preserving only aggregate spend
  const {repo,user}=await fixture();const reader=new NarrationService(repo,config(),{read:async()=>mp3()});
  await reader.read(user,{id:'erase-read-123',text:'Hello'});
  const coach=new CoachService(repo,{} as any);
- assert.deepEqual(await coach.eraseFamilyReceipts({...user,role:'parent'}),{erased:1});
+ const deviceId='synthetic-parent-erase';
+ await repo.transaction(s=>{s.devices=[{id:deviceId,familyId:family,name:'Synthetic parent fixture',secretHash:'0'.repeat(64),rotation:0,createdAt:Date.now(),lastSeenAt:Date.now(),expiresAt:Date.now()+86400000}];return true;});
+ assert.deepEqual(await coach.eraseFamilyReceipts({...user,subject:'family-parent',deviceId,role:'parent'}),{erased:1});
  const state=await repo.snapshot();assert.equal(state.narrationReceipts?.length,0);assert.equal(state.ledgers[family].used,150);
 });
 

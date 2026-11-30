@@ -1,4 +1,6 @@
+import {assertQuestionEntry} from './learning-entry-viewport.cjs';
 import {authorizeLearningParent} from './learning-parent-fixture.cjs';
+import {parentSection} from './parent-mode-fixture.cjs';
 /** Production-shell integration; all game content here is a named local fixture. No model calls. */
 import assert from 'node:assert/strict';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -62,8 +64,7 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>void d.accept());
   try{
     await page.goto(base);await page.waitForFunction(()=>window.FG?.learning&&window.FG?.factory);
-    await page.getByRole('button',{name:'Grown-ups',exact:true}).click();
-    await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'learning',{settings:true});
     await authorizeLearningParent(page);
     assert.deepEqual(await page.locator('#parentGrade option').evaluateAll(nodes=>nodes.map(n=>(n as HTMLOptionElement).value)),['1','2','3','4']);
     assert.equal(await page.locator('#parentRate').getAttribute('min'),'1');
@@ -79,7 +80,11 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
     await page.screenshot({path:`test-results/math-settings-${name}.png`,fullPage:true});
 
     // A real Math Lab item, including a first error, help request, and abandoned activity.
-    await nav(page,'My Powers');await activity(page).waitFor({state:'visible'});
+    await nav(page,'Practice');
+    assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'Math opens at the Start button');
+    assert.equal(await page.locator('#labSubjectLanguage').isVisible(),false,'a math-only profile sees Math as its practice subject');
+    await page.click('#lab-next');await activity(page).waitFor({state:'visible'});
+    await assertQuestionEntry(activity(page));
     const first=await activeItem(page),firstId=await page.evaluate(()=>window.FG.learning.activeAttemptId),owner=(await profile(page)).id;
     await submitWritten(page,first,wrongAnswer(first));
     const savedWrong=await page.evaluate(({key,owner,id})=>JSON.parse(localStorage.getItem(key)!).profiles.find((p:any)=>p.id===owner).learning.attempts.find((a:any)=>a.id===id),{key:STORE,owner,id:firstId});
@@ -91,7 +96,7 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
     await activity(page).locator('[data-action="hint"]').click();
     const hinted=(await attempts(page)).find((a:any)=>a.id===firstId);assert.equal(hinted.hintLevel,1);
     await page.screenshot({path:`test-results/math-lab-help-${name}.png`,fullPage:true});
-    await nav(page,'Play');
+    await activity(page).locator('[data-action="leave-game"]').click();
     const ended=(await attempts(page)).find((a:any)=>a.id===firstId);
     assert.equal(ended.outcome,'interrupted');assert.equal(ended.answers.length,1);assert.equal(ended.hintEvents.length,1);
     await page.reload();await page.waitForFunction(()=>window.FG?.learning);
@@ -101,9 +106,9 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
 
     // Both profiles practice through the real UI; neither child's history is copied or cleared.
     const ownerHistory=JSON.stringify((await profile(page)).learning);
-    await page.locator('.profile-choice').nth(1).click();await nav(page,'My Powers');
+    await page.locator('.profile-choice').nth(1).click();await nav(page,'Practice');await page.click('#lab-next');
     const otherOwner=(await profile(page)).id;assert.notEqual(otherOwner,owner);
-    await submitWritten(page,await activeItem(page));await page.waitForSelector('#lab-next');await nav(page,'Play');
+    await finishWithHelp(page);await page.waitForSelector('#lab-next');await nav(page,'Play');
     const otherHistory=JSON.stringify((await profile(page)).learning);
     const originalHistory=await page.evaluate(id=>JSON.stringify(window.FG.store.data.profiles.find((p:any)=>p.id===id).learning),owner);
     assert.equal(originalHistory,ownerHistory,'the second child cannot mutate the first child’s evidence');
@@ -165,7 +170,7 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
     assert.equal(await page.evaluate(id=>JSON.stringify(window.FG.store.data.profiles.find((p:any)=>p.id===id).learning),otherOwner),otherHistory);
 
     // A fixed curriculum item gives an inspectable fraction construction in the production host.
-    await nav(page,'My Powers');
+    await nav(page,'Practice');await page.click('#lab-next');
     const fraction=generateItem('g3-unit-fraction',{random:()=>.55,representation:'visual'});
     await page.evaluate(item=>{
       const w=window as any;w.fractionResult=null;
@@ -179,6 +184,24 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
     await page.screenshot({path:`test-results/math-fraction-${name}.png`,fullPage:true});
     await activity(page).locator('[data-action="check-interaction"]').click();await page.clock.runFor(600);
     assert.equal(await page.evaluate(()=>(window as any).fractionResult?.independent),true);
+    if(name==='mobile'){
+      const line=generateItem('g1-subtract-20',{random:()=>.5,representation:'visual'});
+      await page.evaluate(item=>{
+        window.FG.learning.mount(document.getElementById('lab-question'),{item,mode:'both',context:{gameId:'math-lab',projectId:'math-lab',mode:'both'},onComplete(){}});
+      },line);
+      const endpoint=activity(page).locator('.math-model .model-line-labels span').last();
+      assert.equal(await endpoint.textContent(),'20');
+      const label=await endpoint.evaluate(async node=>{
+        await document.fonts.ready;
+        const text=document.createRange();
+        text.selectNodeContents(node);
+        const box=text.getBoundingClientRect();
+        return {lines:text.getClientRects().length,left:box.left,right:box.right,viewport:innerWidth};
+      });
+      assert.equal(label.lines,1,'the interactive number-line endpoint stays on one line');
+      assert.ok(label.left>=0 && label.right<=label.viewport,'the complete endpoint is inside the phone viewport');
+      await page.screenshot({path:'test-results/practice-number-line-mobile.png',fullPage:true});
+    }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'math views stay inside the mobile viewport');
     assert.deepEqual(errors,[]);
     console.log(`PASS learning ${name}: grades, mandatory modes/rate, durable Lab error/help/exit, profile isolation, native pause/resume, shared remix history, fraction construction`);
@@ -217,7 +240,7 @@ async function previewJourney(browser:Browser,base:string,bridge:string,device:t
       const frame=document.createElement('iframe');frame.id='math-fixture-frame';frame.title='Audited learning preview fixture';frame.sandbox.add('allow-scripts');frame.style.cssText='width:100%;height:760px;border:0;';
       host.append(frame);document.getElementById('page-home')!.prepend(host);
       window.addEventListener('message',event=>{if(event.source===frame.contentWindow&&event.data?.type==='factory-preview')w.previewMessages.push(event.data);});
-      w.previewBridge=w.PreviewLearningTest.attachPreviewLearning(frame,{channel,artifactId,ownerId:window.FG.store.current().id,gameId:`fixture-${kind}`,projectId:`fixture-${kind}`,mode:'checkpoint',onRound(result:any){w.previewRounds.push(result);}});
+      w.previewBridge=w.PreviewLearningTest.attachPreviewLearning(frame,{channel,artifactId,ownerId:window.FG.store.current().id,gameId:`fixture-${kind}`,projectId:`fixture-${kind}`,mode:'checkpoint',onLeave(){w.previewBridge.dispose();host.remove();},onRound(result:any){w.previewRounds.push(result);}});
       frame.srcdoc=html;
     },{html,channel,artifactId,kind});
     const frame=page.frameLocator('#math-fixture-frame');
@@ -297,6 +320,18 @@ async function previewJourney(browser:Browser,base:string,bridge:string,device:t
       assert.equal((await attempts(page)).length,3,'the checkpoint and its pending completion share one learning opportunity');
       assert.equal(await page.locator('.learning-preview-cover').count(),0);
     }
+    await advanceBudget(page);
+    if(kind==='declarative') await playRound(true);
+    else {
+      await frame.locator('body').evaluate((_el,packet)=>parent.postMessage(packet,'*'),{type:'factory-preview',channel,artifactId,event:'math-checkpoint',roundId:3,checkpointId:2});
+      await page.waitForSelector('.learning-preview-cover .math-activity');
+    }
+    const abandoned=await page.evaluate(()=>window.FG.learning.activeAttemptId);
+    const roundsBeforeExit=await page.evaluate(()=>(window as any).previewRounds.length);
+    await activity(page).locator('[data-action="leave-game"]').click();
+    assert.equal(await page.locator('#math-fixture-frame').count(),0);
+    assert.equal((await attempts(page)).find((a:any)=>a.id===abandoned).outcome,'interrupted');
+    assert.equal(await page.evaluate(()=>(window as any).previewRounds.length),roundsBeforeExit);
     assert.deepEqual(errors,[]);
     console.log(`PASS ${kind} preview ${name}: source/channel validation, sandbox isolation, host-owned math, pause/resume, duplicate suppression, fresh replay and in-flight outcome handling`);
   }catch(error){
@@ -385,6 +420,8 @@ async function recoveryJourney(browser:Browser,base:string) {
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),STORE),original,'a future record must remain byte-for-byte recoverable');
     await page.locator('[data-game="gum"]').click();
     assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'unsupported evidence does not start a replacement learning history');
+    await parentSection(page,'privacy');
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),STORE),original,'opening the parent recovery view must not replace the original damaged record');
     const download=page.waitForEvent('download');
     await page.getByRole('button',{name:'Save original progress for recovery',exact:true}).click();
     const file=await (await download).path();assert.ok(file);assert.equal(readFileSync(file,'utf8'),original);

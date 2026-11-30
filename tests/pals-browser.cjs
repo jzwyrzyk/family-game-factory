@@ -12,6 +12,7 @@ const { chromium } = require('playwright');
 const playwrightVersion = require('playwright/package.json').version;
 const { start } = require('./browser-server.cjs');
 const { exploreWelcome, navigate, openRetainedGame } = require('./studio-entry.cjs');
+const { parentSection } = require('./parent-mode-fixture.cjs');
 
 const root = path.resolve(__dirname, '..');
 const outputs = path.join(root, 'test-results');
@@ -396,6 +397,10 @@ async function installReceiptFixture(page) {
     await selectedNav(page, 'studioNavScenes');
     const original = await scene(page), projectId = original.id;
     assert.equal(original.title, "Navi's playground");
+    assert.equal(original.world?.assetId ?? original.background, 'world-forest-v1');
+    await page.waitForFunction(() => ['background','middle','foreground'].every(layer =>
+      performance.getEntriesByType('resource').some(entry =>
+        new URL(entry.name, location.href).pathname.endsWith('/art/creative-worlds/v1/forest-' + layer + '.webp'))));
     assert.equal(original.actors[0].assetId, 'pal-navi-base-core-2026-11-20');
     const tapProgram = original.programs.find(program => program.trigger.type === 'tap');
     assert.deepEqual(tapProgram.actions.map(action => action.type), ['jump', 'dance', 'say']);
@@ -465,16 +470,19 @@ async function installReceiptFixture(page) {
     await pacingFixture(page); await page.click('#creationRun'); await page.click('#creationTapActor');
     await page.waitForFunction(() => FG.creation.snapshot()?.status === 'running');
     await navigate(page,'#studioNavPowers');
-    if (!await page.evaluate(() => FG.learning.active)) await page.click('#lab-next');
+    await page.click('#lab-next');
     await activeMath(page).waitFor({ state: 'visible' });
     const paused = await snapshot(page);
     assert.equal(paused.status, 'paused', 'Leaving the running scene for learning pauses its engine');
     await page.waitForTimeout(150); assert.equal((await snapshot(page)).timeMs, paused.timeMs);
-    await navigate(page,'#studioNavPals');
+    const helpedId = await page.evaluate(() => FG.learning.activeAttemptId);
+    await navigate(page,'#studioNavJourney');
+    assert.equal(await page.locator('#page-jems-journey').isVisible(), false, 'My Journey keeps the open learning activity');
+    await page.evaluate(() => FG.pals.open());
     assert.equal(await page.locator('#page-jems-pals').isVisible(), false, 'The open learning activity cannot be escaped through the collection');
     assert.equal(await activeMath(page).isVisible(), true);
+    assert.equal(await page.evaluate(() => FG.learning.activeAttemptId), helpedId);
     assert.equal(await page.locator('#studioPalCameo').isVisible(), false);
-    const helpedId = await page.evaluate(() => FG.learning.activeAttemptId);
     assert.equal(await activeMath(page).locator('[data-pal-hint="navi"]').count(), 1);
     await answerMath(page, { palHint: true });
     const helped = await page.evaluate(id => FG.store.current().learning.attempts.find(attempt => attempt.id === id), helpedId);
@@ -494,7 +502,7 @@ async function installReceiptFixture(page) {
     mark('five UI-earned learning receipts grow one adventure; Pal hint remains assisted and learning pauses play');
 
     phase = 'parent preferences and profile isolation';
-    await page.locator('footer [data-page="parent"]').click();
+    await parentSection(page, 'learning', { settings: true });
     for (const preference of ['showCompanion', 'encouragement']) {
       assert.equal(await page.locator(`#parentPals [data-pal-preference="${preference}"]`).isChecked(), true);
       await page.locator(`#parentPals [data-pal-preference="${preference}"]`).click();
@@ -570,7 +578,10 @@ async function installReceiptFixture(page) {
     mark('explicit receipt fixtures verify 50/150 gem collection, Base/Grown growth with no third form, no spending and no replay on equip');
 
     phase = 'responsive integrated collection and owned-Pal picker';
-    const decodedHero = await page.locator('.pals-hero-portrait img').evaluate(async image => {
+    // Equipping Navi updates the profile before the portrait finishes its own load,
+    // decode and mask. Check the independently decoded image once the UI presents it.
+    const readyHero = page.locator('.pals-hero-portrait[data-pal="navi"][data-form="mature"][data-state="ready"] img');
+    const decodedHero = await readyHero.evaluate(async image => {
       const expected = document.querySelector('.pals-hero-portrait img'), source = image.src;
       await image.decode();
       return { sameImage: image === expected && image === document.querySelector('.pals-hero-portrait img'),

@@ -20,7 +20,7 @@ The shared narrator cancels pending voice discovery, availability checks, synthe
 | Creation Studio | Persistent reading toolbar for current directions, scene challenge, visible hint or scene-check feedback; a control remains available inside the character picker |
 | Grown-ups | Explicit Jems voice preview with displayed natural/device mode; separate preview and selection of an eligible installed device backup voice |
 
-Math question narration supplies access to the wording without computing or revealing an answer and does not add a mathematical hint. English passage/question playback retains the existing listening-support evidence rule: evidence is recorded at actual playback, not at button tap, request submission or successful audio download. Narrating an already revealed hint does not remove the hint’s assistance history. Creator directions do not award learning credit.
+Math question narration supplies access to the wording without computing or revealing an answer and does not add a mathematical hint. English has a neutral direction reader and an explicit Read with me path for assessed material. Record listening support for the latter at actual playback. Early device-only prompt delivery follows the existing completion and grown-up fallback rules. Narrating an already revealed hint does not remove the hint’s assistance history. Creator directions do not award learning credit.
 
 ## Voice policy and limits
 
@@ -31,6 +31,8 @@ The local backup uses known female English voices with `localService=true`, pref
 **Reading voice** in Grown-ups stores the selected local fallback voice only on that browser. It has no child content, adds no profile migration, and does not change learning difficulty. The device-voice preview is strictly device-only; **Preview Jems voice** uses the same status-gated route as child read-aloud and reports the actual selected mode. An installed voice disappearing falls back to the best eligible installed voice, with a notice in the settings panel.
 
 The natural route accepts at most 2,000 characters and 4,000 UTF-8 bytes in one explicit read. Longer content is read completely with an eligible device voice; the client does not truncate it or turn one tap into several metered requests. If no eligible voice exists, it reports unavailability and leaves the text visible.
+
+Creative Studio includes short recordings of its fixed welcome, first activity directions and two completion messages. They play on an explicit tap, including in a disconnected preview or on a device without an installed voice. The regular web build, standalone UI review and protected family coding bundle each embed the same four compressed clips so playback needs no asset request. The trusted interface selects the clip. Child-authored dialogue, actor names and scene text keep the existing narration rules. Recordings were synthesized locally from authored text using Kokoro 82M v1.0 ONNX (revision `1939ad2a8e416c0acfeecc08a694d14ef25f2231`, Apache-2.0), the `af_heart` voice and `kokoro-js` 1.2.1. [Model provenance](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/1939ad2a8e416c0acfeecc08a694d14ef25f2231)
 
 ## Validation boundary
 

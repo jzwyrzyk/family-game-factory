@@ -16,7 +16,7 @@ export const GUIDE_TIPS: Readonly<Record<GuideTipId, GuideCopy>> = {
   saved: { title: 'Ready when you are', description: 'Your ideas and local work are saved on this device. Find them in My Games when you come back.' },
   scenes: { title: 'Make a little story', description: 'Give a character actions, then press Play. The blocks change this scene; a linked game keeps its own saved version.' },
   practice: { title: 'Watch, try, make it yours', description: 'Watch the scene, try your own instructions, and check what happens. Hints are here whenever you need them.' },
-  progress: { title: 'Different ways to grow', description: 'Gems celebrate completed activities. Your maker level follows your creations. My Powers shows what you have been practicing.' },
+  progress: { title: 'Different ways to grow', description: 'Gems celebrate completed activities. Your maker level follows your creations. Open Practice to see what you have been working on.' },
   'studio-intro': {title:'Your first steps',description:'Choose arrows and play to see your instructions move a character.'},
 };
 

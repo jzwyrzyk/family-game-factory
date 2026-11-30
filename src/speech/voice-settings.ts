@@ -44,7 +44,7 @@ export function installVoiceSettings(target: HTMLElement | null) {
     narrator.cancel();activePreview=kind;
     setIconLabel(button, 'stop', 'Stop preview'); button.setAttribute('aria-pressed', 'true');
     narrator.speak('Hi! I’m here to help. Take your time, and tell me what you would like to make.', {
-      onMode: mode=>{playingMode=mode;button.dataset.voiceMode=mode;},
+      onMode: mode=>{if(mode!=='recorded'){playingMode=mode;button.dataset.voiceMode=mode;}},
       onStarted:()=>{notice.textContent=playingMode==='natural'?'Now playing the Jems natural voice.':deviceOnly?'Now playing your on-device voice.':'This preview uses the device voice. Natural narration is not available for this request.';},
       onPlayRequired:()=>{setIconLabel(button,'volume','Play preview');button.setAttribute('aria-pressed','false');notice.textContent='Tap Play preview to hear the voice.';},
       onFinished: idle,

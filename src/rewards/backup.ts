@@ -13,6 +13,9 @@ import type { RewardsController } from './service';
 import { emptyPalsWorkspace, type PalsBackup } from '../pals/model';
 import { PALS_DB_NAME, PalsStore, type PalsRawSnapshot } from '../pals/store';
 import { withPalsMaintenance } from '../pals/service';
+import {requireParentAccess} from '../parent/access';
+import {backupGuide} from '../storage/backup-guide';
+import {verifyAdultRecovery} from '../storage/adult-recovery';
 
 export const REWARD_BACKUP_JOURNAL_KEY='family-game-factory-reward-backup-journal-v1';
 export const FAMILY_STATE_KEY='family-game-factory-state-v1';
@@ -169,6 +172,7 @@ export async function applyFamilyRewardBackup(plan:PreparedFamilyRewardBackup,st
   // If this safety copy cannot fit, fail before changing any source or ledger.
   try{await writeJournal(storage,journal,indexedJournal?crypto.randomUUID():undefined);}catch{throw Error('A safety copy could not be saved. Export your current progress before freeing browser space. Nothing was replaced.');}
   try{
+    assertAuthorized();
     writeRecoveryValue(storage,FAMILY_STATE_KEY,JSON.stringify(plan.base));
     if(!preservedIndexed.includes(WORKSPACE_KEY))writeRecoveryValue(storage,WORKSPACE_KEY,JSON.stringify(plan.workspace));
     if(!preservedIndexed.includes(STUDIO_KEY))writeRecoveryValue(storage,STUDIO_KEY,JSON.stringify(plan.notebook));
@@ -243,6 +247,8 @@ export function installRewardBackupControls(rewards:RewardsController):void {
   installCompleteRecovery(rewards);
   installPrivateCopyControls();
   const flush=()=>{if(!FG.store.loadError){FG.studio?.flushDraft?.();FG.creation?.flush?.();}};
+  const scopeNote=document.createElement('p');scopeNote.id='localCopyScope';scopeNote.textContent='Progress copies cover this browser’s selected workspace. They do not include original pictures, prepared libraries, other devices or the online family account. For saved games and exact original artwork together, save a complete recovery copy below.';exportButton.insertAdjacentElement('afterend',scopeNote);
+  const guideButton=document.createElement('button');guideButton.type='button';guideButton.id='downloadLocalCopyGuide';guideButton.className='btn secondary';guideButton.textContent='Download a readable copy index';scopeNote.after(guideButton);
   const fail=(error:unknown)=>{
     const message=error instanceof Error?error.message:'The backup could not be saved.',status=document.getElementById('studioGlobalStatus'),reloading=hasPendingRewardBackup();
     if(status){status.textContent=message;status.hidden=false;status.classList.add('is-error');status.setAttribute('role','alert');status.setAttribute('aria-live','assertive');}
@@ -254,15 +260,30 @@ export function installRewardBackupControls(rewards:RewardsController):void {
   exportButton.addEventListener('click',event=>{
     event.preventDefault();event.stopImmediatePropagation();
     void (async()=>{
+      const access=await requireParentAccess('download a copy of this device’s progress');
+      const adult=adultWorkspaceId(),adultGuard=adult?await verifyAdultRecovery(adult):undefined;
       if(import.meta.env.MODE==='storage-preview')throw Error('Use Save a recovery copy, then Preview and Download complete copy. Complete copies include every prepared player library and its original pictures.');
       flush();await withPalsMaintenance(palStore=>rewards.maintenance(async store=>{
-        download(await captureFamilyRewardPayload(FG,store,palStore));
+        const payload=await captureFamilyRewardPayload(FG,store,palStore);await access.recheck();adultGuard?.();download(payload);
       }));
     })().catch(fail);
   },true);
+  guideButton.onclick=()=>void(async()=>{
+    const access=await requireParentAccess('download a readable index of this device’s copy');
+    const adult=adultWorkspaceId(),adultGuard=adult?await verifyAdultRecovery(adult):undefined;
+    if(import.meta.env.MODE==='storage-preview')throw Error('Save a recovery copy, choose Preview, then Download copy guide to include every prepared library and its original artwork.');
+    flush();await withPalsMaintenance(palStore=>rewards.maintenance(async store=>{
+      const payload=await captureFamilyRewardPayload(FG,store,palStore),text=backupGuide(payload,{origin:location.origin,audience:adultWorkspaceId()??'family',createdAt:new Date().toISOString()});await access.recheck();adultGuard?.();
+      const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='jems-this-device-copy-guide.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }));
+  })().catch(fail);
+  const beta=document.documentElement.dataset.privateBeta==='true';
+  if(beta){importInput.disabled=true;importInput.hidden=true;const label=document.querySelector<HTMLElement>('label[for="importData"]');if(label)label.hidden=true;}
   importInput.addEventListener('change',event=>{
     event.preventDefault();event.stopImmediatePropagation();const file=importInput.files?.[0];if(!file)return;
     void (async()=>{
+      if(beta)throw Error('Family beta does not accept recovery-file uploads. Keep the original copy and use existing on-device, approved cloud or workshop recovery below.');
+      const access=await requireParentAccess('restore this device’s family progress');
       if(FG.store.adultProfileId)throw Error('Switch to a family profile before restoring a family backup.');
       if(file.size>20_000_000)throw Error('That backup is too large.');
       const owner=FG.store.current().id;
@@ -270,13 +291,14 @@ export function installRewardBackupControls(rewards:RewardsController):void {
       if(FG.store.backupChangesGrades(plan.base))await FG.verifyParentSettings();
       if(FG.store.current().id!==owner||FG.store.adultProfileId)throw Error('The selected player changed. Open backup import again.');
       if(!confirm('Restore this backup? Current family progress will be replaced.'))return;
-      flush();await withPalsMaintenance(palStore=>rewards.maintenance(store=>applyFamilyRewardBackup(plan,localStorage,store,'restore',palStore)));
+      await access.recheck();flush();await withPalsMaintenance(palStore=>rewards.maintenance(store=>applyFamilyRewardBackup(plan,localStorage,store,'restore',palStore,'family',access.assertCurrent)));
       alert('Progress restored successfully.');location.reload();
     })().catch(fail).finally(()=>{importInput.value='';});
   },true);
   // Reset has no separate public button today, but callers of the existing host
   // API must not leave another source key or its outbox behind to mint old credit.
   FG.store.reset=async()=>{
+    const access=await requireParentAccess('reset this device’s family progress');
     if(FG.store.adultProfileId)throw Error('Switch to a family profile before resetting family data.');
     if(FG.store.loadError)throw Error('Export the preserved progress or restore a compatible backup before resetting.');
     const owner=FG.store.current().id;
@@ -284,7 +306,8 @@ export function installRewardBackupControls(rewards:RewardsController):void {
     if(FG.store.backupChangesGrades(plan.base))await FG.verifyParentSettings();
     if(FG.store.current().id!==owner||FG.store.adultProfileId)throw Error('The selected player changed. Open settings again.');
     flush();
-    try{await withPalsMaintenance(palStore=>rewards.maintenance(store=>applyFamilyRewardBackup(plan,localStorage,store,'reset',palStore)));location.reload();}
+    await access.recheck();
+    try{await withPalsMaintenance(palStore=>rewards.maintenance(store=>applyFamilyRewardBackup(plan,localStorage,store,'reset',palStore,'family',access.assertCurrent)));location.reload();}
     catch(error){if(hasPendingRewardBackup())location.reload();throw error;}
   };
 }

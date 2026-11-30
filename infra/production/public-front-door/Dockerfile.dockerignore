@@ -1,0 +1,6 @@
+**
+!scripts/
+!scripts/beta/
+!scripts/beta/public_site_server.py
+!dist-public/
+!dist-public/**

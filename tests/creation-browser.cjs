@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {once}=require('node:events');
 const {start}=require('./browser-server.cjs');
+const {assertTextContrast}=require('./helpers/text-contrast.cjs');
 
 (async()=>{
   const server=start();
@@ -23,6 +24,14 @@ const {start}=require('./browser-server.cjs');
       const page=await context.newPage();
       await page.addInitScript(()=>{
         window.__creationSpeech=[];window.__creationSpeaking=false;
+        window.__creationRecording=null;
+        const NativeAudio=window.Audio;
+        window.Audio=class extends NativeAudio {
+          constructor(...args){
+            super(...args);
+            this.addEventListener('playing',()=>{window.__creationRecording=this;});
+          }
+        };
         window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;} };
         class Speech extends EventTarget {
           getVoices(){return [{name:'Samantha (Enhanced)',voiceURI:'Samantha',lang:'en-US',localService:true,default:false}];}
@@ -87,11 +96,13 @@ const {start}=require('./browser-server.cjs');
         assert.equal(await page.locator('#page-creation').isVisible(),true);
         assert.equal(await page.locator('#creationRead').isVisible(),true,'Creator keeps its speaker visible on entry');
         await activate('#creationRead');
-        await page.waitForFunction(()=>window.__creationSpeech.length>0);
-        assert.match(await page.evaluate(()=>window.__creationSpeech.at(-1)),/Choose arrows/);
+        await page.waitForFunction(()=>window.__creationRecording?.currentSrc.startsWith('blob:')&&!window.__creationRecording.paused);
+        assert.equal(await page.locator('#creationRead').getAttribute('data-voice-mode'),'recorded','the introduction plays its bundled recording');
+        assert.deepEqual(await page.evaluate(()=>window.__creationSpeech),[],'the introduction does not need device speech');
         assert.equal(await page.locator('#creationRead').getAttribute('aria-pressed'),'true');
         await activate('#creationRead');
-        assert.equal(await page.evaluate(()=>window.__creationSpeaking),false,'the same speaker stops reading');
+        await page.waitForFunction(()=>window.__creationRecording?.paused);
+        assert.equal(await page.locator('#creationRead').getAttribute('aria-pressed'),'false','the same speaker stops the recording');
         await activate('#creationIntroSkip');
 
         assert.equal(await page.locator('[data-creation-starter]').count(),4);
@@ -420,23 +431,28 @@ const {start}=require('./browser-server.cjs');
         await page.waitForFunction(()=>FG.learning.active);
         assert.equal(await page.locator('#creationReadingTools').isVisible(),false,'scene narration stays behind the active learning activity');
         assert.equal(await page.locator('#creationLearning [data-action="read-aloud"]').isVisible(),true,'the learning activity has its own visible read control');
+        await assertTextContrast(page,'#creationLearning .math-activity h2','Scene checkpoint question');
         const guarded=await page.evaluate(()=>({id:FG.learning.activeAttemptId,time:FG.creation.snapshot().timeMs}));
         assert.ok(guarded.id);
-        await activate('#creationRun');await activate('#creationStep');await activate('#creationWatchTarget');
+        assert.equal(await page.locator('#creationLearning').evaluate(dialog=>dialog.matches(':modal')),true,'the whole editor stays behind the learning dialog');
+        assert.equal(await page.locator('#creationLearning .workspace-question').evaluate(title=>document.activeElement===title),true);
+        await page.keyboard.press('Escape');
         const notebookBeforeGuard=await page.evaluate(()=>FG.studio.exportNotebook());
         assert.equal(await page.locator('#studioNavCreate').isVisible(),false,'unrelated global navigation is outside the fitted scene');
         assert.equal(await page.locator('#studioNavJourney').isVisible(),false);
-        await activate('#creationBack');await activate('#creationFullMode');
+        await page.keyboard.press('Tab');
+        assert.equal(await page.locator('#creationLearning').evaluate(dialog=>dialog.contains(document.activeElement)),true);
         assert.equal(await page.locator('#page-creation').isVisible(),true,'scene navigation and tool controls preserve an open checkpoint');
         assert.deepEqual(await page.evaluate(()=>FG.studio.exportNotebook()),notebookBeforeGuard,'guarded scene actions create no empty chat project');
         assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),guarded.id);
         assert.equal((await snapshot()).timeMs,guarded.time,'Editor controls do not bypass the learning host');
         await page.screenshot({path:`test-results/creation-checkpoint-${device}.png`,fullPage:true});
-        await activate('#creationHome');
+        await activate('#creationLearning [data-action="leave-game"]');
         assert.equal(await page.evaluate(()=>FG.learning.active),false);
         assert.equal(await page.evaluate(id=>FG.store.current().learning.attempts.find(item=>item.id===id).outcome,guarded.id),'interrupted');
         assert.equal(await page.evaluate(id=>FG.store.current().learning.attempts.find(item=>item.id===id).correct,guarded.id),false);
         await activate('#studioNavPowers');
+        await page.locator('#lab-next').waitFor({state:'visible'});
         assert.equal(await page.locator('#creationLabProgress').isVisible(),true);
         const observationCount=await page.locator('#creationLabProgress [data-project-id]').count();
         assert.ok(observationCount>0&&observationCount<=5);
@@ -445,6 +461,7 @@ const {start}=require('./browser-server.cjs');
         await page.screenshot({path:`test-results/creation-progress-${device}.png`,fullPage:true});
         await profiles();await activate(page.locator('.profile-choice').nth(1));await exploreWelcome(page);
         await activate('#studioNavPowers');
+        await page.locator('#creationLabProgress').getByText(/Try a scene challenge/).waitFor();
         assert.equal(await page.locator('#creationLabProgress [data-project-id]').count(),0,'Progress contains only the selected profile’s checked scenes');
         assert.match(await page.textContent('#creationLabProgress'),/Try a scene challenge/);
         assert.equal(await page.locator('#creationParentProgress').textContent(),'','Hidden parent observations do not retain the other profile’s content');

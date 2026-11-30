@@ -8,6 +8,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {start}=require('./browser-server.cjs');
 const {exploreWelcome,completeWelcome,waitForWelcome}=require('./studio-entry.cjs');
+const {openArtMore,finishArtSave,openAdvancedParts}=require('./art-ui.cjs');
 
 const output=path.resolve('test-results/art-entry-readiness');
 fs.mkdirSync(output,{recursive:true});
@@ -19,11 +20,12 @@ const inView=(page,selector)=>page.locator(selector).evaluate(node=>{
 async function artRecords(page){
  return page.evaluate(async()=>{
   const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('family-private-drawings-v1');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
-  try{return await new Promise((resolve,reject)=>{const request=db.transaction('drawings').objectStore('drawings').getAll();request.onsuccess=()=>resolve(request.result.map(({id,owner,name,sha256})=>({id,owner,name,sha256})));request.onerror=()=>reject(request.error);});}
+  try{return await new Promise((resolve,reject)=>{const request=db.transaction('drawings').objectStore('drawings').getAll();request.onsuccess=()=>resolve(request.result.map(({id,owner,name,sha256,sourceId})=>({id,owner,name,sha256,sourceId})));request.onerror=()=>reject(request.error);});}
   finally{db.close();}
  });
 }
 async function upload(page,name){
+ if(await page.locator('[data-art-done]').isVisible())await finishArtSave(page);
  const buffer=Buffer.from(await page.evaluate(()=>{
   const canvas=document.createElement('canvas');canvas.width=180;canvas.height=120;
   const pen=canvas.getContext('2d');pen.fillStyle='#fff';pen.fillRect(0,0,180,120);
@@ -34,7 +36,7 @@ async function upload(page,name){
  const choosing=page.waitForEvent('filechooser');
  await page.locator('#artUploadButton').click();
  await (await choosing).setFiles({name,mimeType:'image/png',buffer});
- await page.waitForFunction(()=>document.getElementById('artStatus')?.textContent.includes('picture is saved'));
+ await page.waitForFunction(()=>document.getElementById('artStatus')?.textContent==='Saved in My Art.');
  await selectedArtOnscreen(page);
 }
 async function selectedArtOnscreen(page){
@@ -82,7 +84,9 @@ async function delayedConfig(browser,base){
   assert.ok(requests>0,'the remote configuration is actually in flight');
   assert.equal(released,false,'the Art Studio opens before any workshop configuration reply');
   await upload(page,'My first creature.png');
-  const original=(await artRecords(page))[0];
+  const originals=await artRecords(page),original=originals.find(item=>!item.sourceId);
+  assert.equal(originals.length,2,'upload keeps the exact original and its reversible paper cleanup');
+  assert.equal(originals.find(item=>item.sourceId)?.sourceId,original.id,'cleanup retains its exact original lineage');
   assert.equal(original.owner,'player1');assert.equal(original.name,'My first creature');
   assert.equal(released,false,'a real file-picker upload is saved while configuration remains pending');
 
@@ -96,7 +100,7 @@ async function delayedConfig(browser,base){
   assert.equal(await page.locator('#studioMoreChoices').evaluate(node=>node.open),false,'new-game tools start collapsed');
   await page.locator('#studioMoreChoices > summary').click();
   assert.equal(await page.locator('#studioUseDrawing').isVisible(),true,'the same guarded picture entrance is available in More choices');
-  assert.equal(await page.locator('#studioUseDrawing').textContent().then(value=>value.trim()),'Use my picture');
+  assert.equal(await page.locator('#studioUseDrawing').textContent().then(value=>value.trim()),'Use my art');
   const draft='A kite catches purple bubbles for this player.';
   await page.locator('#studioPrompt').fill(draft);
   releaseConfig();
@@ -115,15 +119,16 @@ async function delayedConfig(browser,base){
   assert.equal(await inView(page,'#studioArt'),true,'the home Art Studio entrance is visible above the game catalogue on a phone');
   await page.locator('#studioArt').click();
   await page.locator('[data-art-id="'+original.id+'"]').click();
+  await openArtMore(page);
   await page.getByLabel('Artwork name',{exact:true}).fill('My private creature');
   await page.getByRole('button',{name:'Save details',exact:true}).click();
   await page.waitForFunction(()=>document.getElementById('artStatus')?.textContent==='Artwork details saved.');
   const renamed=(await artRecords(page)).find(item=>item.id===original.id);
   assert.equal(renamed.name,'My private creature');assert.equal(renamed.sha256,original.sha256,'metadata saving retains the original pixels');
-  await page.locator('#artEditMovement').click();
-  await page.locator('dialog.drawing-lab').waitFor({state:'visible'});
+  await openAdvancedParts(page);
   await page.locator('.drawing-lab [data-close]').click();
   await page.locator('dialog.drawing-lab').waitFor({state:'detached'});
+  if(!await page.locator('#artUseScene').isVisible())await openArtMore(page);
   await page.locator('#artUseScene').click();
   await page.locator('#creationWorkspace').waitFor({state:'visible'});
   assert.ok(await page.evaluate(()=>FG.creation.scene().actors[0].assetId.startsWith('art:')),'the selected picture becomes an editable scene character');
@@ -143,19 +148,21 @@ async function rejectedConfig(browser,base){
   await page.goto(base+'?art=1',{waitUntil:'domcontentloaded'});await ready(page);
   await page.locator('#page-art-studio').waitFor({state:'visible'});
   await upload(page,'Offline creature.png');
+  await finishArtSave(page);
   await page.locator('#artDrawButton').click();
   const drawing=page.locator('dialog.drawing-paint');
   await drawing.waitFor({state:'visible'});
   await drawing.locator('[data-paper]').press('Enter');
+  await drawing.locator('[data-options] > summary').click();
   await drawing.locator('[data-title]').fill('My offline dot');
-  await drawing.getByRole('button',{name:'Keep my drawing',exact:true}).click();
+  await drawing.getByRole('button',{name:'Save',exact:true}).click();
   await drawing.waitFor({state:'detached'});await selectedArtOnscreen(page);
   assert.equal(await page.locator('#artDetailTitle').textContent(),'My offline dot','a saved canvas drawing reveals its own details after the modal closes');
-  const originals=await artRecords(page);assert.equal(originals.length,2);
+  const originals=await artRecords(page);assert.equal(originals.filter(item=>!item.sourceId).length,2,'both uploaded and canvas originals remain saved');assert.equal(originals.length,3,'the uploaded original also retains one reversible cleanup');
   await page.reload({waitUntil:'domcontentloaded'});await ready(page);
   await page.locator('#page-art-studio').waitFor({state:'visible'});
-  await page.waitForFunction(()=>document.querySelectorAll('.art-card').length===2);
-  assert.deepEqual(await artRecords(page),originals,'both originals survive a reload with remote configuration unavailable');
+  await page.waitForFunction(()=>document.querySelectorAll('.art-card').length===3);
+  assert.deepEqual(await artRecords(page),originals,'both originals and the cleanup survive a reload with remote configuration unavailable');
   assert.deepEqual(posts,[],'offline drawing and upload never post private images');
   assert.deepEqual(errors,[],'failed remote configuration does not cause a local-art exception');
   console.log('PASS Art entry with rejected configuration: phone upload, keyboard drawing, post-dialog focus and durable private library');
@@ -213,6 +220,17 @@ async function savedPreviewAfterConfig(browser,base){
   assert.equal(previewGets,1,'one explicit Play retry uses the newly available remote configuration');
   const after=await page.evaluate(()=>FG.studio.exportNotebook().sessions.find(session=>session.id==='saved-remote-fixture'));
   for(const key of ['id','owner','name','remoteId','draft','candidate','job'])assert.deepEqual(after[key],session[key],'retry preserves saved '+key);
+  if(!await page.locator('#studioUseDrawing').isVisible())await page.locator('#studioMore > summary').click();
+  await page.locator('#studioUseDrawing').click();await upload(page,'My comet.png');
+  await openArtMore(page);
+  await page.selectOption('#artGameRole','vehicle');await page.click('#artPlanGame');await page.locator('#studioArtPlan').waitFor();
+  const planned=await page.evaluate(()=>FG.studio.exportNotebook().sessions);
+  assert.equal(planned.length,1);assert.equal(planned[0].id,session.id);assert.equal(planned[0].remoteId,session.remoteId);
+  assert.equal(planned[0].draft,session.draft);assert.equal(planned[0].gameArt.pins[0].name,'My comet');
+  assert.ok(await page.locator('#studioSend').isDisabled());assert.equal(await page.getByRole('button',{name:'Try art in a sample game'}).count(),0);
+  assert.equal(await page.locator('.game-art-review iframe').count(),0);
+  await page.getByRole('button',{name:'Remove My comet as Vehicle'}).click();
+  await page.waitForFunction(()=>FG.studio.exportNotebook().sessions[0].gameArt.pins.length===0);
   assert.deepEqual(posts,[],'configuration recovery and saved-game preview make no POST or generation request');
   assert.deepEqual(errors,[],'no browser exception while replacing an unconfigured client');
   console.log('PASS saved remote game after delayed configuration: initial unavailable preview, explicit read-only retry, unchanged saved work and no paid replay');

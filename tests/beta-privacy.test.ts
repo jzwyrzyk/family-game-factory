@@ -37,7 +37,7 @@ test('private preview requires a family-bound POST, valid play and a live device
 test('verified consent, current provider evidence and family policy are independent and revocable',async()=>{
  const {d,mutate,enroll}=await betaFixture(),a=await enroll('privacy-a'),b=await enroll('privacy-b'),repo=d.repository(a.id),now=Date.now();
  const session=verifySession(cookieValue(internalCookies(a.cookies),'factory_session'),fixtureKey);
- const parent={...session,role:'parent' as const,subject:'fixture-guardian'};
+ const parent={...session,subject:'family-parent',role:'parent' as const};
  const choice=await submitParentPrivacyChoice(repo,parent,{guardianAffirmed:true,providerAcknowledged:true,noticeVersion:betaNotice,scopes:{generation:true,conversation:false,remoteSpeech:false}});
  const caps={...defaultCapabilities(),generation:true};
  await mutate('policy',a.id,{capabilities:caps,paused:false,generationPaused:false,monthlyCents:50});
@@ -83,4 +83,17 @@ test('local-only family work cannot become a server-side creative record',async(
  await assert.rejects(service.registerBase(session,{gameId:'moon',localRevisionId:'local-seed',config:defaults('moon')}),/GUARDIAN_CONSENT_REQUIRED/);
  await assert.rejects(service.fork(session,original,'Workshop copy'),/GUARDIAN_CONSENT_REQUIRED/);
  assert.equal((await repo.snapshot()).revisions.length,1);
+});
+
+test('reviewed private uploads require the complete metadata-free pixel stream', async () => {
+  const {checkReviewedPng} = await import('../src/family-beta/reviewed-png');
+  const {twoColorPNG, animatedPNG} = await import('./generated-art-fixtures');
+  const array = (bytes: Buffer) => Uint8Array.from(bytes).buffer;
+  const clean = twoColorPNG();
+  await checkReviewedPng(array(clean));
+  const damaged = Buffer.from(clean);
+  damaged[damaged.length - 1] ^= 1;
+  for (const invalid of [animatedPNG(), twoColorPNG(6, 6), damaged, clean.subarray(0, 33), Buffer.concat([clean, Buffer.from('extra')])]) {
+    await assert.rejects(checkReviewedPng(array(invalid)), /reviewed PNG/);
+  }
 });

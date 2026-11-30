@@ -21,6 +21,9 @@ SOURCE = "a" * 40
 OLD = "b" * 40
 REPO = {"id": github.REPOSITORY_ID, "full_name": github.REPOSITORY}
 POLICY = [{"context": "browser", "integration_id": 15368}]
+PRE_MERGE_MAIN = "3da283d718b851e18cbc1dc661c76140d0e8617c"
+REVIEWED_RELEASE_HEAD = "a764ca525db4e7b0862a9ea0aab1d174a7825bee"
+HOLD_HEAD = "c" * 40
 
 
 def run(identifier=100, workflow=github.BUNDLE_WORKFLOW, event="pull_request"):
@@ -42,6 +45,7 @@ class FakeGitHub:
                     "status": "completed", "conclusion": "success",
                     "check_run_url": f"https://api.github.com/{github.PREFIX}/check-runs/1"}
         self.main = OLD
+        self.commit_parents = {SOURCE: [OLD]}
         self.pr = {"number": 12, "state": "open", "head": {"sha": SOURCE, "repo": copy.deepcopy(REPO)},
                    "base": {"ref": "main", "repo": copy.deepcopy(REPO)}}
         buffer = io.BytesIO()
@@ -73,6 +77,9 @@ class FakeGitHub:
             return copy.deepcopy(self.job)
         if endpoint.endswith("/git/ref/heads/main"):
             return {"object": {"sha": self.main}}
+        if endpoint.startswith(f"{github.PREFIX}/git/commits/"):
+            source = endpoint.rsplit("/", 1)[1]
+            return {"sha": source, "parents": [{"sha": p} for p in self.commit_parents[source]]}
         if endpoint.endswith("/issues/8"):
             return {"body": github.DIRECTORY_MARKER + "\nDirectory"}
         raise AssertionError(endpoint)
@@ -132,6 +139,74 @@ class CandidateTests(unittest.TestCase):
         api.main = OLD
         api.pr["state"] = "closed"
         self.assertFalse(github.choose_candidate(api, 99, POLICY)["eligible"])
+
+    def test_dev_only_merge_stops_static_test_before_checks_and_artifact_on_every_attempt(self):
+        api = FakeGitHub()
+        api.main = SOURCE
+        api.commit_parents = {SOURCE: [PRE_MERGE_MAIN, HOLD_HEAD], HOLD_HEAD: [REVIEWED_RELEASE_HEAD]}
+        api.bundle_run.update(event="push", head_branch="main", pull_requests=[])
+        with tempfile.TemporaryDirectory() as directory, patch.object(github, "check_source") as check:
+            for attempt in (1, 2):
+                api.trigger["run_attempt"] = attempt
+                result = github.choose_candidate(api, 99, POLICY, Path(directory))
+                self.assertEqual(result, {"eligible": False, "reason": "STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE"})
+            check.assert_not_called()
+        self.assertFalse(github.current_target(api, {"environment": "test", "sourceSha": SOURCE}))
+        self.assertEqual(api.artifact_reads, 0)
+        self.assertEqual(api.downloads, [])
+        self.assertEqual(api.mutations, [])
+
+    def test_static_test_hold_does_not_carry_to_a_following_merge(self):
+        api = FakeGitHub()
+        prior_merge = "d" * 40
+        api.main = SOURCE
+        api.commit_parents = {SOURCE: [prior_merge, OLD], prior_merge: [PRE_MERGE_MAIN, HOLD_HEAD],
+                              HOLD_HEAD: [REVIEWED_RELEASE_HEAD], OLD: [REVIEWED_RELEASE_HEAD]}
+        api.bundle_run.update(event="push", head_branch="main", pull_requests=[])
+        candidate = github.choose_candidate(api, 99, POLICY)
+        self.assertTrue(candidate["eligible"])
+        self.assertEqual(candidate["environment"], "test")
+        self.assertTrue(github.current_target(api, candidate))
+
+    def test_other_merges_on_the_same_main_base_remain_eligible(self):
+        for other_parents in ([OLD], [REVIEWED_RELEASE_HEAD, OLD]):
+            with self.subTest(parents=other_parents):
+                api = FakeGitHub()
+                api.main = SOURCE
+                api.commit_parents = {SOURCE: [PRE_MERGE_MAIN, HOLD_HEAD], HOLD_HEAD: other_parents}
+                api.bundle_run.update(event="push", head_branch="main", pull_requests=[])
+                candidate = github.choose_candidate(api, 99, POLICY)
+                self.assertTrue(candidate["eligible"])
+                self.assertTrue(github.current_target(api, candidate))
+
+    def test_unreadable_merge_or_head_parents_cannot_admit_static_test(self):
+        for unavailable in (SOURCE, HOLD_HEAD):
+            with self.subTest(commit=unavailable):
+                api = FakeGitHub()
+                api.main = SOURCE
+                api.commit_parents = {SOURCE: [PRE_MERGE_MAIN, HOLD_HEAD], HOLD_HEAD: [REVIEWED_RELEASE_HEAD]}
+                normal_request = api.request
+
+                def missing_parents(endpoint):
+                    if endpoint == f"{github.PREFIX}/git/commits/{unavailable}":
+                        return {"sha": unavailable}
+                    return normal_request(endpoint)
+
+                with patch.object(api, "request", side_effect=missing_parents), patch.object(github, "check_source") as check:
+                    self.assertFalse(github.choose_candidate(api, 99, POLICY)["eligible"])
+                    self.assertFalse(github.current_target(api, {"environment": "test", "sourceSha": SOURCE}))
+                    check.assert_not_called()
+                self.assertEqual(api.artifact_reads, 0)
+
+    def test_dev_preview_remains_eligible_on_the_hold_commit_before_merge(self):
+        api = FakeGitHub()
+        api.main = PRE_MERGE_MAIN
+        api.pr["number"] = 226
+        api.bundle_run["pull_requests"][0]["number"] = 226
+        api.commit_parents = {SOURCE: [REVIEWED_RELEASE_HEAD]}
+        candidate = github.choose_candidate(api, 99, POLICY)
+        self.assertTrue(candidate["eligible"])
+        self.assertEqual((candidate["environment"], candidate["prNumber"]), ("dev", 226))
 
     def test_failed_or_foreign_trigger_does_not_download(self):
         for mutation in (lambda a: a.trigger.update(conclusion="failure"),

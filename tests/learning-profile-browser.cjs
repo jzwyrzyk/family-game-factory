@@ -1,11 +1,12 @@
 const {authorizeLearningParent}=require('./learning-parent-fixture.cjs');
+const {parentSection}=require('./parent-mode-fixture.cjs');
 /* Real profile controls and the same host selection used by all games.
  * Synthetic local profiles only; no remote coaching or generation. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {start}=require('./browser-server.cjs');
-const {navigate,openProfiles}=require('./studio-entry.cjs');
+const {openProfiles}=require('./studio-entry.cjs');
 const KEY='family-game-factory-state-v1';
 
 async function editLevel(page){await openProfiles(page);await page.locator('#learningProfileEdit').click();await page.locator('#learningProfileDialog').waitFor({state:'visible'});}
@@ -60,6 +61,7 @@ async function choose(page,index){await openProfiles(page);await page.locator('#
         await authorizeLearningParent(page);
     await page.selectOption('#learningProfileGrade','4');await page.selectOption('#learningProfileDifficulty','balanced');
         await page.locator('#learningProfileSave').click();
+        await page.waitForFunction(()=>FG.store.current().grade===4);
         await choose(page,0);
         assert.equal(await page.evaluate(()=>FG.store.current().grade),1,'the first child keeps their own grade');
         assert.equal(await page.evaluate(()=>FG.store.current().intensity),'stretch');
@@ -81,15 +83,16 @@ async function choose(page,index){await openProfiles(page);await page.locator('#
 
         // Grown-ups and the compact editor share the selected child's settings.
         // The heading identifies that child before a parent changes the level.
-        await navigate(page,'#studioMenuParent');
-        await page.locator('[data-parent-tab="settings"]').click();
+        await parentSection(page,'learning',{settings:true});
         assert.equal(await page.locator('#parentLearningProfile').textContent(),'Learning settings for Explorer 2');
         assert.equal(await page.locator('#parentGrade').inputValue(),'4');
         assert.equal(await page.locator('#parentIntensity').inputValue(),'balanced');
         await authorizeLearningParent(page);
     await page.selectOption('#parentGrade','2');await page.selectOption('#parentIntensity','gentle');
         await page.locator('#saveParent').click();
+        await page.waitForFunction(()=>FG.store.current().grade===2);
         await choose(page,0);
+        await parentSection(page,'learning',{settings:true});
         assert.equal(await page.locator('#parentLearningProfile').textContent(),'Learning settings for Explorer 1');
         assert.equal(await page.locator('#parentGrade').inputValue(),'1','switching profiles refreshes the Grown-ups form');
         assert.equal(await page.locator('#parentIntensity').inputValue(),'stretch','the sibling save leaves this child unchanged');
