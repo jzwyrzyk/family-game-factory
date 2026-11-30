@@ -105,7 +105,7 @@ export function installCreationStudio(host: Host) {
       <button id="creationLandingBack" class="creation-button" hidden>${iconMarkup('arrow','jems-icon--back')} Creative Studio</button>
       <section id="creationFreeShelf"><div class="creation-shelf-heading"><h2>Choose your world</h2></div><div id="creationStarters" class="creation-starters"></div></section>
       <section id="creationChallengeShelf" hidden><div class="creation-shelf-heading"><div><h2>Watch. Build. Try.</h2><p>Can your blocks make it happen?</p></div></div><div id="creationChallenges" class="creation-challenge-grid"></div><div id="creationPracticeGuideSlot"></div></section>
-      <section id="creationSavedSection"><div class="creation-shelf-heading"><h2>My scenes</h2><div class="creation-shelf-tools"><button id="creationShelfImport" class="creation-button">${iconMarkup('book')} Open a scene file</button></div></div><div id="creationSaved" class="creation-saved-grid"></div></section>
+      <section id="creationSavedSection" hidden><div class="creation-shelf-heading"><h2>My scenes</h2><div class="creation-shelf-tools"><button id="creationShelfImport" class="creation-button">${iconMarkup('book')} Open a scene file</button></div></div><div id="creationSaved" class="creation-saved-grid"></div></section>
     </div>
     <div id="creationWorkspace" hidden>
       <div class="creation-project-bar"><button id="creationBack" class="creation-button creation-quiet">${iconMarkup('arrow', 'jems-icon--back')} My scenes</button><label class="creation-title-label"><span class="creation-sr">Scene title</span><input id="creationTitle" maxlength="80" aria-label="Scene title"></label><div class="creation-version-actions"><button id="creationUndo" class="creation-button" title="Undo last edit">${iconMarkup('undo')} <span>Undo</span></button><button id="creationKeep" class="creation-button creation-primary">${iconMarkup('check')} Keep</button><details class="creation-more" id="creationMore"><summary aria-label="More scene tools">${iconMarkup('menu')} <span>More</span></summary><div class="creation-more-content"><span id="creationSaveState" class="creation-save-state">Saved on this device</span><button id="creationMoreScenes">${iconMarkup('arrow', 'jems-icon--back')} My scenes</button><button id="creationRedo">${iconMarkup('undo', 'jems-icon--mirror')} Redo</button><button id="creationCopy">${iconMarkup('add')} Make a copy</button><button id="creationDownload">${iconMarkup('download')} Download editable scene</button><button id="creationImportButton">${iconMarkup('book')} Open scene file</button><button id="creationVideo">${iconMarkup('download')} Save a video</button><button id="creationHistory">${iconMarkup('clock')} Saved versions</button><div id="creationSource" class="creation-source" hidden></div><div id="creationGuideSlot"></div><button id="creationDelete">${iconMarkup('trash')} Delete this scene</button></div></details></div></div>
@@ -145,7 +145,7 @@ export function installCreationStudio(host: Host) {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => page.querySelector<T>('#' + id)!;
   const learningDialog = $<HTMLDialogElement>('creationLearning');
   learningDialog.addEventListener('cancel', event => event.preventDefault());
-  const introduction=createStudioIntroduction(host.guidance,()=>shelf('landing'));
+  const introduction=createStudioIntroduction(host.guidance, () => act(() => shelf('landing')));
   $('creationShelf').before(introduction.element);
   let closeMotionEditor: (() => void) | undefined;
   const pathButton=iconNode('button','creation-button','edit','Draw a path');
@@ -441,10 +441,18 @@ export function installCreationStudio(host: Host) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   async function enter() { if (!await host.enter()) return false; visible = true; page.classList.remove('hidden'); startCheckpointTimer(); return true; }
-  async function open(id?: string) { await act(async () => { if (!await enter()) return; if (id) await loadScene(id); else {await shelf();if(introduction.needed()){ $('creationShelf').hidden=true;introduction.show();}} }); }
+  async function open(id?: string) { await act(async () => { if (!await enter()) return; if (id) await loadScene(id); else if (await shelf() && introduction.needed()) { $('creationShelf').hidden=true;introduction.show(); } }); }
   async function openChallenges() { await act(async () => { if (!await enter()) return; await shelf('challenge'); }); }
   async function shelf(mode: 'landing' | 'free' | 'challenge' = 'landing') {
-    if (locked()) return; await saveVersion(); stop(); worlds.close(); worldEditor.close(); viewEpoch++; scene = null; entryId = ''; sceneOwner = owner(); sourceSessionId = ''; recoveryPending = false;
+    if (locked()) return false;
+    const capturedOwner = owner(), previousView = viewEpoch;
+    $('creationSavedSection').hidden = true;
+    $('creationSaved').replaceChildren();
+    await saveVersion();
+    if (viewEpoch !== previousView || owner() !== capturedOwner) return false;
+    const view = ++viewEpoch;
+    const currentView = () => viewEpoch === view && owner() === capturedOwner;
+    stop(); worlds.close(); worldEditor.close(); scene = null; entryId = ''; sceneOwner = capturedOwner; sourceSessionId = ''; recoveryPending = false;
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear(); setExpandedView(false); page.classList.remove('has-scene'); document.body.classList.remove('creation-editing');
     $('creationWorkspace').hidden = true; $('creationShelf').hidden = false;
     introduction.hide();$('creationWelcome').hidden=mode!=='landing';$('creationLandingBack').hidden=mode==='landing';
@@ -452,7 +460,10 @@ export function installCreationStudio(host: Host) {
     $('creationSubtitle').textContent=mode==='landing'?'Build scenes with coding blocks.':mode==='free'?'Choose a world. Imagine what happens next.':'Watch it. Build it. Try again.';
     $('creationFreeShelf').hidden = mode !== 'free'; $('creationChallengeShelf').hidden = mode !== 'challenge';
     $('creationFreeMode').setAttribute('aria-pressed', String(mode === 'free')); $('creationChallengeMode').setAttribute('aria-pressed', String(mode === 'challenge'));
-    await renderShelf(); status(''); if (mode === 'challenge') renderGuide('practice'); $('creationHeading').focus({ preventScroll: true });
+    await renderShelf(capturedOwner, currentView);
+    if (!currentView()) return false;
+    status(''); if (mode === 'challenge') renderGuide('practice'); $('creationHeading').focus({ preventScroll: true });
+    return true;
   }
   async function create(kind: 'dragon' | 'buckets' | 'robot' | 'blank', worldId?:string) { const project = await (await store()).create(owner(), createIllustratedStarter(kind,worldId)); await loadScene(project.id); }
   async function challenge(id: string) { const project = await (await store()).create(owner(), { ...createChallengeStarter(id), id: uid() }, { challengeId: id }); await loadScene(project.id); }
@@ -565,7 +576,7 @@ export function installCreationStudio(host: Host) {
     else { wrap.classList.add('creation-art-' + (asset?.shape || 'gem')); wrap.style.setProperty('--actor-color', asset?.color || '#9473D3'); wrap.textContent = asset?.emoji || (asset?.shape === 'robot' ? '▰' : asset?.shape === 'bucket' ? '◡' : '◆'); }
     return wrap;
   }
-  async function renderShelf() {
+  async function renderShelf(captured: string, currentView: () => boolean) {
     renderPalShelf();
     const starters = $('creationStarters'); starters.replaceChildren();
     for (const [kind, name, copy, src] of [
@@ -579,35 +590,71 @@ export function installCreationStudio(host: Host) {
       const info = node('span', 'creation-starter-copy'); info.append(node('strong', '', name), iconNode('b', '', 'arrow', 'Make a scene'));
       button.append(image, info); button.onclick = async () => await act(async () => await create(kind,kind === 'blank' ? 'blank' : undefined)); starters.append(button);
     }
-    const current=await store(),captured=owner(),view=viewEpoch,first=await current.page(captured,null,24),projects=first.items;let after=first.next;
+    const current = await store();
+    if (!currentView()) return;
+    const first = await current.page(captured, null, 24);
+    if (!currentView()) return;
+    const projects = first.items;
+    let after = first.next;
     thumbnails?.clear();
-    thumbnails = sceneThumbnails(privateArt, () => visible && viewEpoch === view && owner() === captured);
-    const saved = $('creationSaved'); saved.replaceChildren();
-    const append=async(items:typeof projects)=>{for (const project of items) {
-      const loaded = await current.load(project.id,captured);if(owner()!==captured||viewEpoch!==view)return;const button = node('button', 'creation-saved-card'); button.type = 'button'; button.dataset.scene = project.id;
-      const thumb = thumbnails!.add(loaded.scene);
-      const copy = node('span'); copy.append(node('strong', '', project.title), node('small', '', project.challengeId ? 'Scene challenge · continue' : loaded.draft ? 'Unfinished ideas saved' : project.keptId ? 'A scene you kept' : 'Your work in progress'));
-      button.append(thumb, copy, createIcon('arrow', 'creation-saved-arrow')); button.onclick = async () => await act(async () => await loadScene(project.id));
-      if (!project.keptId || project.challengeId) {
-        saved.append(button);
-        continue;
+    const shelfThumbnails = sceneThumbnails(privateArt, () => visible && currentView());
+    thumbnails = shelfThumbnails;
+    const saved = $('creationSaved');
+    const makeCards = async (items: typeof projects) => {
+      const cards = document.createDocumentFragment();
+      for (const project of items) {
+        const loaded = await current.load(project.id, captured);
+        if (!currentView()) return;
+        const button = node('button', 'creation-saved-card'); button.type = 'button'; button.dataset.scene = project.id;
+        const thumb = shelfThumbnails.add(loaded.scene);
+        const copy = node('span'); copy.append(node('strong', '', project.title), node('small', '', project.challengeId ? 'Scene challenge · continue' : loaded.draft ? 'Unfinished ideas saved' : project.keptId ? 'A scene you kept' : 'Your work in progress'));
+        button.append(thumb, copy, createIcon('arrow', 'creation-saved-arrow')); button.onclick = () => act(async () => { if (currentView()) await loadScene(project.id); });
+        if (!project.keptId || project.challengeId) {
+          cards.append(button);
+          continue;
+        }
+        const card = node('div', 'creation-kept-world');
+        const reuse = iconNode('button', 'creation-button', 'add', 'Use this world');
+        reuse.type = 'button';
+        reuse.dataset.useWorld = project.id;
+        reuse.setAttribute('aria-label', 'Use the kept world from ' + project.title);
+        const keptRevisionId = project.keptId;
+        reuse.onclick = () => act(async () => {
+          if (locked() || !currentView()) return;
+          const copy = await current.copy(project.id, captured, undefined, {keptRevisionId, detachChallenge:true});
+          if (currentView()) await loadScene(copy.id);
+        });
+        card.append(button, reuse);
+        cards.append(card);
       }
-      const card = node('div', 'creation-kept-world');
-      const reuse = iconNode('button', 'creation-button', 'add', 'Use this world');
-      reuse.type = 'button';
-      reuse.dataset.useWorld = project.id;
-      reuse.setAttribute('aria-label', 'Use the kept world from ' + project.title);
-      const keptRevisionId = project.keptId;
-      reuse.onclick = () => act(async () => {
-        if (locked() || owner() !== captured || viewEpoch !== view) return;
-        const copy = await current.copy(project.id, captured, undefined, {keptRevisionId, detachChallenge:true});
-        if (owner() === captured && viewEpoch === view) await loadScene(copy.id);
-      });
-      card.append(button, reuse);
-      saved.append(card);
-    }};await append(projects);
-    const more=node('button','creation-button','More scenes');more.id='creationMoreScenesPage';if(after)saved.append(more);more.onclick=()=>act(async()=>{if(!after)return;const page=await current.page(captured,after,24);more.remove();await append(page.items);after=page.next;if(after)saved.append(more);});
-    $('creationSavedSection').hidden=false;
+      return cards;
+    };
+    const cards = await makeCards(projects);
+    if (!cards || !currentView()) return;
+    saved.replaceChildren(cards);
+    const more = node('button', 'creation-button', 'More scenes');
+    more.id = 'creationMoreScenesPage';
+    if (after) saved.append(more);
+    more.onclick = event => {
+      if (!after || !currentView() || more.getAttribute('aria-disabled') === 'true') return;
+      const keyboardActivation = event.detail === 0 && document.activeElement === more;
+      // Keep focus on the trigger during the read. Native disabled can blur it.
+      more.setAttribute('aria-disabled', 'true');
+      return act(async () => {
+        if (!after || !currentView()) return;
+        const next = await current.page(captured, after, 24);
+        if (!currentView()) return;
+        const cards = await makeCards(next.items);
+        if (!cards || !currentView()) return;
+        const firstNew = cards.querySelector<HTMLButtonElement>('button[data-scene]');
+        const moveFocus = keyboardActivation && document.activeElement === more;
+        more.replaceWith(cards);
+        after = next.next;
+        if (after) saved.append(more);
+        if (moveFocus) firstNew?.focus();
+      }).finally(() => more.removeAttribute('aria-disabled'));
+    };
+    $('creationSavedSection').hidden = false;
     if(!saved.childElementCount){const empty=node('div','creation-saved-empty');const image=node('img');image.src='./jems-art/spot_safe_storage.webp';image.alt='';empty.append(image,node('p','','Your scenes will be waiting here.'));saved.append(empty);}
     const challenges = $('creationChallenges'); challenges.replaceChildren();
     challengesForGrade(profileGrade(FG.store.current())).forEach((item, index) => {
@@ -1253,6 +1300,7 @@ export function installCreationStudio(host: Host) {
   });
   function leave() {
     if (!visible) return; stop(); clearInterval(checkpointTimer); worlds.close(); worldEditor.close(); visible = false; viewEpoch++;
+    $('creationSavedSection').hidden = true;
     stopReading(); setExpandedView(false); page.classList.remove('has-scene'); document.body.classList.remove('creation-editing'); fullTools = false; expandedBlockId = '';
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear();
     $<HTMLDialogElement>('creationActorDialog').close(); $<HTMLDialogElement>('creationVersionPicker').close(); learningDialog.close();
@@ -1596,7 +1644,7 @@ export function installCreationStudio(host: Host) {
     open, openChallenges, close:leave,
     prepareIndexedCreation:async()=>{await actionQueue;await saveVersion();await prepareIndexedCreation(profileStorage(localStorage),owner);const old=activeStore;activeStore=null;await old?.then(value=>value.close());await shelf();},
     openMake(){return act(async()=>{if(await enter())await shelf('free');});},
-    openIntroduction(){return act(async()=>{if(!await enter())return;await shelf();$('creationShelf').hidden=true;introduction.show();});},
+    openIntroduction(){return act(async()=>{if (!await enter() || !await shelf()) return; $('creationShelf').hidden=true;introduction.show();});},
     openCatalogue(assetId:string) {
       return act(async () => {
         const captured = owner();
@@ -1617,7 +1665,7 @@ export function installCreationStudio(host: Host) {
     },
     async openArt(selection:ArtSelection, kind:'scene'|'picture-hunt'='scene',returnSessionId?:string){
       if(!await enter())return;
-      try{await shelf();}catch(error){status((error as Error).message,true);return;}
+      try { if (!await shelf()) return; } catch (error) { status((error as Error).message, true); return; }
       const capturedOwner=owner(),capturedView=viewEpoch,current=()=>capturedOwner===owner()&&capturedView===viewEpoch&&visible&&!FG.learning.active;
       status('Getting your art ready for a new scene…');
       try{

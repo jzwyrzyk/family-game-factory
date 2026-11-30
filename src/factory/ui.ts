@@ -60,26 +60,97 @@ export async function initLiveRemix() {
     const body=$('liveCompare').querySelector('tbody')!;body.replaceChildren();
     for(const m of playableMechanics(p.game,current.config)){const row=document.createElement('tr');[m.label,display(m.key,chosen.config[m.key]),display(m.key,current.config[m.key])].forEach(t=>{const cell=document.createElement('td');cell.textContent=t;row.append(cell)});body.append(row);}
   }
-  async function renderCollection(){
-    const box=$('savedRemixes');box.replaceChildren();const page=await store.page(owner());
-    if(!page.items.length)box.textContent='Try Live Remix to save your first playable version.';
-    const append=(projects:typeof page.items)=>projects.forEach(p=>{const button=document.createElement('button');button.className='btn secondary';setIconLabel(button,'play',p.name);button.onclick=()=>guarded(async()=>{active=p.id;coach.reset();clearPending();await render();FG.app.page('feedback');});box.append(button);});
-    append(page.items);let after=page.next;
-    if(after){const more=document.createElement('button');more.id='liveMoreGames';more.className='btn secondary';more.textContent='Show more games';box.append(more);more.onclick=()=>guarded(async()=>{if(!after)return;more.disabled=true;const next=await store.page(owner(),after);more.remove();append(next.items);after=next.next;if(after){more.disabled=false;box.append(more);}});}
+  const savedGames=$('savedRemixes');
+  const collectionStatus=document.createElement('div');
+  collectionStatus.setAttribute('role','status');
+  savedGames.after(collectionStatus);
+  let collectionSequence=0;
+  function clearCollection(){
+    collectionSequence++;
+    savedGames.replaceChildren();
+    collectionStatus.textContent='';
+    savedGames.removeAttribute('aria-busy');
+  }
+  function showCollection(page:Awaited<ReturnType<NativeWorkspace['page']>>, workspace:NativeWorkspace, profile:string, current:()=>boolean){
+    const cards=(projects:typeof page.items)=>{
+      const fragment=document.createDocumentFragment();
+      for(const p of projects){
+        const button=document.createElement('button');button.className='btn secondary';setIconLabel(button,'play',p.name);
+        button.onclick=()=>guarded(async()=>{
+          if(!current())return;
+          active=p.id;coach.reset();clearPending();
+          const pendingRender=render(),turn=collectionSequence;
+          await pendingRender;
+          if(turn===collectionSequence&&store===workspace&&owner()===profile&&active===p.id)FG.app.page('feedback');
+        });
+        fragment.append(button);
+      }
+      return fragment;
+    };
+    savedGames.replaceChildren(cards(page.items));
+    if(!page.items.length)savedGames.textContent='Try Live Remix to save your first playable version.';
+    let after=page.next;
+    if(!after)return;
+    const more=document.createElement('button');more.id='liveMoreGames';more.className='btn secondary';more.textContent='Show more games';
+    savedGames.append(more);
+    let loading=false;
+    more.onclick=async event=>{
+      if(!current()||loading||!after)return;
+      loading=true;
+      // Keep keyboard focus while the next page is pending, including on WebKit.
+      const keyboard=event.detail===0&&document.activeElement===more;
+      more.setAttribute('aria-disabled','true');savedGames.setAttribute('aria-busy','true');
+      collectionStatus.textContent='';
+      try{
+        const next=await workspace.page(profile,after);
+        if(!current())return;
+        const additions=cards(next.items),first=additions.firstElementChild as HTMLButtonElement|null;
+        const focusNext=keyboard&&document.activeElement===more;
+        after=next.next;
+        if(after)more.before(additions);else more.replaceWith(additions);
+        if(focusNext)first?.focus();
+      }catch{
+        if(current())collectionStatus.textContent='Could not load more saved games. Try again.';
+      }finally{
+        if(current()){more.removeAttribute('aria-disabled');savedGames.removeAttribute('aria-busy');loading=false;}
+      }
+    };
   }
   let renderSequence=0;
   async function render(){
-    const sequence=++renderSequence;$('liveEditor').inert=true;$('liveEditor').setAttribute('aria-busy','true');
+    const sequence=++renderSequence,workspace=store,profile=owner();
+    clearCollection();
+    const collectionTurn=collectionSequence;
+    const current=()=>sequence===renderSequence&&store===workspace&&owner()===profile;
+    const collectionCurrent=()=>current()&&collectionTurn===collectionSequence;
+    savedGames.setAttribute('aria-busy','true');
+    $('liveEditor').inert=true;$('liveEditor').setAttribute('aria-busy','true');
     try{
-    const page=await store.page(owner()),projects=page.items;projectAfter=page.next;if(active&&!projects.some(p=>p.id===active)){try{projects.push(await store.project(active,owner()));}catch{active=null;}}if(!active)active=projects.at(-1)?.id||null;
+    const page=await workspace.page(profile);
+    if(!current())return;
+    if(collectionCurrent())showCollection(page,workspace,profile,collectionCurrent);
+    savedGames.removeAttribute('aria-busy');
+    const projects=[...page.items];projectAfter=page.next;
+    if(active&&!projects.some(p=>p.id===active)){
+      try{projects.push(await workspace.project(active,profile));}catch{if(current())active=null;}
+      if(!current())return;
+    }
+    if(!active)active=projects.at(-1)?.id||null;
     $('liveProjects').replaceChildren(...projects.map(p=>option(p.id,p.name)),...(projectAfter?[option('__more__','More saved games…')]:[]));$<HTMLSelectElement>('liveProjects').value=active||'';$<HTMLSelectElement>('liveProjects').disabled=!projects.length;$('liveEditor').hidden=!active;
-    await renderCollection();if(!active)return;
+    if(!active)return;
     const p=(await project()),r=(await revision()),historyPage=await store.historyPage(p.id,owner()),history=historyPage.items;historyAfter=historyPage.next;if(!history.some(item=>item.id===r.id))history.push(r);if(r.parentId&&!history.some(item=>item.id===r.parentId))history.push(await store.revision(p.id,owner(),r.parentId));$('liveName').textContent=p.name;$('liveVersion').textContent=`${manifests[p.game].name} · ${store.indexed?'Saved version':'version '+(history.findIndex(x=>x.id===r.id)+1)} · Saved on this device. Learning settings stay the same.`;
     $('liveMechanics').replaceChildren(...playableMechanics(p.game,r.config).map(m=>{const card=document.createElement('div');card.className='stat';card.textContent=`${m.label}: ${display(m.key,r.config[m.key])}`;return card;}));
     $<HTMLButtonElement>('liveUndo').disabled=!r.parentId;const redo=$<HTMLButtonElement>('liveRedo');if(redo)redo.disabled=!history.some(x=>x.parentId===r.id);$('compareVersion').replaceChildren(...history.map((rev,i)=>option(rev.id,`Version ${i+1}: ${rev.label}`)));$<HTMLSelectElement>('compareVersion').value=r.parentId||r.id;
     let more=$<HTMLButtonElement>('liveMoreVersions');if(!more){more=document.createElement('button');more.id='liveMoreVersions';more.className='btn secondary';more.textContent='More saved versions';$('compareVersion').after(more);}more.hidden=!historyAfter;more.onclick=()=>guarded(async()=>{if(!historyAfter)return;const next=await store.historyPage(p.id,owner(),historyAfter);for(const revision of next.items)if(!Array.from($<HTMLSelectElement>('compareVersion').options).some(item=>item.value===revision.id))$('compareVersion').append(option(revision.id,revision.label));historyAfter=next.next;more.hidden=!historyAfter;});
     $('liveExamples').replaceChildren(...examples[p.game].map(example=>{const button=document.createElement('button');button.type='button';button.className='text-btn';button.textContent=example;button.onclick=()=>{clearPending();$<HTMLInputElement>('livePrompt').value=example;$('livePrompt').focus()};return button;}));
     $<HTMLInputElement>('livePrompt').placeholder=examples[p.game][0]||'Describe your game idea';await renderComparison();renderCoach();
+    }catch(error){
+      if(!current())return;
+      if(collectionCurrent()&&savedGames.getAttribute('aria-busy')==='true'&&!savedGames.hasChildNodes()){
+        collectionStatus.textContent='Could not load your saved games. Reopen My Creations to try again.';
+        savedGames.removeAttribute('aria-busy');
+      }
+      throw error;
     }finally{if(sequence===renderSequence){$('liveEditor').inert=false;$('liveEditor').removeAttribute('aria-busy');}}
   }
   async function play(r:Revision){
@@ -123,8 +194,9 @@ export async function initLiveRemix() {
     if(detail.prompt){const intent=interpret((await project()).game,(await revision()).config,detail.prompt);if(intent.kind==='supported'){pending=intent;pendingPrompt=detail.prompt;await applyPending();}else $('liveIntent').textContent=intent.message;}
     else $('livePrompt').focus();
   }));
-  window.addEventListener('factory-profile',async()=>{store.close();store=await NativeWorkspace.open(profileStorage(localStorage),owner);$<HTMLInputElement>('livePrompt').value='';$<HTMLInputElement>('coachAnswer').value='';active=null;clearPending();coach.reset();guarded(render);});
-  window.addEventListener('factory-page',(event)=>{const page=(event as CustomEvent<string>).detail;if(page==='feedback'||page==='creations')guarded(render);if(page==='home'){$('returnLive').hidden=true;$('playedVersion').hidden=true;}});
+  let profileSequence=0;
+  window.addEventListener('factory-profile',async()=>{clearCollection();++renderSequence;const turn=++profileSequence,profile=owner();store.close();const opened=await NativeWorkspace.open(profileStorage(localStorage),owner);if(turn!==profileSequence||owner()!==profile){opened.close();return;}store=opened;$<HTMLInputElement>('livePrompt').value='';$<HTMLInputElement>('coachAnswer').value='';active=null;clearPending();coach.reset();guarded(render);});
+  window.addEventListener('factory-page',(event)=>{const page=(event as CustomEvent<string>).detail;if(page==='feedback'||page==='creations')guarded(render);else clearCollection();if(page==='home'){$('returnLive').hidden=true;$('playedVersion').hidden=true;}});
   // Keep new data in the parent's existing JSON backup without changing the progress schema/key.
   FG.factory={privateCopyStore:()=>store.indexed,refreshPrivateCopies:async()=>{active=null;await render();},exportWorkspace:()=>store.legacySnapshot(),captureWorkspace:()=>store.snapshot(),indexedStoragePreview:indexedStoragePreview(),prepareIndexedWorkspace:async()=>{await prepareIndexedNative(profileStorage(localStorage),owner);store.close();store=await NativeWorkspace.open(profileStorage(localStorage),owner);active=null;await render();},validateWorkspace:migrateWorkspace,restoreWorkspace:(data:unknown)=>{store.restoreLegacy(JSON.stringify(data));active=null;clearPending();coach.reset();void guarded(render);}};
   await render();

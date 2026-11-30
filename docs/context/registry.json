@@ -366,10 +366,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:29:05.171Z",
-      "sourceDigest": "afa366f95f325ee129bdc9d8789e141aac3e32404d53e53b6b5d642f38c072dd",
+      "reviewedAt": "2026-11-30T21:10:37.237Z",
+      "sourceDigest": "9f1b5583b220c504fdcdb54440d95afd717aba7885079e086c6ab0c9cd841736",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated the brand placement map for Creative Studio Practice links, open-scene starter, design gallery and gem-gate thumbnail. Removed superseded detached cards and dormant Home CSS fallback images; rendered Home continues using its approved Journey workshop. Existing functional scene imagery and exact logo stay intact.",
+      "reviewReason": "Documented native My Creations pagination, current-player read ownership, stable ordering, focused keyboard continuation and recovery after a failed page read.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -484,10 +484,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "01ab6445c7c6a48f7bd66195dc5dd2186def6f8c4ecb30f04f7f2b631d5eb7c1",
-      "reviewedAt": "2026-11-30T07:24:00.461Z",
+      "sourceDigest": "3c1efa7a785bec3bc072be8f14b5ae8eb8a840e3cdb4b4d15ef68858de15af71",
+      "reviewedAt": "2026-11-30T20:03:54.551Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated Creation Studio entrances to identify approved illustrations on the blank starter and Practice links. Interpreter, scene/world assets, control semantics, saved versions and checkpoints are unchanged.",
+      "reviewReason": "Document explicit focus on the first new scene after keyboard pagination and forward and backward travel among the saved scene controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T20:34:47.610Z",
-      "sourceDigest": "2f47643e61e4f843b8066ecbc918a9fee47b5bfea2406164b6c718d47e5d4cda",
+      "reviewedAt": "2026-11-30T21:10:38.175Z",
+      "sourceDigest": "93083396b219d5bb13183b635b133be9bf26c9cc605353946b6b49d29e59ba27",
       "reviewOutcome": "updated",
-      "reviewReason": "The deployed preview evidence contract describes authenticated DEV request teardown and its two-request Chromium regression. The established TEST request path retains its existing behavior.",
+      "reviewReason": "Documented bounded native reload readiness, real writer contention and normal recovery, pointer and keyboard pagination under controlled indexed reads, and retained synthetic original bytes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
