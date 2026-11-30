@@ -87,7 +87,7 @@ class UpdateTests(unittest.TestCase):
     def setUp(self):
         self.cloud = EvidenceCloud()
         self.provenance = patch.object(update.release, 'verify_build_receipts').start()
-        self.current = patch.object(update.image_ops, 'verify_current').start()
+        self.current = patch.object(update.image_ops, 'verify_current', return_value='dev').start()
         self.review = patch.object(update.protected, 'verify_owner_review').start()
         self.addCleanup(patch.stopall)
 
@@ -131,6 +131,27 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(update.qualify_source(request(), api), {'full': True})
             verify.assert_called_once_with(api, CANDIDATE, 'dev', 226,
                                           review_profile_path=update.ci_evidence.RUNTIME_REVIEW_PROFILE)
+        with patch.object(update.protected, 'current_main'), \
+             patch.object(update.environment_github, 'required_checks_pass', return_value=False), \
+             patch.object(update.ci_evidence, 'verify_full_ci') as verify, self.assertRaises(update.planner.DevError):
+            update.qualify_source(request(), api)
+        verify.assert_not_called()
+
+    def test_merged_release_uses_complete_exact_source_ci_and_rechecks_identity(self):
+        api = object()
+        self.current.return_value = 'release'
+        with patch.object(update.protected, 'current_main'), \
+             patch.object(update.environment_github, 'required_checks_pass', return_value=True), \
+             patch.object(update.ci_evidence, 'verify_full_ci', return_value={'full': True}) as verify:
+            self.assertEqual(update.qualify_source(request(), api), {'full': True})
+            verify.assert_called_once_with(api, CANDIDATE, 'release', None,
+                                          review_profile_path=update.ci_evidence.RUNTIME_REVIEW_PROFILE)
+            self.assertEqual(self.current.call_count, 2)
+            self.current.side_effect = ['release', 'dev']
+            with self.assertRaisesRegex(update.planner.DevError, 'SOURCE_CHANGED_DURING_CI'):
+                update.qualify_source(request(), api)
+        self.current.side_effect = None
+        self.current.return_value = 'release'
         with patch.object(update.protected, 'current_main'), \
              patch.object(update.environment_github, 'required_checks_pass', return_value=False), \
              patch.object(update.ci_evidence, 'verify_full_ci') as verify, self.assertRaises(update.planner.DevError):

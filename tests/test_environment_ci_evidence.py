@@ -32,6 +32,7 @@ class API:
     def __init__(self, kind='dev', event=None):
         self.kind = kind
         self.main = MAIN if kind == 'dev' else HEAD
+        self.comparison = None
         self.protected = True
         self.pr = {'number': 12, 'state': 'open', 'merge_commit_sha': MERGE,
                    'head': {'sha': HEAD, 'ref': 'feature', 'repo': copy.deepcopy(REPO)},
@@ -91,6 +92,9 @@ class API:
             return {'protected': self.protected, 'commit': {'sha': self.main}}
         if endpoint.endswith('/git/ref/heads/main'):
             return {'object': {'sha': self.main}}
+        if endpoint == f'{ci.PREFIX}/compare/{HEAD}...{self.main}':
+            return copy.deepcopy(self.comparison or {'status': 'identical' if self.main == HEAD else 'ahead',
+                                                    'merge_base_commit': {'sha': HEAD}})
         if endpoint.endswith('/actions/artifacts/200'):
             return copy.deepcopy(self.artifacts[0])
         if endpoint.endswith('/pulls/12'):
@@ -142,6 +146,46 @@ class FullCITests(unittest.TestCase):
             with self.subTest(event=event):
                 proof = verify(API('test', event))
                 self.assertEqual(proof['testedSha'], HEAD)
+
+    def test_merged_release_requires_its_own_main_push_or_manual_receipt(self):
+        for current in (HEAD, MAIN):
+            for event in ('push', 'workflow_dispatch'):
+                api = API('release', event)
+                api.main = current
+                proof = verify(api)
+                self.assertEqual((proof['sourceHeadSha'], proof['testedSha'], proof['sourceTree']), (HEAD, HEAD, TREE))
+        api = API('release', 'pull_request')
+        with self.assertRaisesRegex(ci.EvidenceError, 'FULL_RUN_MISSING'):
+            verify(api)
+        with self.assertRaisesRegex(ci.EvidenceError, 'RELEASE_SOURCE_INVALID'):
+            ci.verify_full_ci(API('release'), HEAD, 'release', 12, now=NOW)
+
+    def test_merged_release_rejects_ancestry_policy_and_receipt_shortcuts(self):
+        for status, ancestor in (('behind', HEAD), ('diverged', HEAD), ('ahead', MAIN)):
+            api = API('release')
+            api.main = MAIN
+            api.comparison = {'status': status, 'merge_base_commit': {'sha': ancestor}}
+            with self.subTest(status=status, ancestor=ancestor), self.assertRaisesRegex(ci.EvidenceError, 'SOURCE_NOT_MERGED'):
+                verify(api)
+            self.assertEqual(api.downloads, [])
+        api = API('release')
+        api.main = MAIN
+        next(row for row in api.trees[MAIN_TREE]['tree'] if row['path'] == 'package.json')['sha'] = '9' * 40
+        with self.assertRaisesRegex(ci.EvidenceError, 'POLICY_CHANGED'):
+            verify(api)
+        for mutation in (lambda a: a.run.update(head_branch='feature'), lambda a: a.run.update(run_attempt=2),
+                         lambda a: a.jobs.pop(), lambda a: a.artifacts.clear()):
+            api = API('release')
+            mutation(api)
+            with self.assertRaises(ci.EvidenceError):
+                verify(api)
+
+    def test_merged_release_aborts_if_current_main_moves_during_receipt_verification(self):
+        api = API('release')
+        api.main = MAIN
+        api.after_download = lambda: setattr(api, 'main', HEAD)
+        with self.assertRaisesRegex(ci.EvidenceError, 'MAIN_MOVED'):
+            verify(api)
 
     def test_source_head_api_metadata_cannot_be_relabeled_as_checkout_merge_sha(self):
         api = API(); api.receipt['sourceSha'] = HEAD; api.archive()

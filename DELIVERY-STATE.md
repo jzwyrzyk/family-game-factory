@@ -1,13 +1,55 @@
 # Jems delivery state
 
-## November 30 · Static TEST hold for the #226 merge
+## November 30 · Merged DEV source and approved updater setup
+
+[PR #226](https://github.com/jzwyrzyk/family-game-factory/pull/226) merged at
+13:23:58 UTC as `66daca7047b84ec1815d64519f85c922751087b9`, with parents
+`3da283d718b851e18cbc1dc661c76140d0e8617c` and
+`80bed548da9d92b6df5747685c2e96afe9488b79`. The merge and reviewed head share
+tree `618f8df34f95f05e87750a74603d839d5b1e3e89`, retaining the drawing, parent,
+family-readiness and artwork changes plus the DEV sign-in repair. All 16
+first-attempt head workflows passed. Exact merged-source
+[Arcade run 46427994572](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994572)
+also passed on its first attempt with all 14 suites / 153 commands. Its
+digest-verified artifact `15385146895` passed an independent read-only replay of
+the installed merged-release verifier. [Exact receipt identity](docs/operations/DEV-RUNTIME-UPDATES.md#source-and-ci-gates).
+
+The operations follow-up accepts that verified merged source through the
+existing full release-CI gate, while preserving the draft profile and its
+separate evidence rules. It fetches exact immutable candidate bytes, verifies
+the PR merge parents/tree and current-main ancestry, and repeats identity checks
+after CI. Local validation passes 572 operations, 171 environment, 122 CI-contract
+and 18 documentation-contract tests. These are source checks, not a new runtime
+or signed-in acceptance receipt.
+
+The owner explicitly approved the DEV updater setup packet on November 30.
+At about 16:42 UTC, GitHub environment `jems-dev-runtime-update`, ID
+`28989906079`, passed a fresh readback: sole reviewer `jzwyrzyk` (user
+`356692244`), self-review prevention enabled, administrator bypass disabled,
+selected branch `main` only (one branch, zero tags), and variables
+`DEV_UPDATE_DISPATCHER_LOGIN=jems-dev-plan-initiator[bot]` and
+`DEV_UPDATE_DISPATCHER_ID=362406375`. No environment secret was added.
+
+The approved cloud setup and at-most-four-hour image access renewal still need
+their live plan/readback. A managed GCP administrator connector/CLI is unavailable,
+and the earlier Console 403 remains the access limitation; owner authorization
+is already recorded. No new cloud trust, images, runtime or provider activation
+is claimed. After public source integration, the private dispatcher source and
+five existing pins may migrate in the documented order. Its new update pin stays
+absent until cloud readbacks pass. [Setup and release procedure](docs/operations/DEV-RUNTIME-UPDATES.md).
+
+## November 30 · Static TEST hold retained through DEV operations
 
 The owner approved merging the combined DEV source while holding static TEST
-for this release. The most recent successful static TEST deployment before the
+for this release, and retained that DEV-only scope for its operations follow-up.
+The most recent successful static TEST deployment before the
 merge was [8161068106](https://github.com/jzwyrzyk/family-game-factory/deployments/activity_log?environments_filter=test)
 at `3da283d7`. The [environment contract](docs/development/DEV-TEST-PROD.md)
-records the exact merge shape and how to verify the hold. The new source must
-still pass a separate release and signed-in acceptance on the four-service DEV site.
+records the exact merge shape and bounded continuation: complete immutable tree
+and ancestry checks keep operations-only descendants of `66daca7` held before
+artifacts or traffic. Application and build-input changes retain ordinary TEST
+policy. The new application still needs a separate image release and signed-in
+acceptance on the four-service DEV site.
 
 ## November 30 · DEV sign-in repair joined the drawing and family release
 
@@ -21,10 +63,10 @@ changes. A signed adult on a trusted synthetic device can query both chat and
 narration readiness in the DEV contract tests while hosted providers are off.
 Live acceptance requires the new images and a signed-in test on the DEV site.
 
-The four-service DEV updater verifies an open candidate and exact source
-evidence. Releasing from merged source requires a reviewed successor to that
-verification route. The existing main-branch controller can independently
-publish to the static TEST environment after its own checks succeed.
+The previous four-service DEV updater required an open candidate. The operations
+follow-up above adds exact merged-release qualification using the already
+installed full CI verifier, and carries the approved static TEST hold across
+operations-only updates. It does not change the sign-in repair or application.
 
 ## November 30 · Approved combined private DEV review
 
@@ -43,13 +85,13 @@ coach, with receipt generation `1796020954726279`. Creative Studio #244 is in
 that application; #259 is not. These are the observed baseline and control
 source, not a deployment receipt for the combined candidate.
 
-The selected integration retains #226 as the DEV application route, combines
-#247 head `4b0f25713ddb36a4d845bd3a7bbb2a3b81957562`, and reconciles current
-protected operations source. Earlier exact-head hosted results remain scoped to
-their original branches; the newly combined source needs its own qualification.
-Existing first-runtime automation verifies installed services but does not update
-them. A protected routine image-update path and its exact setup are being prepared.
-No new runtime, cloud trust or provider activation is claimed here.
+The selected integration retained #226 as the DEV application route, combined
+#247 head `4b0f25713ddb36a4d845bd3a7bbb2a3b81957562`, and reconciled protected
+operations source. Earlier exact-head hosted results remain scoped to their
+original branches; the merged-source qualification is recorded above. The
+protected routine image-update source is installed, with the merged-candidate
+follow-up prepared here. Existing first-runtime automation verifies installed
+services but does not update them. Cloud setup and fresh images remain pending.
 
 The stable DEV manifest uses the connected household route. It can exercise
 local drawing/draft protection, reports, backups, About and connected parent
