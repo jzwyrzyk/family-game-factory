@@ -66,6 +66,25 @@ DEV_REPAIR_BLOBS = {
     "docs/creation-studio/README.md": ("188492604df1c27390795445042e362e3ced178d", "8fe2b6b3ade8c4c58c2f2be71eaadf71a141bf2a"),
 }
 DEV_REPAIR_REGISTRY = "5c9a17ae6700907702b9d36ba235552878e33e1d"
+# This harness change is an immutable two-file commit on the protected #268 merge.
+DEV_PREVIEW_BASE = "9749d9389ade157e85b9cc1f241e5ce1ca9e110b"
+DEV_PREVIEW_HEAD = "8322ee79ff4f83aba644693a30ff0458551e9452"
+DEV_PREVIEW_BLOBS = {
+    "tests/environments/deployed-smoke.cjs": ("d921c028097a95fed797b73f55684b81b8aa43a7", "3c061b5d307ffe314c04d4e228649531b68c2341"),
+    "tests/environments/deployed-smoke.test.cjs": ("83bc14c2ccec6e5b0fc3e8d04996d66df4f7860c", "50334f870878b68e7b131fc17d95d8d3b96c286b"),
+}
+DEV_PREVIEW_VALIDATION = {
+    "sourceDigest": "2f47643e61e4f843b8066ecbc918a9fee47b5bfea2406164b6c718d47e5d4cda",
+    "reviewedAt": "2026-11-30T20:34:47.610Z",
+    "reviewOutcome": "updated",
+    "reviewReason": "The deployed preview evidence contract describes authenticated DEV request teardown and its two-request Chromium regression. The established TEST request path retains its existing behavior."
+}
+DEV_INTEGRATED_VALIDATION = {
+    "sourceDigest": "c9241ad8a97e8801f9efe8b8f9e73ceecdd34c3104f72dda363e2f326100833c",
+    "reviewedAt": "2026-11-30T20:34:47.617Z",
+    "reviewOutcome": "unchanged",
+    "reviewReason": "The stored-scene fixture now verifies keyboard pagination with the protected concurrent-request preview tests present. The existing evidence contract already records both verification scopes."
+}
 DOC_REGISTRY = "docs/context/registry.json"
 DEV_ONLY_OPERATION_FILES = frozenset({
     "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
@@ -290,9 +309,22 @@ def _file_delta(before: dict, after: dict) -> dict:
             if before.get(path) != after.get(path)}
 
 
-def _repair_delta() -> dict:
+def _reviewed_file_delta(blobs: dict) -> dict:
     return {path: (("100644", "blob", old), ("100644", "blob", new))
-            for path, (old, new) in DEV_REPAIR_BLOBS.items()}
+            for path, (old, new) in blobs.items()}
+
+
+def _application_delta(before: dict, after: dict) -> dict:
+    return {path: change for path, change in _file_delta(before, after).items()
+            if not _dev_only_operation_path(path)}
+
+
+def _inherits_reviewed_preview(api: GitHub, source: str) -> bool:
+    if not _descends_from(api, source, DEV_PREVIEW_HEAD):
+        return False
+    if _commit_parents(api, DEV_PREVIEW_HEAD) != [DEV_PREVIEW_BASE]:
+        raise GitHubError("DEV_PREVIEW_HARNESS_ANCESTRY_UNVERIFIED")
+    return True
 
 
 def _repair_pr(api: GitHub) -> dict:
@@ -315,7 +347,8 @@ def _repair_pr(api: GitHub) -> dict:
     return pr
 
 
-def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protected_base: dict) -> str:
+def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protected_base: dict,
+                       preview: bool) -> str:
     # Compose the protected registry with the already reviewed evidence fields in
     # the app-only head. The ordinary docs checker also verifies their digests.
     try:
@@ -325,10 +358,17 @@ def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protect
             old_area, app_area, target_area = (
                 [row for row in registry["areas"] if row["id"] == area_id]
                 for registry in (before, app, protected))
-            if len(old_area) != 1 or len(app_area) != 1 or target_area != old_area:
+            if len(old_area) != 1 or len(app_area) != 1 or len(target_area) != 1:
                 raise ValueError
-            for field in ("sourceDigest", "reviewedAt", "reviewOutcome", "reviewReason"):
-                target_area[0][field] = app_area[0][field]
+            if preview and area_id == "validation":
+                if target_area[0] != {**old_area[0], **DEV_PREVIEW_VALIDATION}:
+                    raise ValueError
+                target_area[0].update(DEV_INTEGRATED_VALIDATION)
+            else:
+                if target_area != old_area:
+                    raise ValueError
+                for field in ("sourceDigest", "reviewedAt", "reviewOutcome", "reviewReason"):
+                    target_area[0][field] = app_area[0][field]
         data = (json.dumps(protected, ensure_ascii=False, indent=2) + "\n").encode()
         return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
     except (ValueError, KeyError, TypeError, AttributeError):
@@ -345,7 +385,7 @@ def _verify_repair_merge(api: GitHub, pr: dict, held: dict) -> None:
             or not _descends_from(api, DEV_REPAIR_BASE, DEV_ONLY_MERGED_SOURCE)):
         raise GitHubError("DEV_REPAIR_PARENTS_UNVERIFIED")
 
-    expected = _repair_delta()
+    expected = _reviewed_file_delta(DEV_REPAIR_BLOBS)
     original_base = _files(api, DEV_REPAIR_BASE)
     original = _files(api, DEV_REPAIR_ORIGINAL_HEAD)
     original_delta = _file_delta(original_base, original)
@@ -356,7 +396,9 @@ def _verify_repair_merge(api: GitHub, pr: dict, held: dict) -> None:
         raise GitHubError("DEV_REPAIR_ORIGINAL_TREE_UNVERIFIED")
 
     base_tree = _files(api, base)
-    if any(not _dev_only_operation_path(path) for path in _file_delta(held, base_tree)):
+    preview = _inherits_reviewed_preview(api, base)
+    expected_base = _reviewed_file_delta(DEV_PREVIEW_BLOBS) if preview else {}
+    if _application_delta(held, base_tree) != expected_base:
         raise GitHubError("DEV_REPAIR_MERGE_BASE_UNVERIFIED")
     try:
         if ci_evidence.commit(api, head)["tree"]["sha"] != ci_evidence.commit(api, merged)["tree"]["sha"]:
@@ -364,7 +406,7 @@ def _verify_repair_merge(api: GitHub, pr: dict, held: dict) -> None:
     except (ci_evidence.EvidenceError, KeyError, TypeError, AttributeError):
         raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED") from None
     expected[DOC_REGISTRY] = (base_tree.get(DOC_REGISTRY),
-                              ("100644", "blob", _reviewed_registry(api, original_base, original, base_tree)))
+                              ("100644", "blob", _reviewed_registry(api, original_base, original, base_tree, preview)))
     if _file_delta(base_tree, _files(api, merged)) != expected:
         raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
     after = _repair_pr(api)
@@ -400,13 +442,23 @@ def _dev_only_followup(api: GitHub, source: str) -> bool:
     if not _descends_from(api, source, DEV_ONLY_MERGED_SOURCE):
         return False
     held, current = _files(api, DEV_ONLY_MERGED_SOURCE), _files(api, source)
-    delta = _file_delta(held, current)
-    application = {path: change for path, change in delta.items() if not _dev_only_operation_path(path)}
+    application = _application_delta(held, current)
+    preview_delta = _reviewed_file_delta(DEV_PREVIEW_BLOBS)
+    if preview_delta.items() <= application.items():
+        other = {path: change for path, change in application.items() if path not in preview_delta}
+        if _inherits_reviewed_preview(api, source):
+            application = other
+        elif not other or other == _reviewed_file_delta(DEV_REPAIR_BLOBS):
+            raise GitHubError("DEV_PREVIEW_HARNESS_ANCESTRY_UNVERIFIED")
     if not application:
         return True
-    if application != _repair_delta():
+    if application != _reviewed_file_delta(DEV_REPAIR_BLOBS):
         # A sync of the exact app branch onto the installed operations base
         # must never send unexpected sources to TEST, even before PR readback.
+        parents = _commit_parents(api, source)
+        if (len(parents) == 2 and parents[0] == DEV_PREVIEW_BASE
+                and _inherits_reviewed_preview(api, parents[1])):
+            raise GitHubError("DEV_PREVIEW_HARNESS_TREE_UNVERIFIED")
         if _has_repair_parents(api, source):
             raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
         return False
