@@ -1,5 +1,13 @@
 # Jems delivery state
 
+## November 30 · DEV release controls installed and private preview smoke held
+
+[PR #268](https://github.com/jzwyrzyk/family-game-factory/pull/268) merged through protected main as `9749d9389ade157e85b9cc1f241e5ce1ca9e110b`, tree `08a143086e0d6ae699f07b297a390137495bc5c5`. All nine PR workflows passed on the first attempt, including [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46504454850). The [environment controller](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46506860644/job/142159453278) identified that merged source as held for DEV and skipped TEST deployment.
+
+The [private preview receipt](https://github.com/jzwyrzyk/family-game-factory/pull/267#issuecomment-7290361746) identifies `8030b6960404666a410acf68f2bb07bcc025a287` and deployment `8177334912`. Its [deployed-browser smoke](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46504658022/job/142154380174) failed with `route.fulfill: Route is already handled!`. The preceding preview's smoke reported the same error. Desktop and tablet screenshots were present, but the run produced no completed report. Its deployment receipt and hosted storage regressions each retain their own scope.
+
+A local Chromium reproduction used two concurrent synthetic requests. Normal reload completed both requests. In the old close sequence, one response could complete after Playwright began removing its route handler and raise the observed error. The owner approved a DEV-preview-only test repair and an exact two-file extension of the DEV-only hold. The four-service DEV release, build window and signed-in household acceptance are still pending at this checkpoint.
+
 ## November 30 · DEV updater verified and build held before renewal
 
 The DEV administrator verified the three conditional evidence-bucket bindings

@@ -239,5 +239,104 @@ class ReviewedRepairTests(unittest.TestCase):
                 self.assertEqual(github._current_target(self.api, LATER), ("test", None))
             self.api.trees[self.api.tree_ids[LATER]] = old
 
+
+class PreviewHarnessHoldTests(unittest.TestCase):
+    def setUp(self):
+        self.api = RepairRepository()
+        self.enterContext(patch.object(github, "DEV_REPAIR_REGISTRY", self.api.app_registry))
+        old = {path: file(pair[0]) for path, pair in github.DEV_PREVIEW_BLOBS.items()}
+        new = {path: file(pair[1]) for path, pair in github.DEV_PREVIEW_BLOBS.items()}
+        for source in (github.DEV_ONLY_MERGED_SOURCE, github.DEV_REPAIR_BASE, github.DEV_REPAIR_ORIGINAL_HEAD):
+            self.api.tree(source).update(old)
+        for source in (BASE, MERGE, LATER):
+            self.api.tree(source).update(new)
+        protected = self.api.protected_registry["areas"][1]
+        protected.update(github.DEV_PREVIEW_VALIDATION)
+        self.api.tree(BASE)[github.DOC_REGISTRY] = file(self.api.put_registry(self.api.protected_registry))
+        self.api.merged_registry["areas"][1].update(github.DEV_INTEGRATED_VALIDATION)
+        for source in (MERGE, LATER):
+            self.api.tree(source)[github.DOC_REGISTRY] = file(self.api.put_registry(self.api.merged_registry))
+        self.ops_head = "7" * 40
+        self.api.parents.update({github.DEV_PREVIEW_BASE: [github.DEV_REPAIR_BASE],
+                                 github.DEV_PREVIEW_HEAD: [github.DEV_PREVIEW_BASE],
+                                 self.ops_head: [github.DEV_PREVIEW_HEAD],
+                                 BASE: [github.DEV_PREVIEW_BASE, self.ops_head]})
+        for source in (github.DEV_PREVIEW_BASE, github.DEV_PREVIEW_HEAD, self.ops_head):
+            self.api.tree_ids[source] = hashlib.sha1(source.encode()).hexdigest()
+        self.before = old
+        self.after = new
+
+    def test_reviewed_harness_only_and_exact_h3_with_inherited_harness_are_held(self):
+        for source in (BASE, MERGE, LATER):
+            self.api.main = source
+            self.assertEqual(github.choose_candidate(self.api, 99, []),
+                             {"eligible": False, "reason": "STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE"})
+        self.assertTrue(github.reviewed_dev_repair(self.api, MERGE))
+        for source in (BASE, LATER, github.DEV_REPAIR_ORIGINAL_HEAD):
+            self.assertFalse(github.reviewed_dev_repair(self.api, source))
+        for path in self.after:
+            self.assertFalse(github._dev_only_operation_path(path))
+
+    def test_extra_partial_reverted_or_executable_harness_never_qualifies(self):
+        path = next(iter(self.after))
+        changes = [
+            {path: self.before[path]}, {path: file("f" * 40)},
+            {path: ("100755", "blob", self.after[path][2])},
+            {path: ("120000", "blob", self.after[path][2])},
+            {"src/unreviewed.ts": file("a" * 40)},
+        ]
+        for change in changes:
+            with self.subTest(change=change), patch.dict(self.api.tree(BASE), change):
+                self.api.main = BASE
+                self.assertFalse(github.choose_candidate(self.api, 99, [])["eligible"])
+                with self.assertRaisesRegex(github.GitHubError, "DEV_REPAIR_MERGE_BASE_UNVERIFIED"):
+                    github.reviewed_dev_repair(self.api, MERGE)
+        with patch.dict(self.api.tree(BASE), self.before):
+            with self.assertRaisesRegex(github.GitHubError, "DEV_REPAIR_MERGE_BASE_UNVERIFIED"):
+                github.reviewed_dev_repair(self.api, MERGE)
+        with patch.dict(self.api.tree(MERGE), {path: self.before[path]}):
+            with self.assertRaisesRegex(github.GitHubError, "DEV_REPAIR_MERGE_TREE_UNVERIFIED"):
+                github.reviewed_dev_repair(self.api, MERGE)
+
+    def test_lookalike_pair_has_no_harness_exemption_and_other_changes_use_normal_test_policy(self):
+        self.api.parents[self.ops_head] = [github.DEV_PREVIEW_BASE]
+        self.api.main = BASE
+        self.assertFalse(github.choose_candidate(self.api, 99, [])["eligible"])
+        with self.assertRaisesRegex(github.GitHubError, "DEV_REPAIR_MERGE_BASE_UNVERIFIED"):
+            github.reviewed_dev_repair(self.api, MERGE)
+        self.api.parents[self.ops_head] = [github.DEV_PREVIEW_HEAD]
+        self.api.parents[github.DEV_PREVIEW_HEAD] = [github.DEV_REPAIR_BASE]
+        with self.assertRaisesRegex(github.GitHubError, "DEV_PREVIEW_HARNESS_ANCESTRY_UNVERIFIED"):
+            github.reviewed_dev_repair(self.api, MERGE)
+        self.api.parents[github.DEV_PREVIEW_HEAD] = [github.DEV_PREVIEW_BASE]
+        self.api.main = LATER
+        self.api.tree(LATER)["src/unrelated.ts"] = file("8" * 40)
+        self.assertEqual(github._current_target(self.api, LATER), ("test", None))
+
+    def test_release_operator_cannot_replace_the_qualified_preview_harness(self):
+        from test_dev_repair_qualification import images, original_pr
+        request = {"candidate": MERGE, "source": LATER}
+        with (patch.object(images, "github", return_value=original_pr()),
+              patch.object(images.protected, "current_main")):
+            self.assertEqual(images.verify_update_candidate(request, self.api), "release")
+            path = next(iter(self.after))
+            for change in ({path: self.before[path]}, self.before,
+                           {path: ("100755", "blob", self.after[path][2])}):
+                with (self.subTest(change=change), patch.dict(self.api.tree(LATER), change),
+                      self.assertRaisesRegex(images.planner.DevError, "OPERATOR_CHANGED_APPLICATION")):
+                    images.verify_update_candidate(request, self.api)
+
+    def test_harness_and_integrated_validation_evidence_cannot_replace_other_registry_fields(self):
+        for key, wrong in (("sourceDigest", "wrong"), ("reviewedAt", "yesterday"), ("sources", ["**"]),
+                           ("reviewHistory", ["changed"]), ("reviewOutcome", "wrong"), ("reviewReason", "wrong")):
+            for source, original in ((BASE, self.api.protected_registry), (MERGE, self.api.merged_registry)):
+                registry = copy.deepcopy(original)
+                registry["areas"][1][key] = wrong
+                with (self.subTest(source=source, field=key),
+                      patch.dict(self.api.tree(source), {github.DOC_REGISTRY: file(self.api.put_registry(registry))}),
+                      self.assertRaises(github.GitHubError)):
+                    github.reviewed_dev_repair(self.api, MERGE)
+
+
 if __name__ == "__main__":
     unittest.main()

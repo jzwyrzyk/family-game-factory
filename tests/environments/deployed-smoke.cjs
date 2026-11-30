@@ -122,18 +122,68 @@ async function geometry(page) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'UAT_HORIZONTAL_OVERFLOW');
 }
 
-async function closeJourneyContext(context) {
+async function closeJourneyContext(context, beforeUnroute) {
   try {
     // Keep the browser offline while removing the authenticated route guard.
     // Its in-flight API requests can finish against their already-checked origin.
     await context.setOffline(true);
+    if (beforeUnroute) await beforeUnroute();
     await context.unrouteAll({ behavior: 'wait' });
   } finally {
     await context.close();
   }
 }
 
-async function journey(browser, config, device) {
+async function installJourneyRoutes(context, environment, handle) {
+  if (environment !== 'dev') {
+    await context.route('**/*', route => handle(route, false));
+    return () => closeJourneyContext(context);
+  }
+
+  const pending = new Set();
+  let closing = false;
+  let routeFailed = false;
+  await context.route('**/*', route => {
+    const work = handle(route, closing || routeFailed).catch(() => { routeFailed = true; });
+    pending.add(work);
+    return work.finally(() => pending.delete(work));
+  });
+  return () => {
+    closing = true;
+    return closeJourneyContext(context, async () => {
+      // Playwright 1.56 can uninstall interception as the first of several
+      // callbacks completes in unrouteAll. Finish them all with the guard in place.
+      let timer;
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('UAT_DEV_ROUTE_DRAIN_TIMED_OUT')), 30000);
+      });
+      try {
+        while (pending.size) await Promise.race([Promise.all([...pending]), deadline]);
+        if (routeFailed) throw Error('UAT_DEV_ROUTE_FAILED');
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+  };
+}
+
+async function handleJourneyRequest(route, closing, config, result) {
+  // A route header can otherwise propagate to redirects. fetch(maxRedirects:0)
+  // terminates the authenticated request before a redirect is reconsidered here.
+  const request = route.request();
+  if (!requestAllowed(request.url(), request.method(), config)) {
+    result.blockedRequests++;
+    return route.abort('blockedbyclient');
+  }
+  if (closing) return route.abort('aborted');
+  if (!config.token) return route.continue();
+  const headers = { ...request.headers(), Authorization: `Bearer ${config.token}` };
+  delete headers.authorization;
+  const response = await route.fetch({ headers, maxRedirects: 0, timeout: 20000 });
+  return route.fulfill({ response });
+}
+
+async function journey(browser, config, device, environment) {
   const context = await browser.newContext({ viewport: device.viewport, hasTouch: device.hasTouch });
   // Playwright 1.56's serviceWorkers:'block' init script reads this getter
   // without a guard and throws in the app's sandboxed iframe. Deny registration
@@ -155,20 +205,8 @@ async function journey(browser, config, device) {
   page.on('response', response => { if (response.status() >= 400) result.failedResponses++; });
   page.on('dialog', dialog => void dialog.dismiss());
   await context.routeWebSocket('**/*', socket => { result.blockedRequests++; socket.close(); });
-  // A route header can otherwise propagate to redirects. fetch(maxRedirects:0)
-  // terminates the authenticated request before a redirect is reconsidered here.
-  await context.route('**/*', async route => {
-    const request = route.request();
-    if (!requestAllowed(request.url(), request.method(), config)) {
-      result.blockedRequests++;
-      return route.abort('blockedbyclient');
-    }
-    if (!config.token) return route.continue();
-    const headers = { ...request.headers(), Authorization: `Bearer ${config.token}` };
-    delete headers.authorization;
-    const response = await route.fetch({ headers, maxRedirects: 0, timeout: 20000 });
-    return route.fulfill({ response });
-  });
+  const close = await installJourneyRoutes(context, environment,
+    (route, closing) => handleJourneyRequest(route, closing, config, result));
   const capture = async name => {
     const filename = `${device.name}-${name}.png`;
     await page.screenshot({ path: path.join(config.output, filename), fullPage: true });
@@ -252,7 +290,7 @@ async function journey(browser, config, device) {
       afterCheck: result.checks.at(-1) || 'initial navigation' };
     await capture('failure').catch(() => {});
   } finally {
-    await closeJourneyContext(context);
+    await close();
   }
   if (result.status === 'running') {
     if (result.runtimeErrors || result.failedResponses || result.blockedRequests) {
@@ -290,14 +328,15 @@ async function main() {
     }
     const { chromium } = require('playwright');
     browser = await chromium.launch({ headless: true, executablePath: config.chromiumPath, args: ['--no-sandbox'] });
-    for (const device of DEVICES) report.devices.push(await journey(browser, config, device));
+    for (const device of DEVICES) report.devices.push(await journey(browser, config, device, before.value.environment));
     const after = await verifyDeployment(config);
     assert.equal(after.digest, before.digest, 'UAT_DEPLOYMENT_CHANGED_DURING_RUN');
     report.identityStable = true;
     report.status = report.devices.every(result => result.status === 'passed') ? 'passed' : 'failed';
-  } catch {
+  } catch (error) {
     report.status = 'failed';
-    report.failure = 'identity-authentication-network-or-browser-precondition-failed';
+    report.failure = report.environment === 'dev' && ['UAT_DEV_ROUTE_FAILED', 'UAT_DEV_ROUTE_DRAIN_TIMED_OUT'].includes(error?.message)
+      ? error.message : 'identity-authentication-network-or-browser-precondition-failed';
   } finally {
     if (browser) await browser.close();
     report.finishedAt = new Date().toISOString();
@@ -308,5 +347,5 @@ async function main() {
   if (report.status !== 'passed') process.exitCode = 1;
 }
 
-module.exports = { configuration, identity, requestAllowed, anonymousDenied, closeJourneyContext, INCOMPLETE };
+module.exports = { configuration, identity, requestAllowed, anonymousDenied, closeJourneyContext, installJourneyRoutes, handleJourneyRequest, INCOMPLETE };
 if (require.main === module) main().catch(() => { console.error('UAT_CONFIGURATION_FAILED'); process.exitCode = 1; });

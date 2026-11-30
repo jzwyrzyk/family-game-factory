@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T16:58:59.327Z",
-      "sourceDigest": "138c8593a29a0d41b6fb2c9ea51b93c25dae6e8f84a975c8a8132a4b582b6085",
+      "reviewedAt": "2026-11-30T20:34:47.610Z",
+      "sourceDigest": "2f47643e61e4f843b8066ecbc918a9fee47b5bfea2406164b6c718d47e5d4cda",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the installed merged-release full-CI path and exact 66daca7 push receipt without repinning historical draft profiles or relaxing required jobs, commands, artifact provenance or first-attempt checks. Added negative coverage for merged PR identity and ancestry drift, strict two-SHA transport, and complete-tree TEST continuation before artifact retrieval and staged traffic.",
+      "reviewReason": "The deployed preview evidence contract describes authenticated DEV request teardown and its two-request Chromium regression. The established TEST request path retains its existing behavior.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T20:16:46.790Z",
-      "sourceDigest": "c2021037625b5622ac669174346b1cbe1ac14663f6de8a6990fded599f8166ee",
+      "reviewedAt": "2026-11-30T20:36:19.981Z",
+      "sourceDigest": "25e4233d44710137d06326bc7c8a2a3bf5dd8fd98081e2b75803cd18a101d2fd",
       "reviewOutcome": "updated",
-      "reviewReason": "The ledger records the hosted WebKit acceptance of the exact repaired head, and the DEV runbook describes first-push proof, safe artwork checks and protected operations.",
+      "reviewReason": "The release ledger records the protected DEV test hold and preview failure, and the runtime procedure documents the exact two-file exception and validation review reconciliation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
