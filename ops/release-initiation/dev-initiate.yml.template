@@ -8,7 +8,7 @@ on:
       operation:
         description: Plan by default; provisioning requires the separately installed executor for that phase
         type: choice
-        options: [plan, enable-dev-apis, apply-dev-foundation, build-dev-images, create-dev-runtime]
+        options: [plan, enable-dev-apis, apply-dev-foundation, build-dev-images, create-dev-runtime, update-dev-runtime]
         default: plan
       source:
         description: Exact current protected public main SHA
@@ -42,6 +42,10 @@ on:
         description: Optional original run, plan and receipt identities for a services-only build retry
         required: false
         type: string
+      runtime_update:
+        description: Exact operation and immutable input JSON for the separately installed image-only runtime update lane
+        required: false
+        type: string
 permissions: {}
 concurrency:
   group: dev-release-initiation
@@ -58,6 +62,7 @@ jobs:
       DEV_FOUNDATION_DISPATCH_APPROVED_SHA: ${{ vars.DEV_FOUNDATION_DISPATCH_APPROVED_SHA }}
       DEV_IMAGE_DISPATCH_APPROVED_SHA: ${{ vars.DEV_IMAGE_DISPATCH_APPROVED_SHA }}
       DEV_CREATE_DISPATCH_APPROVED_SHA: ${{ vars.DEV_CREATE_DISPATCH_APPROVED_SHA }}
+      DEV_UPDATE_DISPATCH_APPROVED_SHA: ${{ vars.DEV_UPDATE_DISPATCH_APPROVED_SHA }}
       RELEASE_OPERATION: ${{ inputs.operation }}
       RELEASE_SOURCE: ${{ inputs.source }}
       RELEASE_PLAN_RUN_ID: ${{ inputs.plan_run_id }}
@@ -67,6 +72,7 @@ jobs:
       RELEASE_APP_IMAGE_GENERATION: ${{ inputs.app_image_generation }}
       RELEASE_SERVICE_IMAGE_GENERATION: ${{ inputs.service_image_generation }}
       RELEASE_IMAGE_SERVICES_RETRY: ${{ inputs.services_retry }}
+      RELEASE_RUNTIME_UPDATE: ${{ inputs.runtime_update }}
       RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
       RELEASE_INSTALLATION_ID: ${{ vars.RELEASE_INSTALLATION_ID }}
       RELEASE_BOT_ID: ${{ vars.RELEASE_BOT_ID }}

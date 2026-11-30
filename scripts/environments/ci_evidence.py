@@ -184,9 +184,15 @@ def policy_digest(values):
     return hashlib.sha256(encoded).hexdigest()
 
 
-def reviewed_dev_policy(api, trusted_tree, candidate_tree, pr, source_commit):
+STATIC_REVIEW_PROFILE = 'scripts/environments/reviewed-dev-policy.json'
+RUNTIME_REVIEW_PROFILE = 'scripts/deployment/reviewed-dev-runtime-policy.json'
+
+
+def reviewed_dev_policy(api, trusted_tree, candidate_tree, pr, source_commit,
+                        review_profile_path=STATIC_REVIEW_PROFILE):
     """An exact release profile installed on protected main can qualify the held PR."""
-    path = 'scripts/environments/reviewed-dev-policy.json'
+    path = review_profile_path
+    require(path in (STATIC_REVIEW_PROFILE, RUNTIME_REVIEW_PROFILE), 'CI_REVIEW_PROFILE_PATH_FORBIDDEN')
     if path not in trusted_tree:
         return None
     profile, _ = policy_json(api, trusted_tree, path)
@@ -304,12 +310,14 @@ def verify_resolution_tree(api, profile, old, trusted_tree, source_tree, resolve
                     and actual == ('100644', 'blob', selected.get('resolved')), 'CI_RESOLUTION_TREE_MISMATCH')
 
 
-def resolve_conflicted_pr(api, current_pr, main, trusted_tree, source_commit, source_tree, now):
-    path = 'scripts/environments/reviewed-dev-policy.json'
+def resolve_conflicted_pr(api, current_pr, main, trusted_tree, source_commit, source_tree, now,
+                          review_profile_path=STATIC_REVIEW_PROFILE):
+    path = review_profile_path
+    require(path in (STATIC_REVIEW_PROFILE, RUNTIME_REVIEW_PROFILE), 'CI_REVIEW_PROFILE_PATH_FORBIDDEN')
     require(path in trusted_tree and current_pr.get('mergeable') is False
             and current_pr.get('mergeable_state') == 'dirty', 'CI_PR_MERGE_UNAVAILABLE')
     profile, _ = policy_json(api, trusted_tree, path)
-    expected = reviewed_dev_policy(api, trusted_tree, source_tree, current_pr, source_commit)
+    expected = reviewed_dev_policy(api, trusted_tree, source_tree, current_pr, source_commit, path)
     require(expected is not None, 'CI_REVIEW_PROFILE_MISMATCH')
     source = source_commit['sha']
     branch = profile['resolutionBranch']
@@ -350,13 +358,14 @@ def resolve_conflicted_pr(api, current_pr, main, trusted_tree, source_commit, so
     return head_proof
 
 
-def verify_full_ci(api, source, kind, pr_number=None, now=None):
+def verify_full_ci(api, source, kind, pr_number=None, now=None, *, review_profile_path=STATIC_REVIEW_PROFILE):
     """Return authenticated full fixture coverage; never production acceptance.
 
     No legacy success-only fallback: installation without the reviewed receipt
     producer/manifest requests a fresh integrated full run instead of guessing.
     """
     now = datetime.now(timezone.utc).timestamp() if now is None else now
+    require(review_profile_path in (STATIC_REVIEW_PROFILE, RUNTIME_REVIEW_PROFILE), 'CI_REVIEW_PROFILE_PATH_FORBIDDEN')
     source = sha(source)
     branch = api.request(f'{PREFIX}/branches/main')
     main = sha(branch.get('commit', {}).get('sha'))
@@ -373,7 +382,8 @@ def verify_full_ci(api, source, kind, pr_number=None, now=None):
         if current_pr.get('mergeable') is False and current_pr.get('mergeable_state') == 'dirty':
             source_commit = commit(api, source)
             installed_tree = tree(api, commit(api, main))
-            proof = resolve_conflicted_pr(api, current_pr, main, installed_tree, source_commit, tree(api, source_commit), now)
+            proof = resolve_conflicted_pr(api, current_pr, main, installed_tree, source_commit, tree(api, source_commit), now,
+                                          review_profile_path)
             latest = api.request(f'{PREFIX}/pulls/{pr_number}')
             require(latest.get('state') == 'open' and latest['head']['sha'] == source
                     and latest['base']['sha'] == main and latest.get('mergeable') is False
@@ -388,7 +398,7 @@ def verify_full_ci(api, source, kind, pr_number=None, now=None):
     if current_pr:
         require([p.get('sha') for p in tested_commit.get('parents', [])] == [main, source], 'CI_MERGE_PARENTS_MISMATCH')
     trusted_tree, candidate_tree = tree(api, commit(api, main)), tree(api, tested_commit)
-    profile = reviewed_dev_policy(api, trusted_tree, candidate_tree, current_pr, source_commit) if current_pr else None
+    profile = reviewed_dev_policy(api, trusted_tree, candidate_tree, current_pr, source_commit, review_profile_path) if current_pr else None
     different_tree = tested_commit['tree']['sha'] != source_commit['tree']['sha']
     require(not different_tree or profile is not None, 'CI_MERGE_TREE_DIFFERS_REBASE_REQUIRED')
     expected = profile[0] if profile is not None else trusted_tree

@@ -309,7 +309,7 @@ class ReviewedPolicyTests(unittest.TestCase):
 
     def install(self):
         data=json.dumps(self.profile).encode()
-        entry={'path':'scripts/environments/reviewed-dev-policy.json','mode':'100644','type':'blob','sha':blob(data)}
+        entry={'path':getattr(self, 'profile_path', ci.STATIC_REVIEW_PROFILE),'mode':'100644','type':'blob','sha':blob(data)}
         rows=self.api.trees[MAIN_TREE]['tree']
         rows[:]=[r for r in rows if r['path'] != entry['path']]+[entry]
         self.api.blobs[entry['sha']]={'sha':entry['sha'],'encoding':'base64','content':base64.b64encode(data).decode()}
@@ -318,6 +318,25 @@ class ReviewedPolicyTests(unittest.TestCase):
         proof=verify(self.api)
         self.assertEqual((proof['runId'],proof['testedSha'],proof['sourceTree']),(51,HEAD,TREE))
         self.assertEqual((proof['prospectiveMerge']['runId'],proof['prospectiveMerge']['testedSha']),(50,MERGE))
+
+    def test_fixed_runtime_profile_is_separate_and_keeps_both_first_attempt_receipts(self):
+        row = next(row for row in self.api.trees[MAIN_TREE]['tree'] if row['path'] == ci.STATIC_REVIEW_PROFILE)
+        row['path'] = ci.RUNTIME_REVIEW_PROFILE
+        with self.assertRaisesRegex(ci.EvidenceError, 'REBASE_REQUIRED'):
+            verify(self.api)
+        proof = ci.verify_full_ci(self.api, HEAD, 'dev', 12, now=NOW,
+                                  review_profile_path=ci.RUNTIME_REVIEW_PROFILE)
+        self.assertEqual((proof['runId'], proof['prospectiveMerge']['runId']), (51, 50))
+        self.head.run['run_attempt'] = 2
+        with self.assertRaises(ci.EvidenceError):
+            ci.verify_full_ci(self.api, HEAD, 'dev', 12, now=NOW,
+                              review_profile_path=ci.RUNTIME_REVIEW_PROFILE)
+
+    def test_arbitrary_review_profile_path_is_rejected_before_any_github_read(self):
+        before = list(self.api.reads)
+        with self.assertRaisesRegex(ci.EvidenceError, 'PROFILE_PATH_FORBIDDEN'):
+            ci.verify_full_ci(self.api, HEAD, 'dev', 12, now=NOW, review_profile_path='candidate/policy.json')
+        self.assertEqual(self.api.reads, before)
 
     def test_source_or_candidate_supplied_profile_cannot_install_trust(self):
         profile=self.api.trees[MAIN_TREE]['tree'].pop()
@@ -389,6 +408,29 @@ class ReviewedPolicyTests(unittest.TestCase):
         self.assertEqual(proof['resolutionHeadSha'],resolved)
         self.assertEqual(proof['resolutionPr'],23)
         self.assertEqual(proof['prospectiveMerge']['testedSha'],companion['merge_commit_sha'])
+
+    def test_conflicted_runtime_profile_requires_companion_pr_and_later_exact_source_receipt(self):
+        self.profile_path = ci.RUNTIME_REVIEW_PROFILE
+        self.api.trees[MAIN_TREE]['tree'] = [row for row in self.api.trees[MAIN_TREE]['tree']
+                                           if row['path'] != ci.STATIC_REVIEW_PROFILE]
+        resolved, companion = self.conflicted()
+        def runtime_verify():
+            return ci.verify_full_ci(self.api, HEAD, 'dev', 12, now=NOW,
+                                      review_profile_path=ci.RUNTIME_REVIEW_PROFILE)
+        proof = runtime_verify()
+        self.assertEqual((proof['sourceHeadSha'], proof['resolutionHeadSha']), (HEAD, resolved))
+        self.assertEqual(proof['prospectiveMerge']['testedSha'], companion['merge_commit_sha'])
+        with self.assertRaisesRegex(ci.EvidenceError, 'MERGE_UNAVAILABLE'):
+            verify(self.api)
+        for field, value in (('run_started_at', date(-140)), ('run_attempt', 2), ('conclusion', 'failure')):
+            previous = self.head.run[field]
+            self.head.run[field] = value
+            with self.subTest(field=field), self.assertRaises(ci.EvidenceError):
+                runtime_verify()
+            self.head.run[field] = previous
+        self.api.commits[resolved]['parents'].reverse()
+        with self.assertRaisesRegex(ci.EvidenceError, 'RESOLUTION_PARENTS'):
+            runtime_verify()
 
     def test_conflicted_source_denies_unreviewed_resolutions_and_stale_parents(self):
         resolved,companion=self.conflicted()

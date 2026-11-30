@@ -898,10 +898,10 @@
         "scripts/environments/ci_evidence.py"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T00:33:08.464Z",
-      "sourceDigest": "20a285e03d7606d7ca596dc92e3b8ee88d3103e1419ca0e55a2fe235ad63eaa0",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The integrated browser assertion waits for the expected Grown Navi portrait to report ready before independently decoding the current source. Existing visibility, source and node identity assertions still apply.",
+      "reviewedAt": "2026-11-30T07:46:15.590Z",
+      "sourceDigest": "cd3aac451cd4e59dbbbb73d6baed679728433176d01cecb1c263e95960ccd0eb",
+      "reviewOutcome": "updated",
+      "reviewReason": "Reviewed the fixed runtime companion branch and exact parent, tree and blob gates for the unchanged PR226 application source. Added a meaningful conflicted-runtime-profile test proving full companion PR plus later exact-head first-attempt receipts remain necessary, arbitrary static fallback fails, and older, rerun, failed or wrong-parent evidence is rejected. All29 CI-evidence fixtures pass with the legacy static profile retained.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T00:42:15.474Z",
-      "sourceDigest": "5dad1ce3a18b7391780d19a2fddff607cdf0999b3dbb4b5e453800e50e2640fa",
+      "reviewedAt": "2026-11-30T07:58:29.661Z",
+      "sourceDigest": "1c3dc9be23c2e5d0da76175fda663ec376a6acb077cba163330f8b390515559e",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed exact Cloud Build artifact metadata and sanitized diagnostics alongside the scoped first runtime configuration, worker App verification, and authenticated dispatcher gates.",
+      "reviewReason": "Reviewed the fixture-only successor2079 to held applicatione5 after its isolated tablet artwork asset-resolution failure. Repinned only the exact runtime candidate source/tree and runbook examples; installed and reviewed CI policy, expanded commands, allowed companion resolution and all runtime bytes remain unchanged. Fresh source-specific first-attempt hosted evidence is still required, and cloud authority, environment protections and dispatcher installation remain paused.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

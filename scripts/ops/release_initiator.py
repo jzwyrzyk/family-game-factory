@@ -32,6 +32,8 @@ IMAGE_WORKFLOW = 'jems-dev-runtime-images.yml'
 IMAGE_ENVIRONMENT = 'jems-dev-runtime-images'
 CREATE_WORKFLOW = 'jems-dev-runtime-create.yml'
 CREATE_ENVIRONMENT = 'jems-dev-runtime-create'
+UPDATE_WORKFLOW = 'jems-dev-runtime-update.yml'
+UPDATE_ENVIRONMENT = 'jems-dev-runtime-update'
 PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
 
 
@@ -56,9 +58,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def request_details(path, method):
     target = '/repos/' + REPOSITORY
     workflows = {f'{target}/actions/workflows/{name}' for name in
-                 (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW)}
+                 (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW, UPDATE_WORKFLOW)}
     environments = {f'{target}/environments/{name}' for name in
-                    (ENVIRONMENT, API_ENVIRONMENT, FOUNDATION_ENVIRONMENT, IMAGE_ENVIRONMENT, CREATE_ENVIRONMENT)}
+                    (ENVIRONMENT, API_ENVIRONMENT, FOUNDATION_ENVIRONMENT, IMAGE_ENVIRONMENT, CREATE_ENVIRONMENT, UPDATE_ENVIRONMENT)}
     endpoints = {target: 'repository', target + '/branches/main': 'protected_branch',
                  '/app': 'app_metadata', '/app/installations?per_page=100': 'app_installations',
                  '/installation/repositories?per_page=100': 'installation_repositories',
@@ -99,7 +101,7 @@ class GitHub:
         require(isinstance(token, str) and token, 'authenticated_github_request_required')
         if method != 'GET':
             dispatch_paths = {f'/repos/{REPOSITORY}/actions/workflows/{name}/dispatches'
-                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW)}
+                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW, UPDATE_WORKFLOW)}
             require((method == 'POST' and (re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path)
                                           or path in dispatch_paths))
                     or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
@@ -147,6 +149,34 @@ def context(env):
 def intent(env, source):
     operation = env.get('RELEASE_OPERATION', 'plan')
     inputs = {'source': source}
+    runtime_update = env.get('RELEASE_RUNTIME_UPDATE', '')
+    if operation == 'update-dev-runtime':
+        require(env.get('DEV_UPDATE_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'), 'dev_update_dispatch_not_installed')
+        require(isinstance(runtime_update, str) and len(runtime_update) <= 4096
+                and not any(env.get(name) for name in ('RELEASE_IMAGE_CANDIDATE', 'RELEASE_IMAGE_SERVICES_RETRY',
+                    'RELEASE_APP_IMAGE_GENERATION', 'RELEASE_SERVICE_IMAGE_GENERATION', 'RELEASE_PLAN_RUN_ID',
+                    'RELEASE_PLAN_GENERATION', 'RELEASE_PLAN_SHA256')), 'exact_dev_update_inputs_required')
+        try:
+            update = json.loads(runtime_update)
+        except ValueError:
+            raise Stop('exact_dev_update_inputs_required') from None
+        require(isinstance(update, dict) and set(update) == {'operation', 'request'}
+                and update['operation'] in ('prepare', 'stage', 'promote', 'rollback', 'inspect'), 'exact_dev_update_inputs_required')
+        fields = {'candidate': r'[a-f0-9]{40}', 'previousCandidate': r'[a-f0-9]{40}',
+                  'previousManifestKind': r'(?:initial|update)', 'previousManifestGeneration': r'[1-9][0-9]{0,19}',
+                  'previousManifestSha256': r'[a-f0-9]{64}', 'appImageGeneration': r'[1-9][0-9]{0,19}',
+                  'serviceImageGeneration': r'[1-9][0-9]{0,19}'}
+        if update['operation'] not in ('prepare', 'inspect'):
+            fields.update(manifestGeneration=r'[1-9][0-9]{0,19}', manifestSha256=r'[a-f0-9]{64}')
+        if update['operation'] in ('promote', 'rollback'):
+            fields.update(stageRunId=r'[1-9][0-9]{0,19}', stageGeneration=r'[1-9][0-9]{0,19}', stageSha256=r'[a-f0-9]{64}')
+        values = update['request']
+        require(isinstance(values, dict) and set(values) == set(fields)
+                and all(isinstance(values[key], str) and re.fullmatch(pattern, values[key]) for key, pattern in fields.items())
+                and values['candidate'] != values['previousCandidate'], 'exact_dev_update_inputs_required')
+        inputs.update(operation=update['operation'], request=json.dumps(values, sort_keys=True, separators=(',', ':')))
+        return UPDATE_WORKFLOW, UPDATE_ENVIRONMENT, inputs
+    require(not runtime_update, 'unexpected_dev_update_input')
     candidate = env.get('RELEASE_IMAGE_CANDIDATE', '')
     services_retry = env.get('RELEASE_IMAGE_SERVICES_RETRY', '')
     app_generation, service_generation = (env.get(name, '') for name in
