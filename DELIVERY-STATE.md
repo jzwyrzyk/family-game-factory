@@ -39,7 +39,15 @@ at `2e997fab9a5af779356cacb8f9db423f66daee1c` passed local desktop and
 tablet regression checks with a delayed storage read. Enter loads the next
 page and the following Tab reaches the first new scene. Separate Chromium
 checks preserved the original bytes and isolated two synthetic child
-profiles. Live family artwork and authenticated DEV acceptance are pending.
+profiles. The [WebKit storage job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46499452511/job/142133182300)
+then found that forward keyboard navigation could miss the first new
+scene after pagination. The following reviewed head,
+`8030b6960404666a410acf68f2bb07bcc025a287`, explicitly focuses the
+first newly loaded scene for a keyboard user who is still on the trigger.
+Leaving the trigger during the read preserves the user's focus choice.
+Touch and pointer activation preserve their ordinary behavior. Hosted
+WebKit qualification of the repair and live DEV acceptance are separate
+release gates.
 
 ## November 30 · DEV update stopped at documentation check provenance
 
