@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T00:32:34.246Z",
-      "sourceDigest": "1f35b68ad09b2ecc5dcdae6839dd90136be869f7465049d623aae0028e544f80",
+      "reviewedAt": "2026-11-30T00:42:15.474Z",
+      "sourceDigest": "5dad1ce3a18b7391780d19a2fddff607cdf0999b3dbb4b5e453800e50e2640fa",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the first private runtime and its exact manifest verification alongside the scoped authenticated dispatcher gates for all DEV operations.",
+      "reviewReason": "Reviewed exact Cloud Build artifact metadata and sanitized diagnostics alongside the scoped first runtime configuration, worker App verification, and authenticated dispatcher gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

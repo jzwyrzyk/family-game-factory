@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
 import sys
 import urllib.request
 
@@ -19,6 +20,7 @@ import dev_foundation_plan as planner
 import dev_api_enablement as protected
 import dev_runtime_create as runtime
 import dev_runtime_images as image_ops
+import release_initiator as github
 from dev_config import read_private, render, write_new
 from dev_contract import SECRETS, DevError, account, record, required_secrets, validate, valid_image
 from dev_images import validate_receipt
@@ -30,6 +32,8 @@ PRIVATE_FIELDS = {'allowedAdults', 'worker', 'budget', 'iap'}
 GROUP_GENERATIONS = {'app': 'appImageGeneration', 'services': 'serviceImageGeneration'}
 INTENT = 'initial-config-intent.json'
 CONFIG_READERS = {'app-config': 'app', 'gateway-config': 'gateway', 'preview-config': 'preview', 'github-app-key': 'gateway'}
+WORKER_APP_PERMISSIONS = {'actions': 'write', 'contents': 'read', 'metadata': 'read'}
+WORKER_SCOPE_READ = {'metadata': 'read'}
 require = planner.require
 
 
@@ -155,7 +159,63 @@ def verify_secret_policy(cloud, name):
     require(payload_bindings == expected, 'DEV_PREPARE_SECRET_ACCESSOR_MISMATCH')
 
 
-def apply(cloud, directory, github_key, approved_plan, recover_intent=None, recover_manifest=None, recover_secret=None):
+def verify_worker_app(worker, pem, api):
+    # Match the gateway's loader exactly, including its rejection of RSA-PSS keys.
+    parse = "process.exit(require('node:crypto').createPrivateKey(require('node:fs').readFileSync(0)).asymmetricKeyType === 'rsa' ? 0 : 1)"
+    env = {key: value for key, value in os.environ.items() if key not in {'NODE_OPTIONS', 'NODE_PATH'}}
+    try:
+        result = subprocess.run(['node', '-e', parse], input=pem, env=env, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, timeout=10, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        raise DevError('DEV_PREPARE_WORKER_KEY_VALIDATION_UNAVAILABLE') from None
+    require(result.returncode == 0, 'DEV_PREPARE_WORKER_RSA_KEY_REQUIRED')
+    try:
+        signed = github.jwt(worker['githubAppId'], pem.decode('ascii'))
+    except (UnicodeError, github.Stop):
+        raise DevError('DEV_PREPARE_WORKER_APP_SIGNING_FAILED') from None
+    try:
+        app = api.request('/app', signed)
+        require(isinstance(app, dict) and app.get('id') == int(worker['githubAppId'])
+                and app.get('permissions') == WORKER_APP_PERMISSIONS, 'DEV_PREPARE_WORKER_APP_SCOPE_MISMATCH')
+        installs = api.request('/app/installations?per_page=100', signed)
+        require(isinstance(installs, list) and len(installs) == 1 and isinstance(installs[0], dict),
+                'DEV_PREPARE_WORKER_INSTALLATION_SCOPE_MISMATCH')
+        install = installs[0]
+        owner = worker['repository'].split('/', 1)[0]
+        target = install.get('account')
+        require(install.get('id') == int(worker['githubInstallationId']) and install.get('app_id') == app['id']
+                and install.get('repository_selection') == 'selected' and install.get('suspended_at') is None
+                and install.get('permissions') == WORKER_APP_PERMISSIONS and isinstance(target, dict)
+                and (target.get('login'), target.get('id')) == (owner, int(worker['ownerId'])),
+                'DEV_PREPARE_WORKER_INSTALLATION_SCOPE_MISMATCH')
+        # Omitting a repository filter is necessary to see the installation's full selection.
+        issued = api.request(f"/app/installations/{int(worker['githubInstallationId'])}/access_tokens", signed,
+                             'POST', {'permissions': WORKER_SCOPE_READ})
+        token = issued.get('token') if isinstance(issued, dict) else None
+        require(isinstance(token, str) and bool(token), 'DEV_PREPARE_WORKER_SCOPE_TOKEN_UNAVAILABLE')
+        try:
+            require(issued.get('permissions') == WORKER_SCOPE_READ, 'DEV_PREPARE_WORKER_SCOPE_TOKEN_MISMATCH')
+            selected = api.request('/installation/repositories?per_page=100', token)
+            repos = selected.get('repositories') if isinstance(selected, dict) else None
+            require(isinstance(repos, list) and len(repos) == selected.get('total_count') == 1
+                    and isinstance(repos[0], dict) and repos[0].get('id') == int(worker['repositoryId'])
+                    and repos[0].get('full_name') == worker['repository'] and repos[0].get('private') is True,
+                    'DEV_PREPARE_WORKER_REPOSITORY_SCOPE_MISMATCH')
+        finally:
+            try:
+                api.request('/installation/token', token, 'DELETE')
+            except github.Stop:
+                raise DevError('DEV_PREPARE_WORKER_SCOPE_TOKEN_REVOCATION_UNVERIFIED') from None
+    except github.RequestStop as error:
+        if error.details.get('endpoint') == 'app_metadata' and error.details.get('status') == 401:
+            raise DevError('DEV_PREPARE_WORKER_APP_KEY_REJECTED') from None
+        raise DevError('DEV_PREPARE_WORKER_APP_API_UNAVAILABLE') from None
+    except github.Stop:
+        raise DevError('DEV_PREPARE_WORKER_APP_API_UNAVAILABLE') from None
+
+
+def apply(cloud, directory, github_key, approved_plan, recover_intent=None, recover_manifest=None, recover_secret=None,
+          *, worker_api=None):
     plan = read_private(private_file(directory / 'plan.json'))
     require(planner.digest(plan) == approved_plan, 'DEV_PREPARE_PLAN_DIGEST_MISMATCH')
     initial = validate_initial(plan['manifest'])
@@ -164,7 +224,10 @@ def apply(cloud, directory, github_key, approved_plan, recover_intent=None, reco
     images, evidence = image_evidence(cloud, candidate, plan['generations'])
     require((images, evidence) == (initial['images'], plan['imageEvidenceSha256']), 'DEV_PREPARE_IMAGE_EVIDENCE_CHANGED')
     paths = inputs(initial, str(directory / 'configs'), str(private_file(github_key)))
-    checksums = {name: hashlib.sha256(Path(path).read_bytes()).hexdigest() for name, path in paths.items()}
+    worker_key = Path(paths['github-app-key']).read_bytes()
+    checksums = {name: hashlib.sha256(worker_key if name == 'github-app-key' else Path(path).read_bytes()).hexdigest()
+                 for name, path in paths.items()}
+    verify_worker_app(initial['worker'], worker_key, worker_api if worker_api is not None else github.GitHub())
     intent = {'candidate': candidate, 'planSha256': approved_plan, 'inputSha256': checksums}
     versions = dict(initial['secretVersions'])
     require(recover_manifest is None or (numeric(recover_manifest) and (directory / 'manifest.pending').exists()),
