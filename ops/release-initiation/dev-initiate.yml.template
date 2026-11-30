@@ -88,9 +88,9 @@ jobs:
               raise SystemExit('Source checksum mismatch; stopped.')
           (pathlib.Path(os.environ['RUNNER_TEMP']) / 'jems-release-initiator.py').write_bytes(data)
           PY
-      - name: Verify source and human approval controls before loading App key
+      - name: Validate private workflow context and release inputs before loading App key
         run: python3 "$RUNNER_TEMP/jems-release-initiator.py" --preflight
-      - name: Initiate one protected workflow and revoke installation token
+      - name: Verify live approval controls, initiate once and revoke the token
         env:
           RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
         run: python3 "$RUNNER_TEMP/jems-release-initiator.py"

@@ -29,6 +29,9 @@ class FakeGitHub:
         self.dispatch_error = None
         self.token_permissions = r.PERMISSIONS
         self.installations = [{'id': 200, 'account': {'id': r.OWNER_ID}, 'repository_selection': 'selected', 'permissions': r.PERMISSIONS}]
+        self.repositories = {'total_count': 1, 'repositories': [{'id': r.REPOSITORY_ID}]}
+        self.bot = {'type': 'Bot', 'login': 'fixture[bot]', 'id': 300}
+        self.branch = {'protected': True, 'commit': {'sha': 'b' * 40}}
 
     def request(self, path, token=None, method='GET', body=None):
         self.calls.append((path, token, method, body))
@@ -38,13 +41,13 @@ class FakeGitHub:
         if path.endswith('/deployment-branch-policies'): return {'total_count': 1, 'branch_policies': [{'name': 'main', 'type': 'branch'}]}
         if '/environments/' in path: return copy.deepcopy(self.environment)
         if path == '/repos/' + r.REPOSITORY: return {'id': r.REPOSITORY_ID, 'owner': {'id': r.OWNER_ID}, 'private': False}
-        if path.endswith('/branches/main'): return {'protected': True, 'commit': {'sha': 'b' * 40}}
+        if path.endswith('/branches/main'): return self.branch
         if '/actions/workflows/' in path: return {'state': 'active', 'path': '.github/workflows/' + path.rsplit('/', 1)[-1]}
-        if path.startswith('/users/'): return {'type': 'Bot', 'id': 300}
+        if path.startswith('/users/'): return self.bot
         if path == '/app': return {'id': 100, 'slug': 'fixture', 'permissions': r.PERMISSIONS, 'events': []}
         if path.startswith('/app/installations?'): return self.installations
         if path.endswith('/access_tokens'): return {'token': 'private-fixture-token', 'permissions': self.token_permissions}
-        if path.startswith('/installation/repositories'): return {'total_count': 1, 'repositories': [{'id': r.REPOSITORY_ID}]}
+        if path.startswith('/installation/repositories'): return self.repositories
         if path == '/installation/token': return {}
         raise AssertionError(path)
 
@@ -57,8 +60,8 @@ class InitiatorTests(unittest.TestCase):
 
     def test_forbidden_get_reports_fixed_endpoint_and_distinguishes_app_auth(self):
         api = r.GitHub()
-        for path, token, expected in (('/repos/' + r.REPOSITORY, None,
-                                       ('repository', 'anonymous', 'anonymous_access_forbidden')),
+        for path, token, expected in (('/repos/' + r.REPOSITORY, 'private-installation-token',
+                                       ('repository', 'installation_token', 'application_access_forbidden')),
                                       ('/app', 'private-app-jwt',
                                        ('app_metadata', 'app_jwt', 'application_access_forbidden'))):
             with self.subTest(endpoint=expected[0]), patch.object(api.opener, 'open', side_effect=self.http_error(403, {
@@ -72,31 +75,26 @@ class InitiatorTests(unittest.TestCase):
                 self.assertEqual(detail['rateLimit'], {'remaining': 321})
                 self.assertNotIn('private', json.dumps(detail))
 
-    def test_only_confirmed_short_anonymous_get_rate_limits_retry_once(self):
-        cases = [
-            ({'Retry-After': '2'}, None, 2),
-            ({'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1003'}, None, 2.1),
-            ({'Retry-After': '9'}, None, None),
-            ({'X-RateLimit-Remaining': '0'}, None, None),
-            ({'Retry-After': '1'}, 'private-installation-token', None),
-        ]
-        for headers, token, delay in cases:
-            api = r.GitHub()
-            # Raise two distinct responses to prove the bounded second attempt.
-            with self.subTest(headers=headers, authenticated=bool(token)), \
-                 patch.object(api.opener, 'open', side_effect=[self.http_error(403, headers), self.http_error(429, headers)]) as call, \
-                 patch.object(r.time, 'time', return_value=1001), patch.object(r.time, 'sleep') as sleep:
+    def test_anonymous_request_cannot_reach_the_network(self):
+        api = r.GitHub()
+        with patch.object(api.opener, 'open') as opener:
+            with self.assertRaisesRegex(r.Stop, 'authenticated_github_request_required'):
+                api.request('/repos/' + r.REPOSITORY)
+        opener.assert_not_called()
+
+    def test_authenticated_get_reports_rate_limit_without_retry(self):
+        api = r.GitHub()
+        for status, headers, expected in (
+            (429, {'Retry-After': '2'}, {'retryAfterSeconds': 2}),
+            (403, {'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1003'}, {'remaining': 0, 'resetEpochSeconds': 1003}),
+        ):
+            with self.subTest(status=status), patch.object(api.opener, 'open', side_effect=self.http_error(status, headers)) as call:
                 with self.assertRaises(r.RequestStop) as failure:
-                    api.request('/repos/' + r.REPOSITORY, token)
+                    api.request('/repos/' + r.REPOSITORY, 'private-installation-token')
                 self.assertEqual(failure.exception.details['kind'], 'rate_limit')
-                if delay is None:
-                    sleep.assert_not_called()
-                    call.assert_called_once()
-                    self.assertEqual(failure.exception.details['status'], 403)
-                else:
-                    sleep.assert_called_once_with(delay)
-                    self.assertEqual(call.call_count, 2)
-                    self.assertEqual(failure.exception.details['status'], 429)
+                self.assertEqual(failure.exception.details['rateLimit'], expected)
+                self.assertEqual(failure.exception.details['status'], status)
+                call.assert_called_once()
 
     def test_no_dispatch_or_token_request_retry_even_under_short_rate_limit(self):
         cases = [(f'/repos/{r.REPOSITORY}/actions/workflows/{r.IMAGE_WORKFLOW}/dispatches', 'POST', 'dispatch'),
@@ -120,8 +118,8 @@ class InitiatorTests(unittest.TestCase):
                                 (f'{target}/environments/{r.CREATE_ENVIRONMENT}/deployment-branch-policies',
                                  'environment_branch_policies')):
             with self.subTest(category=category):
-                self.assertEqual(r.request_details(route, 'GET', None),
-                                 {'endpoint': category, 'method': 'GET', 'phase': 'read', 'auth': 'anonymous'})
+                self.assertEqual(r.request_details(route, 'GET'),
+                                 {'endpoint': category, 'method': 'GET', 'phase': 'read', 'auth': 'installation_token'})
 
     def test_single_exact_dispatch_scoped_token_and_revoke(self):
         api = FakeGitHub()
@@ -134,6 +132,37 @@ class InitiatorTests(unittest.TestCase):
         self.assertNotIn('private-fixture', json.dumps(report))
         self.assertEqual(report['run_url'], f'https://github.com/{r.REPOSITORY}/actions/runs/400')
         self.assertEqual(report['execution'], 'not_claimed')
+
+    def test_scope_and_live_gates_precede_dispatch_and_every_http_read_is_authenticated(self):
+        api = FakeGitHub()
+        r.initiate(api, env(), signer=lambda *_: 'private-fixture-jwt')
+        prefix = f'/repos/{r.REPOSITORY}'
+        self.assertEqual(api.calls[:3], [
+            ('/app', 'private-fixture-jwt', 'GET', None),
+            ('/app/installations?per_page=100', 'private-fixture-jwt', 'GET', None),
+            ('/app/installations/200/access_tokens', 'private-fixture-jwt', 'POST',
+             {'repository_ids': [r.REPOSITORY_ID], 'permissions': {'actions': 'write'}}),
+        ])
+        self.assertEqual([c[0] for c in api.calls[3:]], [
+            '/installation/repositories?per_page=100', '/users/fixture%5Bbot%5D',
+            prefix, prefix + '/branches/main', f'{prefix}/actions/workflows/{r.WORKFLOW}',
+            f'{prefix}/environments/{r.ENVIRONMENT}', f'{prefix}/environments/{r.ENVIRONMENT}/deployment-branch-policies',
+            f'{prefix}/actions/workflows/{r.WORKFLOW}/dispatches', '/installation/token',
+        ])
+        self.assertTrue(all(c[1] == 'private-fixture-token' for c in api.calls[3:]))
+
+    def test_preflight_validates_local_context_and_operation_without_api_or_key(self):
+        settings = env()
+        del settings['RELEASE_APP_PRIVATE_KEY']
+        for update, status, expected in (({}, 0, 'preflight_passed'),
+                                         ({'GITHUB_RUN_ATTEMPT': '2'}, 1, 'first_attempt'),
+                                         ({'RELEASE_OPERATION': 'prod'}, 1, 'unknown_dev_operation')):
+            with self.subTest(update=update), patch.dict(r.os.environ, {**settings, **update}, clear=True), \
+                 patch.object(r.sys, 'argv', ['release_initiator.py', '--preflight']), \
+                 patch.object(r, 'GitHub') as client, patch('builtins.print') as report:
+                self.assertEqual(r.main(), status)
+                client.assert_not_called()
+                self.assertIn(expected, report.call_args.args[0])
 
     def test_unapproved_context_stops_before_key_or_network(self):
         cases = [('GITHUB_EVENT_NAME', 'pull_request'), ('GITHUB_REF', 'refs/heads/other'), ('GITHUB_RUN_ATTEMPT', '2'),
@@ -157,7 +186,7 @@ class InitiatorTests(unittest.TestCase):
         self.assertEqual(report['workflow'], r.API_WORKFLOW)
         self.assertEqual([x[0].rsplit('/',1)[-1] for x in api.calls
                           if '/environments/' in x[0] and not x[0].endswith('/deployment-branch-policies')],
-                         [r.API_ENVIRONMENT, r.API_ENVIRONMENT])
+                         [r.API_ENVIRONMENT])
         for change in ({'DEV_API_DISPATCH_APPROVED_SHA':''}, {'RELEASE_OPERATION':'prod'},
                        {'RELEASE_PLAN_GENERATION':'latest'}, {'RELEASE_PLAN_SHA256':'prefix'},
                        {'RELEASE_OPERATION':'plan'}):
@@ -194,6 +223,10 @@ class InitiatorTests(unittest.TestCase):
         self.assertEqual(dispatch[3]['inputs'], {'source': 'b' * 40, 'candidate': 'e' * 40,
             'manifest_generation': '24', 'manifest_sha256': 'd' * 64, 'app_image_generation': '25',
             'service_image_generation': '26'})
+        environment_path = f'/repos/{r.REPOSITORY}/environments/{r.CREATE_ENVIRONMENT}'
+        for path in (environment_path, environment_path + '/deployment-branch-policies'):
+            self.assertLess(api.calls.index((path, 'private-fixture-token', 'GET', None)), api.calls.index(dispatch))
+        self.assertEqual(api.calls[-1][:3], ('/installation/token', 'private-fixture-token', 'DELETE'))
         for change in ({'DEV_CREATE_DISPATCH_APPROVED_SHA': ''}, {'RELEASE_APP_IMAGE_GENERATION': 'latest'},
                        {'RELEASE_PLAN_RUN_ID': '123'}, {'RELEASE_OPERATION': 'plan'},
                        {'RELEASE_IMAGE_SERVICES_RETRY': '{}'}):
@@ -216,14 +249,31 @@ class InitiatorTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(r.Stop):
                 r.intent({**settings, 'RELEASE_IMAGE_SERVICES_RETRY': json.dumps(invalid)}, 'b' * 40)
 
-    def test_approval_safeguard_changes_block_before_key(self):
+    def test_approval_safeguard_changes_block_dispatch_and_revoke_token(self):
         for change in ('bypass', 'self_review', 'reviewer'):
-            api, signer = FakeGitHub(), Mock()
+            api, signer = FakeGitHub(), Mock(return_value='private-fixture-jwt')
             if change == 'bypass': api.environment['can_admins_bypass'] = True
             if change == 'self_review': api.environment['protection_rules'][0]['prevent_self_review'] = False
             if change == 'reviewer': api.environment['protection_rules'][0]['reviewers'][0]['reviewer']['id'] = 300
             with self.assertRaises(r.Stop): r.initiate(api, env(), signer)
-            signer.assert_not_called()
+            self.assertFalse(any(path.endswith('/dispatches') for path, *_ in api.calls))
+            self.assertEqual(api.calls[-1][:3], ('/installation/token', 'private-fixture-token', 'DELETE'))
+
+    def test_wrong_scope_bot_or_live_source_revoke_token_without_dispatch(self):
+        changes = (
+            ('repositories', {'total_count': 1, 'repositories': [{'id': 123}]}, 'repository_mismatch'),
+            ('bot', {'type': 'Bot', 'login': 'other[bot]', 'id': 300}, 'bot_identity'),
+            ('branch', {'protected': True, 'commit': {'sha': 'c' * 40}}, 'current_protected_main'),
+        )
+        for property_name, value, expected in changes:
+            api = FakeGitHub()
+            setattr(api, property_name, value)
+            with self.subTest(property=property_name), self.assertRaisesRegex(r.Stop, expected):
+                r.initiate(api, env(), signer=lambda *_: 'private-fixture-jwt')
+            self.assertFalse(any(path.endswith('/dispatches') for path, *_ in api.calls))
+            self.assertEqual(api.calls[-1][:3], ('/installation/token', 'private-fixture-token', 'DELETE'))
+            if property_name == 'repositories':
+                self.assertFalse(any(path.startswith('/users/') for path, *_ in api.calls))
 
     def test_foundation_dispatch_requires_its_own_installation_pin_and_gate(self):
         settings = {**env(), 'RELEASE_OPERATION':'apply-dev-foundation', 'DEV_API_DISPATCH_APPROVED_SHA':'a' * 40,
@@ -237,7 +287,7 @@ class InitiatorTests(unittest.TestCase):
         self.assertEqual(report['workflow'], r.FOUNDATION_WORKFLOW)
         self.assertEqual([x[0].rsplit('/',1)[-1] for x in api.calls
                           if '/environments/' in x[0] and not x[0].endswith('/deployment-branch-policies')],
-                         [r.FOUNDATION_ENVIRONMENT, r.FOUNDATION_ENVIRONMENT])
+                         [r.FOUNDATION_ENVIRONMENT])
 
     def test_uncertain_dispatch_is_not_retried_and_token_revoked(self):
         api = FakeGitHub(); api.dispatch_error = r.Stop('response_uncertain')

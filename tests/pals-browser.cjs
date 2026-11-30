@@ -570,7 +570,10 @@ async function installReceiptFixture(page) {
     mark('explicit receipt fixtures verify 50/150 gem collection, Base/Grown growth with no third form, no spending and no replay on equip');
 
     phase = 'responsive integrated collection and owned-Pal picker';
-    const decodedHero = await page.locator('.pals-hero-portrait img').evaluate(async image => {
+    // Equipping Navi updates the profile before the portrait finishes its own load,
+    // decode and mask. Check the independently decoded image once the UI presents it.
+    const readyHero = page.locator('.pals-hero-portrait[data-pal="navi"][data-form="mature"][data-state="ready"] img');
+    const decodedHero = await readyHero.evaluate(async image => {
       const expected = document.querySelector('.pals-hero-portrait img'), source = image.src;
       await image.decode();
       return { sameImage: image === expected && image === document.querySelector('.pals-hero-portrait img'),

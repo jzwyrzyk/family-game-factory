@@ -33,7 +33,6 @@ IMAGE_ENVIRONMENT = 'jems-dev-runtime-images'
 CREATE_WORKFLOW = 'jems-dev-runtime-create.yml'
 CREATE_ENVIRONMENT = 'jems-dev-runtime-create'
 PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
-ANONYMOUS_READ_RETRY_MAX_SECONDS = 5
 
 
 class Stop(RuntimeError):
@@ -54,7 +53,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args): return None
 
 
-def request_details(path, method, token):
+def request_details(path, method):
     target = '/repos/' + REPOSITORY
     workflows = {f'{target}/actions/workflows/{name}' for name in
                  (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW)}
@@ -75,7 +74,7 @@ def request_details(path, method, token):
         endpoint = 'bot_metadata'
     phase = 'read' if method == 'GET' else {'workflow_dispatch': 'dispatch',
         'installation_token_create': 'token_create', 'installation_token_revoke': 'token_revoke'}.get(endpoint, 'mutation')
-    auth = 'anonymous' if not token else 'app_jwt' if endpoint in {
+    auth = 'app_jwt' if endpoint in {
         'app_metadata', 'app_installations', 'installation_token_create'} else 'installation_token'
     return {'endpoint': endpoint, 'method': method, 'phase': phase, 'auth': auth}
 
@@ -97,6 +96,7 @@ class GitHub:
 
     def request(self, path, token=None, method='GET', body=None):
         require(path.startswith('/') and not path.startswith('//'), 'invalid_api_path')
+        require(isinstance(token, str) and token, 'authenticated_github_request_required')
         if method != 'GET':
             dispatch_paths = {f'/repos/{REPOSITORY}/actions/workflows/{name}/dispatches'
                               for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW)}
@@ -104,39 +104,28 @@ class GitHub:
                                           or path in dispatch_paths))
                     or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
         headers = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
-        if token: headers['Authorization'] = 'Bearer ' + token
+        headers['Authorization'] = 'Bearer ' + token
         request = urllib.request.Request('https://api.github.com' + path, method=method, headers=headers, data=json.dumps(body).encode() if body is not None else None)
-        details = request_details(path, method, token)
-        for attempt in range(2):
-            try:
-                with self.opener.open(request, timeout=20) as response:
-                    raw = response.read()
-                    # No list truncation can silently establish exact scope.
-                    if 'rel="next"' in response.headers.get('Link', ''):
-                        raise RequestStop('incomplete_api_listing', details)
-                    return json.loads(raw) if raw else {}
-            except Stop:
-                raise
-            except urllib.error.HTTPError as error:
-                status = error.code
-                rate = rate_limit_headers(error.headers)
-                error.close()
-                wait = rate.get('retryAfterSeconds')
-                if rate.get('remaining') == 0 and 'resetEpochSeconds' in rate:
-                    wait = max(wait or 0, rate['resetEpochSeconds'] - time.time() + 0.1)
-                limited = status in (403, 429) and (wait is not None or rate.get('remaining') == 0)
-                if (limited and attempt == 0 and method == 'GET' and not token
-                        and details['endpoint'] != 'unclassified' and wait is not None
-                        and 0 < wait <= ANONYMOUS_READ_RETRY_MAX_SECONDS):
-                    time.sleep(wait)
-                    continue
-                kind = 'rate_limit' if limited else 'http_error'
-                if not limited and status == 403:
-                    kind = 'anonymous_access_forbidden' if not token else 'application_access_forbidden'
-                raise RequestStop(f'github_http_{status}', {**details, 'status': status,
-                                  'kind': kind, 'rateLimit': rate}) from None
-            except Exception:
-                raise RequestStop('github_response_uncertain', details) from None
+        details = request_details(path, method)
+        try:
+            with self.opener.open(request, timeout=20) as response:
+                raw = response.read()
+                # No list truncation can silently establish exact scope.
+                if 'rel="next"' in response.headers.get('Link', ''):
+                    raise RequestStop('incomplete_api_listing', details)
+                return json.loads(raw) if raw else {}
+        except Stop:
+            raise
+        except urllib.error.HTTPError as error:
+            status = error.code
+            rate = rate_limit_headers(error.headers)
+            error.close()
+            limited = status in (403, 429) and ('retryAfterSeconds' in rate or rate.get('remaining') == 0)
+            kind = 'rate_limit' if limited else 'application_access_forbidden' if status == 403 else 'http_error'
+            raise RequestStop(f'github_http_{status}', {**details, 'status': status,
+                              'kind': kind, 'rateLimit': rate}) from None
+        except Exception:
+            raise RequestStop('github_response_uncertain', details) from None
 
 
 def context(env):
@@ -219,7 +208,7 @@ def intent(env, source):
     return workflow, environment, inputs
 
 
-def gate(api, source, token=None, *, workflow=WORKFLOW, environment=ENVIRONMENT):
+def gate(api, source, token, *, workflow=WORKFLOW, environment=ENVIRONMENT):
     repo = api.request('/repos/' + REPOSITORY, token)
     require(repo.get('id') == REPOSITORY_ID and repo.get('owner', {}).get('id') == OWNER_ID and repo.get('private') is False, 'exact_public_target_required')
     branch = api.request('/repos/' + REPOSITORY + '/branches/main', token)
@@ -255,9 +244,6 @@ def jwt(app_id, key):
 def initiate(api, env, signer=jwt):
     source = context(env)
     workflow, environment, inputs = intent(env, source)
-    gate(api, source, workflow=workflow, environment=environment)
-    bot = api.request('/users/' + urllib.parse.quote(env['RELEASE_BOT_LOGIN'], safe=''))
-    require(bot.get('type') == 'Bot' and str(bot.get('id')) == env['RELEASE_BOT_ID'], 'bot_identity_readback_failed')
     signed = signer(env['RELEASE_APP_ID'], env.get('RELEASE_APP_PRIVATE_KEY', ''))
     app = api.request('/app', signed)
     require(str(app.get('id')) == env['RELEASE_APP_ID'] and app.get('slug', '') + '[bot]' == env['RELEASE_BOT_LOGIN'] and app.get('permissions') == PERMISSIONS and not app.get('events'), 'unexpected_app_permissions_or_webhooks')
@@ -274,6 +260,9 @@ def initiate(api, env, signer=jwt):
         require(response.get('permissions') == PERMISSIONS, 'installation_token_permission_mismatch')
         repos = api.request('/installation/repositories?per_page=100', token)
         require(repos.get('total_count') == 1 and len(repos.get('repositories', [])) == 1 and repos['repositories'][0].get('id') == REPOSITORY_ID, 'installation_token_repository_mismatch')
+        bot = api.request('/users/' + urllib.parse.quote(env['RELEASE_BOT_LOGIN'], safe=''), token)
+        require(bot.get('type') == 'Bot' and bot.get('login') == env['RELEASE_BOT_LOGIN']
+                and str(bot.get('id')) == env['RELEASE_BOT_ID'], 'bot_identity_readback_failed')
         gate(api, source, token, workflow=workflow, environment=environment)
         # One POST only. A timeout is an unknown outcome, never permission to retry.
         result = api.request('/repos/' + REPOSITORY + '/actions/workflows/' + workflow + '/dispatches', token,
@@ -298,8 +287,7 @@ def main():
     try:
         if args.preflight:
             source = context(os.environ)
-            workflow, environment, _ = intent(os.environ, source)
-            gate(GitHub(), source, workflow=workflow, environment=environment)
+            intent(os.environ, source)
             report = {'status': 'preflight_passed', 'source': source, 'dispatch': 'not_started'}
         else:
             report = initiate(GitHub(), os.environ)
