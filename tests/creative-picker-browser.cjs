@@ -6,6 +6,7 @@ const {once} = require('node:events');
 const {chromium} = require('playwright');
 const {start} = require('./browser-server.cjs');
 const {exploreWelcome} = require('./studio-entry.cjs');
+const {openArtMore}=require('./art-ui.cjs');
 
 (async () => {
   const server = start(process.env.ART_BUILD_DIR || 'dist');
@@ -30,6 +31,7 @@ const {exploreWelcome} = require('./studio-entry.cjs');
       return canvas.toDataURL().split(',')[1];
     });
     await page.setInputFiles('#artUpload',{name:'My moon rock.png',mimeType:'image/png',buffer:Buffer.from(picture,'base64')});
+    await openArtMore(page);
     await page.getByRole('textbox',{name:'What is it? (optional)'}).fill('pebble');
     await page.getByRole('combobox',{name:'Artwork collection'}).selectOption('prop');
     await page.getByRole('button',{name:'Save details'}).click();

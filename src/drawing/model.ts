@@ -1,5 +1,6 @@
 import {validateMotion, type DrawingMotion} from './motion';
 import {validateDrawingRig, type DrawingRig, type Material} from '../quality/parts';
+import {validatePartOutline, type OutlinePoint} from './part-selection';
 
 /** Normalized 0–1 rectangles refer to the unmodified original image. */
 export type DrawingKind = 'picture' | 'car' | 'character' | 'machine' | 'scene';
@@ -17,6 +18,8 @@ export interface DrawingPiece {
   pivot?:{x:number;y:number};
   /** Explicit finger/mouse mask edits; original source pixels are never altered. */
   maskStrokes?:MaskStroke[];
+  /** Optional child-circled cutout, in normalized immutable-source coordinates. */
+  outline?:OutlinePoint[];
 }
 export interface DrawingAssembly {
   schemaVersion:1; sourceId:string; sourceSha256:string; kind:DrawingKind;
@@ -45,7 +48,7 @@ export function validateAssembly(value:unknown):DrawingAssembly {
   if(a.motion!==undefined)validateMotion(a.motion);
   const ids=new Set<string>();
   for(const p of a.pieces){
-    if(!p||typeof p!=='object'||!allowed(p,['id','name','role','region','parentId','physical','pivot','maskStrokes'])||
+    if(!p||typeof p!=='object'||!allowed(p,['id','name','role','region','parentId','physical','pivot','maskStrokes','outline'])||
       !ident(p.id)||ids.has(p.id)||typeof p.name!=='string'||!p.name||p.name.length>50||
       !roles.includes(p.role)||typeof p.physical!=='boolean'||(p.parentId!==null&&!ident(p.parentId))||
       (p.pivot!==undefined&&(!p.pivot||typeof p.pivot!=='object'||!allowed(p.pivot,['x','y'])||
@@ -58,7 +61,9 @@ export function validateAssembly(value:unknown):DrawingAssembly {
             q.x<0||q.x>1||q.y<0||q.y>1)))))
       throw Error('Invalid drawing component.');
     ids.add(p.id);validRegion(p.region);
+    if(p.outline!==undefined)validatePartOutline(p.outline,p.region);
   }
+  if(a.pieces.some(piece=>piece.outline)&&a.cutoutMode!=='selected-parts')throw Error('Circled parts need separate cutout layers.');
   for(const p of a.pieces){
     let parent=p.parentId;const seen=new Set([p.id]);
     while(parent!==null){

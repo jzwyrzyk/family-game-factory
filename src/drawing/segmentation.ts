@@ -1,4 +1,5 @@
 import {type DrawingAssembly,type DrawingPiece,type Region,type DrawingKind} from './model';
+import {outlineMask} from './part-selection';
 
 /** Conservative, offline suggestions. This is geometry/contrast analysis, not semantic AI recognition. */
 export interface Proposal {pieces:DrawingPiece[]; method:'image-contrast'|'layout-guess'|'foreground'; explanation:string}
@@ -70,9 +71,13 @@ export function suggestParts(data:ImageData,kind:DrawingKind):Proposal{
  */
 export function layerCanvas(image:CanvasImageSource,w:number,h:number,piece:DrawingPiece,pieces:DrawingPiece[],legacy=true){
  const r=piece.region,canvas=document.createElement('canvas');
- canvas.width=Math.max(1,Math.ceil(r.w*w));canvas.height=Math.max(1,Math.ceil(r.h*h));
+ // New circled selections are aligned to the source's pixel grid. Avoid a
+ // floating-point 115.00000000000001 becoming a 116-pixel resampled cutout.
+ // Historical rectangle/ellipse designs retain their earlier renderer.
+ const aligned=(value:number)=>piece.outline&&Math.abs(value-Math.round(value))<1e-8?Math.round(value):value;
+ canvas.width=Math.max(1,Math.ceil(aligned(r.w*w)));canvas.height=Math.max(1,Math.ceil(aligned(r.h*h)));
  const ctx=canvas.getContext('2d',{willReadFrequently:true})!;
- ctx.drawImage(image,r.x*w,r.y*h,r.w*w,r.h*h,0,0,canvas.width,canvas.height);
+ ctx.drawImage(image,aligned(r.x*w),aligned(r.y*h),aligned(r.w*w),aligned(r.h*h),0,0,canvas.width,canvas.height);
  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
  // Hold the input alpha for explicit "bring it back" strokes; do not create
  // pixels not present in the original drawing.
@@ -144,6 +149,10 @@ export function layerCanvas(image:CanvasImageSource,w:number,h:number,piece:Draw
    if(edits[off+3]<100)continue;
    d[off+3]=edits[off+1]>edits[off]?originalAlpha[i]:0;
   }
+ }
+ if(piece.outline){
+  const mask=outlineMask(piece.outline,W,H,r);
+  for(let i=0;i<W*H;i++)if(!mask[i])d[i*4+3]=0;
  }
  ctx.putImageData(pixels,0,0);return canvas;
 }

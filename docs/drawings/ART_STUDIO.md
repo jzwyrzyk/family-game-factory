@@ -1,5 +1,9 @@
 # Art Studio: draw it, develop it, reuse it
 
+## Tablet trial overhaul — November 29, 2026
+
+The [tablet drawing contract](TABLET_DRAWING.md) supersedes the older default palette, picture preparation and parts journey below. The complete child path is **Draw → Save → Done**, with automatic reversible paper cleanup and optional **Make it move**. Draw/Erase/Fill, five sizes, one palette, clear Undo and zoom replace the crowded supplies panel. A simple circle/two-corner parts editor replaces numerical rigging on the ordinary path. The former 24-fill rejection is removed. Original pixels, explicit retention, legacy readers, ownership, version pins and recoverable saves remain in force. [Accepted decision](../decisions/2026-11-29-tablet-drawing.md).
+
 ## Editable drawing workspace
 
 **Draw here** opens a private drawing page. New portrait phone and tablet screens up to 1024 CSS pixels wide get a 560 × 800 page. The phone keeps quick colors beside the paper and opens the full supplies tray on request. Other new pages use 900 × 560. Reopening preserves the selected page’s dimensions. Children can draw immediately, choose an optional Character, Thing or World invitation, or keep Anything. Choosing an invitation sets the initial collection on the same save as the picture. The optional subject field in My Art accepts a child's own description, including an invented word.

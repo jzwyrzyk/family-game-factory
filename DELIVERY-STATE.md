@@ -1,5 +1,37 @@
 # Jems delivery state
 
+## November 29 · Tablet drawing overhaul candidate
+
+The owner's tablet-trial feedback authorizes the isolated
+`feature/tablet-drawing-overhaul` implementation, stacked on family production
+readiness #247 at `02460003cd52ac282b2d0929dc5d3bb508fec823`. This retains its
+unfinished-art protection and exact-copy boundaries. The selected integration
+route is the follow-up drawing PR; it does not replace or approve its dependency.
+Current main `63eb6e975b700871ccb8dede3527e968c374b1c7` was compared for newer art
+behavior before implementation. [Decision and scope](docs/decisions/2026-11-29-tablet-drawing.md).
+
+Source implements Draw / Erase / Fill, five sizes, one palette, explicit Undo,
+pinch/pan and zoom controls, a focused Save → Done result, automatic reversible
+paper removal, optional correction, and circled hinged parts. The premature
+24-fill ceiling is removed; no-op fills consume no marks. Editable source and
+native admission share their bounded capacity. [Current contract](docs/drawings/TABLET_DRAWING.md).
+
+Local synthetic Chromium evidence covers 61 real recolors plus 30 no-op fills,
+an 8,500-sample pen gesture with one Undo, two- and three-finger transitions,
+portrait/landscape/phone/desktop layout, saved exact originals, background replay,
+two hinged star arms, quota/retry and actual renderer-crash recovery for modern
+and historical crayon drafts. Existing advanced physics, art entry, immutable
+scene pins, portable recovery and connected-universe journeys passed their
+focused regressions. The final PR records exact source, remaining checks and
+interactive review artifacts; these local observations do not imply hosted CI.
+
+Private DEV publication, physical iPad/Android testing, the next child trial and
+owner visual acceptance are not yet observed for this candidate. Its matching
+schema readers must be integrated before deployment; old readers may reject new
+masks/polygons. The offline review remains synthetic and disconnected. No
+production deployment, paid activation, external invitation or predecessor merge
+was performed by this work.
+
 ## November 28 · Comprehensive family development candidate
 
 The owner approved execution of the [comprehensive family scope](docs/family-beta/PRODUCTION-READINESS.md).

@@ -4,6 +4,8 @@ This contract covers local unfinished work in **Draw here** and **Keep drawing**
 
 ## What the child sees
 
+The [tablet overhaul](TABLET_DRAWING.md) labels the explicit retained-art action **Save**, replacing **Keep my art** on the new canvas. It keeps the same Keep transaction, draft consumption, immutable revision and reward boundary described below. Automatic background cleanup runs only after that original is durable.
+
 Meaningful edits save automatically as an unfinished drawing. **Saving on this device…** means a newer checkpoint is still pending. **Saved on this device** appears only after the transaction completes for the latest visible state. It does not promise recovery after clearing browser storage or losing the device.
 
 My Art offers **Open unfinished drawing(s)**. Draw here also offers unfinished pages from the current profile. The child can resume, download the exact editable PNG, explicitly discard a page, or start another drawing. Opening a saved picture limits that choice to unfinished versions of that picture. A sibling cannot see or resume the other child's drafts.

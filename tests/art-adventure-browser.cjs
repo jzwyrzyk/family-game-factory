@@ -4,6 +4,7 @@ const {join} = require('node:path');
 const {once} = require('node:events');
 const {chromium} = require('playwright');
 const {start} = require('./browser-server.cjs');
+const {openArtMore}=require('./art-ui.cjs');
 
 async function drawTestStone(page, color) {
   const data = await page.evaluate(color => {
@@ -35,7 +36,7 @@ async function main() {
           await page.setInputFiles('#artUpload',{name:title+'.png',mimeType:'image/png',buffer:await drawTestStone(page,color)});
           await page.waitForFunction(title=>document.querySelector('[aria-label="Artwork name"]')?.value===title,title);
         }
-        await page.locator('#artPictureHunt').click();
+        await openArtMore(page);await page.locator('#artPictureHunt').click();
         await page.waitForFunction(()=>FG.creation.scene()?.actors[0].role==='collectible');
         const initial=await page.evaluate(()=>FG.creation.scene());
         await page.locator('#creationRun').click();

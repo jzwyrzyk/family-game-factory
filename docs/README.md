@@ -31,6 +31,8 @@ The [standalone UI review](ui-review/README.md) packages the real UI for offline
 
 ## Canonical references
 
+For the current drawing experience, use [Tablet drawing, saving and optional parts](drawings/TABLET_DRAWING.md). It supersedes the older rich toolbar and technical parts workflow while retaining exact original art, recovery and version bindings.
+
 The [Drawing Workspace and connected-activity receipt](creative-universe/DRAWING_WORKSPACE_ACCEPTANCE.md) ties each workstream to its reviewed source, screenshots, offline sandbox and release state.
 
 

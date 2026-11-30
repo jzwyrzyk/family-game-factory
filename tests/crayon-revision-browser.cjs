@@ -6,6 +6,7 @@ const {createHash} = require('node:crypto');
 const {once} = require('node:events');
 const {chromium} = require('playwright');
 const {start} = require('./browser-server.cjs');
+const {openArtMore,openDrawingOptions,finishArtSave}=require('./art-ui.cjs');
 
 const fixture=fs.readFileSync(require('node:path').join(__dirname,'fixtures/my-art/pebble-binary-v1.png'));
 async function records(page){
@@ -37,12 +38,14 @@ async function mismatch(page,complete,format){
   const altered=Buffer.concat([foreign.subarray(0,index),chunk,foreign.subarray(index)]);
   await page.locator('#artUpload').setInputFiles({name:format+' mismatch.png',mimeType:'image/png',buffer:altered});
   await page.waitForFunction(name=>document.querySelector('#artDetailTitle')?.textContent===name,format+' mismatch');
+  await openArtMore(page);
   await page.getByRole('button',{name:'Keep drawing',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#artStatus')?.textContent.includes('could not reopen exactly'));
   assert.equal(await page.locator('dialog.drawing-paint[open]').count(),0);
   assert.ok(await page.locator('#artUseScene').isEnabled());
   const saved=(await records(page)).find(row=>row.name===format+' mismatch');
   assert.deepEqual(Buffer.from(saved.bytes),altered,'fallback retains the uploaded original bytes');
+  await finishArtSave(page);
 }
 
 (async()=>{
@@ -57,6 +60,7 @@ async function mismatch(page,complete,format){
     await page.route('**/factory-config.json',route=>route.abort());
     await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/?art=1');
     await page.locator('#artUpload').setInputFiles({name:'Original Pebble.png',mimeType:'image/png',buffer:fixture});
+    await openArtMore(page);
     await page.getByRole('button',{name:'Keep drawing',exact:true}).click();
     const legacy=page.locator('dialog.legacy-crayons'), canvas=legacy.locator('[data-paper]');
     await legacy.waitFor();
@@ -87,12 +91,12 @@ async function mismatch(page,complete,format){
     await legacy.locator('[data-save]').click();
     await legacy.waitFor({state:'detached'});
     const saved=await records(page);
-    const old=saved.find(row=>row.name==='Original Pebble'), updated=saved.find(row=>row.name==='Pebble revision');
+    const old=saved.find(row=>row.name==='Original Pebble'), updated=saved.find(row=>row.name==='Pebble revision'&&row.sourceId===old.id);
     assert.deepEqual(Buffer.from(old.bytes),fixture);
     assert.equal(old.sha256,createHash('sha256').update(fixture).digest('hex'));
     assert.equal(updated.sourceId,old.id);assert.equal(updated.sourceSha256,old.sha256);
     await page.reload();
-    await page.getByRole('button',{name:/Pebble revision/}).click();
+    await page.locator('[data-art-id="'+updated.id+'"]').click();
     await page.getByRole('button',{name:'Keep drawing',exact:true}).click();
     await legacy.waitFor();
     assert.equal(await sampleCorner(),255);
@@ -102,9 +106,11 @@ async function mismatch(page,complete,format){
     await page.locator('#artDrawButton').click();
     const modern=page.locator('dialog.drawing-paint:not(.legacy-crayons)');
     await modern.locator('[data-paper]').press('Enter');
+    await openDrawingOptions(modern);
     await modern.locator('[data-title]').fill('Current paper');
     await modern.locator('[data-save]').click();
     await modern.waitFor({state:'detached'});
+    await openArtMore(page);
     await page.getByRole('button',{name:'Keep drawing',exact:true}).click();
     await modern.waitFor();
     await modern.locator('[data-exit]').click();
