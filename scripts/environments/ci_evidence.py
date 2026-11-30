@@ -50,6 +50,19 @@ def same_repo(value):
     return isinstance(value, dict) and value.get('id') == REPOSITORY_ID and value.get('full_name') == REPOSITORY
 
 
+def pr_identity(value, number, source):
+    """Bind the held PR metadata before and after reading independent evidence."""
+    require(isinstance(value, dict), 'CI_PR_SOURCE_CHANGED')
+    head, base = value.get('head'), value.get('base')
+    require(positive(value.get('number')) and value['number'] == number and value.get('state') == 'open'
+            and isinstance(head, dict) and isinstance(base, dict)
+            and head.get('sha') == source and same_repo(head.get('repo')) and same_repo(base.get('repo'))
+            and isinstance(head.get('ref'), str) and head['ref']
+            and base.get('ref') == 'main' and isinstance(base.get('sha'), str)
+            and SHA.fullmatch(base['sha']), 'CI_PR_SOURCE_CHANGED')
+    return head['ref'], base['sha']
+
+
 def timestamp(value):
     require(isinstance(value, str), 'INVALID_CI_TIMESTAMP')
     try:
@@ -184,9 +197,15 @@ def policy_digest(values):
     return hashlib.sha256(encoded).hexdigest()
 
 
-def reviewed_dev_policy(api, trusted_tree, candidate_tree, pr, source_commit):
+STATIC_REVIEW_PROFILE = 'scripts/environments/reviewed-dev-policy.json'
+RUNTIME_REVIEW_PROFILE = 'scripts/deployment/reviewed-dev-runtime-policy.json'
+
+
+def reviewed_dev_policy(api, trusted_tree, candidate_tree, pr, source_commit,
+                        review_profile_path=STATIC_REVIEW_PROFILE):
     """An exact release profile installed on protected main can qualify the held PR."""
-    path = 'scripts/environments/reviewed-dev-policy.json'
+    path = review_profile_path
+    require(path in (STATIC_REVIEW_PROFILE, RUNTIME_REVIEW_PROFILE), 'CI_REVIEW_PROFILE_PATH_FORBIDDEN')
     if path not in trusted_tree:
         return None
     profile, _ = policy_json(api, trusted_tree, path)
@@ -304,13 +323,19 @@ def verify_resolution_tree(api, profile, old, trusted_tree, source_tree, resolve
                     and actual == ('100644', 'blob', selected.get('resolved')), 'CI_RESOLUTION_TREE_MISMATCH')
 
 
-def resolve_conflicted_pr(api, current_pr, main, trusted_tree, source_commit, source_tree, now):
-    path = 'scripts/environments/reviewed-dev-policy.json'
+def resolve_conflicted_pr(api, current_pr, main, trusted_tree, source_commit, source_tree, now,
+                          review_profile_path=STATIC_REVIEW_PROFILE):
+    path = review_profile_path
+    require(path in (STATIC_REVIEW_PROFILE, RUNTIME_REVIEW_PROFILE), 'CI_REVIEW_PROFILE_PATH_FORBIDDEN')
     require(path in trusted_tree and current_pr.get('mergeable') is False
             and current_pr.get('mergeable_state') == 'dirty', 'CI_PR_MERGE_UNAVAILABLE')
     profile, _ = policy_json(api, trusted_tree, path)
-    expected = reviewed_dev_policy(api, trusted_tree, source_tree, current_pr, source_commit)
+    expected = reviewed_dev_policy(api, trusted_tree, source_tree, current_pr, source_commit, path)
     require(expected is not None, 'CI_REVIEW_PROFILE_MISMATCH')
+    # A held dirty PR can retain its recorded pre-integration base in GitHub.
+    # Only this protected profile's exact reviewed baseline is an alternative;
+    # the independently verified companion still binds actual current main.
+    require(current_pr['base']['sha'] in (main, sha(profile.get('baseline'))), 'CI_REVIEWED_PR_BASE_MISMATCH')
     source = source_commit['sha']
     branch = profile['resolutionBranch']
     require(re.fullmatch(r'ops/[a-z0-9-]+', branch), 'CI_REVIEW_PROFILE_MISMATCH')
@@ -350,13 +375,14 @@ def resolve_conflicted_pr(api, current_pr, main, trusted_tree, source_commit, so
     return head_proof
 
 
-def verify_full_ci(api, source, kind, pr_number=None, now=None):
+def verify_full_ci(api, source, kind, pr_number=None, now=None, *, review_profile_path=STATIC_REVIEW_PROFILE):
     """Return authenticated full fixture coverage; never production acceptance.
 
     No legacy success-only fallback: installation without the reviewed receipt
     producer/manifest requests a fresh integrated full run instead of guessing.
     """
     now = datetime.now(timezone.utc).timestamp() if now is None else now
+    require(review_profile_path in (STATIC_REVIEW_PROFILE, RUNTIME_REVIEW_PROFILE), 'CI_REVIEW_PROFILE_PATH_FORBIDDEN')
     source = sha(source)
     branch = api.request(f'{PREFIX}/branches/main')
     main = sha(branch.get('commit', {}).get('sha'))
@@ -366,20 +392,18 @@ def verify_full_ci(api, source, kind, pr_number=None, now=None):
     if kind == 'dev':
         require(positive(pr_number), 'INVALID_CI_PR')
         current_pr = api.request(f'{PREFIX}/pulls/{pr_number}')
-        require(current_pr.get('number') == pr_number and current_pr.get('state') == 'open'
-                and current_pr.get('head', {}).get('sha') == source and same_repo(current_pr['head'].get('repo'))
-                and current_pr.get('base', {}).get('ref') == 'main' and current_pr['base'].get('sha') == main
-                and same_repo(current_pr['base'].get('repo')), 'CI_PR_SOURCE_CHANGED')
+        identity = pr_identity(current_pr, pr_number, source)
         if current_pr.get('mergeable') is False and current_pr.get('mergeable_state') == 'dirty':
             source_commit = commit(api, source)
             installed_tree = tree(api, commit(api, main))
-            proof = resolve_conflicted_pr(api, current_pr, main, installed_tree, source_commit, tree(api, source_commit), now)
+            proof = resolve_conflicted_pr(api, current_pr, main, installed_tree, source_commit, tree(api, source_commit), now,
+                                          review_profile_path)
             latest = api.request(f'{PREFIX}/pulls/{pr_number}')
-            require(latest.get('state') == 'open' and latest['head']['sha'] == source
-                    and latest['base']['sha'] == main and latest.get('mergeable') is False
+            require(pr_identity(latest, pr_number, source) == identity and latest.get('mergeable') is False
                     and latest.get('mergeable_state') == 'dirty', 'CI_PR_SOURCE_CHANGED')
             require(api.request(f'{PREFIX}/git/ref/heads/main').get('object', {}).get('sha') == main, 'CI_MAIN_MOVED')
             return proof
+        require(identity[1] == main, 'CI_PR_SOURCE_CHANGED')
         tested = sha(current_pr.get('merge_commit_sha'))
     elif kind == 'release':
         require(pr_number is None, 'CI_RELEASE_SOURCE_INVALID')
@@ -395,7 +419,7 @@ def verify_full_ci(api, source, kind, pr_number=None, now=None):
     if current_pr:
         require([p.get('sha') for p in tested_commit.get('parents', [])] == [main, source], 'CI_MERGE_PARENTS_MISMATCH')
     trusted_tree, candidate_tree = tree(api, commit(api, main)), tree(api, tested_commit)
-    profile = reviewed_dev_policy(api, trusted_tree, candidate_tree, current_pr, source_commit) if current_pr else None
+    profile = reviewed_dev_policy(api, trusted_tree, candidate_tree, current_pr, source_commit, review_profile_path) if current_pr else None
     different_tree = tested_commit['tree']['sha'] != source_commit['tree']['sha']
     require(not different_tree or profile is not None, 'CI_MERGE_TREE_DIFFERS_REBASE_REQUIRED')
     expected = profile[0] if profile is not None else trusted_tree
@@ -420,6 +444,6 @@ def verify_full_ci(api, source, kind, pr_number=None, now=None):
     require(api.request(f'{PREFIX}/git/ref/heads/main').get('object', {}).get('sha') == main, 'CI_MAIN_MOVED')
     if current_pr:
         latest = api.request(f'{PREFIX}/pulls/{pr_number}')
-        require(latest.get('state') == 'open' and latest.get('head', {}).get('sha') == source
-                and latest.get('base', {}).get('sha') == main and latest.get('merge_commit_sha') == tested, 'CI_PR_SOURCE_CHANGED')
+        require(pr_identity(latest, pr_number, source) == identity
+                and latest.get('merge_commit_sha') == tested, 'CI_PR_SOURCE_CHANGED')
     return proof

@@ -326,7 +326,8 @@ def transition(m: dict, previous: dict | None) -> bool:
     return any(environment(previous, c) != environment(m, c) or mounts(previous, c) != mounts(m, c) for c in COMPONENTS)
 
 
-def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[dict] | None = None) -> dict:
+def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[dict] | None = None,
+          *, reserve: Callable[[dict], None] | None = None) -> dict:
     config_change = transition(m, previous)
     old_manifest = previous or m
     existing = preflight(m, cloud, receipts)
@@ -347,6 +348,10 @@ def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[di
         verify_access(m, cloud, component)
         before[component]["servingRevisions"] = {revision: inspect_revision(old_manifest, cloud, component, revision, exact_image=previous is not None)
             for revision in before[component]["traffic"]}
+    # Protected transports durably reserve the entire observed baseline before
+    # the first revision update. A lost response must not discard recovery data.
+    if reserve is not None:
+        reserve({"before": before, "revisionSuffix": expected_revision})
     after = {}
     for component in ORDER:
         # Fail before changing another component if a concurrent writer changed

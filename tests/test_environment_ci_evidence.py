@@ -252,6 +252,9 @@ class FullCITests(unittest.TestCase):
 
     def test_concurrent_main_or_pr_changes_abort_after_download(self):
         for mutate in [lambda a: setattr(a, 'main', HEAD), lambda a: a.pr['head'].update(sha=MAIN),
+                       lambda a: a.pr.update(number=13), lambda a: a.pr['head'].update(ref='renamed'),
+                       lambda a: a.pr['head']['repo'].update(id=9), lambda a: a.pr['base']['repo'].update(full_name='fork/repo'),
+                       lambda a: a.pr['base'].update(ref='test'),
                        lambda a: a.pr.update(merge_commit_sha=MAIN), lambda a: a.run.update(conclusion='failure'),
                        lambda a: a.artifacts[0].update(expired=True)]:
             api = API(); api.after_download = lambda: mutate(api)
@@ -309,7 +312,7 @@ class ReviewedPolicyTests(unittest.TestCase):
 
     def install(self):
         data=json.dumps(self.profile).encode()
-        entry={'path':'scripts/environments/reviewed-dev-policy.json','mode':'100644','type':'blob','sha':blob(data)}
+        entry={'path':getattr(self, 'profile_path', ci.STATIC_REVIEW_PROFILE),'mode':'100644','type':'blob','sha':blob(data)}
         rows=self.api.trees[MAIN_TREE]['tree']
         rows[:]=[r for r in rows if r['path'] != entry['path']]+[entry]
         self.api.blobs[entry['sha']]={'sha':entry['sha'],'encoding':'base64','content':base64.b64encode(data).decode()}
@@ -318,6 +321,25 @@ class ReviewedPolicyTests(unittest.TestCase):
         proof=verify(self.api)
         self.assertEqual((proof['runId'],proof['testedSha'],proof['sourceTree']),(51,HEAD,TREE))
         self.assertEqual((proof['prospectiveMerge']['runId'],proof['prospectiveMerge']['testedSha']),(50,MERGE))
+
+    def test_fixed_runtime_profile_is_separate_and_keeps_both_first_attempt_receipts(self):
+        row = next(row for row in self.api.trees[MAIN_TREE]['tree'] if row['path'] == ci.STATIC_REVIEW_PROFILE)
+        row['path'] = ci.RUNTIME_REVIEW_PROFILE
+        with self.assertRaisesRegex(ci.EvidenceError, 'REBASE_REQUIRED'):
+            verify(self.api)
+        proof = ci.verify_full_ci(self.api, HEAD, 'dev', 12, now=NOW,
+                                  review_profile_path=ci.RUNTIME_REVIEW_PROFILE)
+        self.assertEqual((proof['runId'], proof['prospectiveMerge']['runId']), (51, 50))
+        self.head.run['run_attempt'] = 2
+        with self.assertRaises(ci.EvidenceError):
+            ci.verify_full_ci(self.api, HEAD, 'dev', 12, now=NOW,
+                              review_profile_path=ci.RUNTIME_REVIEW_PROFILE)
+
+    def test_arbitrary_review_profile_path_is_rejected_before_any_github_read(self):
+        before = list(self.api.reads)
+        with self.assertRaisesRegex(ci.EvidenceError, 'PROFILE_PATH_FORBIDDEN'):
+            ci.verify_full_ci(self.api, HEAD, 'dev', 12, now=NOW, review_profile_path='candidate/policy.json')
+        self.assertEqual(self.api.reads, before)
 
     def test_source_or_candidate_supplied_profile_cannot_install_trust(self):
         profile=self.api.trees[MAIN_TREE]['tree'].pop()
@@ -389,6 +411,122 @@ class ReviewedPolicyTests(unittest.TestCase):
         self.assertEqual(proof['resolutionHeadSha'],resolved)
         self.assertEqual(proof['resolutionPr'],23)
         self.assertEqual(proof['prospectiveMerge']['testedSha'],companion['merge_commit_sha'])
+
+    def test_conflicted_runtime_profile_requires_companion_pr_and_later_exact_source_receipt(self):
+        self.profile_path = ci.RUNTIME_REVIEW_PROFILE
+        self.api.trees[MAIN_TREE]['tree'] = [row for row in self.api.trees[MAIN_TREE]['tree']
+                                           if row['path'] != ci.STATIC_REVIEW_PROFILE]
+        resolved, companion = self.conflicted()
+        # GitHub retains this recorded base on the held PR after main moves,
+        # while its separate conflict-resolution PR binds actual current main.
+        self.api.pr['base']['sha'] = self.profile['baseline']
+        def runtime_verify():
+            return ci.verify_full_ci(self.api, HEAD, 'dev', 12, now=NOW,
+                                      review_profile_path=ci.RUNTIME_REVIEW_PROFILE)
+        proof = runtime_verify()
+        self.assertEqual((proof['sourceHeadSha'], proof['resolutionHeadSha']), (HEAD, resolved))
+        self.assertEqual(proof['prospectiveMerge']['testedSha'], companion['merge_commit_sha'])
+        with self.assertRaisesRegex(ci.EvidenceError, 'MERGE_UNAVAILABLE'):
+            verify(self.api)
+        for field, value in (('run_started_at', date(-140)), ('run_attempt', 2), ('conclusion', 'failure')):
+            previous = self.head.run[field]
+            self.head.run[field] = value
+            with self.subTest(field=field), self.assertRaises(ci.EvidenceError):
+                runtime_verify()
+            self.head.run[field] = previous
+        self.api.commits[resolved]['parents'].reverse()
+        with self.assertRaisesRegex(ci.EvidenceError, 'RESOLUTION_PARENTS'):
+            runtime_verify()
+
+    def test_conflicted_original_base_accepts_only_current_main_or_reviewed_baseline(self):
+        resolved, _ = self.conflicted()
+        for recorded in (MAIN, self.profile['baseline']):
+            self.api.pr['base']['sha'] = recorded
+            proof = verify(self.api)
+            self.assertEqual((proof['testedSha'], proof['resolutionHeadSha']), (HEAD, resolved))
+            self.assertEqual((proof['runId'], proof['prospectiveMerge']['runId']), (51, 50))
+        self.api.downloads.clear()
+        other_ancestor = '5' * 40
+        self.api.commits[other_ancestor] = {'sha': other_ancestor, 'parents': [{'sha': self.profile['baseline']}],
+                                           'tree': {'sha': MAIN_TREE}}
+        for recorded in (other_ancestor, HEAD):
+            self.api.pr['base']['sha'] = recorded
+            with self.subTest(base=recorded), self.assertRaisesRegex(ci.EvidenceError, 'REVIEWED_PR_BASE_MISMATCH'):
+                verify(self.api)
+        self.assertEqual(self.api.downloads, [])
+
+    def test_stale_recorded_base_is_never_accepted_outside_explicit_dirty_path(self):
+        self.conflicted()
+        self.api.pr['base']['sha'] = self.profile['baseline']
+        self.api.pr['merge_commit_sha'] = MERGE
+        for mergeable, state in ((True, 'clean'), (None, 'unknown'), (False, 'unknown'), (True, 'dirty'), (0, 'dirty')):
+            self.api.pr.update(mergeable=mergeable, mergeable_state=state)
+            with self.subTest(mergeable=mergeable, state=state), self.assertRaisesRegex(ci.EvidenceError, 'PR_SOURCE_CHANGED'):
+                verify(self.api)
+        self.assertEqual(self.api.downloads, [])
+
+    def test_stale_recorded_base_requires_the_matching_installed_profile(self):
+        self.conflicted()
+        self.api.pr['base']['sha'] = self.profile['baseline']
+        for field, value in (('pr', 21), ('source', MAIN), ('tree', MAIN_TREE), ('baseline', '5' * 40)):
+            original = self.profile[field]
+            self.profile[field] = value
+            self.install()
+            with self.subTest(field=field), self.assertRaises(ci.EvidenceError):
+                verify(self.api)
+            self.profile[field] = original
+        self.install()
+        self.api.trees[MAIN_TREE]['tree'] = [r for r in self.api.trees[MAIN_TREE]['tree']
+                                           if r['path'] != ci.STATIC_REVIEW_PROFILE]
+        with self.assertRaisesRegex(ci.EvidenceError, 'MERGE_UNAVAILABLE'):
+            verify(self.api)
+        self.assertEqual(self.api.downloads, [])
+
+    def test_conflicted_held_pr_identity_is_checked_before_and_after_evidence(self):
+        mutations = [lambda a: a.pr.update(number=13), lambda a: a.pr.update(number=12.0),
+            lambda a: a.pr.update(state='closed'), lambda a: a.pr['head'].update(sha=MAIN),
+            lambda a: a.pr['head'].update(ref=None), lambda a: a.pr['head'].update(ref=''),
+            lambda a: a.pr['head']['repo'].update(id=9), lambda a: a.pr['head']['repo'].update(full_name='fork/repo'),
+            lambda a: a.pr['base'].update(ref='test'), lambda a: a.pr['base'].update(sha=None),
+            lambda a: a.pr['base']['repo'].update(id=9), lambda a: a.pr['base']['repo'].update(full_name='fork/repo'),
+            lambda a: a.pr.update(head=None), lambda a: a.pr.update(base=None)]
+        for after_evidence in (False, True):
+            for index, mutate in enumerate(mutations):
+                self.setUp()
+                self.conflicted()
+                self.api.pr['base']['sha'] = self.profile['baseline']
+                if after_evidence:
+                    self.api.after_download = lambda: mutate(self.api)
+                else:
+                    mutate(self.api)
+                with self.subTest(after_evidence=after_evidence, mutation=index), self.assertRaisesRegex(ci.EvidenceError, 'PR_SOURCE_CHANGED'):
+                    verify(self.api)
+                self.assertEqual(self.api.downloads, [200] if after_evidence else [])
+
+    def test_conflicted_held_branch_base_and_dirty_state_cannot_change_during_evidence(self):
+        mutations = [lambda a: a.pr['head'].update(ref='renamed'), lambda a: a.pr['base'].update(sha=MAIN),
+            lambda a: a.pr.update(mergeable=True), lambda a: a.pr.update(mergeable_state='clean')]
+        for index, mutate in enumerate(mutations):
+            self.setUp()
+            self.conflicted()
+            self.api.pr['base']['sha'] = self.profile['baseline']
+            self.api.after_download = lambda: mutate(self.api)
+            with self.subTest(mutation=index), self.assertRaisesRegex(ci.EvidenceError, 'PR_SOURCE_CHANGED'):
+                verify(self.api)
+            self.assertEqual(self.api.downloads, [200])
+
+    def test_conflicted_actual_main_and_companion_remain_bound_through_final_readback(self):
+        mutations = [lambda a, p: setattr(a, 'main', HEAD), lambda a, p: p['base'].update(sha=HEAD),
+            lambda a, p: p['head'].update(sha=HEAD), lambda a, p: p.update(merge_commit_sha=HEAD),
+            lambda a, p: p.update(state='closed')]
+        for index, mutate in enumerate(mutations):
+            self.setUp()
+            _, companion = self.conflicted()
+            self.api.pr['base']['sha'] = self.profile['baseline']
+            self.api.after_download = lambda: mutate(self.api, companion)
+            with self.subTest(mutation=index), self.assertRaises(ci.EvidenceError):
+                verify(self.api)
+            self.assertEqual(self.api.downloads, [200])
 
     def test_conflicted_source_denies_unreviewed_resolutions_and_stale_parents(self):
         resolved,companion=self.conflicted()
