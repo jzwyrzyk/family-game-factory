@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T16:58:58.730Z",
-      "sourceDigest": "6bec7a65150db19aa0a09eef47dcd3edaa2265ae907d39a67a983132a67bb948",
+      "reviewedAt": "2026-11-30T17:43:03.469Z",
+      "sourceDigest": "236e71b30f6d5d38bb44c3b184f18bef06b29d06e7a1474103b3b94a41703d8f",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled the exact merged PR 226 candidate, retained DEV-only static TEST hold through operations-only descendants, and documented the approved setup versus observed GitHub environment and still-unavailable cloud access. Corrected dispatcher migration to the actual five existing pins with the update pin withheld until cloud readback; preserved runtime, IAP, recovery and provider boundaries.",
+      "reviewReason": "Recorded the completed protected PR264 merge and exact first-attempt main receipt, private dispatcher PR1 merge and five-pin settings readback with the update pin absent, plus observed post-merge TEST holds and unchanged deployment inventory. Preserved the earlier environment observation, historical source receipts and cloud-access blocker; no application, workflow, permission or runtime change is included.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

@@ -1,5 +1,52 @@
 # Jems delivery state
 
+## November 30 · DEV operations and dispatcher installed; runtime pending
+
+[PR #264](https://github.com/jzwyrzyk/family-game-factory/pull/264) merged at
+17:15:44 UTC as protected operations source
+`e301ae4ac0423ccdefcca1b8124c36eb0f0b890e`, tree
+`8c9175f60bc17846ff30f66b7cce86fb9d62344a`. All nine first-attempt PR workflows
+passed, including the full [Arcade run 46468915003](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46468915003).
+The application candidate remains exact `66daca7`; all 974 application, public
+asset and server paths are unchanged by the operations integration.
+
+The automatic main [Arcade run 46471323688](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46471323688)
+completed successfully at 17:27:01 UTC on attempt one. The actual shared verifier
+accepted its digest-verified receipt for exact source `e301ae4`, tree `8c9175f`,
+all 14 suites and all 153 commands. Receipt artifact `15404641874` has archive
+SHA-256 `721135db2a3f69d35305fc946dab9eb76a8c1f788e1680f88b330cd92002342b`.
+Build artifact `15403991045` was independently read back as source-bound and
+unexpired, with archive digest
+`9471200d702f89b71df994006c274a2ec04caf9743ec5d285cd6d749af1ca910`;
+its archive was not downloaded in that read-only replay. Any later CI reuse
+must still authenticate and verify the receipt and build bytes itself.
+
+The existing private [DEV dispatcher PR #1](https://github.com/family-game-factory-lab/jems-release-dispatch-dev/pull/1)
+merged at 17:18:38 UTC as `f10ea86163dc8418ed4ddc1bcc57eb33894bd30f`, tree
+`c3343c3b1e4becad6012f592f8b902340c8eed3e`. Its independently reviewed workflow
+blob is `c10a183eea4924cc1890950f054a4736f0e98d7a`, rendered at public
+`e301ae4ac0423ccdefcca1b8124c36eb0f0b890e` with initiator SHA-256
+`fba0de062ba406f10b910c8876aac931f925954401a15bea232f9a4d89fdfe12`.
+
+The four existing phase pins were updated before the global pin. By 17:39:31
+UTC, a full GitHub settings reload and table readback verified all five at
+private commit `f10ea86163dc8418ed4ddc1bcc57eb33894bd30f`:
+
+- `DEV_API_DISPATCH_APPROVED_SHA`
+- `DEV_FOUNDATION_DISPATCH_APPROVED_SHA`
+- `DEV_IMAGE_DISPATCH_APPROVED_SHA`
+- `DEV_CREATE_DISPATCH_APPROVED_SHA`
+- `DISPATCHER_APPROVED_SHA` (saved last)
+
+`DEV_UPDATE_DISPATCH_APPROVED_SHA` was absent. Public protected main and private
+main were reread at the exact commits above. The private run inventory remained
+23 runs, latest `46367946840`, with no active run; no operation was dispatched.
+The runbook's public source integration and private source/pin migration steps
+are complete. Cloud updater installation, the bounded build-access renewal,
+new images and runtime promotion remain pending; the last verified DEV runtime
+is still application `799b5ac`. The environment observation below remains the
+earlier 16:42 UTC readback and is not presented as a new settings check.
+
 ## November 30 · Merged DEV source and approved updater setup
 
 [PR #226](https://github.com/jzwyrzyk/family-game-factory/pull/226) merged at
@@ -14,7 +61,7 @@ also passed on its first attempt with all 14 suites / 153 commands. Its
 digest-verified artifact `15385146895` passed an independent read-only replay of
 the installed merged-release verifier. [Exact receipt identity](docs/operations/DEV-RUNTIME-UPDATES.md#source-and-ci-gates).
 
-The operations follow-up accepts that verified merged source through the
+The operations follow-up installed by #264 accepts that verified merged source through the
 existing full release-CI gate, while preserving the draft profile and its
 separate evidence rules. It fetches exact immutable candidate bytes, verifies
 the PR merge parents/tree and current-main ancestry, and repeats identity checks
@@ -34,9 +81,9 @@ The approved cloud setup and at-most-four-hour image access renewal still need
 their live plan/readback. A managed GCP administrator connector/CLI is unavailable,
 and the earlier Console 403 remains the access limitation; owner authorization
 is already recorded. No new cloud trust, images, runtime or provider activation
-is claimed. After public source integration, the private dispatcher source and
-five existing pins may migrate in the documented order. Its new update pin stays
-absent until cloud readbacks pass. [Setup and release procedure](docs/operations/DEV-RUNTIME-UPDATES.md).
+is claimed. The public/private source integration and five-pin migration are
+recorded above. The new update pin stays absent until cloud readbacks pass.
+[Setup and release procedure](docs/operations/DEV-RUNTIME-UPDATES.md).
 
 ## November 30 · Static TEST hold retained through DEV operations
 
@@ -50,6 +97,16 @@ and ancestry checks keep operations-only descendants of `66daca7` held before
 artifacts or traffic. Application and build-input changes retain ordinary TEST
 policy. The new application still needs a separate image release and signed-in
 acceptance on the four-service DEV site.
+
+After #264 merged, [controller run 46471502029](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46471502029/job/142034407198)
+logged `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` at 17:17:09 UTC; deployment and
+deployed-browser jobs were skipped. [Run 46471457606](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46471457606)
+independently reported the same hold at 17:16:55 UTC. A full nine-deployment TEST
+UI reload by 17:39:31 UTC still showed active source
+`3da283d718b851e18cbc1dc661c76140d0e8617c`, deployed November 30 at 03:49 EST
+(08:49 UTC), with no `66daca7` or `e301ae4` TEST deployment. The controller logs
+and deployment-history observation establish this hold; CI success alone does
+not establish it.
 
 ## November 30 · DEV sign-in repair joined the drawing and family release
 
@@ -89,8 +146,8 @@ The selected integration retained #226 as the DEV application route, combined
 #247 head `4b0f25713ddb36a4d845bd3a7bbb2a3b81957562`, and reconciled protected
 operations source. Earlier exact-head hosted results remain scoped to their
 original branches; the merged-source qualification is recorded above. The
-protected routine image-update source is installed, with the merged-candidate
-follow-up prepared here. Existing first-runtime automation verifies installed
+protected routine image-update source and its merged-candidate follow-up are
+installed. Existing first-runtime automation verifies installed
 services but does not update them. Cloud setup and fresh images remain pending.
 
 The stable DEV manifest uses the connected household route. It can exercise
@@ -134,9 +191,10 @@ This follow-up preserves the approved product CSS and every drawing assertion.
 The isolated fixture now serves real public assets through the shared browser
 server and decodes the approved scene illustration before its artwork checks.
 The production build, exact tablet-art browser test, 122 CI-contract tests and
-18 documentation-contract tests pass locally. Fresh hosted qualification of the
-corrected source remains pending; no uninterrupted broad local pass or new DEV
-runtime is claimed here.
+18 documentation-contract tests passed locally. At that earlier observation,
+fresh hosted qualification of the corrected source was pending; the later
+merged-source receipts are recorded above. No uninterrupted broad local pass
+or new DEV runtime is attributed to that earlier checkpoint.
 
 
 ## November 29 · Drawing merged into family-readiness
