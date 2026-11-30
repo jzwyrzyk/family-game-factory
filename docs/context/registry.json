@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T18:11:29.201Z",
-      "sourceDigest": "a5f52bf213c219498ad0fb3b5a25babc0d4ff9a0e4c94dee90e48931a16425ac",
+      "reviewedAt": "2026-11-30T18:22:28.588Z",
+      "sourceDigest": "44d37a3c7ee1e2f2f872c588b4c05691d824b82abd35d889b9183f20e62a9407",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the DEV updater stop on the scheduled documentation check and the reviewed-source procedure verifying both exact successful checks before merged-source qualification.",
+      "reviewReason": "Document the future current-main two-parent DEV release, independent associated PR and tree checks, complete CI before fresh build access, and the original first-runtime boundary.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

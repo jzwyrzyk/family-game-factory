@@ -20,6 +20,10 @@ import dev_foundation_plan as planner
 import dev_images as images
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts/environments'))
+import github as environment_github
+import ci_evidence
+
 PR = 226
 ENVIRONMENT = 'jems-dev-runtime-images'
 WORKFLOW_PATH = f'.github/workflows/{ENVIRONMENT}.yml'
@@ -85,19 +89,39 @@ def github(path):
     return json.loads(planner.command(['gh', 'api', f'repos/{planner.REPOSITORY}/{path}']))
 
 
-def candidate_record(pr):
+def candidate_record(pr, number=PR):
     require(isinstance(pr, dict), 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
     head, base = pr.get('head', {}), pr.get('base', {})
-    require(type(pr.get('number')) is int and pr['number'] == PR
+    require(type(pr.get('number')) is int and pr['number'] == number
             and isinstance(head, dict) and isinstance(base, dict)
-            and head.get('ref') == 'execution/coordinated-activation' and base.get('ref') == 'main'
+            and isinstance(head.get('ref'), str) and head['ref'] and base.get('ref') == 'main'
+            and (number != PR or head['ref'] == 'execution/coordinated-activation')
             and all(isinstance(value.get('sha'), str) and re.fullmatch(r'[a-f0-9]{40}', value['sha'])
                     and isinstance(value.get('repo'), dict) and value['repo'].get('id') == 1458033181
                     and value['repo'].get('full_name') == planner.REPOSITORY for value in (head, base)),
             'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
     return {'state': pr.get('state'), 'draft': pr.get('draft'), 'merged': pr.get('merged'),
-            'head': head['sha'], 'base': base['sha'],
+            'head': head['sha'], 'branch': head['ref'], 'base': base['sha'],
             'merge': pr.get('merge_commit_sha') if pr.get('state') == 'closed' else None}
+
+
+def verify_merged_identity(request, current):
+    require(current['state'] == 'closed' and current['draft'] is False and current['merged'] is True
+            and current['merge'] == request['candidate'], 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    merged = github(f"git/commits/{request['candidate']}")
+    head = github(f"git/commits/{current['head']}")
+    require(isinstance(merged, dict) and isinstance(head, dict)
+            and merged.get('sha') == request['candidate'] and head.get('sha') == current['head']
+            and isinstance(merged.get('parents'), list) and all(isinstance(p, dict) for p in merged['parents'])
+            and [p.get('sha') for p in merged['parents']] == [current['base'], current['head']]
+            and isinstance(merged.get('tree'), dict) and isinstance(head.get('tree'), dict)
+            and isinstance(head['tree'].get('sha'), str)
+            and re.fullmatch(r'[a-f0-9]{40}', head['tree']['sha'])
+            and merged.get('tree', {}).get('sha') == head['tree']['sha'], 'DEV_IMAGE_MERGED_CANDIDATE_MISMATCH')
+    comparison = github(f"compare/{request['candidate']}...{request['source']}")
+    require(isinstance(comparison, dict) and comparison.get('status') in ('ahead', 'identical')
+            and comparison.get('merge_base_commit', {}).get('sha') == request['candidate'],
+            'DEV_IMAGE_CANDIDATE_NOT_IN_CURRENT_MAIN')
 
 
 def verify_current(request):
@@ -109,26 +133,63 @@ def verify_current(request):
         require(current['head'] == request['candidate'], 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
         kind = 'dev'
     else:
-        require(current['state'] == 'closed' and current['draft'] is False and current['merged'] is True
-                and current['merge'] == request['candidate'], 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
-        merged = github(f"git/commits/{request['candidate']}")
-        head = github(f"git/commits/{current['head']}")
-        require(isinstance(merged, dict) and isinstance(head, dict)
-                and merged.get('sha') == request['candidate'] and head.get('sha') == current['head']
-                and isinstance(merged.get('parents'), list) and all(isinstance(p, dict) for p in merged['parents'])
-                and [p.get('sha') for p in merged['parents']] == [current['base'], current['head']]
-                and isinstance(merged.get('tree'), dict) and isinstance(head.get('tree'), dict)
-                and isinstance(head['tree'].get('sha'), str)
-                and re.fullmatch(r'[a-f0-9]{40}', head['tree']['sha'])
-                and merged.get('tree', {}).get('sha') == head['tree']['sha'], 'DEV_IMAGE_MERGED_CANDIDATE_MISMATCH')
-        comparison = github(f"compare/{request['candidate']}...{request['source']}")
-        require(isinstance(comparison, dict) and comparison.get('status') in ('ahead', 'identical')
-                and comparison.get('merge_base_commit', {}).get('sha') == request['candidate'],
-                'DEV_IMAGE_CANDIDATE_NOT_IN_CURRENT_MAIN')
+        verify_merged_identity(request, current)
         kind = 'release'
     require(candidate_record(github(f'pulls/{PR}')) == current, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
     protected.current_main(request['source'])
     return kind
+
+
+def current_main_application(request):
+    # Keep the historical draft and exact merged #226 paths in their original
+    # verifier. Only the live main tip is selectable for later application PRs.
+    return (request['candidate'] == request['source']
+            and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE)
+
+
+def associated_pr(candidate):
+    rows = github(f'commits/{candidate}/pulls?per_page=2')
+    require(isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)
+            and rows[0].get('merge_commit_sha') == candidate
+            and type(rows[0].get('number')) is int and rows[0]['number'] > 0
+            and rows[0]['number'] != PR, 'DEV_IMAGE_UNIQUE_MERGED_PR_REQUIRED')
+    return rows[0]['number']
+
+
+def verify_update_candidate(request):
+    if not current_main_application(request):
+        return verify_current(request)
+    candidate = request['candidate']
+    require(isinstance(candidate, str) and re.fullmatch(r'[a-f0-9]{40}', candidate),
+            'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
+    protected.current_main(candidate)
+    number = associated_pr(candidate)
+    current = candidate_record(github(f'pulls/{number}'), number)
+    verify_merged_identity(request, current)
+    # Require forward history from the original reviewed release, or from the
+    # previous live candidate when the runtime update descriptor provides it.
+    previous = request.get('previousCandidate', environment_github.DEV_ONLY_MERGED_SOURCE)
+    require(isinstance(previous, str) and re.fullmatch(r'[a-f0-9]{40}', previous) and previous != candidate,
+            'DEV_IMAGE_PRIOR_SOURCE_REQUIRED')
+    comparison = github(f'compare/{previous}...{candidate}')
+    require(comparison.get('status') == 'ahead' and comparison.get('merge_base_commit', {}).get('sha') == previous,
+            'DEV_IMAGE_FORWARD_MERGE_REQUIRED')
+    require(associated_pr(candidate) == number and candidate_record(github(f'pulls/{number}'), number) == current,
+            'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    protected.current_main(candidate)
+    return 'release'
+
+
+def qualify_image_source(request):
+    kind = verify_update_candidate(request)
+    if current_main_application(request):
+        api = environment_github.GitHub()
+        policy = environment_github.required_checks(json.loads((ROOT / 'ops/github-main-ruleset.json').read_text()))
+        require(environment_github.required_checks_pass(api, request['candidate'], policy),
+                'DEV_IMAGE_REQUIRED_CHECKS_NOT_VERIFIED')
+        proof = ci_evidence.verify_full_ci(api, request['candidate'], 'release')
+        require(isinstance(proof, dict) and verify_update_candidate(request) == kind,
+                'DEV_IMAGE_FULL_CI_NOT_VERIFIED')
 
 
 def plan_creation_time(request, phase):
@@ -290,7 +351,7 @@ def verify_retry_predecessor(cloud, manifest, retry, root):
     return {'buildId': app['buildId'], 'receiptGeneration': generation, 'images': app['images']}
 
 
-def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_current, clock=protected.utc_now):
+def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_update_candidate, clock=protected.utc_now):
     cloud.verify_target()
     manifest = {**proposal['target'], 'sourceSha': proposal['candidate']}
     pending = {}
@@ -357,7 +418,7 @@ def main():
         with planner.plan_stage('protected_image_source'):
             request = context(os.environ, args.phase)
             target = planner.target(os.environ.get('DEV_PROJECT_NUMBER'))
-            verify_current(request)
+            qualify_image_source(request)
             if request.get('servicesRetry'):
                 verify_original_run(request)
             if args.phase != 'plan':

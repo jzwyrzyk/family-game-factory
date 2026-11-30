@@ -67,6 +67,69 @@ class CandidateSourceTests(unittest.TestCase):
             f'compare/{candidate}...{SOURCE}': {'status': 'ahead', 'merge_base_commit': {'sha': candidate}},
         }
 
+    def next_merge(self):
+        self.merged()
+        candidate = self.values['candidate']
+        self.values['source'] = candidate
+        self.pr.update(number=310)
+        self.pr['head']['ref'] = 'feature/new-application'
+        self.records.update({
+            f'commits/{candidate}/pulls?per_page=2': [{'number': 310, 'merge_commit_sha': candidate}],
+            'pulls/310': self.pr,
+            f'compare/{candidate}...{candidate}': {'status': 'identical', 'merge_base_commit': {'sha': candidate}},
+        })
+        prior = runtime.environment_github.DEV_ONLY_MERGED_SOURCE
+        self.records[f'compare/{prior}...{candidate}'] = {'status': 'ahead', 'merge_base_commit': {'sha': prior}}
+        return candidate, prior
+
+    def test_future_merged_application_and_legacy_creation_are_separate(self):
+        self.next_merge()
+        self.assertEqual(runtime.verify_update_candidate(self.values), 'release')
+        self.assertEqual(self.main.call_count, 2)
+        with self.assertRaises(runtime.planner.DevError):
+            runtime.verify_current(self.values)
+
+    def test_future_merge_rejects_wrong_association_identity_tree_or_baseline(self):
+        candidate, prior = self.next_merge()
+        association = f'commits/{candidate}/pulls?per_page=2'
+        different_prior = '8' * 40
+        cases = [
+            (association, []),
+            (association, self.records[association] * 2),
+            (association, [{'number': 226, 'merge_commit_sha': candidate}]),
+            (association, [{'number': 310, 'merge_commit_sha': prior}]),
+            ('pulls/310', {**self.pr, 'base': {**self.pr['base'], 'ref': 'other'}}),
+            ('pulls/310', {**self.pr, 'head': {**self.pr['head'], 'repo': {'id': 1}}}),
+            ('pulls/310', {**self.pr, 'merged': False}),
+            (f'git/commits/{candidate}', {**self.records[f'git/commits/{candidate}'], 'parents': []}),
+            (f'git/commits/{candidate}', {**self.records[f'git/commits/{candidate}'], 'tree': {'sha': prior}}),
+            (f'compare/{prior}...{candidate}', {'status': 'behind', 'merge_base_commit': {'sha': candidate}}),
+        ]
+        for endpoint, value in cases:
+            with self.subTest(endpoint=endpoint), patch.dict(self.records, {endpoint: value}), self.assertRaises(runtime.planner.DevError):
+                runtime.verify_update_candidate(self.values)
+        self.records[f'compare/{different_prior}...{candidate}'] = {'status': 'diverged', 'merge_base_commit': {'sha': prior}}
+        with self.assertRaisesRegex(runtime.planner.DevError, 'FORWARD_MERGE_REQUIRED'):
+            runtime.verify_update_candidate({**self.values, 'previousCandidate': different_prior})
+
+    def test_future_build_requires_checks_full_release_ci_and_final_source_readback(self):
+        candidate, _ = self.next_merge()
+        with patch.object(runtime.environment_github, 'required_checks_pass', return_value=False) as checks, \
+             patch.object(runtime.ci_evidence, 'verify_full_ci', return_value={'full': True}) as ci:
+            with self.assertRaisesRegex(runtime.planner.DevError, 'REQUIRED_CHECKS_NOT_VERIFIED'):
+                runtime.qualify_image_source(self.values)
+            ci.assert_not_called()
+            checks.return_value = True
+            runtime.qualify_image_source(self.values)
+            ci.assert_called_once_with(checks.call_args.args[0], candidate, 'release')
+            ci.return_value = None
+            with self.assertRaisesRegex(runtime.planner.DevError, 'FULL_CI_NOT_VERIFIED'):
+                runtime.qualify_image_source(self.values)
+            ci.return_value = {'full': True}
+            self.main.side_effect = [None, None, runtime.planner.DevError('CURRENT_PROTECTED_MAIN_REQUIRED')]
+            with self.assertRaisesRegex(runtime.planner.DevError, 'CURRENT_PROTECTED_MAIN_REQUIRED'):
+                runtime.qualify_image_source(self.values)
+
     def test_current_draft_remains_exact_and_rechecked(self):
         self.assertEqual(runtime.verify_current(self.values), 'dev')
         self.assertEqual(self.api.call_args_list, [call('pulls/226'), call('pulls/226')])

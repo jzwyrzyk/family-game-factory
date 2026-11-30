@@ -26,6 +26,14 @@ The owner's DEV-only hold also covers operations-only descendants of exact merge
 
 Every phase requires current protected main, the first workflow attempt, the fixed workflow path, the fixed repository/owner identity, the allocated DEV App bot as both actor and triggering actor, and the owner's approval of environment `jems-dev-runtime-update`. `inspect` and pre-promotion `rollback` retain the main/actor/owner gates but can observe or retire already sealed evidence after the candidate PR head moves. They cannot update a runtime image or send traffic to an old revision.
 
+### A subsequent merged DEV application
+
+For a subsequent application release, the reviewed two-parent PR merge must be the current protected main tip. Use this full SHA as both the candidate and operator source. The operator checks the commit's unique associated PR and independently re-reads its merged state, base, reviewed head and repository identities. The reviewed head tree must equal the merge tree. Unknown PR association, concurrent main movement or a changed tree stops the release. The first-runtime creation workflow and historical draft continue to bind PR #226.
+
+The existing read-only image plan, protected build and bounded access renewal authenticate the required GitHub checks and full first-attempt release receipt for a future candidate. The image workflow reads checks with its job-scoped GitHub token. The protected updater repeats full qualification at each release phase. Images must descend from the original merged application, and each runtime update must move forward from its observed previous candidate. Bind the previous manifest and image generations in the existing update inputs. Once main advances past a proposed future candidate, re-evaluate the new main tip through the same gates. Squash, rebase and direct push cannot prove the two-parent merge contract.
+
+A subsequent application merge follows the independent TEST rules. Review expected TEST behavior before merging when a release is limited to DEV. The live acceptance for this procedure requires a successful second merged release with authenticated DEV readback. Source qualification and offline tests alone establish no subsequent deployment.
+
 ## Approved authority and observed installation
 
 On November 30 the owner explicitly approved the exact updater environment, DEV trust/evidence additions, private dispatcher source and six pins, and a build-access renewal of no more than four hours followed by reader cleanup. At about 16:42 UTC, environment `jems-dev-runtime-update` (ID `28989906079`) passed a fresh readback: sole reviewer `jzwyrzyk` (`356692244`), `prevent_self_review=true`, `can_admins_bypass=false`, selected branch `main` only (one branch, zero tags), and the two exact bot variables below. No environment secret was added.

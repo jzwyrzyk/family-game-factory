@@ -117,7 +117,7 @@ def qualify_source(request, api=None):
         # Recovery/observation relies on the previously sealed stage and cannot
         # be stranded by a later PR head or an unrelated failing application CI.
         return None
-    kind = image_ops.verify_current(request)
+    kind = image_ops.verify_update_candidate(request)
     require(kind in ('dev', 'release'), 'DEV_UPDATE_SOURCE_KIND_INVALID')
     api = api or environment_github.GitHub()
     rules = json.loads((image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
@@ -131,7 +131,7 @@ def qualify_source(request, api=None):
     proof = ci_evidence.verify_full_ci(api, request['candidate'], kind, image_ops.PR if kind == 'dev' else None,
                                       review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
     require(isinstance(proof, dict), 'DEV_UPDATE_FULL_CI_NOT_VERIFIED')
-    require(image_ops.verify_current(request) == kind, 'DEV_UPDATE_SOURCE_CHANGED_DURING_CI')
+    require(image_ops.verify_update_candidate(request) == kind, 'DEV_UPDATE_SOURCE_CHANGED_DURING_CI')
     return proof
 
 
@@ -280,7 +280,7 @@ def execute(cloud, target, request, proof=None):
     if phase == 'prepare':
         verify_baseline(previous, cloud)
         release.verify_build_receipts(manifest, cloud, receipts)
-        image_ops.verify_current(request)
+        image_ops.verify_update_candidate(request)
         cloud.append(key + 'prepare-intent.json', {**evidence, 'status': 'DEV_UPDATE_PREPARE_STARTED',
                                                  'manifestSha256': fingerprint(manifest)})
         generation = cloud.append(key + 'manifest.json', manifest)
@@ -292,7 +292,7 @@ def execute(cloud, target, request, proof=None):
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
     if phase == 'stage':
         def reserve(snapshot):
-            image_ops.verify_current(request)
+            image_ops.verify_update_candidate(request)
             cloud.append(key + 'stage-intent.json', {**evidence, 'status': 'DEV_UPDATE_STAGE_STARTED', **snapshot})
         receipt = release.stage(manifest, cloud, previous, receipts, reserve=reserve)
         record = {**evidence, 'status': 'DEV_UPDATE_STAGED', 'receipt': receipt}
@@ -310,7 +310,7 @@ def execute(cloud, target, request, proof=None):
             require(observed['traffic'] == receipt['before'][component]['traffic'],
                     'DEV_UPDATE_TRAFFIC_CHANGED_REQUIRES_FORWARD_RECOVERY')
     else:
-        image_ops.verify_current(request)
+        image_ops.verify_update_candidate(request)
     # This create-only latch also blocks repeating an uncertain partial traffic
     # transition with a fresh workflow run. Inspect the recorded baseline first.
     cloud.append(key + phase + '-intent.json', {**evidence, 'status': 'DEV_UPDATE_' + phase.upper() + '_STARTED',
@@ -382,7 +382,7 @@ class Cloud(image_ops.Cloud):
                 require(self.request['operation'] == 'promote' and len(args) == 8
                         and args[4:7] == ('--region', self.target['region'], '--to-revisions'),
                         'DEV_UPDATE_TRAFFIC_ONLY_COMMAND_REQUIRED')
-            image_ops.verify_current(self.request)
+            image_ops.verify_update_candidate(self.request)
         else:
             allowed = (('projects', 'describe'), ('iam', 'service-accounts', 'describe'),
                        ('iam', 'service-accounts', 'keys', 'list'), ('run', 'services', 'list'),
