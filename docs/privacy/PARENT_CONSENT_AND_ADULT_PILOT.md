@@ -4,7 +4,9 @@ Private beta processing also requires the current family capability, platform sp
 
 This change adds a temporary authenticated adult development profile to the existing Jems website alongside ordinary child profiles. Once deployed and configured, switching to Adult (development) activates approved AI tools after the existing passphrase unlock. It needs neither another site nor a separate activation button. See [the adult release guide](../adult-pilot/VOICE_RELEASE_AND_UAT.md) for the session contract and deployment steps.
 
-## Parent choices in Grown-ups
+## Parent choices in For parents
+
+The [Parent Center](../family-beta/PARENT-EXPERIENCE.md) gates management and retained reports with explicit short-lived Parent Mode. Its server device version revokes copied management/export/request proofs on lock; local-only confirmation is clearly labeled and grants no online authority. Account recovery exposes only the enrollment form before unlock. Family beta uses the shared parent component; the household keeps its existing device/privacy controls inside the appropriate section. The separately authorized Adult Private permit and any explicit short Make together session retain their own scope and lifetime. Source preparation does not activate providers or establish guardian verification.
 
 The Connected family workshop uses trusted-device enrollment, the parent passphrase and a short parent-management unlock. Only that unlocked parent session can access `/v1/devices/privacy` and `/v1/devices/privacy/revoke`. Adult developer authorization and verified guardian consent are separate records; neither creates the other.
 

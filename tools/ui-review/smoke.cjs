@@ -33,7 +33,7 @@ const {standaloneInput}=require('./standalone-input.cjs');
 await page.selectOption('#experience','adult');await app().waitForFunction(()=>FG.store.current().id.startsWith('adult:'),{timeout:15000});
  await page.selectOption('#experience','child');await page.waitForTimeout(1000);
  await page.selectOption('#scenario','first-time');await app().locator('#studioWelcome').waitFor();await app().locator('[data-welcome-character="nova"]').click();await app().locator('#studioWelcomeMake').click();await app().locator('#page-studio').waitFor({state:'visible'});
- await page.selectOption('#scenario','empty');await page.waitForTimeout(1000);await go('parent');
+ await page.selectOption('#scenario','empty');await page.waitForTimeout(1000);await go('parent-section:learning');
  for(const grade of ['-1','0','1','2','3','4']){await page.selectOption('#grade',grade);await page.waitForTimeout(900);assert.equal(await app().evaluate(()=>FG.store.current().grade),Number(grade));}
  await page.click('#flag');await page.fill('#description','Review smoke: synthetic concern');await page.fill('#desired','Keep the chosen control visible.');await page.locator('#concernForm button[type="submit"]').click();
  await page.click('#findings');for(const [button,suffix] of [['#exportJSON','.json'],['#exportMarkdown','.md']]){const pending=page.waitForEvent('download');await page.click(button);const d=await pending;assert(d.suggestedFilename().endsWith(suffix));const file=await d.path(),text=fs.readFileSync(file,'utf8');assert(text.includes('Review smoke: synthetic concern'));if(suffix==='.json')assert.equal(JSON.parse(text).commit.length,40);}
@@ -41,5 +41,5 @@ await page.selectOption('#experience','adult');await app().waitForFunction(()=>F
  const broken=await app().locator('img').evaluateAll(es=>es.filter(e=>e.offsetWidth&&e.complete&&!e.naturalWidth).map(e=>e.src));assert.deepEqual(broken,[]);
  assert.deepEqual(network,[],'No external network requests');assert.deepEqual(errors,[],'No browser exceptions');
  const report={artifact,mode:input.url.startsWith('file:')?'file://, no server':'Single standalone file served on loopback',pages:visited,viewports:process.env.UI_REVIEW_FOCUS?0:4,overflows,errors,network};fs.writeFileSync('test-results/ui-review/results.json',JSON.stringify(report,null,2));console.log('PASS UI review',JSON.stringify(report));
- }catch(e){console.log('BROWSER ERRORS',errors);await page.screenshot({path:'test-results/ui-review/failure.png'});throw e;}finally{await browser.close();await input.close();}
+ }catch(e){console.error('SMOKE FAILURE',e);console.log('BROWSER ERRORS',errors);try{await page.screenshot({path:'test-results/ui-review/failure.png'});}catch(captureError){console.error('Failure screenshot unavailable:',captureError.message);}throw e;}finally{await browser.close();await input.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

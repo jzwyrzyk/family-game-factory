@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {standaloneInput}=require('./standalone-input.cjs');
+const {openArtMore}=require('../../tests/art-ui.cjs');
 
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH || (!process.env.CI && fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),args:['--no-sandbox']});
@@ -24,6 +25,7 @@ const {standaloneInput}=require('./standalone-input.cjs');
     for(const name of ['My Rock','Clover Cat','Rocket Bus','My Hill World'])await picker.getByRole('button',{name:new RegExp(name)}).waitFor();
     await picker.getByRole('button',{name:/My Rock/}).click();
     await frame.getByRole('button',{name:'Keep drawing',exact:true}).waitFor();
+    await openArtMore(frame);
     await frame.locator('#artPictureHunt').click();
     await frame.locator('#creationRun').waitFor();
     const app=page.frames().find(f=>f.parentFrame()===page.mainFrame());

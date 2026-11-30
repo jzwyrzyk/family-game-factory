@@ -1,3 +1,4 @@
+import {requireParentAccess} from '../parent/access';
 import {closeGameDirections,openGameDirections} from '../learning/early/game-directions';
 import {selectableGrades, gradeLabel, parseGradeOption, withinGrade, isEarlyGrade} from '../learning/grades';
 /* UI orchestration: game/learning engines remain independent. */
@@ -134,6 +135,7 @@ function renderParentReports(p){
  buttons.get(p.learningSubject==='language'?'language':'math').click();
 }
 async function saveParent(){
+ let grant; try {grant=await requireParentAccess('save learning settings');grant.assertCurrent();} catch(error){alert(error.message);return;}
  const grade=parseGradeOption($('parentGrade').value),choice=$('parentSubject').value,subject=choice==='both'?FG.learning.subject:choice,facts=choice!=='language'&&withinGrade(3,grade)?$('parentFacts').value.split(',').map(x=>x.trim().replace('×','x')).filter(Boolean):(FG.store.current().factTargets||[]).map(x=>x.replace('mul:',''));
  if(facts.length>20||facts.some(x=>!/^(?:[1-9]|1[0-2])x(?:[1-9]|1[0-2])$/.test(x))){alert('Use up to 20 facts like 8x7, with numbers from 1 to 12. Settings have not changed.');return;}
  try{await FG.store.changeLearningProfile({name:$('parentNickname').value,grade,learningSetupComplete:true,focus:$('parentFocus').value,skillFocus:$('parentSkill').value?[$('parentSkill').value]:[],intensity:$('parentIntensity').value,rate:Number($('parentRate').value),hints:$('parentHint').checked,punish:$('parentPunish').checked,factTargets:facts.map(x=>'mul:'+x),learningSubject:subject,allowSubjectSwitch:choice==='both',languageFocus:$('parentLanguageSkill').value?[$('parentLanguageSkill').value]:[]});profiles();loadParent();alert('Learning settings saved on this browser. Every game requires checkpoints.');}catch(error){alert(error.message);}
@@ -152,7 +154,7 @@ function bind(){
   else target.prepend(icon,...(target.childNodes.length?[document.createTextNode(' ')]:[]));
  });
  document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>gameOpen(b.dataset.game)));$('homeBtn').onclick=()=>page('home');$('playFeatured').onclick=()=>gameOpen('gum');$('exitGame').onclick=()=>page('home');$('improveThis').onclick=()=>{if(activeGameId)window.dispatchEvent(new CustomEvent('factory-remix-request',{cancelable:true,detail:{game:activeGameId}}))};$('gameHelp').onclick=()=>alert(FG.games[activeGameId]?.controls||'Use the controls shown in the game');
- if(FG.store.loadError){const notice=document.createElement('section');notice.id='storageRecovery';notice.className='panel learning-save-warning';notice.setAttribute('role','alert');const message=document.createElement('p');message.textContent=FG.store.loadError;const exportButton=document.createElement('button');exportButton.className='btn secondary';setIconLabel(exportButton,'download','Save original progress for recovery');exportButton.onclick=()=>download(FG.store.recoveryRaw,'family-game-factory-recovery.json');notice.append(message,exportButton);document.querySelector('main').prepend(notice);}
+ if(FG.store.loadError){const notice=document.createElement('section');notice.id='storageRecovery';notice.className='panel learning-save-warning';notice.setAttribute('role','alert');const message=document.createElement('p');message.textContent=FG.store.loadError;const exportButton=document.createElement('button');exportButton.className='btn secondary';setIconLabel(exportButton,'download','Save original progress for recovery');exportButton.onclick=async()=>{try{const grant=await requireParentAccess('save recovery data');grant.assertCurrent();download(FG.store.recoveryRaw,'family-game-factory-recovery.json');}catch(error){alert(error.message)}};notice.append(message,exportButton);document.querySelector('main').prepend(notice);}
  $('labSubjectMath').onclick=()=>selectLabSubject('math');$('labSubjectLanguage').onclick=()=>selectLabSubject('language');
  $('parentGrade').replaceChildren(...selectableGrades(import.meta.env.MODE === "early-preview").map(g=>new Option(gradeLabel(g),String(g))));
  $('parentGrade').onchange=populateSkills;$('parentSubject').onchange=populateSkills;$('parentRate').oninput=e=>$('parentRateValue').textContent=e.target.value;$('saveParent').onclick=saveParent;
@@ -161,7 +163,7 @@ function bind(){
  $('wizardNext').onclick=()=>{if(wizardStep===0&&!$('inventIdea').reportValidity())return;wizardStep=Math.min(2,wizardStep+1);showWizard()};$('wizardBack').onclick=()=>{wizardStep=Math.max(0,wizardStep-1);showWizard()};showWizard();
  $('remixGame').onchange=loadRemix;$('remixDifficulty').onchange=describeRemix;
  $('playRemix').onclick=()=>{const p=FG.store.current(),before=p.remixes;p.remixes={...p.remixes,[$('remixGame').value]:$('remixDifficulty').value};if(!FG.store.save()){p.remixes=before;$('remixStatus').textContent='Could not save your remix. Please try again.';return}gameOpen($('remixGame').value)};
- $('copyFeedback').onclick=async()=>{const data=FG.store.data.feedback;if(!data.length){alert('Save an idea first.');return}const txt=FG.bridge.developmentBrief(data);try{await navigator.clipboard.writeText(txt);alert('Copied! Paste into your ChatGPT game development conversation.')}catch(e){window.prompt('Copy these ideas:',txt)}};
+ $('copyFeedback').onclick=async()=>{try{const grant=await requireParentAccess('copy saved development ideas');grant.assertCurrent();}catch(error){alert(error.message);return;}const data=FG.store.data.feedback;if(!data.length){alert('Save an idea first.');return}const txt=FG.bridge.developmentBrief(data);try{await navigator.clipboard.writeText(txt);alert('Copied! Paste into your ChatGPT game development conversation.')}catch(e){window.prompt('Copy these ideas:',txt)}};
  // The shared backup coordinator installs these controls after writer-lock and
  // startup recovery checks. It owns all source replacement and rollback.
 }

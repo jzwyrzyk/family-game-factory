@@ -5,6 +5,7 @@ const path=require('node:path');
 const {once}=require('node:events');
 const {chromium}=require('playwright');
 const {start}=require('./browser-server.cjs');
+const {openArtMore}=require('./art-ui.cjs');
 
 (async()=>{
   const server=start(process.env.ANIMATION_DIST||'dist');
@@ -34,7 +35,7 @@ const {start}=require('./browser-server.cjs');
         });
         const original=Buffer.from(image,'base64');
         await page.setInputFiles('#artUpload',{name:'Mint rock.png',mimeType:'image/png',buffer:original});
-        const open=page.locator('#artAnimatePath');await open.click();
+        const open=page.locator('#artAnimatePath');await openArtMore(page);await open.click();
         const dialog=page.locator('#artAnimationPath');await dialog.waitFor({state:'visible'});
         const button=name=>dialog.getByRole('button',{name,exact:true});
         const sprite=dialog.locator('.art-motion-sprite');
@@ -96,7 +97,7 @@ const {start}=require('./browser-server.cjs');
         await button('Save animation').click();await dialog.waitFor({state:'detached'});
         await page.waitForFunction(()=>document.querySelector('#artVersion')?.value);
         const first=await page.locator('#artVersion').inputValue();assert.ok(first);
-        await open.click();assert.equal(await dialog.getByLabel('World').inputValue(),'world-cloud-v1');
+        await openArtMore(page);await open.click();assert.equal(await dialog.getByLabel('World').inputValue(),'world-cloud-v1');
         assert.equal(await dialog.getByLabel('Pace').inputValue(),'2400');
         assert.equal(await button('Path').getAttribute('aria-pressed'),'true');
         await button('Spin').click();await button('Save animation').click();await dialog.waitFor({state:'detached'});
@@ -111,10 +112,10 @@ const {start}=require('./browser-server.cjs');
         assert.equal(a.assembly.motion.sprite,'original');assert.equal(b.parentId,a.id);
         assert.equal(b.assembly.motion.move,'spin');
         assert.equal(bundle.drawings.length,1);assert.equal(bundle.drawings[0].sha256,require('node:crypto').createHash('sha256').update(original).digest('hex'));
-        await open.click();await page.evaluate(()=>window.dispatchEvent(new CustomEvent('factory-page',{detail:'home'})));
+        await openArtMore(page);await open.click();await page.evaluate(()=>window.dispatchEvent(new CustomEvent('factory-page',{detail:'home'})));
         await dialog.waitFor({state:'detached'});
         await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/?art=1');
-        await page.locator('[data-art-id]').first().click();await open.click();await button('Spin').click();
+        await page.locator('[data-art-id]').first().click();await openArtMore(page);await open.click();await button('Spin').click();
         // The modal normally traps focus. Invoke the app's real profile-choice handler
         // to exercise the same lifecycle as a host-driven switch during playback.
         await page.locator('#profile-choices .profile-choice').nth(1).evaluate(b=>b.click());

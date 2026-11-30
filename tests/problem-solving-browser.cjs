@@ -1,3 +1,4 @@
+const {parentSection}=require('./parent-mode-fixture.cjs');
 const {authorizeLearningParent}=require('./learning-parent-fixture.cjs');
 /* Production-dist journeys. Explicit fixtures cover storage faults, checkpoint
  * pacing and a mocked narration transport/playback policy; no live provider. */
@@ -114,7 +115,7 @@ async function narrationJourney(browser,url){
    const overflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,device+': no page overflow');
    const onlyPage=async id=>assert.deepEqual(await page.locator('main > .page:visible').evaluateAll(nodes=>nodes.map(node=>node.id)),[id],device+': one active destination');
    const pick=async i=>{await openProfiles(page);await activate(page.locator('.profile-choice').nth(i));await exploreWelcome(page);};
-   const parent=async()=>{if(await page.locator('#page-creation.has-scene').isVisible())await activate('#creationHome');await activate(page.getByRole('button',{name:'Grown-ups',exact:true}));};
+   const parent=async()=>{if(await page.locator('#page-creation.has-scene').isVisible())await activate('#creationHome');await parentSection(page,'learning');};
    const fault=()=>page.evaluate(()=>{window.psSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.endsWith('family-game-factory-problem-solving-v1'))throw new DOMException('Fixture quota','QuotaExceededError');return window.psSetItem.call(this,k,v);};});
    const unfault=()=>page.evaluate(()=>{Storage.prototype.setItem=window.psSetItem;delete window.psSetItem;});
    try{
@@ -166,7 +167,7 @@ async function narrationJourney(browser,url){
     // at Grade 1. Leaving must still preserve the first learner's unfinished work.
     await pick(1);await parent();await activate('[data-parent-tab="settings"]');
     await authorizeLearningParent(page);
-    await page.selectOption('#parentGrade','3');await activate('#saveParent');
+    await page.selectOption('#parentGrade','3');await activate('#saveParent');await page.waitForFunction(()=>FG.store.current().grade===3);
     assert.equal(await page.evaluate(()=>FG.store.current().grade),3);
     await activate('#studioNavProblemSolving');assert.equal(await page.locator('[data-ps-task="robot-stop-g3-4"]').count(),1);assert.equal((await saved()).length,0);
     await pick(0);await activate('#studioNavProblemSolving');await activate('[data-ps-task="robot-stop-g1-2"]');assert.equal(await phase(),'test');
@@ -232,7 +233,7 @@ async function narrationJourney(browser,url){
     await activate('#creationCheck');assert.equal((await saved()).filter(e=>e.source==='creation').length,1);
 
     // Existing family backup includes the evidence key and restores it transactionally.
-    await parent();await activate('#parentTab-settings');const downloadWait=page.waitForEvent('download');await activate('#exportData');const download=await downloadWait,backup=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+    await parent();await parentSection(page,'privacy',{recovery:true});const downloadWait=page.waitForEvent('download');await activate('#exportData');const download=await downloadWait,backup=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
     assert.equal(backup.factoryProblemSolving.schema,'jems.problem-solving.workspace.v1');
     assert.equal(backup.factoryRewards.schema,'jems.rewards.backup.v1','one family backup preserves both observations and shared rewards');
     const backedUpGems=await page.evaluate(async()=>(await FG.rewards.summary()).lifetimeGems);
@@ -240,9 +241,9 @@ async function narrationJourney(browser,url){
     const corrupt={...backup,factoryProblemSolving:{schema:'future'}};
     await page.locator('#importData').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(corrupt))});
     await page.waitForFunction(()=>!document.getElementById('importData').value);assert.equal(await page.evaluate(key=>localStorage.getItem(key),KEY),beforeRestore);
-    await activate('#clearProblemSolving');assert.equal((await saved()).length,0);
+    await parentSection(page,'learning',{settings:true});await activate('#clearProblemSolving');assert.equal((await saved()).length,0);
     assert.equal(await page.evaluate(async()=>(await FG.rewards.summary()).lifetimeGems),backedUpGems,'clearing observations does not erase engagement rewards');
-    const navigation=page.waitForNavigation();await page.locator('#importData').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});await navigation;
+    await parentSection(page,'privacy',{recovery:true});const navigation=page.waitForNavigation();await page.locator('#importData').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});await navigation;
     await page.waitForFunction(()=>FG.problemSolvingEvidence&&FG.studio);assert.equal((await saved()).length,backup.factoryProblemSolving.episodes.length);
     assert.equal(await page.evaluate(async()=>(await FG.rewards.summary()).lifetimeGems),backedUpGems);
     assert.equal(await page.evaluate(()=>Object.hasOwn(FG.store.data,'factoryProblemSolving')),false,'no duplicated ledger in profile blob');

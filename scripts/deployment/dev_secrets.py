@@ -47,6 +47,16 @@ def inputs(m: dict, directory: str, github_key: str, coach_key: str | None = Non
     return paths
 
 
+def add_version(m: dict, cloud: Cloud, name: str, path: str) -> str:
+    require(name in SECRETS, "Unexpected DEV secret version target")
+    result = cloud.run("secrets", "versions", "add", "jems-dev-" + name, "--data-file", path)
+    require(isinstance(result, dict), "DEV secret version creation not verified; inspect metadata before retry")
+    match = re.fullmatch(r"projects/" + re.escape(m["projectNumber"]) + r"/secrets/jems-dev-" + re.escape(name) + r"/versions/([1-9][0-9]*)",
+                         result.get("name", ""))
+    require(bool(match) and result.get("state") == "ENABLED", "DEV secret version creation not verified; inspect metadata before retry")
+    return match.group(1)  # type: ignore[union-attr]
+
+
 def upload(m: dict, cloud: Cloud, paths: dict[str, str]) -> tuple[dict, dict]:
     current = inventory(m, cloud)
     require(not current.get("missingApis"), "Complete DEV foundation before adding secret versions")
@@ -55,12 +65,7 @@ def upload(m: dict, cloud: Cloud, paths: dict[str, str]) -> tuple[dict, dict]:
     validate_resource_policies(m, cloud, current, complete=True)
     versions = deepcopy(m["secretVersions"])
     for name in (s for s in SECRETS if s in paths):
-        result = cloud.run("secrets", "versions", "add", "jems-dev-" + name, "--data-file", paths[name])
-        require(isinstance(result, dict), "DEV secret version creation not verified; inspect metadata before retry")
-        match = re.fullmatch(r"projects/" + re.escape(m["projectNumber"]) + r"/secrets/jems-dev-" + re.escape(name) + r"/versions/([1-9][0-9]*)",
-                             result.get("name", ""))
-        require(bool(match) and result.get("state") == "ENABLED", "DEV secret version creation not verified; inspect metadata before retry")
-        versions[name] = match.group(1)  # type: ignore[union-attr]
+        versions[name] = add_version(m, cloud, name, paths[name])
     target = deepcopy(m)
     target["secretVersions"] = versions
     validate(target)

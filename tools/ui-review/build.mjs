@@ -19,7 +19,7 @@ if(drawingOnly){
  manifest.learningSamples=[];
  manifest.pages=manifest.pages.filter(page=>page.action==='art');
  manifest.states=manifest.states.filter(state=>state.action==='art-draw');
- manifest.journeys=['My Art → Draw here → Keep my art → Keep drawing → Keep a new version'];
+ manifest.journeys=['My Art → Draw here → Save → Done; optional Make it move or Keep drawing'];
  manifest.scenarios=['normal'];
  manifest.gaps=['This compact review embeds the artwork and fonts for My Art. Use the full review for activities outside this drawing journey.',
    'Use synthetic drawings. The review stores this file’s library under a separate synthetic database prefix when browser storage is available. Reset demo data clears that review run.'];

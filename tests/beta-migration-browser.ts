@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve,extname} from 'node:path';
 import {build} from 'esbuild';
 import type {BrowserContext,Page} from 'playwright';
+import {parentSection} from './parent-mode-fixture.cjs';
 
 export async function migrationBrowser(ctx:BrowserContext){
  const sourceOrigin='https://original-household.example',targetOrigin='https://new-household.example';
@@ -104,7 +105,7 @@ export async function applicationMigrationBrowser(ctx:BrowserContext,engine:stri
   assert.ok(await source.evaluate(()=>((window as any).migrationDatabaseEvents??[]).some((event:{event:string})=>event.event==='opened')),
    'The migration observer records native IndexedDB opens.');
   // Save through the actual parent recovery surface, including original art.
-  await source.evaluate(()=>{const FG=(window as any).FG;FG.app.page('parent');FG.parentDashboard.openTab('settings');});
+  await parentSection(source,'privacy',{recovery:true});
   await source.locator('#recovery-save').click();await source.waitForFunction(()=>document.getElementById('jemsRecoveryStatus')?.textContent?.includes('Complete recovery copy saved'));
   const point=await source.evaluate(async()=>{const modulePath='/fixture.js',fixture=await import(modulePath);return fixture.inspectRecovery();});
   assert.deepEqual(point.decoded.progress.factoryWorkspace,before.workspace);assert.equal(point.archive.manifest.scope.origin,sourceOrigin);
@@ -117,7 +118,7 @@ export async function applicationMigrationBrowser(ctx:BrowserContext,engine:stri
   assert.deepEqual(transferred.archive,point.archive,'Original recovery manifests/chunks and source-origin provenance must be unchanged.');
   assert.equal(transferred.localPoints.length,0,'Source points are archived, never silently rebound to the target origin.');
   assert.deepEqual(await dest.evaluate(()=>JSON.parse(localStorage.getItem('jems-recovery-origin-transfer-v1')!)),{schema:'jems.recovery-origin-transfer.v1',...map,archiveSha256:archive.sha256});
-  await dest.evaluate(()=>{const FG=(window as any).FG;FG.app.page('parent');FG.parentDashboard.openTab('settings');});
+  await parentSection(dest,'privacy',{recovery:true});
   stage='mapped recovery';await dest.locator('#recovery-show').click();await dest.locator('#recovery-preview-'+point.archive.manifest.id).click();await dest.locator('#jemsRecoveryPreview').waitFor({state:'visible'});
   assert.match(await dest.locator('#jemsRecoveryPreview').innerText(),/8 saved games and 1 original pictures/);
   await dest.locator('#jemsRecoveryPreview').screenshot({path:'test-results/family-beta/'+engine+'-transferred-recovery-preview.png'});

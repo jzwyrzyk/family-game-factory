@@ -4,6 +4,19 @@
 
 For current release status and the evidence for each gate, start with [delivery state](../DELIVERY-STATE.md). The [November 24 cutover](operations/PRODUCTION_ACTIVATION.md) records the prior household release. Private preview, integrated TEST and production follow the [environment contract](development/DEV-TEST-PROD.md).
 
+[Parent experience](family-beta/PARENT-EXPERIENCE.md) · [37-finding review and implementation disposition](family-beta/PARENT-EXPERIENCE-REVIEW.md) · [accepted draft-PR decision](decisions/2026-11-28-parent-family-experience.md). These cover parent access, profiles, data copies, support, request follow-through and the child-to-parent handoff.
+
+[Comprehensive family development](family-beta/PRODUCTION-READINESS.md) ·
+[36 production acceptance cases](family-beta/PRODUCTION-ACCEPTANCE.md) ·
+[development review and evidence limits](family-beta/PRODUCTION-DEVELOPMENT-REVIEW.md) ·
+[drawing draft protection](drawings/DRAFT_PROTECTION.md) ·
+[exact artwork copies and independent recovery](storage/ARTWORK-CONTINUITY.md) ·
+[owner operations and metrics](family-beta/OPERATIONS.md) ·
+[myjems.com public release preparation](family-beta/PUBLIC-DOMAIN-RELEASE.md) ·
+[dependency security qualification](operations/DEPENDENCY-SECURITY-2026-11-28.md).
+These extend the same Parent Center and family authorities; source development
+does not establish deployed service, domain or family-trial acceptance.
+
 Private family operating procedures are in the [owner guide](family-beta/OWNER.md) and the [consolidated activation and rollback checklist](family-beta/ACTIVATION.md).
 
 [Private family beta architecture and trust boundaries](family-beta/ARCHITECTURE.md) covers the household baseline, independent family accounts, protected browser delivery, approved entry artwork and the synthetic browser acceptance contract.
@@ -17,6 +30,8 @@ The current four-experience release is consolidated in [PR134](https://github.co
 The [standalone UI review](ui-review/README.md) packages the real UI for offline acceptance, with synthetic data, a coverage checklist and local findings exports.
 
 ## Canonical references
+
+For the current drawing experience, use [Tablet drawing, saving and optional parts](drawings/TABLET_DRAWING.md). It supersedes the older rich toolbar and technical parts workflow while retaining exact original art, recovery and version bindings.
 
 The [Drawing Workspace and connected-activity receipt](creative-universe/DRAWING_WORKSPACE_ACCEPTANCE.md) ties each workstream to its reviewed source, screenshots, offline sandbox and release state.
 

@@ -17,6 +17,8 @@ export interface TrustedDevice {
  id:string;familyId:string;name:string;secretHash:string;rotation:number;
  createdAt:number;lastSeenAt:number;expiresAt:number;revokedAt?:number;
  previousHash?:string;previousAt?:number;
+ /** Revokes parent-management grants without revoking the family's play device. */
+ parentVersion?:number;
 }
 export interface FamilyParentAuth {
  salt:string;digest:string;failedAttempts:number;lockedUntil:number;
@@ -52,6 +54,29 @@ export function assertActiveTrustedDevice(state:Pick<PipelineState,'devices'>,se
  const device=state.devices?.find(d=>d.id===session.deviceId&&d.familyId===session.familyId);
  if(!device||!deviceLive(device,now))throw Error('UNAUTHENTICATED');
 }
+export type ParentDevice = Pick<TrustedDevice,'id'|'familyId'|'expiresAt'|'lastSeenAt'|'revokedAt'|'parentVersion'>;
+const parentVersion=(device:ParentDevice)=>{
+ const version=device.parentVersion??0;
+ if(!Number.isSafeInteger(version)||version<0)throw Error('FORBIDDEN');
+ return version;
+};
+/** A signed cookie is still subject to the live device's parent-lock version. */
+export function assertParentSession(state:{devices?:readonly ParentDevice[]},parent:VerifiedSession,session:VerifiedSession,now=Date.now()){
+ if(!session.deviceId||!Number.isSafeInteger(session.expiresAt)||session.expiresAt<=now||parent.role!=='parent'||!Number.isSafeInteger(parent.expiresAt)||parent.expiresAt<=now||parent.familyId!==session.familyId||parent.deviceId!==session.deviceId)throw Error('FORBIDDEN');
+ const device=state.devices?.find(d=>d.id===session.deviceId&&d.familyId===session.familyId);
+ if(!device||device.revokedAt!==undefined||!Number.isSafeInteger(device.expiresAt)||device.expiresAt<=now||!Number.isSafeInteger(device.lastSeenAt)||device.lastSeenAt+DEVICE_IDLE<=now)throw Error('UNAUTHENTICATED');
+ const version=parentVersion(device);
+ if(parent.subject!=='family-parent:'+version&&!(version===0&&parent.subject==='family-parent'))throw Error('FORBIDDEN');
+}
+/** Closing parent access only reduces privilege. Persist its version so an old
+ * signed cookie cannot reopen access after a copied or delayed response. */
+export function lockParentSession(state:PipelineState,session:VerifiedSession,now=Date.now()){
+ if(!session.deviceId||session.expiresAt<=now)throw Error('UNAUTHENTICATED');
+ assertActiveTrustedDevice(state,session,now);
+ const device=state.devices!.find(d=>d.id===session.deviceId&&d.familyId===session.familyId)!;
+ const version=parentVersion(device);if(version===Number.MAX_SAFE_INTEGER)throw Error('FORBIDDEN');
+ device.parentVersion=version+1;
+}
 export async function verifyBrowserSession(repo:Repository|undefined,rawCookie:string|undefined,key:string,
  now=Date.now(),adultProof:string|string[]|undefined=undefined):Promise<VerifiedSession>{
  const {adultSessionId:_ignoredId,adultProfileId:_ignoredProfile,devTestGrantId:_ignoredDevGrant,...session}=
@@ -60,6 +85,12 @@ export async function verifyBrowserSession(repo:Repository|undefined,rawCookie:s
  if(session.deviceId){
   if(!repo)throw Error('UNAUTHENTICATED');
   state=await repo.snapshot();assertActiveTrustedDevice(state,session,now);
+ }
+ // Cookie names are not part of a signature. A copied management token renamed
+ // as a play cookie must remain subject to its parent's revocation version.
+ if(session.role==='parent'&&(session.subject==='family-parent'||session.subject.startsWith('family-parent:'))){
+  if(!state)throw Error('UNAUTHENTICATED');
+  assertParentSession(state,session,session,now);
  }
  if(adultProof!==undefined){
   if(!state)throw Error('ADULT_PILOT_ACCESS_REQUIRED');
@@ -74,8 +105,8 @@ const deviceCookie=(device:TrustedDevice,secret:string,now:number)=>
  secureCookie('factory_device',device.id+'.'+secret,Math.min(device.expiresAt-now,device.lastSeenAt+DEVICE_IDLE-now)/1000);
 const accessCookie=(familyId:string,deviceId:string,sessionKey:string,now:number)=>
  secureCookie('factory_session',signSession({subject:'family-designer',familyId,deviceId,role:'designer',expiresAt:now+ACCESS},sessionKey),ACCESS/1000);
-const parentCookie=(familyId:string,deviceId:string,sessionKey:string,now:number)=>
- secureCookie('factory_parent',signSession({subject:'family-parent',familyId,deviceId,role:'parent',expiresAt:now+PARENT_ACCESS},sessionKey),PARENT_ACCESS/1000,'/v1/devices');
+const parentCookie=(familyId:string,deviceId:string,version:number,sessionKey:string,now:number)=>
+ secureCookie('factory_parent',signSession({subject:'family-parent:'+version,familyId,deviceId,role:'parent',expiresAt:now+PARENT_ACCESS},sessionKey),PARENT_ACCESS/1000,'/v1/devices');
 const rotatedSecret=(key:string,deviceId:string,sequence:number,secret:string)=>
  hmac(key,'jems-device-rotation-v1\n'+deviceId+'\n'+sequence+'\n'+secret);
 
@@ -250,8 +281,8 @@ export function trustedDeviceHandler(repo:Repository,config:{appOrigin:string;fa
     const session=await verifyBrowserSession(repo,request.headers.cookie,config.sessionKey,now);
     if(!session.deviceId||session.familyId!==config.familyId)throw Error('UNAUTHENTICATED');
     const parent=verifySession(cookieValue(request.headers.cookie,'factory_parent'),config.sessionKey,now);
-    if(parent.role!=='parent'||parent.familyId!==session.familyId||parent.deviceId!==session.deviceId)throw Error('FORBIDDEN');
     await repo.transaction(state=>{
+     assertParentSession(state,parent,session,now);
      const device=state.devices?.find(d=>d.id===session.deviceId&&d.familyId===config.familyId);
      if(!device||!deviceLive(device,now))throw Error('UNAUTHENTICATED');
      device.revokedAt=now;return true;
@@ -267,21 +298,37 @@ export function trustedDeviceHandler(repo:Repository,config:{appOrigin:string;fa
     const passphrase=input.parentPassphrase;
     const allowed=await repo.transaction(state=>{
      assertActiveTrustedDevice(state,session,now);
-     return checkParentPassphrase(state.parentAuth?.[config.familyId],passphrase,now);
+     if(!checkParentPassphrase(state.parentAuth?.[config.familyId],passphrase,now))return null;
+     return {version:parentVersion(state.devices!.find(d=>d.id===session.deviceId&&d.familyId===session.familyId)!)};
     });
     if(!allowed)throw Error('INVALID_PARENT_ACCESS');
-    reply(200,{unlocked:true,expiresAt:now+PARENT_ACCESS},[parentCookie(config.familyId,session.deviceId,config.sessionKey,now)]);
+    reply(200,{unlocked:true,expiresAt:now+PARENT_ACCESS},[parentCookie(config.familyId,session.deviceId,allowed.version,config.sessionKey,now)]);
+    return;
+   }
+   if(path==='/v1/devices/lock'&&request.method==='POST'){
+    const input=await readBody();expectKeys(input,[]);
+    let session:VerifiedSession;
+    try{session=await verifyBrowserSession(repo,request.headers.cookie,config.sessionKey,now);}
+    catch(error){
+     if((error as Error).message!=='UNAUTHENTICATED')throw error;
+     // A still-current parent cookie may straddle expiry of the play cookie.
+     // It can reduce its own privilege; it cannot revive the play session.
+     session=verifySession(cookieValue(request.headers.cookie,'factory_parent'),config.sessionKey,now);
+     if(session.role!=='parent')throw Error('UNAUTHENTICATED');
+    }
+    if(session.familyId!==config.familyId)throw Error('UNAUTHENTICATED');
+    await repo.transaction(state=>{if(session.role==='parent')assertParentSession(state,session,session,now);lockParentSession(state,session,now);return true;});
+    reply(200,{locked:true},[noCookie('factory_parent','/v1/devices')]);
     return;
    }
    if((path==='/v1/devices/privacy'||path==='/v1/devices/privacy/revoke'||path==='/v1/devices/privacy/erase')&&
       (request.method==='GET'||request.method==='POST')){
     const session=await verifyBrowserSession(repo,request.headers.cookie,config.sessionKey,now);
     const parent=verifySession(cookieValue(request.headers.cookie,'factory_parent'),config.sessionKey,now);
-    if(!session.deviceId||session.familyId!==config.familyId||
-       parent.role!=='parent'||parent.familyId!==session.familyId||
-       parent.deviceId!==session.deviceId||parent.expiresAt<=now)throw Error('FORBIDDEN');
+    if(session.familyId!==config.familyId)throw Error('FORBIDDEN');
+    const state=await repo.snapshot();assertParentSession(state,parent,session,now);
     if(path==='/v1/devices/privacy'&&request.method==='GET'){
-     reply(200,privacyStatus(await repo.snapshot(),session.familyId,now));return;
+     reply(200,privacyStatus(state,session.familyId,now));return;
     }
     if(path==='/v1/devices/privacy'&&request.method==='POST'){
      const input=await readBody();
@@ -303,10 +350,10 @@ export function trustedDeviceHandler(repo:Repository,config:{appOrigin:string;fa
       (request.method==='GET'||request.method==='POST')){
     const session=await verifyBrowserSession(repo,request.headers.cookie,config.sessionKey,now);
     const parent=verifySession(cookieValue(request.headers.cookie,'factory_parent'),config.sessionKey,now);
-    if(session.familyId!==config.familyId||!session.deviceId||parent.role!=='parent'||parent.deviceId!==session.deviceId||parent.familyId!==session.familyId)throw Error('FORBIDDEN');
+    if(session.familyId!==config.familyId)throw Error('FORBIDDEN');
+    const state=await repo.snapshot();assertParentSession(state,parent,session,now);
     if(path==='/v1/devices'&&request.method==='GET'){
-     const state=await repo.snapshot();
-     reply(200,{devices:(state.devices||[]).filter(d=>d.familyId===session.familyId&&deviceLive(d,now))
+     reply(200,{parentExpiresAt:parent.expiresAt,devices:(state.devices||[]).filter(d=>d.familyId===session.familyId&&deviceLive(d,now))
       .map(d=>({id:d.id,name:d.name,createdAt:d.createdAt,lastSeenAt:d.lastSeenAt,expiresAt:d.expiresAt,current:d.id===session.deviceId}))});
      return;
     }
@@ -314,6 +361,7 @@ export function trustedDeviceHandler(repo:Repository,config:{appOrigin:string;fa
      const input=await readBody();expectKeys(input,[]);
      const invitation=token(),hash=digest(invitation),expiresAt=now+600000;
      await repo.transaction(state=>{
+      assertParentSession(state,parent,session,now);
       state.invitations??=[];
       state.invitations=state.invitations.filter(x=>x.expiresAt>now&&!x.used);
       if(state.invitations.filter(x=>x.familyId===session.familyId).length>=3)throw Error('INVITE_LIMIT');
@@ -327,6 +375,7 @@ export function trustedDeviceHandler(repo:Repository,config:{appOrigin:string;fa
      const input=await readBody();expectKeys(input,['deviceId']);
      if(typeof input.deviceId!=='string'||!/^[a-f0-9-]{36}$/.test(input.deviceId))throw Error('INVALID_REQUEST');
      await repo.transaction(state=>{
+      assertParentSession(state,parent,session,now);
       const device=state.devices?.find(d=>d.id===input.deviceId&&d.familyId===session.familyId);
       if(!device||!deviceLive(device,now))throw Error('NOT_FOUND');
       device.revokedAt=now;return true;

@@ -83,11 +83,24 @@ The illustration makes both parts of Creative Studio visible. Layered paper-cut 
 
 | Asset | Placement |
 |---|---|
-| [Scene and code](../../public/art/creative-studio/scene-and-code-v1.webp) | Creative Studio welcome and other introductions to the feature. Use the transparent illustration beside the real action labels. |
-| [Scene and code tile](../../public/art/creative-studio/scene-and-code-tile-v1.webp) | Home destination and compact Creative Studio links. Use the smaller export of the same illustration. |
+| [Scene and code](../../public/art/creative-studio/scene-and-code-v1.webp) | Creative Studio welcome, the open **Anything you imagine** starter and other introductions to the feature. Use the transparent illustration beside the real action labels. |
+| [Scene and code tile](../../public/art/creative-studio/scene-and-code-tile-v1.webp) | Home destination, Practice's **More to try** links and the shared design gallery's Creative Studio card. Use the smaller export of the same illustration for compact Creative Studio links. |
 | [Intro backdrop](../../public/art/creative-studio/intro-backdrop-v1.webp) | The first-visit arrow exercise. Keep the center quiet so children can follow the live dragon and gem. |
 
 These versioned feature assets are listed in the [shared illustration registry](../../src/design-system/artwork.ts). The approved factory workshop illustration supplied the style reference for the new raster art. The transparent welcome art depicts the concept, and the exercise background supports live sprites and controls. Follow the My Art layout standard for clear Creative Studio actions.
+
+The November 30 reference audit also replaces the old generic workbench on the
+gem-gate experiment card with the approved gem chest, which represents that
+task's box of gems. Creative Studio's active entrances and open-scene starter
+no longer select `jems-workbench.svg` or the generic `jems-blocks.svg` illustration.
+Dormant Home decoration fallbacks also use the approved scene illustration;
+the current Home hero continues to render its approved Journey workshop art.
+The generic blocks still identify Math/English Practice.
+The retained dragon, buckets and robot starter covers still identify their
+specific scenes; world backgrounds, live sprites, functional arrow controls,
+the storage empty-state chest and the approved header logo keep their existing
+roles. The shared production components supply the early learner, private
+family and offline review builds, so those builds use the same asset choices.
 
 ## Historical source-guide lockups — PR #34
 

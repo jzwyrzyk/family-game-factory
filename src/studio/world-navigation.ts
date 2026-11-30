@@ -41,8 +41,8 @@ export function installPracticePage(actions:{scenes:()=>void;experiments:()=>voi
  const activities=document.createElement('div');
  activities.className='practice-more-activities';
  activities.append(
-  destinationTile('journeyScenePractice','Rebuild a scene','Try some coding.',hostArtworkPath('blocks'),actions.scenes),
-  destinationTile('journeyExperimentPractice','Try an experiment','Make a guess. Try it out.',hostArtworkPath('workbench'),actions.experiments)
+  destinationTile('journeyScenePractice','Rebuild a scene','Try some coding.',hostArtworkPath('creativeStudioTile'),actions.scenes),
+  destinationTile('journeyExperimentPractice','Try an experiment','Make a guess. Try it out.',hostArtworkPath('creativeStudioTile'),actions.experiments)
  );
  more.append(heading,activities);
  document.getElementById('labActivity')!.after(more);

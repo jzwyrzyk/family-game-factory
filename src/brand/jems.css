@@ -154,7 +154,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible {
 .studio-review .studio-home-hero::before{
   content:"";top:auto;right:-25px;bottom:-50px;width:250px;height:160px;
   border:0;border-radius:0;opacity:.10;
-  background:url("/jems-blocks.svg") center/contain no-repeat;
+  background:url("/art/creative-studio/scene-and-code-v1.webp") center/contain no-repeat;
   pointer-events:none;
 }
 .studio-review .studio-home-hero::after{

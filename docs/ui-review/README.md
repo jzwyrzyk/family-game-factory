@@ -21,6 +21,13 @@ The file is written to `dist-review/jems-ui-review.html`. `UI_REVIEW_OUT` change
 
 `UI_REVIEW_EXACT_ASSETS=1 npm run review:build` retains original asset bytes (approximately 303 MiB at the initial baseline). The default uses maximum-768px, quality-90 WebP derivatives of the original Gem Pal images, preserving aspect ratio and transparency. Other artwork and fonts are exact. This makes the initial artifact approximately 55 MiB. No generated/replacement art is used and `public/` is never edited. Full-resolution art approval is outside the compact artifact.
 
+For the tablet drawing trial, `node tools/ui-review/build.mjs --drawing` produces
+the compact drawing-only review from the same committed application source. Its
+journey is Draw → Save → Done, with optional Make it move or Keep drawing. The
+source SHA and synthetic, local-only scope remain visible in the review. This
+download complements the required private DEV deployment and physical-device
+acceptance; it does not establish either one.
+
 ## Implementation boundary
 
 `tools/ui-review/entry.ts` installs synthetic profiles, reporting records and optional saved creations, rewards and companions before dynamically importing the real `src/main.ts`. The ordinary application, including its CSS, native game engines, educational presentations, coding, drawing and parent reporting, is bundled with esbuild. The production build never imports these review files.
@@ -86,3 +93,9 @@ The exact-source build guard now includes `tools/ui-review` and `tools/design-sy
 The collection gallery shares the standalone file reader with the Learning and Creative checks. The managed-browser loopback mode streams the full original file without duplicating its payload in a browser automation message. Hosted acceptance opens the file directly.
 
 The gallery and drawing checks allow two minutes to open the full original-asset download. The notebook flight uses the toolbar’s full-size play view for its pointer start and arrow-key round. The separate gallery and learning checks cover fitted viewports and zoom.
+
+## Parent experience review routes
+
+The standalone adapter opens the actual short-lived Parent Mode through its form and synthetic service responses. **For parents** opens Family; dedicated routes cover the locked entrance, Learning & play, Privacy & data, Account & devices and Help. Existing report routes stay inside Learning & play. Recovery opens its real Privacy & data disclosure instead of moving live controls into a second dialog. Child concern uses the production stop/save/grown-up handoff.
+
+These standalone responses are fixtures, not guardian verification or family service acceptance. The real synthetic TLS family router, purpose-limited paused rights, idempotent requests, operator responses and cross-tab closure are exercised separately by `tests/parent-center-browser.ts` and `tests/beta-operator-browser.ts`. No live support message, provider call, cloud deployment or real-family record is part of the standalone review.

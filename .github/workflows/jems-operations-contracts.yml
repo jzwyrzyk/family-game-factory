@@ -20,6 +20,8 @@ jobs:
       - run: python3 -m unittest discover -s scripts/ops -p 'test_*.py' -v
         env:
           JEMS_OFFLINE_FIXTURE_DIR: ${{ runner.temp }}/jems-offline-fixture
+      - name: Verify DEV image, configuration and release contracts offline
+        run: python3 -m unittest discover -s scripts/deployment -p 'test_dev_*.py' -v
       - name: Upload synthetic diagnostics fixture
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

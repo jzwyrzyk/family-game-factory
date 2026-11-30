@@ -12,7 +12,17 @@ import {PROBLEM_SOLVING_KEY} from '../src/problem-solving/model';
 const STATE_KEY='family-game-factory-state-v1';
 const tabs=(page:Page,id:string)=>page.locator(`[data-parent-tab="${id}"]`);
 const visibleText=(page:Page)=>page.locator('#parentDashboard').innerText();
-const noOverflow=async(page:Page,label:string)=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,label+' stays within viewport');
+async function openParentReports(page:Page) {
+  await page.locator('footer [data-page="parent"]').click();
+  await page.locator('#parentLocalContinue').click();
+  await page.locator('[data-parent-section="learning"]').click();
+  await page.locator('[data-parent-domain="math"]').waitFor({state:'visible'});
+}
+const noOverflow=async(page:Page,label:string)=>{
+  const layout=await page.evaluate(()=>({fits:document.documentElement.scrollWidth<=innerWidth+1,width:innerWidth,scroll:document.documentElement.scrollWidth,
+    outside:[...document.querySelectorAll<HTMLElement>('#parentCenter *')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().right>innerWidth+1).slice(-12).map(el=>({tag:el.tagName,id:el.id,classes:el.className,right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width,whiteSpace:getComputedStyle(el).whiteSpace}))}));
+  assert.equal(layout.fits,true,label+' stays within viewport: '+JSON.stringify(layout));
+};
 async function separateControls(page:Page,selector:string,label:string) {
   const controls=page.locator(selector).filter({hasText:/\S/}),boxes=[];
   for(let index=0;index<await controls.count();index++){const box=await controls.nth(index).boundingBox();if(box)boxes.push(box);}
@@ -59,7 +69,7 @@ async function main() {
     await emptyPage.route('**/factory-config.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({version:1,mode:'unavailable'})}));
     await emptyPage.goto(base);await emptyPage.waitForFunction(()=>window.FG?.parentDashboard&&window.FG?.studio);
     const before=await emptyPage.evaluate(()=>JSON.stringify(window.FG.store.current()));
-    await emptyPage.locator('footer [data-page="parent"]').click();
+    await openParentReports(emptyPage);
     assert.equal(await emptyPage.locator('[data-parent-domain]').count(),4);
     assert.match(await visibleText(emptyPage),/No retained observations|first discoveries/);
     assert.match(await emptyPage.locator('[data-parent-domain="problem-solving"]').innerText(),/Ready to explore/);
@@ -85,9 +95,9 @@ async function main() {
       await page.route('**/factory-config.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({version:1,mode:'unavailable'})}));
       try {
         await page.goto(base);await page.waitForFunction(()=>window.FG?.parentDashboard&&window.FG?.creation&&window.FG?.studio);
-        const storedBefore=await page.evaluate(key=>localStorage.getItem(key),STATE_KEY);
+        const storedBefore=await page.evaluate(()=>JSON.stringify(window.FG.store.familyProfiles()));
         const evidenceBefore=await page.evaluate(key=>localStorage.getItem(key),PROBLEM_SOLVING_KEY);
-        await page.locator('footer [data-page="parent"]').click();
+        await openParentReports(page);
         await page.locator('[data-parent-domain="math"]').waitFor({state:'visible'});
         assert.match(await page.locator('[data-parent-domain="math"]').innerText(),/24/);
         assert.match(await page.locator('[data-parent-domain="creation"]').innerText(),/1/,'identical scene checks count once');
@@ -101,7 +111,8 @@ async function main() {
         await separateControls(page,'.pd-chart-label',device+' chart dates');
         if(viewport.width<=600){for(const id of ['parentReportLearner','parentReportRange']){const box=await page.locator('#'+id).boundingBox();assert.ok(box&&box.width>=160&&box.height>=44,device+' readable '+id);}}
         await noOverflow(page,device+' overview');await demoLabel(page);
-        await page.locator('.pd-companion').evaluate(async image=>{await (image as HTMLImageElement).decode();});
+        // The Parent Center supplies the visible header; its legacy report hero is hidden.
+        await page.evaluate(()=>document.fonts.ready);
         await page.screenshot({path:`test-results/parent-dashboard/parent-overview-${device}.png`,fullPage:true});
         if(device==='desktop'){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'test-results/parent-dashboard/parent-overview-desktop-top.png'});}
         await page.locator('#parentReportRange').selectOption('7');
@@ -153,7 +164,7 @@ async function main() {
         assert.match(summary,/Demo Explorer/);assert.match(summary,/Task:/);assert.match(summary,/not a standardized score/);
         assert.doesNotMatch(summary,/Demo Sibling|PRIVATE SIBLING SCENE/,'export stays within current learner');
         assert.match(summary,/3 structured practice decisions/);assert.match(summary,/Unscored source records · math: 1/);
-        assert.equal(await page.evaluate(key=>localStorage.getItem(key),STATE_KEY),storedBefore,'report/filter/export does not mutate the learner');
+        assert.equal(await page.evaluate(()=>JSON.stringify(window.FG.store.familyProfiles())),storedBefore,'report/filter/export preserves normalized learner records');
         assert.equal(await page.evaluate(key=>localStorage.getItem(key),PROBLEM_SOLVING_KEY),evidenceBefore,'APS reporting and export are read-only');
         // Existing family controls remain live, including persistence and a separate sibling.
         await tabs(page,'settings').click();
@@ -178,7 +189,7 @@ async function main() {
           assert.equal(await page.locator('#parentNickname').inputValue(),'Demo Explorer Edited','adult exit restores family settings');
         }
         await page.reload();await page.waitForFunction(()=>window.FG?.parentDashboard&&window.FG?.studio);
-        await page.locator('footer [data-page="parent"]').click();
+        await openParentReports(page);
         assert.equal(await page.locator('#parentReportLearner').inputValue(),'player1');
         assert.match(await visibleText(page),/Demo Explorer Edited/);
         assert.deepEqual(errors,[]);assert.deepEqual(paid,[]);

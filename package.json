@@ -60,8 +60,8 @@
     "test:rewards-browser": "node tests/rewards-ui-browser.cjs && node tests/rewards-browser.cjs",
     "test:problem-solving": "node --import tsx --test tests/problem-solving-evidence.test.ts tests/problem-solving-storage.test.ts tests/problem-solving-practice.test.ts tests/problem-solving-adapters.test.ts",
     "test:problem-solving-browser": "node tests/problem-solving-browser.cjs",
-    "test:art": "node --import tsx --test tests/drawing-engine.test.ts tests/drawing-bindings.test.ts tests/creation-private-art.test.ts && node --import tsx --test tests/creative-world-art.test.ts tests/drawing-animation.test.ts",
-    "test:art-browser": "node tests/art-entry-readiness.cjs && node tests/art-storage-browser.cjs && node tests/art-studio-browser.cjs && node tests/picture-tools-browser.cjs && node tests/drawing-engine-browser.cjs && node tests/creation-private-art-browser.cjs && node tests/sketch-recovery.cjs && node tests/crayon-revision-browser.cjs && node tests/drawing-workspace-browser.cjs && node tests/creative-motion-browser.cjs && node tests/creation-worlds-browser.cjs && node tests/creation-worlds.cjs && node tests/creative-worlds-browser.cjs && node tests/creative-world-browser.cjs && node tests/art-adventure-browser.cjs && node tests/animation-editor-browser.cjs && node tests/creation-motion-browser.cjs && node tests/creative-universe-recovery.cjs && node tests/creation-parts-browser.cjs && node tests/drawing-motion-browser.cjs && node tests/creative-picker-browser.cjs && node scripts/connected-universe-browser.cjs",
+    "test:art": "node --import tsx --test tests/drawing-engine.test.ts tests/drawing-bindings.test.ts tests/creation-private-art.test.ts && node --import tsx --test tests/creative-world-art.test.ts tests/drawing-animation.test.ts && node --import tsx --test tests/drawing-capacity.test.ts tests/child-parts.test.ts",
+    "test:art-browser": "node tests/art-entry-readiness.cjs && node tests/art-storage-browser.cjs && node tests/art-studio-browser.cjs && node tests/picture-tools-browser.cjs && node tests/drawing-engine-browser.cjs && node tests/creation-private-art-browser.cjs && node tests/sketch-recovery.cjs && node tests/crayon-revision-browser.cjs && node tests/drawing-workspace-browser.cjs && node tests/creative-motion-browser.cjs && node tests/creation-worlds-browser.cjs && node tests/creation-worlds.cjs && node tests/creative-worlds-browser.cjs && node tests/creative-world-browser.cjs && node tests/art-adventure-browser.cjs && node tests/animation-editor-browser.cjs && node tests/creation-motion-browser.cjs && node tests/creative-universe-recovery.cjs && node tests/creation-parts-browser.cjs && node tests/drawing-motion-browser.cjs && node tests/creative-picker-browser.cjs && node scripts/connected-universe-browser.cjs && node tests/child-parts-browser.cjs && node tests/tablet-art-journey-browser.cjs",
     "test:first-creation": "node --import tsx --test tests/studio-guidance.test.ts && node tests/first-creation-journey.cjs",
     "test:pals": "node --import tsx --test tests/pals.test.ts tests/pals-service.test.ts tests/pals-controller.test.ts tests/pals-backup.test.ts tests/pals-creation.test.ts tests/pal-scene-image.test.ts && npm run test:pals-expressions && npm run test:pals-assets",
     "test:pals-browser": "node tests/pals-ui-browser.cjs && node tests/pals-browser.cjs && npm run test:pals-expressions-browser && npm run test:pals-fidelity",
@@ -89,18 +89,20 @@
     "test:pals-fidelity": "node tests/pals-fidelity-browser.cjs",
     "design:check": "node scripts/check-design-system.mjs",
     "design:test": "node --test scripts/tests/check-design-system.test.mjs",
-    "design:browser": "node tools/design-system/browser.cjs"
+    "design:browser": "node tools/design-system/browser.cjs",
+    "test:parent-center": "node tests/parent-backup-browser.cjs && node --import tsx tests/parent-center-browser.ts",
+    "test:tablet-art": "node --import tsx --test tests/drawing-capacity.test.ts tests/child-parts.test.ts && node tests/drawing-workspace-browser.cjs && node tests/child-parts-browser.cjs && node tests/tablet-art-journey-browser.cjs"
   },
   "devDependencies": {
-    "@google-cloud/firestore": "^7.11.6",
-    "@google-cloud/storage": "7.16.0",
+    "@google-cloud/firestore": "^9.4.1",
+    "@google-cloud/storage": "8.4.0",
     "@types/node": "^22.20.5",
     "esbuild": "^0.25.12",
     "jose": "^6.1.2",
     "playwright": "1.56.1",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vite": "^6.4.1"
+    "vite": "^6.4.6"
   },
   "dependencies": {
     "planck": "1.4.2"

@@ -5,8 +5,8 @@
 export const HOST_ARTWORK = {
   firstIdea: {path: './jems-art/spot_first_idea.webp', provenance: 'docs/brand/LIBRARY_V1_2.md'},
   companionWave: {path: './jems-art/character_spark_wave.webp', provenance: 'docs/brand/LIBRARY_V1_2.md'},
-  workbench: {path: './jems-workbench.svg', provenance: 'docs/brand/README.md'},
-  blocks: {path: './jems-blocks.svg', provenance: 'docs/creation-studio/README.md'},
+  blocks: {path: './jems-blocks.svg', provenance: 'docs/brand/README.md'},
+  gemChest: {path: './jems-art/spot_safe_storage.webp', provenance: 'docs/brand/LIBRARY_V1_2.md'},
   creativeStudio: {path: './art/creative-studio/scene-and-code-v1.webp', provenance: 'docs/brand/README.md#creative-studio'},
   creativeStudioTile: {path: './art/creative-studio/scene-and-code-tile-v1.webp', provenance: 'docs/brand/README.md#creative-studio'},
   creativeStudioIntro: {path: './art/creative-studio/intro-backdrop-v1.webp', provenance: 'docs/brand/README.md#creative-studio'},

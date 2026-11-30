@@ -14,6 +14,12 @@ The clean local build at `d30a36564dbcc736564ac163a1c99f18d8357964` passed 87 Cr
 
 The landing page follows My Art: **Make it. Make it move.**, a [scene-and-code illustration](../brand/README.md#creative-studio), three action cards and My scenes. **Make a scene** reveals existing worlds and optional characters/Pals/art; **Rebuild a scene** opens existing deterministic challenges; **Try an experiment** opens authored reasoning practice and returns here. Scene files belong beside saved scenes. A first visit offers a skippable arrow-and-Play introduction using the real interpreter and a quiet, matching backdrop. The live dragon and gem remain visible while the child tries their code. The exercise makes no project or evidence write. **Read this to me** plays the introduction's instructions or its completed attempt feedback, including on devices without a voice. `studio-intro` lives in existing owner-scoped guidance. First steps, More tools, checks, hints, Keep, draft recovery and program semantics are unchanged. See the [modernization decision](../decisions/2026-11-25-child-experience-modernization.md). Earlier placement descriptions below are historical where they differ.
 
+The same approved scene-and-code art identifies the open **Anything you imagine**
+starter and the coding/experiment links in Practice. Specific dragon, buckets and
+robot starter covers remain tied to their own scene content. The gem-gate
+experiment uses the approved gem chest instead of the retired generic workbench;
+its predictions, tests and rendered gate continue to describe the authored task.
+
 **Status:** merged in [PR62](https://github.com/jzwyrzyk/family-game-factory/pull/62) as [`c4ce21be410e7fccb16922c4711f4c4172edbc7e`](https://github.com/jzwyrzyk/family-game-factory/commit/c4ce21be410e7fccb16922c4711f4c4172edbc7e), November 19, 2026. This document describes source behavior and its acceptance contract; the merge does not establish deployment, real-device acceptance, or educational efficacy.
 
 **Decision:** [ADR0007 — One creation experience with free scenes and rebuild practice](../decisions/0007-creation-and-rebuild-practice.md). The owner expanded the earlier discussion into an explicit development request during the November 18–19, 2026 session: keep one Jems experience, reuse the child's game characters and ideas, offer editable scenes/actions, and provide a separate practice entrance where children rebuild demonstrated behavior.
@@ -73,7 +79,7 @@ Provenance can retain `sourceKind`, `sourceProjectId`, `sourceRevisionId`, `sour
 
 ## Your art in moving scenes
 
-**Art Studio → Make a scene** creates a new editable scene with the selected original drawing or saved cutout design. The visible starter hop and tap-to-hop blocks are marked as starter actions. The child can change them, add dialogue, create rules, keep an edition, and record the resulting canvas video through the existing controls. **Characters & things → Add → My art** adds artwork to an existing scene; the same saved art version can appear in multiple scenes. **Art Studio** links appear in the picker, the scene's source row, and the scene shelf.
+**My Art → selected picture → Use in Creative Studio** creates a new editable scene with the selected original drawing or saved cutout design. Immediately after Save, this action is under **More choices**; saving the drawing is complete without starting a scene. The [tablet drawing contract](../drawings/TABLET_DRAWING.md) defines that simplified entry and optional moving-parts editor. The visible starter hop and tap-to-hop blocks are marked as starter actions. The child can change them, add dialogue, create rules, keep an edition, and record the resulting canvas video through the existing controls. **Characters & things → Add → My art** adds artwork to an existing scene; the same saved art version can appear in multiple scenes. **Art Studio** links appear in the picker, the scene's source row, and the scene shelf.
 
 Adding private artwork to a game-derived scene preserves both source relationships. The source row shows the exact-art-version label and **Art Studio** action alongside **Back to my game**. Scene changes remain in the scene, and the return action opens its original game without rewriting that game's saved source.
 

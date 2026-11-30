@@ -15,7 +15,7 @@ body.studio-review #page-studio-library .studio-home-hero{
  box-shadow:0 12px 32px #0B1E3B12;
 }
 body.studio-review #page-studio-library .studio-home-hero::before{
- background:url('/jems-workbench.svg') center/contain no-repeat;
+ background:url('/art/creative-studio/scene-and-code-v1.webp') center/contain no-repeat;
  top:auto;bottom:-39px;right:-72px;width:289px;height:173px;
  border:0;opacity:.22;z-index:0;
 }

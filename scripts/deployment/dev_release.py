@@ -20,6 +20,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Callable
 from dev_bootstrap import Cloud, verify_project
 from dev_contract import (COMPONENTS, SECRETS, DevError, account, fingerprint, native_origin,
                           read_manifest, require, required_secrets, resource_summary, service, valid_image)
@@ -233,18 +234,21 @@ def verify_access(m: dict, cloud: Cloud, component: str, *, allow_missing: bool 
         require(found <= allowed if allow_missing else found == allowed, "DEV IAP adult allowlist mismatch")
 
 
-def verify_build_receipts(m: dict, cloud: Cloud, receipts: list[dict] | None) -> None:
+def verify_build_receipts(m: dict, cloud: Cloud, receipts: list[dict] | None, *,
+                          verify_operator: Callable[[dict, Cloud], None] | None = None) -> None:
     require(isinstance(receipts, list) and 1 <= len(receipts) <= 5, "Verified image build receipts are required for every DEV release component")
     from dev_images import verify_release_images
-    verified = verify_release_images(m, cloud, receipts)
+    identity_check = {} if verify_operator is None else {"verify_operator": verify_operator}
+    verified = verify_release_images(m, cloud, receipts, **identity_check)
     require(isinstance(verified, dict) and verified.get("images") == m["images"] and
             verified.get("selectedSourceSha") == m["sourceSha"], "DEV build receipts do not prove every selected source/image digest")
 
 
-def preflight(m: dict, cloud: Cloud, receipts: list[dict] | None = None, *, verify_source: bool = True) -> dict[str, dict]:
-    verify_project(m, cloud)
+def verify_inputs(m: dict, cloud: Cloud, receipts: list[dict] | None, *, verify_source: bool = True,
+                  verify_operator: Callable[[dict, Cloud], None] | None = None) -> None:
     if verify_source:
-        verify_build_receipts(m, cloud, receipts)
+        identity_check = {} if verify_operator is None else {"verify_operator": verify_operator}
+        verify_build_receipts(m, cloud, receipts, **identity_check)
     for suffix in required_secrets(m):
         meta = cloud.run("secrets", "versions", "describe", m["secretVersions"][suffix], "--secret", "jems-dev-" + suffix)
         expected = f"projects/{m['projectNumber']}/secrets/jems-dev-{suffix}/versions/{m['secretVersions'][suffix]}"
@@ -255,18 +259,27 @@ def preflight(m: dict, cloud: Cloud, receipts: list[dict] | None = None, *, veri
         summary = meta.get("image_summary", meta.get("imageSummary", {}))
         require(summary.get("digest") == image.rsplit("@", 1)[1] and summary.get("fully_qualified_digest", summary.get("fullyQualifiedDigest")) == image,
                 "DEV immutable image could not be independently verified")
+
+
+def preflight(m: dict, cloud: Cloud, receipts: list[dict] | None = None, *, verify_source: bool = True,
+              verify_operator: Callable[[dict, Cloud], None] | None = None) -> dict[str, dict]:
+    (verify_operator or verify_project)(m, cloud)
+    verify_inputs(m, cloud, receipts, verify_source=verify_source, verify_operator=verify_operator)
     existing = cloud.run("run", "services", "list", "--region", m["region"])
     require(isinstance(existing, list), "DEV service inventory unavailable")
     return {x.get("metadata", {}).get("name"): x for x in existing}
 
 
-def create(m: dict, cloud: Cloud, receipts: list[dict] | None = None) -> dict:
-    existing = preflight(m, cloud, receipts)
+def create(m: dict, cloud: Cloud, receipts: list[dict] | None = None, *, reserve: Callable[[], None] | None = None,
+           verify_operator: Callable[[dict, Cloud], None] | None = None) -> dict:
+    existing = preflight(m, cloud, receipts, verify_operator=verify_operator)
     # Validate all pre-existing targets before writing any new service.
     for component in ORDER:
         if service(component) in existing:
             verify_service(m, component, describe(m, cloud, component))
             verify_access(m, cloud, component, allow_missing=True)
+    if reserve is not None:
+        reserve()
     states = {}
     for component in ORDER:
         commands = first_deploy_commands(m, component)
@@ -282,6 +295,19 @@ def create(m: dict, cloud: Cloud, receipts: list[dict] | None = None) -> dict:
     return {**resource_summary(m), "mode": "first-deployment", "services": states, "cloudConfigurationVerified": True,
             "adultLoginVerified": False, "workerVerified": False, "paidAIVerified": False,
             "next": "Verify anonymous/unauthorized denial, allowed-adult login, separate preview login and bounded real synthetic journeys"}
+
+
+def verify_installed(m: dict, cloud: Cloud, receipts: list[dict] | None, *,
+                     verify_operator: Callable[[dict, Cloud], None] | None = None) -> dict:
+    (verify_operator or verify_project)(m, cloud)
+    verify_inputs(m, cloud, receipts, verify_operator=verify_operator)
+    states = {}
+    for component in ORDER:
+        state = verify_service(m, component, describe(m, cloud, component))
+        require(state["traffic"] == {state["revision"]: 100}, "Exact first DEV revision must serve all traffic")
+        verify_access(m, cloud, component)
+        states[component] = state
+    return states
 
 
 def transition(m: dict, previous: dict | None) -> bool:

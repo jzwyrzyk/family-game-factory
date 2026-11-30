@@ -3,7 +3,7 @@ import {allowedCoachFamily} from './consent';
 import {reconcileNarrationReceipts} from './narration';
 import {verifiedParentScope} from '../privacy/parent-consent';
 import {adultPilotAllowed,adultPilotConfigured,type AdultPilotFlags} from '../adult-pilot';
-import {assertActiveTrustedDevice} from '../trusted-devices';
+import {assertActiveTrustedDevice,assertParentSession} from '../trusted-devices';
 import {PAID_RECEIPT_LEASE_MS,expirePaidReceipts,reconcilePaidReceipts,settlePaidReceipt,type PaidReceipt} from './receipts';
 import {devTestAllowed,hasAdultSession,devCapacityAvailable,reserveDevSpend} from '../dev-test-policy';
 import type {DevAccessPolicy} from '../dev-access';
@@ -76,17 +76,28 @@ export class CoachService {
  async eraseFamilyReceipts(session:VerifiedSession):Promise<{erased:number}>{
   if(!session||session.expiresAt<=Date.now()||session.role!=='parent')throw Error('FORBIDDEN');
   await reconcilePaidReceipts(this.repo,session);
+  return this.eraseCompletedReceipts(session.familyId,state=>assertParentSession(state,session,session));
+ }
+ /** Trusted operator recovery only. The owner CLI enforces its private config,
+  * exact family and explicit confirmation before calling; no HTTP route exposes
+  * this capability or treats an operator as a parent login. */
+ async eraseFamilyReceiptsAsOperator(familyId:string):Promise<{erased:number}>{
+  if(!/^[A-Za-z0-9_-]{1,100}$/.test(familyId))throw Error('FORBIDDEN');
+  await reconcilePaidReceipts(this.repo,{subject:'owner-operator',familyId,role:'parent',expiresAt:Date.now()+60000});
+  return this.eraseCompletedReceipts(familyId,()=>{});
+ }
+ private eraseCompletedReceipts(familyId:string,authorize:(state:PipelineState)=>void):Promise<{erased:number}>{
   return this.repo.transaction(state=>{
-   assertActiveTrustedDevice(state,session);
+   authorize(state);
    reconcileNarrationReceipts(state);
-   if((state.coachReceipts||[]).some(r=>r.familyId===session.familyId&&r.state==='running')||
-      (state.narrationReceipts||[]).some(r=>r.familyId===session.familyId&&r.state==='running')||
-      (state.audioReceipts||[]).some(r=>r.familyId===session.familyId&&r.state==='running'))
+   if((state.coachReceipts||[]).some(r=>r.familyId===familyId&&r.state==='running')||
+      (state.narrationReceipts||[]).some(r=>r.familyId===familyId&&r.state==='running')||
+      (state.audioReceipts||[]).some(r=>r.familyId===familyId&&r.state==='running'))
     throw Error('COACH_REQUEST_EXISTS');
    const prior=state.coachReceipts||[],audio=state.audioReceipts||[],narration=state.narrationReceipts||[];
-   state.coachReceipts=prior.filter(r=>r.familyId!==session.familyId);
-   state.audioReceipts=audio.filter(r=>r.familyId!==session.familyId);
-   state.narrationReceipts=narration.filter(r=>r.familyId!==session.familyId);
+   state.coachReceipts=prior.filter(r=>r.familyId!==familyId);
+   state.audioReceipts=audio.filter(r=>r.familyId!==familyId);
+   state.narrationReceipts=narration.filter(r=>r.familyId!==familyId);
    // Aggregate usage/audit accounting is retained without message/audio content.
    return {erased:prior.length-state.coachReceipts.length+audio.length-state.audioReceipts.length+narration.length-state.narrationReceipts.length};
   });

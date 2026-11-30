@@ -1,4 +1,9 @@
-/* Actual async Studio; synthetic memory guidance and IndexedDB only. */
+/* Actual async Studio; synthetic memory guidance and IndexedDB only.
+ * This storage-preview fixture isolates authority revocation while persistence
+ * waits. Its injected early learner and HTTP grant do not qualify Parent Center
+ * authentication or release early-grade controls in an ordinary build. The real
+ * passphrase/Start/return journey is in beta-early-browser.ts; server End,
+ * consent and expiry barriers are covered by beta-guidance.test.ts. */
 const assert=require('node:assert/strict'),{chromium,webkit}=require('playwright');
 const {start}=require('./browser-server.cjs'),{exploreWelcome}=require('./studio-entry.cjs');
 (async()=>{
@@ -14,7 +19,8 @@ const {start}=require('./browser-server.cjs'),{exploreWelcome}=require('./studio
   await Promise.all([page.waitForNavigation(),page.evaluate(()=>FG.studio.prepareIndexedNotebook())]);await page.waitForFunction(()=>FG.studio);
   for(const action of ['create','open']){
    await page.evaluate(()=>{FG.store.current().grade=0;document.getElementById('parentGuidanceStart').click();});
-   await page.waitForFunction(()=>document.getElementById('parentGuidanceStatus')?.textContent?.includes('Stay together'));
+   // This deliberately short grant starts inside the final-two-minute warning.
+   await page.waitForFunction(()=>document.getElementById('parentGuidanceStatus')?.textContent?.includes('Less than two minutes remain'));
    await page.click('#homeBtn');await page.locator('#studioNew').waitFor({state:'visible'});
    await page.evaluate(()=>{const digest=crypto.subtle.digest.bind(crypto.subtle);window.studioBlocked=false;let armed=true;crypto.subtle.digest=async(...args)=>{const result=await digest(...args);if(armed){armed=false;window.studioBlocked=true;await new Promise(resolve=>{window.releaseStudio=resolve;});}return result;};});
    if(action==='create')await page.click('#studioNew');else await page.evaluate(id=>{window.staleOpen=FG.studio.open(id,false).catch(()=>{});},original.sessions[0].id);

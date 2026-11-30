@@ -1,6 +1,8 @@
 import {DRAWING_CATEGORIES, drawingHash, saveDrawing, type Drawing, type DrawingCategory} from '../assets/private-drawings';
 import {ART_LIMITS, artOwner, artRequest, assertArtWrite, withArtTransaction, type ArtGuard, type DrawingMetadata} from './library';
-import {readSketch, sketchPng, verifySketchPixels} from './sketch';
+import {captureSketchPng, readSketch, verifySketchPixels} from './sketch';
+import {putSketchTombstoneRecord, readSketchDraftRecord} from './sketch-draft-record';
+import {artChanged} from './art-events';
 import {parseSheet, sheetSize, type Sheet} from './workspace-engine';
 import {
   pendingSketchRecord, clearSketchRecord, artFootprint, checkReservedArtRoom, invalidSketchKeep,
@@ -52,10 +54,7 @@ export async function stageSketchKeep(owner: string, keep: SketchKeep, guard: Ar
     throw invalidSketchKeep();
   // Capture once. A later browser/encoder, revised stamp file or export cannot change
   // the original pixels of a Keep that reached the journal.
-  const url = canvas.toDataURL('image/png'), prefix = 'data:image/png;base64,';
-  if (!url.startsWith(prefix) || url.length > prefix.length + 4 * Math.ceil(ART_LIMITS.imageBytes / 3)) throw invalidSketchKeep();
-  const pixels = Uint8Array.from(atob(url.slice(prefix.length)), char => char.charCodeAt(0));
-  const file = sketchPng(new Blob([pixels], {type:'image/png'}), sheet);
+  const file = captureSketchPng(canvas,sheet);
   const bytes = await file.arrayBuffer(), sha256 = await drawingHash(bytes);
   return withArtTransaction(['meta', 'drawingMetadata'], 'readwrite', async tx => {
     const prior = await pendingSketchRecord(tx, owner);
@@ -75,7 +74,9 @@ export async function stageSketchKeep(owner: string, keep: SketchKeep, guard: Ar
       return new Blob([prior.image.bytes], {type:'image/png'});
     }
     const sameImage = prior?.image.sha256 === sha256;
-    const id = sameImage ? prior!.image.id : crypto.randomUUID();
+    const draft = await readSketchDraftRecord(tx,owner,keep.token);
+    if (draft && draft.sha256 !== sha256) throw Error('Your latest drawing is still saving. Try Keep again when it is saved on this device.');
+    const id = sameImage ? prior!.image.id : draft?.id ?? crypto.randomUUID();
     if (await artRequest(metadata.getKey(id))) throw Error('This version is already in My Art. Open it there.');
     const sizes: {id:string;size:number}[] = await artRequest(tx.objectStore('meta').getAll(sketchSizeRange()));
     const total = sizes.reduce((n,row) => n + (row.id === sketchSizeKey(owner) ? 0 : row.size), bytes.byteLength);
@@ -91,7 +92,7 @@ export async function stageSketchKeep(owner: string, keep: SketchKeep, guard: Ar
     await checkReservedArtRoom(tx,saved.map(artFootprint));
     assertArtWrite(owner,guard);
     return file;
-  });
+  },{durability:'strict'});
 }
 
 /** Finish a previously requested Keep using its captured pixels, even on a browser
@@ -109,7 +110,11 @@ export async function discardSketchKeep(owner:string, token:string, guard:ArtGua
   await withArtTransaction(['meta'], 'readwrite', async tx => {
     const record = await pendingSketchRecord(tx,owner);
     if (record && record.token !== token) throw Error('The unfinished save has changed. Open it again.');
+    const draft = await readSketchDraftRecord(tx,owner,token);
     assertArtWrite(owner,guard);
     clearSketchRecord(tx,owner);
-  });
+    if (draft) putSketchTombstoneRecord(tx,{schema:'jems.sketch-tombstone.v1',owner,id:token,revision:draft.revision+1,
+      deletedAt:new Date().toISOString(),reason:'discarded'});
+  },{durability:'strict'});
+  artChanged({owner,kind:'sketch-draft',id:token,operation:'delete'});
 }

@@ -5,6 +5,7 @@ const { once } = require('node:events');
 const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const { start } = require('./browser-server.cjs');
+const {openArtMore}=require('./art-ui.cjs');
 
 async function fixture(page) {
   return Buffer.from(await page.evaluate(() => {
@@ -39,6 +40,7 @@ async function run() {
     await page.goto(base);
     const bytes = await fixture(page);
     await page.setInputFiles('#artUpload', {name:'Wiggly jelly.png',mimeType:'image/png',buffer:bytes});
+    await openArtMore(page);
     await page.locator('#artStepPath').click();
     const motion = page.getByRole('region',{name:'Picture animation'});
     await motion.getByRole('button',{name:'Step left'}).click();
@@ -83,7 +85,7 @@ async function run() {
     await page.locator('#creationCanvas').screenshot({path:'test-results/drawing-motion/path-in-scene.png'});
     for (const axis of ['x','y']) assert.equal(finished[axis], scene.programs[0].actions.reduce((v,b)=>v+b['d'+axis],scene.actors[0][axis]));
     await page.goto(base);
-    await page.locator('.art-card').first().click(); await page.locator('#artStepPath').click();
+    await page.locator('.art-card').first().click(); await openArtMore(page);await page.locator('#artStepPath').click();
     await motion.getByRole('button',{name:'Step down'}).click(); await motion.getByRole('button',{name:'Save animation'}).click();
     await page.getByRole('dialog',{name:'Plot a path with arrows'}).waitFor({state:'detached'});
     await page.waitForFunction(()=>document.querySelector('#artVersion')?.value && document.querySelector('#artStatus')?.textContent.includes('Path saved'));
@@ -94,6 +96,7 @@ async function run() {
     const backupDownload = page.waitForEvent('download');
     await page.locator('#artExport').click();
     const backup = JSON.parse(fs.readFileSync(await (await backupDownload).path(),'utf8'));
+    await page.locator('.art-library-more summary').click();
     const design = backup.rigs.find(r=>r.id===chosen);
     assert.equal(design.assembly.kind,'picture');
     assert.deepEqual(design.assembly.pieces.map(p=>p.physical),[false]);

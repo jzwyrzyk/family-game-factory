@@ -4,6 +4,7 @@ const path = require('node:path');
 const {once} = require('node:events');
 const {chromium} = require('playwright');
 const {start} = require('./browser-server.cjs');
+const {openArtMore}=require('./art-ui.cjs');
 
 (async()=>{
   const output=process.env.MOTION_EVIDENCE_DIR||'test-results/creation-motion';
@@ -27,6 +28,7 @@ const {start} = require('./browser-server.cjs');
       return canvas.toDataURL().split(',')[1];
     });
     await page.locator('#artUpload').setInputFiles({name:'Moon rock.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+    await openArtMore(page);
     await page.locator('#artUseScene').click();await page.locator('#creationDrawPath').click();
     const editor=page.locator('.creation-path-editor');
     const pad=await editor.locator('canvas').boundingBox();

@@ -2,6 +2,20 @@
 
 The build file packages the real private application and the keyless gateway. The separate preview uses the existing preview Dockerfile. Neither recipe publishes an image. The existing environment controller owns deployment identity, exact-source check resolution, TEST acceptance and the owner release record.
 
+The final gateway stage copies the exact shared About content and bounded artwork
+parser dependencies in addition to the built private frontend. Source present in
+the builder stage is not automatically available to the runtime. The family
+image retains the ordinary keyless gateway's provider exclusions and does not add
+Chromium, the native replay entry or raw stamp sources. Native validation still
+requires its separately selected runtime and release gates.
+
+`tests/artwork-packaging.test.ts` projects the declared final-stage source copies
+and builder removals into a temporary directory, then imports the gateway with
+Node and checks its transitive imports. The test uses installed dependencies and
+does not build the frontend or claim container isolation. The existing Service
+image packaging workflow separately builds the actual multistage image and
+imports it as its non-root user with networking disabled.
+
 A release engineer supplies a private JSON descriptor to `node scripts/beta/prepare-hosting.mjs descriptor.json empty-directory`. It emits three Cloud Run service manifests and a Compute URL map. This command has no cloud client. DEV and TEST each need their own dedicated nonproduction data and credentials. Service names and runtime principals must be distinct. Each approved Secret Manager version is numeric. Set the beta configuration and the household configuration on their respective service only. Projected GitHub App keys can reuse the existing private configuration loader. Never put a signing key, passphrase or provider credential in the descriptor.
 
 ```json

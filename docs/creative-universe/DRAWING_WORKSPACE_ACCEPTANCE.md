@@ -1,5 +1,7 @@
 # Drawing Workspace and connected activities
 
+**November 29 supersession:** the [tablet drawing contract](../drawings/TABLET_DRAWING.md) and its current PR evidence replace the default UI and capacity limits described in this historical qualification. The current ordinary journey is Draw → Save → Done, with optional simple parts and automatic reversible cleanup. Original source/revision guarantees below still apply; older test counts and captures are evidence for their stated source only.
+
 The production-bundle application source for this review is `e9b4332432e90359deb9cd4f5f7d030a7a2a3f35`. Start at **My Art → Draw here**. For a short review, choose **Thing**, draw and name **My Rock**, then select **Keep my art**. Choose **Make a scene** to use the saved version. Return to My Art, open **Keep drawing**, change a mark and keep another version. Reopen the first scene to see the original rock.
 
 ## Source and dependencies

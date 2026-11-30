@@ -1,17 +1,15 @@
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {createHash,randomUUID} from 'node:crypto';
 import {readJsonBody} from '../http-json';
-import {verifySession} from '../pipeline/auth';
-import {cookieValue} from '../trusted-devices';
 import {ContinuityService,DocumentContinuityRepository} from '../storage/continuity';
 import {storageDomains,requiredStorageDomains,type StorageDomain} from '../../src/storage/sync-contract';
 import {recordId,scopeKey,type RecordOperation,type RecordScope} from '../../src/storage/record-contract';
 import {activeFamily,betaNotice,participationNotice,familyOrigin,workspaceOf,type Family} from './model';
-import {exact,internalCookies,metadataSession,metadataPlay} from './access';
+import {exact,metadataParent,metadataPlay} from './access';
 import type {FamilyDirectory} from './store';
 import type {Documents} from './documents';
 
-interface StorageGrant {id:string;version:1;notice:string;participation:string;guardianNotice:string;renewedAt:number;guardian:string;profiles:string[];domains:StorageDomain[];at:number;revokedAt?:number}
+export interface StorageGrant {id:string;version:1;notice:string;participation:string;guardianNotice:string;renewedAt:number;guardian:string;profiles:string[];domains:StorageDomain[];at:number;revokedAt?:number}
 const renewed=(f:Family)=>(f.guardian as Family['guardian']&{participationRenewedAt?:number}).participationRenewedAt??0;
 const grantPath=(d:FamilyDirectory,id:string)=>d.path(id)+'/continuity/authorization';
 const epoch=(grant:StorageGrant)=>grant.id+'-'+createHash('sha256').update(JSON.stringify([grant.notice,grant.participation,grant.guardianNotice,grant.renewedAt,grant.profiles.slice().sort(),grant.domains.slice().sort()])).digest('hex');
@@ -22,10 +20,15 @@ function currentGrant(g:StorageGrant|undefined,f:Family,notice:string|undefined)
 function allowed(g:StorageGrant|undefined,f:Family,notice:string,profile:string){
  if(!currentGrant(g,f,notice)||!g.profiles.includes(profile)||!f.profiles?.includes(profile))throw Error('STORAGE_CONSENT_REQUIRED');return g;
 }
+/** Reuse the exact grant/notice/profile authority for dedicated validated data
+ * lanes. This helper creates no grant and accepts no client owner mapping. */
+export async function artworkStorageGrant(d:FamilyDirectory,tx:Documents,f:Family,profile:string){
+ const config=policy(d),grant=allowed(await tx.get<StorageGrant>(grantPath(d,f.id)),f,config.notice,profile);
+ if(!config.domains.includes('artwork')||!f.storageDomains?.includes('artwork')||!grant.domains.includes('artwork'))throw Error('STORAGE_DOMAIN_DENIED');
+ return {grant,epoch:epoch({...grant,domains:grant.domains.filter(x=>config.domains.includes(x)&&f.storageDomains?.includes(x))})};
+}
 async function parent(d:FamilyDirectory,tx:Documents,f:Family,raw:string|undefined,key:string,now:number){
- const session=await metadataSession(d,tx,f,raw,key,now),grant=verifySession(cookieValue(internalCookies(raw),'factory_parent'),key,now);
- if(grant.role!=='parent'||grant.familyId!==f.id||grant.deviceId!==session.deviceId)throw Error('FORBIDDEN');
- return grant;
+ return (await metadataParent(d,tx,f,raw,key,now)).parent;
 }
 /** Guardian UI can narrow or withdraw separately authorized cloud-copy domains.
  * Feature activation remains a deployment policy; no checkbox turns it on. */
@@ -80,6 +83,9 @@ export async function continuityRequest(d:FamilyDirectory,id:string,raw:string|u
   exact(body,['profile','operation']);const operation=body.operation as RecordOperation;
   if(!operation||operation.scope?.family!==id||operation.scope.profile!==profile||!Array.isArray(operation.changes))throw Error('CONTINUITY_DENIED');
   collections=operation.changes.map(c=>c?.collection);
+  // Native originals require byte/source admission in the dedicated art lane.
+  // A generic record or a caller's collection label cannot bypass that gate.
+  if(collections.some(c=>['artwork','artwork-originals','artwork-rigs'].includes(c)))throw Error('ARTWORK_VALIDATED_ROUTE_REQUIRED');
  }else if(path==='/v1/storage/page'){exact(body,['profile','collection','after','limit']);collections=[body.collection as string];}
  else if(path==='/v1/storage/read'){exact(body,['profile','collection','id','version']);collections=[body.collection as string];}
  else if(path==='/v1/storage/lookup')exact(body,['profile','operation']);
