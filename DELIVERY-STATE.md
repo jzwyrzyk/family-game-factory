@@ -45,9 +45,20 @@ scene after pagination. The following reviewed head,
 `8030b6960404666a410acf68f2bb07bcc025a287`, explicitly focuses the
 first newly loaded scene for a keyboard user who is still on the trigger.
 Leaving the trigger during the read preserves the user's focus choice.
-Touch and pointer activation preserve their ordinary behavior. Hosted
-WebKit qualification of the repair and live DEV acceptance are separate
-release gates.
+Touch and pointer activation preserve their ordinary behavior.
+The exact head passed the
+[hosted WebKit storage and recovery step](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46502364687/job/142143471314)
+on its first PR attempt at 20:15:58 UTC. The synced PR, actual protected
+merge and authenticated DEV application still require their own evidence.
+
+A cross-version Chromium fixture upgraded the same local browser origin from
+`799b5ac` to `8030b69`. Its synthetic 22,055-byte original downloaded
+identically before and after the upgrade. The child retained the saved scene,
+its two revisions and its artwork reference. A sibling's shelves did not show
+the drawing or scene. A fresh drawing resumed with pixel-identical marks after
+a reload and survived a second reload after saving. This fixture used offline
+builds and synthetic profiles. Private DEV sign-in, real-device storage and
+owner product acceptance require observations on the deployed origin.
 
 ## November 30 · DEV update stopped at documentation check provenance
 
