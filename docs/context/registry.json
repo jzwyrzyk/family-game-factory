@@ -457,9 +457,9 @@
       ],
       "reviewAfterDays": 30,
       "sourceDigest": "00a419559d65cd3abc370f7ad25be8d18761322cfa91dd6eca415b1be54c0534",
-      "reviewedAt": "2026-11-30T01:57:32.531Z",
+      "reviewedAt": "2026-11-30T02:34:05.087Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated My Art to Creative Studio entry to the actual More choices disclosure after Save. Scene physics and source-pin semantics are unchanged; browser fixtures retain path playback, immutable scene revisions and owner-bound private-art recovery assertions.",
+      "reviewReason": "Reviewed the actual More choices scene-entry contract and the two-line correction to the retained Math/Language continuity fixture. Both scenarios preserve original hashes and scene assertions; all normal learner viewports passed. Native browser settings zoom is explicitly unverified in the available headless shell.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -974,10 +974,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T01:59:09.661Z",
-      "sourceDigest": "4be7cebf917cf5d9e3e406494b83ae84396f24f868509477dc1c32c29aba7e93",
+      "reviewedAt": "2026-11-30T02:34:05.288Z",
+      "sourceDigest": "335463737332f1422e75c571676e5ca477946a688f3b8ec06d5a70d541a28bcd",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed retained original-command coverage and the added capacity, moving-parts, background and actual Save/Done tests. Updated source-bound delivery and offline-review guidance. Tests cover no-op/61 recolors, long pen strokes, native touch transitions, exact raster/source/rig recovery and profile guards; physical tablets and hosted qualification remain separate.",
+      "reviewReason": "Recorded complete local browser/storage/art prefix receipts and the retained first failure, corrected fixture, creation rerun and environment-limited native browser zoom. Direct-file drawing and full offline integration passed. No uninterrupted full-monolith, live-provider, physical-device or gVisor container acceptance is claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1230,10 +1230,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T01:59:09.898Z",
-      "sourceDigest": "26c1bfba6906bd0115a0850a4c0b9b11b65c34909b947c6ead5717fdb3d6ae60",
+      "reviewedAt": "2026-11-30T02:42:18.426Z",
+      "sourceDigest": "5c0835b3e8459166199171ccd2e553c201e1f245da5472822a3be34f471546eb",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the isolated tablet candidate on exact PR247 dependency, current-main art comparison, focused local evidence and pending hosted/device/release gates. Existing CI leaf commands retain their full coverage and add tablet tests; offline review labels reflect Save/Done. No protected merge, deployment or paid activation is authorized by these results.",
+      "reviewReason": "Recorded completion of the remaining unchanged local validation groups, while retaining the native-browser-zoom failure and explicit gVisor and funded-agent skips.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

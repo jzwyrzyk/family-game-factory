@@ -22,8 +22,39 @@ portrait/landscape/phone/desktop layout, saved exact originals, background repla
 two hinged star arms, quota/retry and actual renderer-crash recovery for modern
 and historical crayon drafts. Existing advanced physics, art entry, immutable
 scene pins, portable recovery and connected-universe journeys passed their
-focused regressions. The final PR records exact source, remaining checks and
-interactive review artifacts; these local observations do not imply hosted CI.
+focused regressions. The review package records exact source, remaining checks
+and interactive artifacts; these observations do not imply hosted CI.
+
+Application checkpoint `016270bce8f952838f5dc5f845a951ee328df191` passed the
+complete local browser/storage umbrella, complete art-browser suite, 707 general
+unit tests, 476 deployment-contract tests and 98 creation unit tests. The
+required broad editing command first stopped at an old scene-learning fixture
+that clicked a now-disclosed action. Its two-line correction opens More choices
+and preserves the assertions; Math/Language continuity then passed. The creation
+rerun passed all eight normal learner viewports, then stopped when the installed
+Chromium headless shell could not navigate to `chrome://settings/appearance`
+for native browser zoom. That environment-dependent test remains unverified;
+the new canvas zoom/pinch tests passed independently. No uninterrupted complete
+monolithic pass is claimed. Problem-solving unit and browser groups passed.
+The gVisor check explicitly skipped because no approved local worker image is
+configured; no sandbox/container qualification is inferred from its zero exit.
+
+The remaining unchanged local groups passed: child journeys, gem progress and
+journeys, navigation continuity, rewards and rewards browser, Pal unit/assets
+and browser, the complete Studio group, notifications and Coach. The funded
+real-agent integration intentionally skipped without verified funded setup;
+no credentials or external inference were used. These completed suffix groups
+do not erase the native-browser-zoom limitation or turn the interrupted editing
+command into an uninterrupted pass.
+
+Both the compact drawing review and the full 399-asset offline integration/world
+review passed direct `file://` checks, with exact drawing bytes/source/versions,
+saved parts and zero external requests. Application source has not changed since the
+application checkpoint; the follow-up reconciles fixture and delivery records.
+Automatic approval review rejected publishing the feature branch to GitHub
+because external source publication was not explicit in this task. Read-only
+branch lookup confirmed it was absent. The code and interactive review are
+preserved for owner review; a draft PR and hosted qualification remain pending.
 
 Private DEV publication, physical iPad/Android testing, the next child trial and
 owner visual acceptance are not yet observed for this candidate. Its matching
