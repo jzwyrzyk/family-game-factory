@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from itertools import pairwise
 import json
 import os
 from pathlib import Path
@@ -53,14 +54,18 @@ DEV_ONLY_MERGED_SOURCE = "66daca7047b84ec1815d64519f85c922751087b9"
 DEV_REPAIR_PR = 267
 DEV_REPAIR_BRANCH = "fix/dev-scene-shelf-pagination"
 DEV_REPAIR_BASE = "eb1e917b9421434b923caefc89ca7961cdc4e6cf"
-DEV_REPAIR_INITIAL_HEAD = "24cc6e1d9fb6ca5a1d8d74ddf9221ce96e1f12d2"
-DEV_REPAIR_ORIGINAL_HEAD = "2e997fab9a5af779356cacb8f9db423f66daee1c"
+DEV_REPAIR_CHECKPOINTS = (
+    "24cc6e1d9fb6ca5a1d8d74ddf9221ce96e1f12d2",
+    "2e997fab9a5af779356cacb8f9db423f66daee1c",
+    "8030b6960404666a410acf68f2bb07bcc025a287",
+)
+DEV_REPAIR_ORIGINAL_HEAD = DEV_REPAIR_CHECKPOINTS[-1]
 DEV_REPAIR_BLOBS = {
-    "src/creation/ui.ts": ("f1f5ae1c610a587f1870cef0905f171d8b5d62e2", "8bc48509f5e5ab98ade389838b4261402b70a20a"),
-    "tests/storage-creation-ui.cjs": ("dbf0e7c82c2d53f99a099de470c7dcc51852aaf2", "37386c2b78ac6825426cbe8f2a90b87e1e87cf61"),
-    "docs/creation-studio/README.md": ("188492604df1c27390795445042e362e3ced178d", "9a8a40819593acb4a0489ea825bca649d83fe6a6"),
+    "src/creation/ui.ts": ("f1f5ae1c610a587f1870cef0905f171d8b5d62e2", "0c87f2a5e359b439f84336343b3f0b23d502094d"),
+    "tests/storage-creation-ui.cjs": ("dbf0e7c82c2d53f99a099de470c7dcc51852aaf2", "cc787fdc8b2e7a71bfb18bd07571754ee0bcde96"),
+    "docs/creation-studio/README.md": ("188492604df1c27390795445042e362e3ced178d", "8fe2b6b3ade8c4c58c2f2be71eaadf71a141bf2a"),
 }
-DEV_REPAIR_REGISTRY = "d770b7f8b6971e0cd8445f005b9e311d21a04f16"
+DEV_REPAIR_REGISTRY = "5c9a17ae6700907702b9d36ba235552878e33e1d"
 DOC_REGISTRY = "docs/context/registry.json"
 DEV_ONLY_OPERATION_FILES = frozenset({
     "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
@@ -333,8 +338,8 @@ def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protect
 def _verify_repair_merge(api: GitHub, pr: dict, held: dict) -> None:
     merged, base, head = pr["merge_commit_sha"], pr["base"]["sha"], pr["head"]["sha"]
     if (_commit_parents(api, merged) != [base, head]
-            or _commit_parents(api, DEV_REPAIR_INITIAL_HEAD) != [DEV_REPAIR_BASE]
-            or _commit_parents(api, DEV_REPAIR_ORIGINAL_HEAD) != [DEV_REPAIR_INITIAL_HEAD]
+            or any(_commit_parents(api, child) != [parent]
+                   for parent, child in pairwise((DEV_REPAIR_BASE, *DEV_REPAIR_CHECKPOINTS)))
             or (head != DEV_REPAIR_ORIGINAL_HEAD and _commit_parents(api, head) != [DEV_REPAIR_ORIGINAL_HEAD, base])
             or not _descends_from(api, base, DEV_REPAIR_BASE)
             or not _descends_from(api, DEV_REPAIR_BASE, DEV_ONLY_MERGED_SOURCE)):
@@ -376,6 +381,19 @@ def reviewed_dev_repair(api: GitHub, candidate: str) -> bool:
     return True
 
 
+def _has_repair_parents(api: GitHub, source: str) -> bool:
+    parents = _commit_parents(api, source)
+    if len(parents) != 2:
+        return False
+    base, head = parents
+    if head in DEV_REPAIR_CHECKPOINTS:
+        return True
+    if base == DEV_ONLY_MERGED_SOURCE:
+        return False
+    synced = _commit_parents(api, head)
+    return len(synced) == 2 and synced[0] in DEV_REPAIR_CHECKPOINTS and synced[1] == base
+
+
 def _dev_only_followup(api: GitHub, source: str) -> bool:
     if source == DEV_ONLY_MERGED_SOURCE:
         return True
@@ -389,10 +407,7 @@ def _dev_only_followup(api: GitHub, source: str) -> bool:
     if application != _repair_delta():
         # A sync of the exact app branch onto the installed operations base
         # must never send unexpected sources to TEST, even before PR readback.
-        parents = _commit_parents(api, source)
-        if len(parents) == 2 and (parents[1] == DEV_REPAIR_ORIGINAL_HEAD
-                or (parents[0] != DEV_ONLY_MERGED_SOURCE
-                    and _commit_parents(api, parents[1]) == [DEV_REPAIR_ORIGINAL_HEAD, parents[0]])):
+        if _has_repair_parents(api, source):
             raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
         return False
     # Exact repair bytes are never routed to TEST during a GitHub metadata lag.

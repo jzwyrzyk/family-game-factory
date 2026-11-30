@@ -35,9 +35,12 @@ class RepairRepository:
                    "merged_at": "2026-11-30T21:00:00Z", "merge_commit_sha": MERGE,
                    "base": {"repo": dict(REPO), "ref": "main", "sha": BASE},
                    "head": {"repo": dict(REPO), "ref": github.DEV_REPAIR_BRANCH, "sha": HEAD}}
-        self.parents = {anchor: [], initial_main: [anchor], github.DEV_REPAIR_INITIAL_HEAD: [initial_main],
-                        original: [github.DEV_REPAIR_INITIAL_HEAD], BASE: [initial_main],
-                        HEAD: [original, BASE], MERGE: [BASE, HEAD], LATER: [MERGE], UNRELATED: [initial_main]}
+        self.parents = {anchor: [], initial_main: [anchor], BASE: [initial_main], HEAD: [original, BASE],
+                        MERGE: [BASE, HEAD], LATER: [MERGE], UNRELATED: [initial_main]}
+        parent = initial_main
+        for checkpoint in github.DEV_REPAIR_CHECKPOINTS:
+            self.parents[checkpoint] = [parent]
+            parent = checkpoint
         self.tree_ids = {key: hashlib.sha1(key.encode()).hexdigest() for key in self.parents}
         self.tree_ids[HEAD] = self.tree_ids[MERGE]
         self.blobs = {}
@@ -147,8 +150,7 @@ class ReviewedRepairTests(unittest.TestCase):
             lambda a: a.pr["head"]["repo"].update(full_name="foreign/repo"),
             lambda a: a.pr["base"].update(ref="release"), lambda a: a.pr["head"].update(ref="other"),
             lambda a: a.pr.update(merged_at=None), lambda a: a.parents[MERGE].reverse(),
-            lambda a: a.parents[HEAD].reverse(), lambda a: a.parents[github.DEV_REPAIR_ORIGINAL_HEAD].clear(),
-            lambda a: a.parents[github.DEV_REPAIR_INITIAL_HEAD].clear(),
+            lambda a: a.parents[HEAD].reverse(),
             lambda a: a.parents[BASE].clear(), lambda a: a.truncated.add(a.tree_ids[MERGE]),
             lambda a: a.tree(BASE).update({"package.json": file("a" * 40)}),
             lambda a: a.tree(github.DEV_REPAIR_ORIGINAL_HEAD).update({"scripts/ops/unrelated.py": file("b" * 40)}),
@@ -164,6 +166,39 @@ class ReviewedRepairTests(unittest.TestCase):
                 with self.assertRaises(github.GitHubError):
                     github.reviewed_dev_repair(api, MERGE)
                 self.assertFalse(github.current_target(api, {"environment": "test", "sourceSha": MERGE}))
+
+    def test_each_reviewed_checkpoint_has_exactly_its_reviewed_single_parent(self):
+        for checkpoint in github.DEV_REPAIR_CHECKPOINTS:
+            for parents in ([], [UNRELATED], [github.DEV_REPAIR_BASE, UNRELATED]):
+                with self.subTest(checkpoint=checkpoint, parents=parents):
+                    api = RepairRepository()
+                    api.parents[checkpoint] = parents
+                    with self.assertRaisesRegex(github.GitHubError, "DEV_REPAIR_PARENTS_UNVERIFIED"):
+                        github.reviewed_dev_repair(api, MERGE)
+                    self.assertFalse(github.current_target(api, {"environment": "test", "sourceSha": MERGE}))
+
+    def test_superseded_direct_or_synced_checkpoints_stop_before_checks_and_artifacts(self):
+        for checkpoint in github.DEV_REPAIR_CHECKPOINTS[:-1]:
+            for synced in (False, True):
+                with self.subTest(checkpoint=checkpoint, synced=synced):
+                    api = RepairRepository()
+                    api.pr.update(state="open", merged=False, merge_commit_sha=None)
+                    if synced:
+                        api.parents[HEAD] = [checkpoint, BASE]
+                    else:
+                        api.parents[MERGE] = [BASE, checkpoint]
+                    api.tree(MERGE)["src/creation/ui.ts"] = file("e" * 40)
+                    with patch.object(github, "check_source") as checks:
+                        self.assertFalse(github.choose_candidate(api, 99, [])["eligible"])
+                        checks.assert_not_called()
+                    self.assertFalse(github.current_target(api, {"environment": "test", "sourceSha": MERGE}))
+                    with self.assertRaises(github.GitHubError):
+                        github.reviewed_dev_repair(api, MERGE)
+                    api.pr.update(state="closed", merged=True, merge_commit_sha=MERGE)
+                    if not synced:
+                        api.pr["head"]["sha"] = checkpoint
+                    with self.assertRaisesRegex(github.GitHubError, "DEV_REPAIR_PARENTS_UNVERIFIED"):
+                        github.reviewed_dev_repair(api, MERGE)
 
     def test_stale_pr_or_lookalike_does_not_send_test_traffic(self):
         for field, value in (("state", "open"), ("merge_commit_sha", None), ("merge_commit_sha", UNRELATED)):
