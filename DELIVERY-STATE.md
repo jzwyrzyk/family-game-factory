@@ -50,9 +50,25 @@ builds and passes 707 general unit tests, art unit groups, 122 CI-contract tests
 and deployment/operations regressions. Its complete application and asset trees
 match the separately rendered artwork checkpoint `ab5b7b77f6f7d24ce4d058cf5d2de88922ccc945`,
 whose four-viewport child journeys, offline shell and design gallery passed.
-The broad combined editing check is still running; no uninterrupted full pass,
-hosted qualification or new DEV runtime is asserted by this preparation record.
-Subsequent publication changes only documentation and review records.
+The broad local editing check was intentionally stopped (exit 130) after the
+published application source `e5e8b99fd3684421a14fef25e5fac0131c8f7265` reached
+hosted qualification. Its first
+[Arcade run 46375146737](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46375146737)
+failed solely in `tablet-art-journey-browser.cjs`: the isolated esbuild fixture
+did not recognize `/art/creative-studio/scene-and-code-v1.webp` as a public asset.
+The failure occurred before its browser assertions; the other 33 of 34 commands
+in the creation-art shard passed.
+[First-attempt job evidence](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46375146737/job/141701318597).
+Other workflow results remain scoped to that source; standalone review was still
+pending at this observation.
+
+This follow-up preserves the approved product CSS and every drawing assertion.
+The isolated fixture now serves real public assets through the shared browser
+server and decodes the approved scene illustration before its artwork checks.
+The production build, exact tablet-art browser test, 122 CI-contract tests and
+18 documentation-contract tests pass locally. Fresh hosted qualification of the
+corrected source remains pending; no uninterrupted broad local pass or new DEV
+runtime is claimed here.
 
 
 ## November 29 · Drawing merged into family-readiness

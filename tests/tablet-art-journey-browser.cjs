@@ -2,7 +2,6 @@
  * Synthetic artwork only. Browser touch emulation is not physical-device acceptance. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
 const {build} = require('esbuild');
 const {chromium} = require('playwright');
@@ -80,16 +79,17 @@ async function fixtureServer() {
     import './src/brand/jems.css';
     import './src/drawing/studio.css';
   `,resolveDir:process.cwd()},bundle:true,write:false,format:'iife',globalName:'tabletArtTests',platform:'browser',outfile:'tablet-test.js',
-    external:['/jems-*.svg'],define:{'import.meta.env.MODE':'"test"'}});
+    external:['/jems-*.svg','/art/creative-studio/*'],define:{'import.meta.env.MODE':'"test"'}});
   const script = built.outputFiles.find(file=>file.path.endsWith('.js')).text;
   const style = built.outputFiles.find(file=>file.path.endsWith('.css'))?.text || '';
-  const server = http.createServer((req,res)=>{
-    if(req.url==='/test.js'){res.setHeader('Content-Type','text/javascript');return res.end(script);}
-    if(req.url==='/test.css'){res.setHeader('Content-Type','text/css');return res.end(style);}
-    if(req.url.startsWith('/assets/')||req.url.startsWith('/fonts/')){res.writeHead(404);return res.end();}
+  const server = start('public',(req,res)=>{
+    if(req.url==='/test.js'){res.setHeader('Content-Type','text/javascript');res.end(script);return true;}
+    if(req.url==='/test.css'){res.setHeader('Content-Type','text/css');res.end(style);return true;}
+    if(req.url!=='/')return false;
     res.setHeader('Content-Type','text/html');
     res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/test.css"></head><body><button id="opener">My art</button><script src="/test.js"></script></body></html>');
-  }).listen(0,'127.0.0.1');
+    return true;
+  });
   await new Promise(resolve=>server.listening?resolve():server.once('listening',resolve));
   return server;
 }
@@ -102,6 +102,10 @@ async function backgroundContracts(browser) {
   page.on('request',request=>{if(request.method()==='POST')posts.push(request.url());});
   try {
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
+    assert.deepEqual(await page.evaluate(async()=>{
+      const image=new Image();image.src='/art/creative-studio/scene-and-code-v1.webp';await image.decode();
+      return [image.naturalWidth,image.naturalHeight];
+    }),[1080,692],'the isolated stylesheet uses the real approved public artwork');
     const automatic = await page.evaluate(async()=>{
       window.testOwner='tablet-owner';window.testView=true;
       window.FG={store:{current:()=>({id:window.testOwner})}};

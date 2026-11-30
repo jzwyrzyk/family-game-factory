@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:35:49.383Z",
-      "sourceDigest": "0c802fda8d0ec55491c0433b616ad5811b6e33bbd2be9e5795e27de53dbce841",
+      "reviewedAt": "2026-11-30T07:53:23.599Z",
+      "sourceDigest": "1e93d7e78870a60aad75db9b7303159d4085da0173bb82fa492ec704035ed375",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Reviewed combined parent/family/drawing scope and five corrected Creative Studio placements against doctrine: no change to exact-original ownership, reversible work, child agency or permitted-provider boundaries. Home clarification describes dormant fallbacks, not a new product direction.",
+      "reviewReason": "Reviewed the isolated tablet fixture asset handling and drawing evidence documentation against doctrine. Approved product artwork, exact original storage, deterministic cleanup, child choices and release authority remain unchanged; the new decode assertion verifies real local public assets.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:29:04.279Z",
-      "sourceDigest": "31bc40d4ca32a4b51a5bc6c8f843c89843104b91621aff857331bc7eed34fc7a",
+      "reviewedAt": "2026-11-30T07:53:23.721Z",
+      "sourceDigest": "02a38c23d11b6c715dad5434d48c083194cc32010a22628dd828a2a47d8ffdec",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the combined source and retained current protected DEV provenance/readback checks, the native Studio/Pal fixture readiness corrections, and existing rendered artwork/offline/design-gallery coverage. All inherited commands remain registered; the artwork changes alter production image choices without reducing tests. Final integrated hosted qualification remains required.",
+      "reviewReason": "Preserved the first exact-E5 hosted esbuild failure and corrected only isolated tablet public-asset handling with the shared local server plus an approved-WebP decode. All original drawing, touch, recovery, profile and child-flow assertions remain; the exact browser test, production build, 122 CI contracts and 18 documentation contracts pass locally.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T07:35:49.538Z",
-      "sourceDigest": "277904076667fe0c42f4e78d3629b4f4e6a6c71a1c74d38a6afa431ebc67cdda",
+      "reviewedAt": "2026-11-30T07:53:23.905Z",
+      "sourceDigest": "bf5a3814e2214d9960d60d344f690e1a75463f19fc95a86dbfaf7119c39dfd77",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded owner-approved combined DEV scope, verified four-service baseline, actual artwork corrections, completed local checks and the still-pending broad/hosted/runtime evidence; preserved family-hosting and post-write recovery limits.",
+      "reviewReason": "Recorded the deliberately stopped ed7 broad local check (exit 130), exact E5 Arcade run 46375146737 and job 141701318597 failing only the tablet fixture before assertions, and 33 other creation-art commands passing. Recorded the narrow fixture fix and focused local passes while retaining fresh corrected-source hosted qualification and DEV update as pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

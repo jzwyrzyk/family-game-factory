@@ -57,3 +57,10 @@ A selected region is the child's choice, not semantic recognition. Arbitrary pho
 | Family-copy admission | `server/beta/native-art.ts` | `artwork-native-validation.test.ts`, including real source above the old 1 MiB bound |
 
 Run `npm run test:tablet-art` after building the real app. These tests also belong to ordinary art/creative CI. Synthetic browser results, physical iPad/Android use, child comprehension, a deployed private DEV preview and production release remain separate evidence. The PR delivery record must say which have occurred.
+
+The isolated background-editor fixture keeps the approved Creative Studio CSS
+image URLs external to its JavaScript/CSS bundle and serves their actual bytes
+from `public/` through the shared local browser server. It decodes the approved
+scene illustration before exercising cleanup, exact-original retention, touch,
+failed-save recovery and profile isolation. Missing public assets must fail this
+fixture rather than being replaced by an HTML fallback or a placeholder image.
