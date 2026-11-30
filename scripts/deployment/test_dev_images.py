@@ -94,6 +94,31 @@ class ImageProvenanceTests(unittest.TestCase):
             b = result();mutate(b)
             with self.assertRaises(DevError):images.verify_build_metadata(manifest(), receipt(), b)
 
+    def test_cloud_build_archive_hash_accepts_only_canonical_protojson_of_reviewed_digest(self):
+        reviewed = {
+            'app': 'c1789c267428afe35478c4e3a483e2ffbfc778d8b3f3c4cae3c949a3aacc92fb',
+            'services': 'c5426d18d3126c03d062505b03be4ed56be65f2fa70dfa3f9a4c02588d5aad1f',
+        }
+        for group, digest in reviewed.items():
+            r = {**receipt(selected=['app'] if group == 'app' else None), 'sourceArchiveSha256': digest}
+            b = result(r=r)
+            entry = next(iter(b['sourceProvenance']['fileHashes'].values()))['fileHash'][0]
+            standard = base64.b64encode(bytes.fromhex(digest)).decode('ascii')
+            urlsafe = base64.urlsafe_b64encode(bytes.fromhex(digest)).decode('ascii')
+            for value in (standard, urlsafe, standard[:-1], urlsafe[:-1]):
+                with self.subTest(group=group, encoding=value):
+                    entry['value'] = value
+                    images.verify_build_metadata(manifest(), r, b)
+
+            alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+            noncanonical = standard[:-2] + alphabet[alphabet.index(standard[-2]) + 1] + '='
+            wrong = base64.b64encode(bytes.fromhex('1' * 64)).decode('ascii')
+            for value in (wrong, noncanonical, standard.replace('+', '-'), standard + '=',
+                          standard[:-2], ' ' + standard, None):
+                with self.subTest(group=group, invalid=value), self.assertRaisesRegex(DevError, 'archive digest mismatch'):
+                    entry['value'] = value
+                    images.verify_build_metadata(manifest(), r, b)
+
     def test_receipt_is_bound_to_target_before_cloud_reads(self):
         r = receipt();r["projectId"] = "family-game-factory-jzw"
         with self.assertRaises(DevError):images.verify_existing_build(manifest(), object(), r)

@@ -30,6 +30,15 @@ UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 HASH = re.compile(r"[a-f0-9]{64}")
 
 
+def matches_archive_sha256(value, archive_sha256: str) -> bool:
+    """Compare canonical ProtoJSON byte encodings of the exact archive hash."""
+    if not isinstance(value, str) or not isinstance(archive_sha256, str) or not HASH.fullmatch(archive_sha256):
+        return False
+    standard = base64.b64encode(bytes.fromhex(archive_sha256)).decode("ascii")
+    url_safe = standard.translate(str.maketrans("+/", "-_"))
+    return value in (standard, url_safe, standard.removesuffix("="), url_safe.removesuffix("="))
+
+
 def image_tag(m: dict, component: str, operation: str) -> str:
     require(component in COMPONENTS and bool(UUID.fullmatch(operation)), "Known DEV image component and operation ID required")
     registry = "jems-dev-sandbox" if component == "sandbox" else "jems-dev-images"
@@ -143,8 +152,8 @@ def verify_build_metadata(m: dict, receipt: dict, result: dict) -> dict[str, str
     source_hashes = provenance.get("fileHashes", {})
     require(isinstance(source_hashes, dict) and len(source_hashes) == 1, "DEV archive source provenance required")
     values = next(iter(source_hashes.values())).get("fileHash", [])
-    expected_hash = base64.b64encode(bytes.fromhex(receipt["sourceArchiveSha256"])).decode()
-    require(any(h.get("type") == "SHA256" and h.get("value") == expected_hash for h in values), "DEV uploaded source archive digest mismatch")
+    require(any(h.get("type") == "SHA256" and matches_archive_sha256(h.get("value"), receipt["sourceArchiveSha256"])
+                for h in values), "DEV uploaded source archive digest mismatch")
     images = result.get("results", {}).get("images", [])
     require(len(images) == len(selected) and {i.get("name") for i in images} == set(expected["images"]), "DEV image result set mismatch")
     output = {}

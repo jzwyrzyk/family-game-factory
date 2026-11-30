@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T22:33:23.006Z",
-      "sourceDigest": "c9250bde635b9db341d259968483256774ec78a3c6d2a91ef940fae657580b24",
+      "reviewedAt": "2026-11-30T00:06:58.256Z",
+      "sourceDigest": "15aa9e3eb023fb97f22b0912e4bcd78c75c53de7c5b6f6b658c0e1c848cfaa11",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled the bounded dispatcher diagnostics and services-only BuildKit retry with first runtime dispatch, exact accepted-build proof recovery for both recipes, and split-run cleanup.",
+      "reviewReason": "Reviewed the combined first DEV runtime source with canonical SHA-256 encoding checks for failed predecessor and successful build provenance, preserving the exact BuildKit recipe, accepted-build recovery, and split-run cleanup.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
