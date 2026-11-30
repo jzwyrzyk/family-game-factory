@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test,before,after} from 'node:test';
 import {createHmac} from 'node:crypto';
 import {createServer,request,type IncomingHttpHeaders,type RequestListener} from 'node:http';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {generateKeyPair,SignJWT} from 'jose';
@@ -11,7 +11,8 @@ import {createPreview,type PreviewConfig} from '../server/preview-server';
 import {MemoryRepository} from '../server/pipeline/repository';
 import {signSession} from '../server/pipeline/auth';
 import {beginAdultPilotSession,grantAdultPilot} from '../server/adult-pilot';
-import type {DevAccessConfig} from '../server/dev-access';
+import {DevIapVerifier,validateDevAccess,type DevAccessConfig} from '../server/dev-access';
+import {createDevSite} from '../server/dev-site';
 
 const number='234567890123',region='us-east1',familyId='dev-synthetic',projectId='jems-fixture-dev';
 const origin=(name:string)=>`https://jems-dev-${name}-${number}.${region}.run.app`;
@@ -78,6 +79,12 @@ test('gateway browser routes require signed adult IAP plus trusted sessions, whi
    assert.equal((await http.call(path,trusted)).status,200,path);
   }
   assert.equal((await http.call('/v1/builder/status',{'x-goog-iap-jwt-assertion':iap})).status,401);
+  const relay = 'x-jems-dev-iap-assertion';
+  const readiness = '/v1/coach/narration/status';
+  assert.equal((await http.call(readiness, {...trusted, [relay]: iap})).status, 200);
+  assert.equal((await http.call(readiness, {cookie, [relay]: await keys.token('preview')})).status, 403);
+  assert.equal((await http.call(readiness, {cookie, [relay]: await keys.token('app','other@example.com')})).status, 403);
+  assert.equal((await http.call(readiness, {...trusted, [relay]: 'invalid'})).status, 403);
   assert.equal((await http.call('/v1/builder/status',{...trusted,origin:'https://hostile.example'})).status,403);
   assert.equal((await http.call('/v1/builder/status',{...trusted,'x-factory-adult-session':'invalid'})).status,403);
   assert.equal((await http.call('/v1/builder/status',{...trusted,host:'factory-gateway-ola734esta-ul.a.run.app'})).status,403);
@@ -86,6 +93,52 @@ test('gateway browser routes require signed adult IAP plus trusted sessions, whi
   assert.equal((await http.call('/v1/internal/dispatch',trusted,'POST')).status,403);
   assert.equal((await http.call('/v1/worker/claim',trusted,'POST','{}')).status,403);
  }finally{await http.close();}
+});
+
+test('the signed-in DEV app can check chat and narration across a second Google frontend', async t => {
+ const c = config();
+ const keys = await signer();
+ const getKey = async () => keys.pair.publicKey;
+ const gateway = await createGateway(c, undefined, {iapKeys: getKey});
+ const backend = await server((req, res) => void gateway.handler(req, res), new URL(c.gatewayOrigin).host);
+ t.after(backend.close);
+ const assets = await mkdtemp(join(directory, 'dev-site-'));
+ await writeFile(join(assets, 'build-info.json'), JSON.stringify({sha: c.approvedSha, dirty: false}));
+ const policy = validateDevAccess(devAccess, {projectId, workspace: c.workspace, familyId,
+  artifactBucket: c.artifactBucket, iapService: 'jems-dev-app'});
+ const handler = await createDevSite({version: 1, environment: 'development', projectId,
+  appOrigin: c.appOrigin, gatewayServiceOrigin: c.gatewayOrigin, previewOrigin: c.previewOrigin, devAccess}, assets, {
+  verifier: new DevIapVerifier(policy, getKey),
+  async fetchGateway(input, init) {
+   const url = new URL(String(input));
+   assert.equal(url.origin, c.gatewayOrigin);
+   assert.equal(init?.method, 'GET');
+   const headers = new Headers(init.headers);
+   // A second Google frontend strips client-supplied IAP headers at ingress.
+   headers.delete('x-goog-iap-jwt-assertion');
+   const result = await backend.call(url.pathname, Object.fromEntries(headers));
+   return new Response(result.body, {status: result.status, headers: {'Content-Type': 'application/json'}});
+  }
+ });
+ const app = await server((req, res) => void handler(req, res), new URL(c.appOrigin).host);
+ t.after(app.close);
+ const now = Date.now(), deviceId = '00000000-aaaa-bbbb-cccc-000000000333';
+ await gateway.repo.transaction(state => {
+  (state.devices ??= []).push({id: deviceId, familyId, name: 'Readiness fixture', secretHash: 'a'.repeat(64),
+   rotation: 0, createdAt: now, lastSeenAt: now, expiresAt: now + 86400000});
+  return true;
+ });
+ const cookie = 'factory_session=' + signSession({familyId, deviceId, subject: 'family-designer',
+  role: 'designer', expiresAt: now + 86400000}, c.sessionKey);
+ const signed = {'x-goog-iap-jwt-assertion': await keys.token()};
+ const browserRelay = {'x-jems-dev-iap-assertion': signed['x-goog-iap-jwt-assertion'], cookie};
+ assert.equal((await app.call('/v1/coach/status', browserRelay)).status, 403);
+ for (const path of ['/v1/coach/status', '/v1/coach/narration/status']) {
+  const result = await app.call(path, {...signed, cookie});
+  assert.equal(result.status, 200, path + ' ' + result.body);
+  assert.deepEqual(JSON.parse(result.body), {available: false, mode: 'unavailable'});
+  assert.equal((await app.call(path, signed)).status, 401);
+ }
 });
 
 test('DEV coach dispatches authenticated synthetic-child and Adult turns to the private model route with separate receipts',async t=>{

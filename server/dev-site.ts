@@ -5,7 +5,7 @@
 import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
 import {readFile,realpath,stat} from 'node:fs/promises';
 import path from 'node:path';
-import {DevIapVerifier,assertDevProjectBinding,validateDevAccess,type DevAccessConfig} from './dev-access';
+import {DEV_GATEWAY_IAP_HEADER,DevIapVerifier,assertDevProjectBinding,validateDevAccess,type DevAccessConfig} from './dev-access';
 
 export interface DevSiteConfig {
  version:1;environment:'development';projectId:string;appOrigin:string;gatewayServiceOrigin:string;previewOrigin:string;
@@ -56,7 +56,7 @@ function requestPath(req:IncomingMessage):URL{
  return new URL(raw,'https://dev.invalid');
 }
 function browserHeaders(req:IncomingMessage,assertion:string):Headers{
- const headers=new Headers({'x-goog-iap-jwt-assertion':assertion});
+ const headers=new Headers({[DEV_GATEWAY_IAP_HEADER]:assertion});
  for(const key of ['accept','content-type','origin','x-factory-request','x-factory-adult-session','x-factory-audio-id']){
   const value=req.headers[key];if(typeof value==='string')headers.set(key,value);
  }

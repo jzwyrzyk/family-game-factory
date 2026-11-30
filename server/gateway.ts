@@ -46,7 +46,7 @@ import type {PremiumPilot} from './pipeline/premium-policy';
 import {sessionHandler} from './sessions';
 import {verifyBrowserSession,trustedDeviceHandler} from './trusted-devices';
 import {adultPilotConfigured,adultPilotFlags} from './adult-pilot';
-import {validateDevAccess,DevIapVerifier,runWithDevAccess,assertDevProjectBinding,devCloudTarget,devServiceOrigin,type DevAccessConfig} from './dev-access';
+import {DEV_GATEWAY_IAP_HEADER,validateDevAccess,DevIapVerifier,runWithDevAccess,assertDevProjectBinding,devCloudTarget,devServiceOrigin,type DevAccessConfig} from './dev-access';
 export interface GatewayConfig {
  devAccess?:DevAccessConfig;
  testExecution?:TestExecution;
@@ -213,7 +213,13 @@ export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,
   await api(req,res);
   };
   if(dev&&iap){
-   let identity;try{identity=await iap.verify(req.headers['x-goog-iap-jwt-assertion']);}
+   const native = req.headers['x-goog-iap-jwt-assertion'];
+   const relayed = req.headers[DEV_GATEWAY_IAP_HEADER];
+   let identity;
+   try {
+    if (native !== undefined && relayed !== undefined && native !== relayed) throw Error('DEV_ADULT_ACCESS_REQUIRED');
+    identity = await iap.verify(relayed ?? native);
+   }
    catch{res.writeHead(403,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({errorCode:'DEV_ADULT_ACCESS_REQUIRED'}));return;}
    await runWithDevAccess(dev,identity,browser);
   }else await browser();

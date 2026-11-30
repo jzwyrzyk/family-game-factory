@@ -715,10 +715,10 @@
         "server/Dockerfile.dev-site-source"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-28T06:26:37.967Z",
-      "sourceDigest": "aa96fb7a049eea783469b382d5224b6403edd801ccfbfe503a7996a92332043a",
+      "reviewedAt": "2026-11-30T07:20:20.894Z",
+      "sourceDigest": "1c172478296c9b7091fcebd3a432e3ed22f2ffd3c8c922789c3bd3da96e5b49f",
       "reviewOutcome": "updated",
-      "reviewReason": "Preserved the keyless DEV runtime and fixed its committed-source container archive to include current raster and isolated Gem Hunt dependencies; no frontend behavior or art changed.",
+      "reviewReason": "Documented the DEV app-to-gateway signed assertion transport, compatible release order and the readiness responses with hosted providers disabled.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -936,10 +936,10 @@
         "scripts/connected-universe-browser.cjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T16:07:24.228Z",
-      "sourceDigest": "69ab3c54b8876e977fe9745f75a5f2f9cc9877bfb5e71690bf2b1becaf75d408",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The native Studio test verifies a stable and reachable My Games control before clicking after its deliberate fitted-layout transition. It uses the existing trusted pointer helper and retains all storage, resize and navigation assertions.",
+      "reviewedAt": "2026-11-30T07:20:21.383Z",
+      "sourceDigest": "140aa63624e1bbd26591f73a2df146832f211100e6cde0bb74c2a11ec755a53b",
+      "reviewOutcome": "updated",
+      "reviewReason": "The DEV workbench now specifies the two same-origin readiness checks and the expected responses with and without a trusted Jems session.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

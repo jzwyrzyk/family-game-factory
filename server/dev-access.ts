@@ -19,6 +19,9 @@ export interface DevAccessPolicy extends DevAccessConfig {
 }
 export interface DevAdultIdentity {readonly subjectHash:string;readonly expiresAt:number}
 export interface DevCloudTarget {projectId:string;projectNumber:string;region:string}
+// Google owns its IAP header at each ingress. The site relays the original
+// signed assertion to its configured gateway, which verifies it independently.
+export const DEV_GATEWAY_IAP_HEADER = 'x-jems-dev-iap-assertion';
 const policies=new WeakSet<object>(),identities=new WeakSet<object>();
 const access=new AsyncLocalStorage<{policy:DevAccessPolicy;identity:DevAdultIdentity}>();
 const hash=(input:string)=>createHash('sha256').update(input).digest('hex');
