@@ -21,7 +21,7 @@ COPY --chown=node:node src/drawing/animation-path.ts ./src/drawing/
 # Pure bounded artwork/source validators are part of the gateway. Chromium is
 # deliberately absent from this ordinary image; the native-copy release uses the
 # separately selected Dockerfile.artwork-gateway target and fails closed here.
-COPY --chown=node:node src/drawing/model.ts src/drawing/motion.ts src/drawing/relative-stops.ts src/drawing/workspace-engine.ts src/drawing/pointer-input.ts src/drawing/png-crc.ts src/drawing/crayon-source.ts src/drawing/png-replay.ts ./src/drawing/
+COPY --chown=node:node src/drawing/model.ts src/drawing/part-selection.ts src/drawing/motion.ts src/drawing/relative-stops.ts src/drawing/workspace-engine.ts src/drawing/pointer-input.ts src/drawing/png-crc.ts src/drawing/crayon-source.ts src/drawing/png-replay.ts ./src/drawing/
 COPY --chown=node:node src/drawing/picture-transform.ts ./src/drawing/
 COPY --chown=node:node src/quality/parts.ts ./src/quality/
 COPY --chown=node:node src/family-beta/artwork-contract.ts ./src/family-beta/

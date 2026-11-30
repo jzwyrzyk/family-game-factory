@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {openCrashFixture,crashRenderer}=require('./renderer-crash-fixture.cjs');
+const {openDrawingOptions}=require('./art-ui.cjs');
 
 async function stored(page) {
   return page.evaluate(async()=>{
@@ -33,7 +34,7 @@ module.exports=async function sketchDraftRecovery(base) {
     await page.goto(base);await page.locator('#artDrawButton').click();
     let editor=page.locator('dialog.drawing-paint'),paper=editor.locator('[data-paper]');
     const owners=await page.evaluate(()=>({first:FG.store.current().id,second:FG.store.familyProfiles().find(p=>p.id!==FG.store.current().id).id}));
-    await editor.locator('[data-title]').fill('Sleepy comet');
+    await openDrawingOptions(editor);await editor.locator('[data-title]').fill('Sleepy comet');
     await context.setOffline(true);
     await paper.focus();await page.keyboard.down('Space');await paper.press('ArrowRight');await paper.press('ArrowDown');
     await saved(page);
@@ -83,7 +84,7 @@ module.exports=async function sketchDraftRecovery(base) {
     await page.evaluate(async id=>{if(!FG.store.choose(id))throw Error('Profile switch blocked');window.dispatchEvent(new Event('factory-profile'));await FG.artStudio.open();},owners.second);
     assert.equal(await page.locator('#artResumeDrafts').isVisible(),false,'sibling shelf does not reveal private unfinished art');
     await page.locator('#artDrawButton').click();editor=page.locator('dialog.drawing-paint');
-    await editor.locator('[data-title]').fill('Sibling ship');await editor.locator('[data-paper]').press('Enter');await saved(page);
+    await openDrawingOptions(editor);await editor.locator('[data-title]').fill('Sibling ship');await editor.locator('[data-paper]').press('Enter');await saved(page);
     await editor.locator('[data-exit]').click();await editor.waitFor({state:'detached'});
     await page.evaluate(async id=>{if(!FG.store.choose(id))throw Error('Profile switch blocked');window.dispatchEvent(new Event('factory-profile'));await FG.artStudio.open();},owners.first);
     await page.setViewportSize({width:390,height:844});

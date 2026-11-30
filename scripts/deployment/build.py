@@ -24,7 +24,7 @@ SERVICE_SCOPE=['package.json','package-lock.json','.dockerignore','server','src/
 SERVICE_SCOPE += ['src/brand/about-jems.ts']
 # Exact pure parser/replay inputs and the three reviewed stamps. Do not replace
 # these with a drawing, family UI or public-library directory inclusion.
-SERVICE_SCOPE += ['src/drawing/model.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
+SERVICE_SCOPE += ['src/drawing/model.ts','src/drawing/part-selection.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
                   'src/drawing/workspace-engine.ts','src/drawing/pointer-input.ts','src/drawing/png-crc.ts','src/drawing/crayon-source.ts',
                   'src/drawing/native-art-replay.ts','src/drawing/png-replay.ts','src/drawing/picture-transform.ts','src/quality/parts.ts',
                   'src/family-beta/artwork-contract.ts','public/jems-art/gem_blue.webp',

@@ -44,6 +44,13 @@ source requires either the existing exact reviewed import digest or a separately
 verified Picture-tools relationship to an already admitted PNG. A reviewed
 external image cannot be relabeled as an editable native sketch.
 
+The [tablet drawing contract](../drawings/TABLET_DRAWING.md) shares the editable
+source bounds between local parsing and native admission: 1,024 marks, 65,536
+total points, 8,192 points per mark and 2.5 MiB of serialized source. There is no
+separate fill-action quota. The retained PNG must still satisfy the existing
+5 MiB image bound and exact independent pixel replay. A larger admitted source
+does not authorize a larger family snapshot or skip rendering verification.
+
 The trusted renderer also supports the existing binary crayon source, including
 both historical coordinate scales and an empty protected draft. These bytes are
 not converted to modern paper marks. The typed `sourceKind: 'crayon'` draft
@@ -76,6 +83,16 @@ receipt; it is never silently omitted to publish a partial success. If capture
 itself rejects the format, the library stays local with a needs-help state and
 no new queued operation. A successfully captured operation whose verification
 is unsupported remains queued without a completed receipt.
+
+Optional background correction adds a strictly bounded `mask` to the same
+picture-transform recipe. Remove changes alpha to zero; Restore uses only the
+retained source alpha. It never generates replacement pixels. Circled moving
+parts carry 3–128-point normalized outlines through the existing assembly
+validator. Both additions are optional; historical recipes and rectangular or
+elliptical pieces retain their original interpretation. Family manifests,
+portable bundles and native replay use these shared readers. Deploy matching
+readers together: an older reader may reject a new mask or polygon rather than
+provide a truthful recovery receipt.
 
 ## Durable publication and limits
 

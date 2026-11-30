@@ -5,6 +5,7 @@ const {chromium}=require('playwright');
 const {createHash}=require('node:crypto');
 const {start}=require('./browser-server.cjs');
 const {holdGameKey}=require('./game-art/hold-key.cjs');
+const {openArtMore,finishArtSave}=require('./art-ui.cjs');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 
 async function main(){
@@ -30,6 +31,11 @@ async function main(){
     if(upload)await page.setInputFiles('#artUpload',{name:name+'.png',mimeType:'image/png',buffer:fs.readFileSync(path.join(__dirname,'game-art',name+'.png'))});
     else await page.locator('#artGrid .art-card').filter({has:page.getByText(name,{exact:true})}).click();
     await page.waitForFunction(name=>document.querySelector('#artDetailTitle')?.textContent===name,name);
+    if(upload){
+      const selected=await page.locator('#artDetails').getAttribute('data-drawing-id');
+      await finishArtSave(page);await page.locator('[data-art-id="'+selected+'"]').click();
+    }
+    await openArtMore(page);
     await page.selectOption('#artGameRole',role);
     if(role==='collectible'){
       const idea=page.getByPlaceholder('My idea (optional)');

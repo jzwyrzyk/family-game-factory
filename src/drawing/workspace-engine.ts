@@ -1,9 +1,13 @@
 // The paper, tools and history have no profile, persistence or navigation dependencies.
 export const width = 900;
 export const height = 560;
-export const maxPointsPerMark = 2048;
-export const maxPoints = 24576;
-export const maxMarks = 256;
+// Capacity follows editable source size, never a small lifetime count of Fill taps.
+// Even incompressible RGBA at the largest sheet size plus this source allowance
+// fits beneath the existing 5 MiB image contract, including PNG framing.
+export const maxPointsPerMark = 8192;
+export const maxPoints = 65536;
+export const maxMarks = 1024;
+export const maxSheetBytes = 2560 * 1024;
 const tools = ['pencil', 'crayon', 'brush', 'marker', 'eraser', 'fill', 'line', 'circle', 'rectangle', 'triangle', 'star', 'stamp'] as const;
 export type Tool = typeof tools[number] | 'select';
 export type Stamp = 'blue' | 'gold' | 'mint';
@@ -27,7 +31,7 @@ export function parseSheet(value: unknown): Sheet {
   if (!hasOnly(sheet, ['version','orientation','transparent','marks']) || sheet.version !== 1 || (sheet.orientation !== undefined && sheet.orientation !== 'portrait') || typeof sheet.transparent !== 'boolean' || !Array.isArray(sheet.marks) || sheet.marks.length > maxMarks)
     throw Error('This drawing needs a smaller page.');
   const size = sheetSize(sheet);
-  let points = 0, fills = 0;
+  let points = 0;
   for (const mark of sheet.marks) {
     if (!hasOnly(mark, ['tool','color','size','points','stamp']) || !tools.includes(mark.tool) || typeof mark.color !== 'string' || !colors.test(mark.color)
       || !bounded(mark.size, 1, 100) || !Array.isArray(mark.points) || !mark.points.length
@@ -36,11 +40,12 @@ export function parseSheet(value: unknown): Sheet {
       || (mark.tool === 'stamp' && !['blue', 'gold', 'mint'].includes(mark.stamp ?? '')))
       throw Error('This mark could not be opened.');
     points += mark.points.length;
-    if (mark.tool === 'fill') fills++;
-    if (points > maxPoints || fills > 24) throw Error('Your paper is full. Keep your art to start another drawing.');
+    if (points > maxPoints) throw Error('Your drawing has lots of detail and is safe. Save it, or Undo a mark to make room.');
     for (const p of mark.points) if (!hasOnly(p, ['x','y','p']) || !bounded(p.x, 0, size.width) || !bounded(p.y, 0, size.height) || (p.p !== undefined && !bounded(p.p, 0, 1)))
       throw Error('This point is outside the drawing.');
   }
+  if (new TextEncoder().encode(JSON.stringify(sheet)).length > maxSheetBytes)
+    throw Error('Your drawing has lots of detail and is safe. Save it, or Undo a mark to make room.');
   return sheet;
 }
 
@@ -51,7 +56,7 @@ export class PaperHistory {
   private steps: (Sheet | number)[];
   private cursor: number;
   private current: Sheet;
-  constructor(sheet: Sheet = {version:1, transparent:false, marks:[]}) {
+  constructor(sheet: Sheet = {version:1, transparent:true, marks:[]}) {
     this.original = this.current = parseSheet(sheet);
     this.cursor = sheet.marks.length;
     this.steps = Array.from({length:this.cursor}, (_, index) => index);
@@ -130,27 +135,53 @@ export function transformMark(mark: Mark, dx: number, dy: number, scale = 1, she
     x: Math.round(clamp(p.x+dx,0,width)*4)/4, y: Math.round(clamp(p.y+dy,0,height)*4)/4 })) };
 }
 
-function flood(ctx: CanvasRenderingContext2D, point: Point, color: string) {
-  const w = ctx.canvas.width, h = ctx.canvas.height;
-  const image = ctx.getImageData(0, 0, w, h);
-  const pixels = new Uint32Array(image.data.buffer);
-  const seed = clamp(Math.floor(point.y),0,h-1)*w + clamp(Math.floor(point.x),0,w-1);
-  // Use RGBA bytes to keep the comparison independent of platform byte order.
-  const rgba = new Uint8Array([parseInt(color.slice(1,3),16), parseInt(color.slice(3,5),16), parseInt(color.slice(5,7),16), 255]);
-  const paint = new Uint32Array(rgba.buffer)[0], target = pixels[seed];
-  if (paint === target) return;
-  const stack = new Uint32Array(pixels.length);
-  let end = 0;
-  const visit = (pos: number) => { if (pixels[pos] === target) { pixels[pos] = paint; stack[end++] = pos; } };
-  visit(seed);
-  while (end) {
-    const pos = stack[--end], x = pos % w;
-    if (x > 0) visit(pos-1);
-    if (x < w-1) visit(pos+1);
-    if (pos >= w) visit(pos-w);
-    if (pos < pixels.length-w) visit(pos+w);
+/** A Fill tap on its current color is not an edit and consumes no history. */
+export function fillWouldChange(ctx: CanvasRenderingContext2D, point: Point, color: string): boolean {
+  const pixel=ctx.getImageData(clamp(Math.floor(point.x),0,ctx.canvas.width-1),clamp(Math.floor(point.y),0,ctx.canvas.height-1),1,1).data;
+  return pixel[3]!==255 || pixel[0]!==parseInt(color.slice(1,3),16) || pixel[1]!==parseInt(color.slice(3,5),16) || pixel[2]!==parseInt(color.slice(5,7),16);
+}
+
+interface FillRegion {
+  width:number; height:number; paint:number; mask:Uint8Array; boundary:Set<number>; layer:HTMLCanvasElement;
+}
+const fillRegions=new WeakMap<CanvasRenderingContext2D,FillRegion>();
+
+function flood(ctx: CanvasRenderingContext2D, point: Point, color: string, useCache=false) {
+  const w=ctx.canvas.width,h=ctx.canvas.height;
+  const seed=clamp(Math.floor(point.y),0,h-1)*w+clamp(Math.floor(point.x),0,w-1);
+  const rgba=new Uint8Array([parseInt(color.slice(1,3),16),parseInt(color.slice(3,5),16),parseInt(color.slice(5,7),16),255]);
+  const paint=new Uint32Array(rgba.buffer)[0],cached=useCache?fillRegions.get(ctx):undefined;
+  // Recoloring the same closed area should not replay a flood for every tap.
+  // A replacement can merge with neighboring pixels of that replacement color:
+  // boundary membership forces a fresh flood on the following operation then.
+  if(cached && cached.width===w && cached.height===h && cached.mask[seed] && !cached.boundary.has(cached.paint)){
+    if(cached.paint===paint)return;
+    const patch=cached.layer.getContext('2d')!;
+    patch.globalCompositeOperation='source-in';patch.fillStyle=color;patch.fillRect(0,0,w,h);
+    ctx.save();ctx.resetTransform();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(cached.layer,0,0);ctx.restore();
+    cached.paint=paint;return;
   }
-  ctx.putImageData(image, 0, 0);
+  const image=ctx.getImageData(0,0,w,h),pixels=new Uint32Array(image.data.buffer),target=pixels[seed];
+  if(paint===target)return;
+  const stack=new Uint32Array(pixels.length),mask=new Uint8Array(pixels.length),boundary=new Set<number>();
+  let end=0;
+  const visit=(pos:number)=>{
+    if(mask[pos])return;
+    if(pixels[pos]===target){mask[pos]=1;pixels[pos]=paint;stack[end++]=pos;}
+    else boundary.add(pixels[pos]);
+  };
+  visit(seed);
+  while(end){
+    const pos=stack[--end],x=pos%w;
+    if(x>0)visit(pos-1);if(x<w-1)visit(pos+1);if(pos>=w)visit(pos-w);if(pos<pixels.length-w)visit(pos+w);
+  }
+  ctx.putImageData(image,0,0);
+  if(!useCache){fillRegions.delete(ctx);return;}
+  const layer=document.createElement('canvas');layer.width=w;layer.height=h;
+  const patch=layer.getContext('2d')!,region=patch.createImageData(w,h),regionPixels=new Uint32Array(region.data.buffer);
+  for(let index=0;index<mask.length;index++)if(mask[index])regionPixels[index]=paint;
+  patch.putImageData(region,0,0);
+  fillRegions.set(ctx,{width:w,height:h,paint,mask,boundary,layer});
 }
 
 function inkWidth(mark: Mark, p: Point) {
@@ -187,8 +218,9 @@ function drawStroke(ctx: CanvasRenderingContext2D, mark: Mark) {
   }
 }
 
-export function renderMark(ctx: CanvasRenderingContext2D, mark: Mark, transparent = true) {
-  if (mark.tool === 'fill') { flood(ctx, mark.points[0], mark.color); return; }
+export function renderMark(ctx: CanvasRenderingContext2D, mark: Mark, transparent = true, cacheFill = false) {
+  if (mark.tool === 'fill') { flood(ctx, mark.points[0], mark.color, cacheFill); return; }
+  fillRegions.delete(ctx);
   ctx.save();
   try {
     ctx.fillStyle = ctx.strokeStyle = mark.color;
@@ -226,8 +258,9 @@ export function renderMark(ctx: CanvasRenderingContext2D, mark: Mark, transparen
   } finally { ctx.restore(); }
 }
 export function renderPaper(ctx: CanvasRenderingContext2D, sheet: Sheet) {
+  fillRegions.delete(ctx);
   const {width,height} = sheetSize(sheet);
   ctx.clearRect(0,0,width,height);
   if (!sheet.transparent) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,width,height); }
-  for (const mark of sheet.marks) renderMark(ctx,mark,sheet.transparent);
+  for (const mark of sheet.marks) renderMark(ctx,mark,sheet.transparent,true);
 }

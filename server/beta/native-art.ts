@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {crc32} from '../../src/drawing/png-crc';
-import {parseSheet,sheetSize,type Sheet} from '../../src/drawing/workspace-engine';
+import {parseSheet,sheetSize,maxSheetBytes,type Sheet} from '../../src/drawing/workspace-engine';
 import {readCrayonSource,paperWidth,paperHeight,maxStrokes,maxStrokePoints} from '../../src/drawing/crayon-source';
 import {parsePictureTransform,type PictureTransform} from '../../src/drawing/picture-transform';
 import {ARTWORK_COPY_LIMITS,artworkCanonical} from '../../src/family-beta/artwork-contract';
@@ -30,7 +30,7 @@ export function inspectArtworkPng(bytes:Buffer):{sheet:Sheet|null;crayon:boolean
     }else if(kind==='jeMS'){
       if(sheet||crayon)throw rejected();
       if(off===33){
-        if(length>1024*1024)throw rejected();try{sheet=parseSheet(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data)));}catch{throw rejected();}
+        if(length>maxSheetBytes)throw rejected();try{sheet=parseSheet(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data)));}catch{throw rejected();}
         const size=sheetSize(sheet);if(width!==size.width||height!==size.height)throw rejected();
       }else{
         if(!compressed.length||end+12!==bytes.length||length>4+maxStrokes*(4+4*maxStrokePoints)||width!==paperWidth||height!==paperHeight)throw rejected();

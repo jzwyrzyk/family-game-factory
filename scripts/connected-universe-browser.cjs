@@ -7,6 +7,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { start } = require('../tests/browser-server.cjs');
 const { exploreWelcome, openProfiles, navigate } = require('../tests/studio-entry.cjs');
+const { openArtMore, openDrawingOptions, finishArtSave } = require('../tests/art-ui.cjs');
 
 const output = path.resolve(process.env.UNIVERSE_EVIDENCE || 'test-results/connected-universe');
 const checks = [];
@@ -46,7 +47,7 @@ async function savedDrawings(page) {
   });
 }
 
-async function crayonStroke(page, points) {
+async function drawingStroke(page, points) {
   const box = await page.locator('.drawing-paint [data-paper]').boundingBox();
   for (const [index, [x, y]] of points.entries()) {
     await page.mouse.move(box.x + x * box.width, box.y + y * box.height);
@@ -58,39 +59,41 @@ async function crayonStroke(page, points) {
 async function makeRock(page) {
   const editor = page.locator('dialog.drawing-paint');
   await page.locator('#artDrawButton').click();
-  await openDetails(editor, '[data-options]');
-  await editor.locator('[data-background]').selectOption('clear');
-  await openDetails(editor, '[data-more-tools]');
+  assert.equal(await editor.locator('[data-background]').inputValue(), 'clear');
   await editor.getByRole('button', { name: 'Sunshine' }).click();
-  await editor.locator('[data-brush-width]').press('End');
-  // A continuous zigzag fills the body with the same crayon a child uses.
+  await editor.getByRole('button', { name: 'Very large', exact: true }).click();
+  // A continuous zigzag fills the body with the child's ordinary Draw tool.
   const rows = [[.33,.37,.54],[.36,.34,.57],[.39,.31,.60],[.42,.29,.63],
     [.45,.27,.64],[.48,.26,.68],[.51,.25,.70],[.54,.24,.72],
     [.57,.23,.74],[.60,.23,.75],[.63,.22,.76],[.66,.22,.77],[.69,.25,.73],[.71,.33,.67]];
   const zigzag = rows.flatMap(([y,left,right], i) => i % 2 ? [[right,y],[left,y]] : [[left,y],[right,y]]);
-  await crayonStroke(page, zigzag);
-  await editor.locator('[data-brush-width]').press('Home');
-  for (let i = 0; i < 5; i++) await editor.locator('[data-brush-width]').press('ArrowRight');
+  await drawingStroke(page, zigzag);
+  await editor.getByRole('button', { name: 'Small', exact: true }).click();
   await editor.getByRole('button', { name: 'Teal' }).click();
-  await crayonStroke(page, [[.2,.67],[.25,.45],[.36,.32],[.48,.29],[.58,.31],[.65,.42],[.73,.49],[.79,.64],[.76,.71],[.64,.74],[.51,.73],[.39,.76],[.25,.73],[.2,.67]]);
-  await crayonStroke(page, [[.25,.45],[.34,.48],[.38,.41],[.45,.43]]);
+  await drawingStroke(page, [[.2,.67],[.25,.45],[.36,.32],[.48,.29],[.58,.31],[.65,.42],[.73,.49],[.79,.64],[.76,.71],[.64,.74],[.51,.73],[.39,.76],[.25,.73],[.2,.67]]);
+  await drawingStroke(page, [[.25,.45],[.34,.48],[.38,.41],[.45,.43]]);
   await editor.getByRole('button', { name: 'Charcoal' }).click();
-  await crayonStroke(page, [[.39,.52],[.395,.55]]);
-  await crayonStroke(page, [[.60,.50],[.604,.53]]);
-  await crayonStroke(page, [[.45,.58],[.47,.61],[.52,.62],[.55,.59]]);
+  await drawingStroke(page, [[.39,.52],[.395,.55]]);
+  await drawingStroke(page, [[.60,.50],[.604,.53]]);
+  await drawingStroke(page, [[.45,.58],[.47,.61],[.52,.62],[.55,.59]]);
   await editor.getByRole('button', { name: 'Berry' }).click();
-  await crayonStroke(page, [[.33,.59],[.37,.59]]);
-  await crayonStroke(page, [[.62,.57],[.66,.57]]);
+  await drawingStroke(page, [[.33,.59],[.37,.59]]);
+  await drawingStroke(page, [[.62,.57],[.66,.57]]);
+  await openDrawingOptions(editor);
   await editor.locator('[data-title]').fill('Pebble');
+  await editor.locator('[data-options] > summary').click();
   await capture(editor, 'a-draw-pebble.png');
   await editor.locator('[data-save]').click();
   await editor.waitFor({ state: 'detached' });
   const [original] = await savedDrawings(page);
   assert.equal(original.name, 'Pebble');
   assert.equal(original.declared, original.hash);
+  await openArtMore(page);
   await page.getByRole('button', {name:'Keep drawing',exact:true}).click();
   await editor.getByRole('button', { name: 'Sunshine' }).click();
-  await crayonStroke(page, [[.57,.37],[.61,.40],[.57,.44],[.53,.40],[.57,.37]]);
+  await editor.getByRole('button', { name: 'Small', exact: true }).click();
+  await drawingStroke(page, [[.57,.37],[.61,.40],[.57,.44],[.53,.40],[.57,.37]]);
+  await openDrawingOptions(editor);
   await editor.locator('[data-title]').fill('Pebble with a gem');
   await editor.locator('[data-save]').click();
   await editor.waitFor({ state: 'detached' });
@@ -100,6 +103,7 @@ async function makeRock(page) {
   assert.ok(gem, 'continued drawing retains its original parent');
   assert.notEqual(gem.hash, original.hash);
   assert.equal(gem.declared, gem.hash);
+  await openArtMore(page);
   await page.getByLabel('What is it? (optional)', { exact: true }).fill('Moon rock');
   await page.getByLabel('Artwork collection', { exact: true }).selectOption('prop');
   await page.getByRole('button', { name: 'Save details', exact: true }).click();
@@ -111,7 +115,7 @@ async function makeRock(page) {
   }, gem.id);
   await page.locator('.art-card').filter({ hasText: 'Pebble with a gem' }).click();
   await capture(page.locator('#artDetails'), 'd-asset-details.png');
-  checks.push('Saved a crayon drawing, reopened its editable source, added a gem and found the revision by its semantic name. Original bytes retained their calculated SHA-256.');
+  checks.push('Saved a drawing with the simple Draw tool and visible sizes, reopened its editable source, added a gem and found the revision by its semantic name. Original bytes retained their calculated SHA-256.');
   return { original, gem };
 }
 
@@ -141,7 +145,7 @@ async function uploadSubject(page, name) {
   const bytes = Buffer.from(image, 'base64'), title = 'Test ' + name;
   await page.setInputFiles('#artUpload', { name: title + '.png', mimeType: 'image/png', buffer: bytes });
   await page.waitForFunction(title => document.getElementById('artDetailTitle')?.textContent === title, title);
-  await page.waitForFunction(() => document.getElementById('artStatus')?.textContent.includes('picture is saved'));
+  await page.locator('#artDetails.is-kept [data-art-done]').waitFor({state:'visible'});
   const saved = (await savedDrawings(page)).find(x => x.name === title);
   assert.equal(saved.hash, createHash('sha256').update(bytes).digest('hex'));
   return saved;
@@ -172,6 +176,7 @@ async function uploadPaperHills(page) {
 }
 
 async function animate(page, subject, movement) {
+  await openArtMore(page);
   await page.locator('#artAnimatePath').click();
   const dialog = page.locator('#artAnimationPath');
   await dialog.waitFor({ state: 'visible' });
@@ -222,6 +227,7 @@ async function animate(page, subject, movement) {
 }
 
 async function sceneFromSelectedArt(page, rig) {
+  await openArtMore(page);
   await page.locator('#artVersion').selectOption(rig);
   await page.locator('#artUseScene').click();
   await page.locator('#creationWorkspace').waitFor({ state: 'visible' });
@@ -349,6 +355,7 @@ async function journey(page, base) {
     checks.push(subject + ': uploaded transparent bytes, observed changing preview frames for ' + move + ', saved the movement and rechecked byte fidelity.');
   }
   await uploadPaperHills(page);
+  await finishArtSave(page);
   await page.locator('#artSearch').fill('Moon rock');
   await page.locator('.art-card').filter({ hasText: 'Pebble with a gem' }).click();
   const revisedRig = await animate(page, gem, 'Spin');
@@ -426,6 +433,7 @@ async function touchJourney(browser, base, label, viewport) {
     await page.goto(base + '?art=1');
     await ready(page);
     const source = await uploadSubject(page, 'imaginary');
+    await openArtMore(page);
     await page.locator('#artAnimatePath').scrollIntoViewIfNeeded();
     await page.locator('#artAnimatePath').tap();
     const editor = page.locator('#artAnimationPath');
@@ -452,6 +460,7 @@ async function touchJourney(browser, base, label, viewport) {
     await editor.waitFor({ state: 'detached' });
     await page.waitForFunction(() => Boolean(document.getElementById('artVersion')?.value));
     const kept = await page.locator('#artVersion').inputValue();
+    await openArtMore(page);
     await page.locator('#artAnimatePath').tap();
     await editor.locator('[data-move="spin"]').tap();
     await editor.locator('[data-close]').tap();
@@ -460,6 +469,7 @@ async function touchJourney(browser, base, label, viewport) {
     await ready(page);
     await page.locator('.art-card').filter({ hasText: source.name }).tap();
     assert.equal(await page.locator('#artVersion').inputValue(), kept);
+    await openArtMore(page);
     await page.locator('#artAnimatePath').tap();
     assert.equal(await editor.locator('[data-move="path"]').getAttribute('aria-pressed'), 'true');
     assert.equal(await editor.locator('[data-pace]').inputValue(), '2400');

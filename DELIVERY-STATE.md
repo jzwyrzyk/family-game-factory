@@ -1,5 +1,106 @@
 # Jems delivery state
 
+## November 29 · Tablet drawing overhaul candidate
+
+The owner's tablet-trial feedback authorizes the isolated
+`feature/tablet-drawing-overhaul` implementation, stacked on family production
+readiness #247 at `02460003cd52ac282b2d0929dc5d3bb508fec823`. This retains its
+unfinished-art protection and exact-copy boundaries. The selected integration
+route is the follow-up drawing PR; it does not replace or approve its dependency.
+Current main `63eb6e975b700871ccb8dede3527e968c374b1c7` was compared for newer art
+behavior before implementation. [Decision and scope](docs/decisions/2026-11-29-tablet-drawing.md).
+
+Source implements Draw / Erase / Fill, five sizes, one palette, explicit Undo,
+pinch/pan and zoom controls, a focused Save → Done result, automatic reversible
+paper removal, optional correction, and circled hinged parts. The premature
+24-fill ceiling is removed; no-op fills consume no marks. Editable source and
+native admission share their bounded capacity. [Current contract](docs/drawings/TABLET_DRAWING.md).
+
+Local synthetic Chromium evidence covers 61 real recolors plus 30 no-op fills,
+an 8,500-sample pen gesture with one Undo, two- and three-finger transitions,
+portrait/landscape/phone/desktop layout, saved exact originals, background replay,
+two hinged star arms, quota/retry and actual renderer-crash recovery for modern
+and historical crayon drafts. Existing advanced physics, art entry, immutable
+scene pins, portable recovery and connected-universe journeys passed their
+focused regressions. The review package records exact source, remaining checks
+and interactive artifacts; these observations do not imply hosted CI.
+
+Application checkpoint `016270bce8f952838f5dc5f845a951ee328df191` passed the
+complete local browser/storage umbrella, complete art-browser suite, 707 general
+unit tests, 476 deployment-contract tests and 98 creation unit tests. The
+required broad editing command first stopped at an old scene-learning fixture
+that clicked a now-disclosed action. Its two-line correction opens More choices
+and preserves the assertions; Math/Language continuity then passed. The creation
+rerun passed all eight normal learner viewports, then stopped when the installed
+Chromium headless shell could not navigate to `chrome://settings/appearance`
+for native browser zoom. That environment-dependent test remains unverified;
+the new canvas zoom/pinch tests passed independently. No uninterrupted complete
+monolithic pass is claimed. Problem-solving unit and browser groups passed.
+The gVisor check explicitly skipped because no approved local worker image is
+configured; no sandbox/container qualification is inferred from its zero exit.
+
+The remaining unchanged local groups passed: child journeys, gem progress and
+journeys, navigation continuity, rewards and rewards browser, Pal unit/assets
+and browser, the complete Studio group, notifications and Coach. The funded
+real-agent integration intentionally skipped without verified funded setup;
+no credentials or external inference were used. These completed suffix groups
+do not erase the native-browser-zoom limitation or turn the interrupted editing
+command into an uninterrupted pass.
+
+Both the compact drawing review and the full 399-asset offline integration/world
+review passed direct `file://` checks, with exact drawing bytes/source/versions,
+saved parts and zero external requests. Application source has not changed since the
+application checkpoint; the follow-up reconciles fixture and delivery records.
+Automatic approval review rejected publishing the feature branch to GitHub
+because external source publication was not explicit in this task. Read-only
+branch lookup confirmed it was absent. The code and interactive review were
+preserved for owner review. Subsequent explicit publication approval produced
+[drawing PR #259](https://github.com/jzwyrzyk/family-game-factory/pull/259) at
+`cd2df9aad3a26172c23a801493bf87900d882fb4`; its tree exactly matches local
+review `33af4b097a1fd5515d7c7067d00ba83c4b4038d6`. The initial publication hold
+is resolved; hosted qualification remains separate.
+
+The owner then authorized merging this drawing PR if it does not affect the
+active DEV rollout. The selected scope is #259 into #247's family-readiness
+branch. Live Git refs before integration are main `63eb6e975b700871ccb8dede3527e968c374b1c7`
+and rollout `execution/coordinated-activation` at
+`799b5ac031d8f5a19ffd881d8662ea8052e7e348`. This feature integration does not
+move those refs, merge its predecessors, change release pins or dispatch a
+deployment. The controller requires a protected exact source or a main-based
+eligible PR; #247 remains a separate candidate. Recheck live controller status
+and these refs immediately before and after the authorized feature merge.
+
+Hosted image packaging and trusted-family validation on `cd2df9a` both caught
+the same omitted runtime dependency: `model.ts` imports `part-selection.ts`,
+which was absent from the service archive and final gateway COPY lists. The
+narrow correction includes that pure module in `.dockerignore`, `SERVICE_SCOPE`,
+the ordinary and family gateway images, and the existing archive fixture.
+The two existing dependency/runtime-import checks and all 12 archive contracts
+pass locally. Docker is unavailable locally. The published correction
+`69c559b4b8588a021cb68ba1ccda7707d97fbc20` subsequently passed
+[hosted image packaging](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46346578680),
+including both gateway images and non-root, network-isolated runtime imports,
+and [trusted-family validation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46346578708).
+No drawing behavior, workflow, release control or live source pin changes in this repair.
+
+The standalone review on that source then exposed an older picker fixture
+clicking Picture Hunt before opening More choices. Its two-line correction
+retains every substantive assertion. The full picker, notebook-game, world and
+connected-learning sequence passed locally through actual `file://` navigation
+on the freshly built full review. A related review-destination audit found that
+the original/revision presets awaited a hidden version field, and movement
+presets needed to open the same disclosure. Those review helpers retain the
+exact selected artwork and rig IDs while following the new visible controls.
+The four preset destinations and final hosted qualification remain checks for
+the corrected source before merge; these helpers do not change the product's drawing UI.
+
+Private DEV publication, physical iPad/Android testing, the next child trial and
+owner visual acceptance are not yet observed for this candidate. Its matching
+schema readers must be integrated before deployment; old readers may reject new
+masks/polygons. The offline review remains synthetic and disconnected. No
+production deployment, paid activation, external invitation or predecessor merge
+was performed by this work.
+
 ## November 28 · Comprehensive family development candidate
 
 The owner approved execution of the [comprehensive family scope](docs/family-beta/PRODUCTION-READINESS.md).

@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {openCrashFixture,crashRenderer}=require('./renderer-crash-fixture.cjs');
+const {openArtMore}=require('./art-ui.cjs');
 async function stored(page){return page.evaluate(async()=>{
   const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
   const db=await request(indexedDB.open('family-private-drawings-v1'));
@@ -29,6 +30,7 @@ module.exports=async function crayonDraftRecovery(base,fixture){
       await page.locator('dialog.legacy-crayons').waitFor();
     };
     await page.goto(base);await page.locator('#artUpload').setInputFiles({name:'Original old Pebble.png',mimeType:'image/png',buffer:fixture});
+    await openArtMore(page);
     await page.getByRole('button',{name:'Keep drawing',exact:true}).click();
     let editor=page.locator('dialog.legacy-crayons'),paper=editor.locator('[data-paper]');
     await editor.waitFor();const original=(await stored(page)).images[0];assert.deepEqual(Buffer.from(original.bytes),fixture);

@@ -111,7 +111,9 @@
     "docs/drawings/DRAFT_PROTECTION.md",
     "docs/storage/ARTWORK-CONTINUITY.md",
     "docs/decisions/2026-11-28-family-production-readiness.md",
-    "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
+    "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
+    "docs/drawings/TABLET_DRAWING.md",
+    "docs/decisions/2026-11-29-tablet-drawing.md"
   ],
   "linkCheckPatterns": [
     "README.md",
@@ -181,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T06:12:40.973Z",
-      "sourceDigest": "d59b021d2c04c993a364167502880a872a875b96c9215eafa509cbcda58f0df0",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Reviewed the hosted profile-shelf correction and actual crash fixtures against the existing doctrine. Synchronous private-view clearing restores the already documented ownership guarantee; originals, editable checkpoints, explicit Keep and rewards retain the same product meaning.",
+      "reviewedAt": "2026-11-30T01:57:32.369Z",
+      "sourceDigest": "783d4efa376778a4ab23b8909a7ff655acadb4255e7be3cea3eab88608391b6e",
+      "reviewOutcome": "updated",
+      "reviewReason": "Recorded the tablet-trial decision: drawing and saving are complete, minimum primary tools, automatic reversible paper cleanup, optional circled hinges and removal of the premature fill-specific cap. Editable originals, explicit retention and release boundaries remain in doctrine.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -454,10 +456,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "91f3af1ff9fafa3dd6a0919c5d4f3a624bd48902f6248203604cc785759343d4",
-      "reviewedAt": "2026-11-29T05:46:39.973Z",
+      "sourceDigest": "00a419559d65cd3abc370f7ad25be8d18761322cfa91dd6eca415b1be54c0534",
+      "reviewedAt": "2026-11-30T02:34:05.087Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the shared drawing/source/rig contracts and the latest Creative Studio paths. Architecture and art contracts preserve exact creative ancestry, local-first creation and existing reward meaning; the imported illustration correction retains the same approved image bytes and offline interaction.",
+      "reviewReason": "Reviewed the actual More choices scene-entry contract and the two-line correction to the retained Math/Language continuity fixture. Both scenarios preserve original hashes and scene assertions; all normal learner viewports passed. Native browser settings zoom is explicitly unverified in the available headless shell.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -740,10 +742,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T05:46:40.344Z",
-      "sourceDigest": "a16469a5ebb13cfb0c8377a9edc1a5549a59e72faab30fa894026c3bae60eba9",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed bounded artwork admission, recipe proofs, quotas, current consent, terminal removals, durable owner commands and scheduler cleanup. Architecture, operator and storage contracts identify exact purpose boundaries, isolated renderer requirements and source-only versus deployed identity evidence.",
+      "reviewedAt": "2026-11-30T03:20:51.187Z",
+      "sourceDigest": "54623d82b91e64960298d26b356bc97b5f176af4ec7e17a8f1060d5b79337d4c",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the explicit part-selection.ts additions to ordinary and family gateway packaging. Existing service, artwork admission and architecture contracts already require the shared bounded reader; this closes its transitive runtime file set without changing APIs, access, worker/model boundaries, configuration or rollout controls.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -972,10 +974,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T06:12:42.450Z",
-      "sourceDigest": "a4e26b65f19d04731cf3161d7d73e34785fa1215118a90247d63991f8c25d2e1",
+      "reviewedAt": "2026-11-30T03:39:49.036Z",
+      "sourceDigest": "122db7a9059899e46d91f93068ef4e355c5928d61dc79168e06678ad56eedfb3",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed all first-attempt hosted failures and their scoped corrections: actual family final-stage imports, synchronous profile cleanup, the sixty-second guidance warning, and fixture-owned abrupt renderer termination with mandatory native crash proof. The report retains failed runs and distinguishes WebKit PNG diagnostics from positive copy compatibility.",
+      "reviewReason": "Reviewed the standalone picker and creative review destination fixtures after the More choices redesign. The picker opens the real disclosure before Picture Hunt; original/revision presets wait for the focused drawing pane, while animation/parts disclose controls and preserve exact rig IDs across rerender. Existing assertions and the four-script offline sequence are retained; preset and fresh hosted qualification remain separately recorded.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1228,10 +1230,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-29T06:12:43.044Z",
-      "sourceDigest": "8be415d81783335a5a31a47819fe6e0f223466acd6552b1d43afc72a4acc3aed",
+      "reviewedAt": "2026-11-30T03:39:49.469Z",
+      "sourceDigest": "e17ced764fc8e21388b105e3eca532c03f0bf93f05475fa385d569d19c1da258",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the authenticated family final-stage Docker closure and actual failed startup receipt. The runtime README and development report distinguish the local projected-source import from the required hosted non-root network-disabled image check; release and infrastructure activation remain unchanged.",
+      "reviewReason": "Recorded successful hosted ordinary/family image imports and trusted-family validation for69c559b, the later standalone fixture failure, full local four-script sequence success, and the related creative-destination correction. The DEV source/ref boundary remains unchanged; final corrected-source CI and merge evidence remain pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1486,10 +1488,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T05:46:42.021Z",
-      "sourceDigest": "1da7f87efd12841f00388addd4873fee0cde5d4ecc19662c824c42d5b2e414f1",
+      "reviewedAt": "2026-11-30T01:57:32.918Z",
+      "sourceDigest": "82f12c8e49d9fbfdf1fa2c570fcb78de57da816435f914a972e3d0c58cf54059",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the documentation routing and newly required scope, acceptance, draft protection, continuity, operator, domain and dependency records. Updated the feature index and registry routes for the new artwork/public runtime sources and exact implementation evidence.",
+      "reviewReason": "Registered and linked the tablet drawing contract and dated owner decision; preserved prior history and documentation-check behavior. Updated offline drawing review guidance to actual Save/Done and its separate private-DEV/device acceptance limits.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1715,7 +1717,8 @@
         "docs/creative-universe/*.md",
         "docs/drawings/CREATIVE_ASSET_AND_WORLD_STANDARD.md",
         "docs/game-art/*.md",
-        "docs/decisions/2026-11-26-private-game-art.md"
+        "docs/decisions/2026-11-26-private-game-art.md",
+        "docs/decisions/2026-11-29-tablet-drawing.md"
       ],
       "sources": [
         "src/drawing/**",
@@ -1737,10 +1740,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "8084e07d95bf18245bdfa09be5e7597b190ee8f5b6e07a237014e15fdadce38c",
-      "reviewedAt": "2026-11-29T06:12:43.670Z",
+      "sourceDigest": "714f96f5d012af93f79477bb18d7c130b53dc11c27c7c2ebb181da1fb077f22f",
+      "reviewedAt": "2026-11-30T01:59:43.429Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed synchronous private shelf lifetime clearing and the modern/legacy crash tests. The Art Studio contract records immediate view and URL cleanup without deleting records; test fixtures require real renderer termination, reject old-document execution and preserve exact recovery, Keep and sibling assertions.",
+      "reviewReason": "Reviewed the complete tablet drawing implementation and its retained source/rig/mask readers, no-op and long-stroke capacity, native touch cancellation, focused Save result and exact original recovery. Updated Art Studio, tablet contract and supersession notes. Offline and retained browser fixtures follow the actual disclosures without forced clicks or reduced assertions; physical device and destination-physics limits remain explicit.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -1827,10 +1830,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "109cbcc6aeac362901186ff8cb2735c5adb87e9ba87ea3132dec69dae2537bb0",
-      "reviewedAt": "2026-11-29T06:12:44.150Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Reviewed the family runtime parser inclusion and synthetic WebKit diagnostic evidence. This follow-up changes packaging and test observability, not storage admission, data formats, quotas, current removal authority or recovery policy; unsupported exact copies still receive no complete family receipt.",
+      "sourceDigest": "6b063a15007593421c1a90c37d9ea0d9ce859315a5b1cd2b07fa2bf84a054c69",
+      "reviewedAt": "2026-11-30T01:57:33.448Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "Documented shared editable capacity and bounded optional alpha masks/polygon outlines in family-copy and portable recovery. Exact original bytes, replay, immutable IDs/hashes, consent and family quotas remain; older readers can reject new fields and require integration before deployment.",
       "reviewHistory": []
     },
     {

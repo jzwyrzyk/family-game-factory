@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {crc32} from '../src/drawing/png-crc';
 import {ChromiumNativeArtworkVerifier,inspectArtworkPng,admitArtwork} from '../server/beta/native-art';
 import {png,sha} from './artwork-copy-fixture';
-import type {Sheet} from '../src/drawing/workspace-engine';
+import {maxSheetBytes,maxPointsPerMark,type Sheet} from '../src/drawing/workspace-engine';
 import type {CrayonSource} from '../src/drawing/crayon-source';
 const fixtureVerifier=()=>new ChromiumNativeArtworkVerifier({syntheticUnsandboxed:true,executablePath:process.env.CHROMIUM_PATH??chromium.executablePath()});
 
@@ -28,6 +28,28 @@ async function browserOriginal(kind:BrowserType,sheet:Sheet){
    const raster=Buffer.from(original,'base64'),data=Buffer.from(JSON.stringify(sheet)),chunk=Buffer.alloc(data.length+12);chunk.writeUInt32BE(data.length);chunk.write('jeMS',4);data.copy(chunk,8);chunk.writeUInt32BE(crc32(chunk.subarray(4,-4)),chunk.length-4);return Buffer.concat([raster.subarray(0,33),chunk,raster.subarray(33)]);
  }finally{await browser.close();}
 }
+test('expanded editable drawings share the same bounded source budget with family-copy admission',async()=>{
+ const sheet:Sheet={version:1,transparent:true,marks:Array.from({length:8},(_,mark)=>({
+  tool:'brush',color:'#202b39',size:4,points:Array.from({length:maxPointsPerMark},(_,point)=>({
+   x:100.125+point%160,y:100.375+mark*20,p:.5,
+  })),
+ }))};
+ const source=Buffer.from(JSON.stringify(sheet));
+ assert.ok(source.length>1024*1024,'this fixture crosses the old one-MiB server ceiling');
+ assert.ok(source.length<=maxSheetBytes,'the document stays inside the editor’s shared byte allowance');
+ const bytes=await browserOriginal(chromium,sheet),fingerprint=sha(bytes);
+ assert.deepEqual(inspectArtworkPng(bytes).sheet,sheet);
+ assert.equal((await admitArtwork(bytes,[],fixtureVerifier(),'sheet')).kind,'validated-native-sheet');
+ assert.equal(sha(bytes),fingerprint,'admission retains every original byte and editable mark');
+ // Whitespace is valid JSON but still consumes transport/parser work. Bound
+ // the raw ancillary chunk before decoding, in addition to parseSheet's data.
+ const oversized=Buffer.concat([source,Buffer.alloc(maxSheetBytes+1-source.length,32)]);
+ const chunk=Buffer.alloc(oversized.length+12);chunk.writeUInt32BE(oversized.length);chunk.write('jeMS',4);
+ oversized.copy(chunk,8);chunk.writeUInt32BE(crc32(chunk.subarray(4,-4)),chunk.length-4);
+ const oldChunkEnd=33+bytes.readUInt32BE(33)+12;
+ const tooLarge=Buffer.concat([bytes.subarray(0,33),chunk,bytes.subarray(oldChunkEnd)]);
+ assert.throws(()=>inspectArtworkPng(tooLarge),/ARTWORK_SOURCE_REJECTED/);
+});
 for(const kind of [chromium,webkit])test('records exact original/source replay compatibility for '+kind.name(),async t=>{
  const sheet:Sheet={version:1,transparent:false,marks:[{tool:'crayon',color:'#6942c9',size:14,points:[{x:40,y:60,p:0.3},{x:80,y:95,p:0.7},{x:150,y:50,p:0.4}]},{tool:'circle',color:'#002d61',size:8,points:[{x:250,y:80},{x:400,y:250}]},{tool:'stamp',stamp:'gold',color:'#ffffff',size:40,points:[{x:600,y:100},{x:760,y:250}]}]};
  const original=await browserOriginal(kind,sheet),fingerprint=sha(original),verifier=fixtureVerifier();

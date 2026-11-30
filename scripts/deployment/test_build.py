@@ -18,7 +18,7 @@ SHA='a'*40
 REGION='us-east5'
 ID='11111111-2222-3333-4444-555555555555'
 BUCKET=b.PROJECT+'-service-builds-'+REGION
-ARTWORK_INPUTS=['src/drawing/model.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
+ARTWORK_INPUTS=['src/drawing/model.ts','src/drawing/part-selection.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
                 'src/drawing/workspace-engine.ts','src/drawing/pointer-input.ts','src/drawing/png-crc.ts','src/drawing/crayon-source.ts',
                 'src/drawing/native-art-replay.ts','src/drawing/png-replay.ts','src/drawing/picture-transform.ts','src/quality/parts.ts',
                 'src/family-beta/artwork-contract.ts','public/jems-art/gem_blue.webp',

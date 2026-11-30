@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const {once}=require('node:events');
 const {start}=require('./browser-server.cjs');
 const {exploreWelcome,navigate,openProfiles,openRetainedGame}=require('./studio-entry.cjs');
+const {openArtMore}=require('./art-ui.cjs');
 
 async function records(page,store,owner){
   return page.evaluate(async({store,owner})=>{
@@ -51,6 +52,7 @@ async function ready(page){await page.waitForFunction(()=>window.FG?.creation?.o
     await page.waitForSelector('.drawing-lab',{state:'detached'});
     await page.evaluate(() => FG.artStudio.open());
     await page.locator('[data-art-id="'+source.id+'"]').click();
+    await openArtMore(page);
     await page.getByLabel('What is it?', {exact:false}).fill('Moon pebble');
     await page.getByLabel('Artwork collection',{exact:true}).selectOption('prop');
     await page.getByRole('button',{name:'Save details',exact:true}).click();

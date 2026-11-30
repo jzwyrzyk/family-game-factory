@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {standaloneInput} = require('./standalone-input.cjs');
 const { chromium } = require('playwright');
+const {openArtMore,finishArtSave}=require('../../tests/art-ui.cjs');
 
 const output = 'test-results/ui-review/world-compatibility';
 const artifact = path.resolve(process.env.UI_REVIEW_FILE || 'dist-review/jems-ui-review.html');
@@ -50,7 +51,7 @@ async function verifyLandscape(page, frame) {
   const bytes = Buffer.from(data,'base64');
   const pin = createHash('sha256').update(bytes).digest('hex');
   await frame.setInputFiles('#artUpload',{name:'Fixture landscape.png',mimeType:'image/png',buffer:bytes});
-  await frame.waitForFunction(() => document.getElementById('artStatus').textContent.includes('picture is saved'));
+  await finishArtSave(frame);
   await page.selectOption('#destination','world-builder');
   await frame.waitForFunction(() => FG.creation.scene()?.background === 'world-forest-v1');
   const settings = frame.locator('#creationSceneOptions');
@@ -174,7 +175,7 @@ async function run() {
     const bytes = Buffer.from(original, 'base64');
     const hash = createHash('sha256').update(bytes).digest('hex');
     await frame.setInputFiles('#artUpload', {name: 'Fixture rock.png', mimeType: 'image/png', buffer: bytes});
-    await frame.locator('#artUseScene').click();
+    await openArtMore(frame);await frame.locator('#artUseScene').click();
     await frame.locator('#creationWorkspace').waitFor({state: 'visible'});
     const first = await frame.evaluate(() => FG.creation.scene());
     const pin = first.actors[0].assetId;

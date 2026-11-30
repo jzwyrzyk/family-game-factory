@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const {start}=require('./browser-server.cjs');
+const {openDrawingOptions,finishArtSave}=require('./art-ui.cjs');
 
 async function pictures(page) {
   return page.evaluate(async()=>{
@@ -51,6 +52,7 @@ async function failNextDrawingWrite(page){
     await page.route('**/factory-config.json',r=>r.fulfill({contentType:'application/json',body:'{"version":1,"mode":"unavailable"}'}));
     await page.goto(base);await page.locator('#artDrawButton').click();
     const editor=page.locator('dialog.drawing-paint'),paper=editor.locator('[data-paper]');
+    await openDrawingOptions(editor);
     await editor.getByRole('button',{name:'Character',exact:true}).click();
     await paper.press('Enter');
     const options=editor.locator('[data-options]');
@@ -79,6 +81,7 @@ async function failNextDrawingWrite(page){
     assert.equal(await editor.locator('[data-title]').inputValue(),'Moon mole');
     assert.equal(await editor.locator('[data-background]').inputValue(),'clear');
     await editor.locator('[data-tool=eraser]').click();await paper.press('Enter');
+    await openDrawingOptions(editor);
     await editor.locator('[data-title]').fill('Moon mole hiding');await failNextDrawingWrite(page);
     await editor.locator('[data-save]').click();await editor.locator('[data-message]').filter({hasText:/full/i}).waitFor();
     await page.reload();await page.locator('#artDrawButton').click();
@@ -87,6 +90,7 @@ async function failNextDrawingWrite(page){
     const rows=await pictures(page),version=rows.find(x=>x.parent===original.id);
     assert.ok(version);assert.deepEqual(rows.find(x=>x.id===original.id),original);
     assert.equal(version.parentDigest,original.digest);assert.notEqual(version.digest,original.digest);assert.equal(version.ink[3],0);
+    await finishArtSave(page);
     await page.locator('.art-library-more summary').click();
     const downloading=page.waitForEvent('download');await page.locator('#artExport').click();
     const library=JSON.parse(await fs.readFile(await (await downloading).path(),'utf8'));

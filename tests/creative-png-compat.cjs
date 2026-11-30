@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const {once} = require('node:events');
 const {chromium} = require('playwright');
 const {start} = require('./browser-server.cjs');
+const {finishArtSave}=require('./art-ui.cjs');
 
 async function harvest(page) {
   const tools = page.locator('.art-library-more');
@@ -69,6 +70,7 @@ async function run() {
     const raster = await paper.evaluate(canvas => canvas.toDataURL());
     await editor.locator('[data-save]').click();
     await editor.waitFor({state:'detached'});
+    await finishArtSave(current);
     const after = await harvest(current);
     const parent = after.drawings.find(item => item.id === before.drawings[0].id);
     assert.deepEqual(parent, before.drawings[0]);

@@ -62,6 +62,8 @@ while preserving exact-source release and external-family activation gates.
 
 ## When to record a decision
 
+The [November 29 tablet drawing decision](2026-11-29-tablet-drawing.md) records the child trial's simplified canvas, automatic reversible cleanup, optional circle-selected limbs and mandatory premature-full-page repair. It is accepted for implementation; owner/device and release acceptance remain separate.
+
 Add a short record for a material change to product intent, trust boundaries, architecture, persistence, contracts, learning evidence, game/runtime selection or an important operating method. Routine refactors and bug fixes can simply reference the applicable record. Link a new record from this index and the affected canonical document in the same PR.
 
 Use **Proposed**, **Accepted** or **Superseded by ADR NNNN**. Accept only with an identified decision source or existing documented authority. When replacing a choice, preserve the old rationale, mark it superseded and link both directions. Do not silently overwrite history. A later explicit owner decision can supersede an older review restriction; record its scope rather than asking for the same authorization again.
