@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T18:11:29.201Z",
-      "sourceDigest": "a5f52bf213c219498ad0fb3b5a25babc0d4ff9a0e4c94dee90e48931a16425ac",
+      "reviewedAt": "2026-11-30T20:16:46.790Z",
+      "sourceDigest": "c2021037625b5622ac669174346b1cbe1ac14663f6de8a6990fded599f8166ee",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the DEV updater stop on the scheduled documentation check and the reviewed-source procedure verifying both exact successful checks before merged-source qualification.",
+      "reviewReason": "The ledger records the hosted WebKit acceptance of the exact repaired head, and the DEV runbook describes first-push proof, safe artwork checks and protected operations.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
