@@ -44,6 +44,17 @@ async function openSceneShelfWithPendingRead(page) {
  ]);
 }
 
+// Some native keyboard preferences reserve ordinary Tab for text fields.
+// Measure the all-controls chord on existing buttons before testing pagination.
+async function sceneTraversalKeys(page, controls) {
+ for (const [forward, backward] of [['Tab','Shift+Tab'], ['Alt+Tab','Alt+Shift+Tab']]) {
+  await controls.nth(0).focus();
+  await page.keyboard.press(forward);
+  if (await controls.nth(1).evaluate(button => button === document.activeElement)) return {forward, backward};
+ }
+ throw Error('Cannot traverse the first two native saved scene controls with the keyboard');
+}
+
 // Reopening after the copy gives the library 31 scenes. Keyboard pagination
 // should keep the first 24 in order and lead directly to the next named scene.
 async function readNextPageWithKeyboard(page) {
@@ -51,6 +62,8 @@ async function readNextPageWithKeyboard(page) {
  const sceneIds = () => cards.evaluateAll(elements => elements.map(element => element.dataset.scene));
  const firstPage = await sceneIds();
  assert.equal(firstPage.length, 24);
+ const controls = page.locator('#creationSaved button');
+ const {forward, backward} = await sceneTraversalKeys(page, controls);
  const more = page.getByRole('button', {name:'More scenes', exact:true});
  await more.focus();
  await page.keyboard.press('Enter');
@@ -59,10 +72,16 @@ async function readNextPageWithKeyboard(page) {
  assert.deepEqual(all.slice(0, firstPage.length), firstPage);
  assert.equal(new Set(all).size, 31);
  assert.equal(await more.count(), 0);
- await page.keyboard.press('Tab');
  const firstNew = cards.nth(firstPage.length);
  assert.ok(await firstNew.evaluate(card => card === document.activeElement),
-   'Forward Tab after More scenes must reach the first newly loaded scene');
+   'Keyboard pagination must place focus on the first newly loaded scene');
+ const firstNewIndex = await firstNew.evaluate(card => [...card.closest('#creationSaved').querySelectorAll('button')].indexOf(card));
+ for (const [key, index] of [[forward,firstNewIndex + 1], [backward,firstNewIndex],
+                             [backward,firstNewIndex - 1], [forward,firstNewIndex]]) {
+  await page.keyboard.press(key);
+  assert.ok(await controls.nth(index).evaluate(button => button === document.activeElement),
+    'Focus must traverse the saved scene buttons in document order');
+ }
  const title = await firstNew.locator('strong').innerText();
  assert.ok(title);
  assert.equal(await firstNew.and(page.getByRole('button', {name:title})).count(), 1);

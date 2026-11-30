@@ -635,22 +635,25 @@ export function installCreationStudio(host: Host) {
     const more = node('button', 'creation-button', 'More scenes');
     more.id = 'creationMoreScenesPage';
     if (after) saved.append(more);
-    more.onclick = () => act(async () => {
-      if (!after || !currentView()) return;
-      more.disabled = true;
-      try {
+    more.onclick = event => {
+      if (!after || !currentView() || more.getAttribute('aria-disabled') === 'true') return;
+      const keyboardActivation = event.detail === 0 && document.activeElement === more;
+      // Keep focus on the trigger during the read. Native disabled can blur it.
+      more.setAttribute('aria-disabled', 'true');
+      return act(async () => {
+        if (!after || !currentView()) return;
         const next = await current.page(captured, after, 24);
         if (!currentView()) return;
         const cards = await makeCards(next.items);
         if (!cards || !currentView()) return;
-        // Forward Tab from the removed control should enter the newly published cards.
+        const firstNew = cards.querySelector<HTMLButtonElement>('button[data-scene]');
+        const moveFocus = keyboardActivation && document.activeElement === more;
         more.replaceWith(cards);
         after = next.next;
         if (after) saved.append(more);
-      } finally {
-        more.disabled = false;
-      }
-    });
+        if (moveFocus) firstNew?.focus();
+      }).finally(() => more.removeAttribute('aria-disabled'));
+    };
     $('creationSavedSection').hidden = false;
     if(!saved.childElementCount){const empty=node('div','creation-saved-empty');const image=node('img');image.src='./jems-art/spot_safe_storage.webp';image.alt='';empty.append(image,node('p','','Your scenes will be waiting here.'));saved.append(empty);}
     const challenges = $('creationChallenges'); challenges.replaceChildren();

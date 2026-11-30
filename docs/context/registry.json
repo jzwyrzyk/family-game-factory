@@ -484,10 +484,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "60d4f263d75a1ab69170556c4e9cc22d880cfe578ff4e62ccd6da9c8b4010777",
-      "reviewedAt": "2026-11-30T19:47:00.478Z",
+      "sourceDigest": "3c1efa7a785bec3bc072be8f14b5ae8eb8a840e3cdb4b4d15ef68858de15af71",
+      "reviewedAt": "2026-11-30T20:03:54.551Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Document current-profile shelf publication, keyboard navigation into the newly added scenes, and the desktop and tablet delayed-read and keyboard regressions.",
+      "reviewReason": "Document explicit focus on the first new scene after keyboard pagination and forward and backward travel among the saved scene controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T19:47:00.778Z",
-      "sourceDigest": "41a9854bf96be8de1b15c8053be9c053d53cfe0442f708314081afbed446a270",
+      "reviewedAt": "2026-11-30T20:04:53.030Z",
+      "sourceDigest": "6bf198060451721001546120ac0b4db368d11ad9277fa716d025f61412f97b91",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The prepare and aggregate evidence schema, command selection, source provenance and browser-storage command are identical. The existing browser test adds shelf timing and keyboard assertions recorded in the Creation Studio contract.",
+      "reviewReason": "The prepared-scene browser command adds focus assertions to its existing journey. The CI evidence format, workflow, command selection and validation policy retain their documented behavior.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
