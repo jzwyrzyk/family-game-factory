@@ -85,6 +85,8 @@ For an observed terminal sandbox build-step failure after all three preceding se
 
 For a terminal Cloud Build failure, the hosted job reports the image group, the build status and any recognized failure category. Detailed Cloud Build output remains in Google Cloud. [Cloud Build result metadata](https://docs.cloud.google.com/build/docs/api/reference/rest/v1/projects.builds)
 
+Cloud Build source verification compares the exact reviewed SHA-256 bytes. It accepts canonical standard and URL-safe Base64 with or without the single padding character. It still requires the matching declared and resolved storage source, the exact source generation and the original reviewed archive. [Cloud Build provenance examples](https://docs.cloud.google.com/build/docs/view-build-results) · [ProtoJSON byte encodings](https://protobuf.dev/programming-guides/json/#format-description)
+
 ## Why this custody boundary
 
 [GitHub's environment rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) make required reviewers available for public repositories on Free/Pro/Team; private environment secrets and protection features have additional plan restrictions. The organization's API response did not expose its plan, so no entitlement or remaining allowance is assumed. Use ordinary **private repository secrets**, not private environment secrets or organization secrets, and keep the human approval gate in the existing public repository. This works without requiring another subscription or seat. [Repository secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
