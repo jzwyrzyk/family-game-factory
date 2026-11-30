@@ -1,5 +1,22 @@
 # Jems delivery state
 
+## November 30 · DEV sign-in repair joined the drawing and family release
+
+[PR #260](https://github.com/jzwyrzyk/family-game-factory/pull/260) merged into
+the [combined candidate](https://github.com/jzwyrzyk/family-game-factory/pull/226)
+at `72c7c48c1a6804d0592a2355ae1f0d2667a74363`. All nine workflows passed,
+including [game journeys](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46417875680)
+and [DEV environment contracts](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46417875747).
+The merge tree retains the reviewed artwork and the original drawing and family
+changes. A signed adult on a trusted synthetic device can query both chat and
+narration readiness in the DEV contract tests while hosted providers are off.
+Live acceptance requires the new images and a signed-in test on the DEV site.
+
+The four-service DEV updater verifies an open candidate and exact source
+evidence. Releasing from merged source requires a reviewed successor to that
+verification route. The existing main-branch controller can independently
+publish to the static TEST environment after its own checks succeed.
+
 ## November 30 · Approved combined private DEV review
 
 The owner authorized bringing the drawing overhaul (#259), parent experience

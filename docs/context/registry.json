@@ -805,10 +805,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T12:20:16.429Z",
+      "reviewedAt": "2026-11-30T12:22:45.283Z",
       "sourceDigest": "2bfedfbfdcb486b02c6ca66d071d236c6405a4fb70e16751d7331c6ed34c4b9e",
       "reviewOutcome": "updated",
-      "reviewReason": "Confirmed the combined candidate retains site-to-gateway adult assertion verification and both signed-in readiness checks in the DEV workbench.",
+      "reviewReason": "Verified signed adult identity transport through the DEV gateway on the protected-main integration, alongside family, drawing, and recovery service boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T12:20:16.889Z",
-      "sourceDigest": "ad11404426100d60575d2e53a2d4f05d808ad170e57f6d1932a54cbd75d8e23e",
+      "reviewedAt": "2026-11-30T12:22:45.733Z",
+      "sourceDigest": "69151d4e553667d7cc06e3094ca6f6921f17d9b0b7a1b6e8dfa1ebcdad53e04c",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the combined drawing and recovery journeys alongside tests for signed adult chat and narration readiness with providers disabled.",
+      "reviewReason": "Reviewed the integrated device and readiness tests together with the drawing and family journeys and the protected operations verification tests.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T07:53:23.905Z",
-      "sourceDigest": "bf5a3814e2214d9960d60d344f690e1a75463f19fc95a86dbfaf7119c39dfd77",
+      "reviewedAt": "2026-11-30T12:34:35.060Z",
+      "sourceDigest": "edf69657717acf2f32f80d8154fed2ef812a9898f56dc04479fb0b32929ca35d",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the deliberately stopped ed7 broad local check (exit 130), exact E5 Arcade run 46375146737 and job 141701318597 failing only the tablet fixture before assertions, and 33 other creation-art commands passing. Recorded the narrow fixture fix and focused local passes while retaining fresh corrected-source hosted qualification and DEV update as pending.",
+      "reviewReason": "Recorded the verified #260 source merge and check receipts, and identified the separate protected DEV and automatic static TEST release paths.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

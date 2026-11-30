@@ -1,0 +1,59 @@
+name: Jems private DEV runtime update
+run-name: DEV update ${{ inputs.operation }} ${{ fromJSON(inputs.request).candidate }} on ${{ inputs.source }}
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Image-only update; rollback is allowed only before any promotion intent
+        type: choice
+        options: [prepare, stage, promote, rollback, inspect]
+        required: true
+      source:
+        description: Exact current protected-main operations SHA
+        type: string
+        required: true
+      request:
+        description: Reviewed exact candidate, previous manifest, image receipt and applicable stage identities
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: jems-dev-runtime-update
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment: jems-dev-runtime-update
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEV_PROJECT_NUMBER: '300049441641'
+      DEV_UPDATE_SOURCE: ${{ inputs.source }}
+      DEV_UPDATE_OPERATION: ${{ inputs.operation }}
+      DEV_UPDATE_REQUEST: ${{ inputs.request }}
+      DEV_UPDATE_DISPATCHER_ID: ${{ vars.DEV_UPDATE_DISPATCHER_ID }}
+      DEV_UPDATE_DISPATCHER_LOGIN: ${{ vars.DEV_UPDATE_DISPATCHER_LOGIN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify protected source, owner approval and full candidate CI before authentication
+        run: python3 scripts/ops/dev_runtime_update.py --preflight
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
+        with:
+          workload_identity_provider: projects/300049441641/locations/global/workloadIdentityPools/jems-dev-operations/providers/github-dev-runtime-update
+          service_account: jems-dev-release@jems-jzw-dev.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
+      - name: Execute one reviewed phase and preserve private write-ahead evidence
+        run: python3 scripts/ops/dev_runtime_update.py

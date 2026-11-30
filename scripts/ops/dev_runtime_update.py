@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+"""Protected, image-only updates of the four existing private DEV services.
+
+Manifests and write-ahead records are immutable private objects. This lane never
+changes runtime configuration, access, provider flags, stored data or IAM.
+Rollback after any promotion intent is deliberately unavailable: image-only
+does not prove old readers or authorization behavior remain compatible.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import urllib.parse
+
+import dev_api_enablement as protected
+import dev_foundation_plan as planner
+import dev_foundation_apply as access
+import dev_runtime_images as image_ops
+import dev_release as release
+from dev_contract import account, fingerprint, required_secrets, service, validate
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'environments'))
+import ci_evidence
+import github as environment_github
+
+ENVIRONMENT = 'jems-dev-runtime-update'
+WORKFLOW_PATH = f'.github/workflows/{ENVIRONMENT}.yml'
+WORKFLOW = f'{planner.REPOSITORY}/{WORKFLOW_PATH}@refs/heads/main'
+ACCOUNT = f'jems-dev-release@{planner.PROJECT}.iam.gserviceaccount.com'
+PROVIDER = 'github-dev-runtime-update'
+RECEIPTS = 'runtime-updates/'
+PHASES = ('prepare', 'stage', 'promote', 'rollback', 'inspect')
+SHA = r'[a-f0-9]{40}'
+DIGEST = r'[a-f0-9]{64}'
+GENERATION = r'[1-9][0-9]{0,19}'
+BASE_FIELDS = {'candidate': SHA, 'previousCandidate': SHA,
+               'previousManifestKind': r'(?:initial|update)',
+               'previousManifestGeneration': GENERATION, 'previousManifestSha256': DIGEST,
+               'appImageGeneration': GENERATION, 'serviceImageGeneration': GENERATION}
+MANIFEST_FIELDS = {'manifestGeneration': GENERATION, 'manifestSha256': DIGEST}
+STAGE_FIELDS = {'stageRunId': GENERATION, 'stageGeneration': GENERATION, 'stageSha256': DIGEST}
+FLAGS = ('FACTORY_COACH_APPROVED', 'FACTORY_COACH_AUDIO_APPROVED', 'FACTORY_NARRATION_APPROVED')
+RECOVERY_POLICY = ('The nested legacy rollbackSupported field describes configuration compatibility only. '
+                   'This protected lane permits retirement only before any promote intent and while all traffic remains at the saved baseline. '
+                   'Retirement or an interrupted mutation requires separately reviewed forward completion; ordinary update is not a resume operation.')
+require = planner.require
+
+
+def parse_request(raw, phase):
+    require(phase in PHASES and isinstance(raw, str) and len(raw) <= 4096, 'DEV_UPDATE_REQUEST_INVALID')
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        raise planner.DevError('DEV_UPDATE_REQUEST_INVALID') from None
+    patterns = {**BASE_FIELDS,
+                **(MANIFEST_FIELDS if phase not in ('prepare', 'inspect') else {}),
+                **(STAGE_FIELDS if phase in ('promote', 'rollback') else {})}
+    require(isinstance(value, dict) and set(value) == set(patterns)
+            and all(isinstance(value[key], str) and re.fullmatch(pattern, value[key])
+                    for key, pattern in patterns.items())
+            and value['candidate'] != value['previousCandidate'], 'DEV_UPDATE_EXACT_INPUTS_REQUIRED')
+    return value
+
+
+def context(env):
+    protected.require_protected_workflow(env, WORKFLOW, 'DEV_UPDATE')
+    actor, actor_id = protected.dispatcher_actor(env, 'DEV_UPDATE')
+    source, run, phase = (env.get(key, '') for key in ('DEV_UPDATE_SOURCE', 'GITHUB_RUN_ID', 'DEV_UPDATE_OPERATION'))
+    require(re.fullmatch(SHA, source) and source == env.get('GITHUB_SHA') == env.get('GITHUB_WORKFLOW_SHA')
+            and re.fullmatch(GENERATION, run), 'DEV_UPDATE_EXACT_SOURCE_REQUIRED')
+    request = parse_request(env.get('DEV_UPDATE_REQUEST', ''), phase)
+    require(request.get('stageRunId') != run, 'DEV_UPDATE_DISTINCT_STAGE_RUN_REQUIRED')
+    return {**request, 'source': source, 'run': run, 'operation': phase,
+            'actor': actor, 'actorId': actor_id}
+
+
+def qualify_source(request, api=None):
+    protected.current_main(request['source'])
+    if request['operation'] in ('rollback', 'inspect'):
+        # Recovery/observation relies on the previously sealed stage and cannot
+        # be stranded by a later PR head or an unrelated failing application CI.
+        return None
+    image_ops.verify_current(request)
+    api = api or environment_github.GitHub()
+    rules = json.loads((image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
+    policy = environment_github.required_checks(rules)
+    require(environment_github.required_checks_pass(api, request['candidate'], policy),
+            'DEV_UPDATE_REQUIRED_CHECKS_NOT_VERIFIED')
+    proof = ci_evidence.verify_full_ci(api, request['candidate'], 'dev', image_ops.PR,
+                                      review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
+    require(isinstance(proof, dict), 'DEV_UPDATE_FULL_CI_NOT_VERIFIED')
+    return proof
+
+
+def read_json(cloud, path, generation, digest=None):
+    raw = cloud.read(path, generation, 100_000)
+    require(digest is None or hashlib.sha256(raw).hexdigest() == digest, 'DEV_UPDATE_OBJECT_DIGEST_MISMATCH')
+    value = json.loads(raw)
+    require(isinstance(value, dict), 'DEV_UPDATE_OBJECT_INVALID')
+    return value
+
+
+def load_previous(cloud, target, request):
+    prefix = 'runtime-release/' if request['previousManifestKind'] == 'initial' else RECEIPTS
+    previous = validate(read_json(cloud, prefix + request['previousCandidate'] + '/manifest.json',
+                                 request['previousManifestGeneration'], request['previousManifestSha256']), release=True)
+    require(all(previous[key] == value for key, value in target.items())
+            and previous['sourceSha'] == request['previousCandidate'], 'DEV_UPDATE_PREVIOUS_TARGET_MISMATCH')
+    require(not previous['generationEnabled'] and all(previous['coachEnvironment'].get(flag) in (None, 'false')
+            for flag in FLAGS), 'DEV_UPDATE_PAID_CAPABILITIES_MUST_REMAIN_DISABLED')
+    return previous
+
+
+def image_receipts(cloud, request):
+    receipts = []
+    for group, key in (('app', 'appImageGeneration'), ('services', 'serviceImageGeneration')):
+        value = read_json(cloud, f"{image_ops.RECEIPTS}{request['candidate']}/{group}/verified.json", request[key])
+        require(value.get('status') == 'build-verified' and value.get('verified') is True
+                and value.get('sourceSha') == request['candidate'] and value.get('components') == image_ops.GROUPS[group]
+                and isinstance(value.get('images'), dict) and set(value['images']) == set(image_ops.GROUPS[group]),
+                'DEV_UPDATE_IMAGE_RECEIPT_MISMATCH')
+        receipts.append(value)
+    return receipts
+
+
+def image_only(previous, manifest):
+    require({key: value for key, value in previous.items() if key not in ('images', 'sourceSha')} ==
+            {key: value for key, value in manifest.items() if key not in ('images', 'sourceSha')},
+            'DEV_UPDATE_CONFIGURATION_CHANGE_FORBIDDEN')
+
+
+def descriptor(request):
+    return {key: request[key] for key in BASE_FIELDS}
+
+
+def load_inputs(cloud, target, request):
+    previous = load_previous(cloud, target, request)
+    receipts = image_receipts(cloud, request)
+    manifest = copy.deepcopy(previous)
+    manifest.update(sourceSha=request['candidate'], images={key: value for record in receipts for key, value in record['images'].items()})
+    manifest = validate(manifest, release=True)
+    image_only(previous, manifest)
+    if request['operation'] not in ('prepare', 'inspect'):
+        saved = validate(read_json(cloud, RECEIPTS + request['candidate'] + '/manifest.json',
+                                  request['manifestGeneration'], request['manifestSha256']), release=True)
+        require(saved == manifest, 'DEV_UPDATE_PREPARED_MANIFEST_CHANGED')
+    return previous, manifest, receipts
+
+
+def verify_baseline(previous, cloud):
+    existing = release.preflight(previous, cloud, verify_source=False)
+    require(all(service(component) in existing for component in release.ORDER), 'DEV_UPDATE_EXISTING_SERVICES_REQUIRED')
+    for component in release.ORDER:
+        state = release.verify_service(previous, component, release.describe(previous, cloud, component))
+        release.verify_access(previous, cloud, component)
+        for revision in state['traffic']:
+            release.inspect_revision(previous, cloud, component, revision, exact_image=True)
+
+
+def bind_stage(cloud, request, manifest, previous, fetch=None):
+    fetch = fetch or image_ops.github
+    path = request['candidate'] + '/stage-verified.json'
+    record = read_json(cloud, RECEIPTS + path, request['stageGeneration'], request['stageSha256'])
+    require(record.get('status') == 'DEV_UPDATE_STAGED' and record.get('inputs') == descriptor(request)
+            and record.get('run') == request['stageRunId'] and record.get('manifestGeneration') == request['manifestGeneration']
+            and record.get('manifestSha256') == request['manifestSha256']
+            and record.get('rollbackAfterPromotionAllowed') is False, 'DEV_UPDATE_STAGE_BINDING_MISMATCH')
+    run = fetch('actions/runs/' + request['stageRunId'])
+    require(str(run.get('id')) == request['stageRunId'] and run.get('path') == WORKFLOW_PATH
+            and run.get('head_sha') == record.get('source') and run.get('head_branch') == 'main'
+            and run.get('event') == 'workflow_dispatch' and run.get('run_attempt') == 1
+            and run.get('status') == 'completed' and run.get('conclusion') == 'success'
+            and run.get('repository', {}).get('id') == run.get('head_repository', {}).get('id') == 1458033181
+            and str(run.get('actor', {}).get('id')) == request['actorId']
+            and run.get('actor', {}).get('login') == request['actor']
+            and run.get('display_title') == f"DEV update stage {request['candidate']} on {record['source']}",
+            'DEV_UPDATE_SUCCESSFUL_STAGE_RUN_REQUIRED')
+    protected.verify_owner_review(request['stageRunId'], environment=ENVIRONMENT)
+    receipt = release.validate_receipt(manifest, record.get('receipt'))
+    require(receipt['previousManifestSha256'] == fingerprint(previous) and receipt['configChange'] is False,
+            'DEV_UPDATE_STAGE_BASELINE_MISMATCH')
+    return receipt
+
+
+def observe_services(cloud, target, request):
+    previous = load_previous(cloud, target, request)
+    generation = cloud.receipt_generation(request['candidate'] + '/manifest.json')
+    manifest = None
+    if generation is not None:
+        manifest = validate(read_json(cloud, RECEIPTS + request['candidate'] + '/manifest.json', generation), release=True)
+        image_only(previous, manifest)
+        require(manifest['sourceSha'] == request['candidate'], 'DEV_UPDATE_OBSERVED_MANIFEST_MISMATCH')
+    services = {}
+    for component in release.ORDER:
+        try:
+            observed = release.verify_service(previous, component, release.describe(previous, cloud, component), exact_image=False)
+            release.verify_access(previous, cloud, component)
+            def identity(image):
+                return ('baseline' if image == previous['images'][component] else
+                        'candidate' if manifest and image == manifest['images'][component] else 'unknown')
+            traffic = {}
+            for revision, percent in observed['traffic'].items():
+                evidence = release.inspect_revision(previous, cloud, component, revision)
+                traffic[revision] = {'percent': percent, 'image': evidence['image'], 'identity': identity(evidence['image']),
+                                     'runtimeSha256': evidence['runtimeSha256']}
+            services[component] = {'configurationAndAccessVerified': True, 'latestRevision': observed['revision'],
+                                   'latestImage': observed['image'], 'latestIdentity': identity(observed['image']),
+                                   'traffic': traffic}
+        except planner.PLAN_ERRORS as error:
+            services[component] = {'configurationAndAccessVerified': False, 'errorType': type(error).__name__}
+    return services
+
+
+def execute(cloud, target, request, proof=None):
+    cloud.verify_target()
+    key = request['candidate'] + '/'
+    phase = request['operation']
+    if phase == 'inspect':
+        objects = {}
+        baseline = None
+        for name in ('prepare-intent', 'manifest', 'prepared', 'stage-intent', 'stage-verified',
+                     'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified'):
+            generation = cloud.receipt_generation(key + name + '.json')
+            if generation is not None:
+                value = read_json(cloud, RECEIPTS + key + name + '.json', generation)
+                objects[name] = {'generation': generation, 'sha256': planner.digest(value)}
+                if name == 'stage-intent':
+                    require(value.get('inputs') == descriptor(request), 'DEV_UPDATE_OBSERVED_INTENT_MISMATCH')
+                    baseline = value.get('before')
+        return {'status': 'DEV_UPDATE_OBSERVED', 'candidate': request['candidate'], 'objects': objects,
+                'savedBaseline': baseline, 'services': observe_services(cloud, target, request), 'retryAuthorized': False,
+                'recovery': RECOVERY_POLICY}
+    previous, manifest, receipts = load_inputs(cloud, target, request)
+    evidence = {'source': request['source'], 'run': request['run'], 'inputs': descriptor(request),
+                'ciEvidence': proof, 'rollbackAfterPromotionAllowed': False,
+                'recoveryPolicy': RECOVERY_POLICY, 'paidAIVerified': False}
+    if phase == 'prepare':
+        verify_baseline(previous, cloud)
+        release.verify_build_receipts(manifest, cloud, receipts)
+        image_ops.verify_current(request)
+        cloud.append(key + 'prepare-intent.json', {**evidence, 'status': 'DEV_UPDATE_PREPARE_STARTED',
+                                                 'manifestSha256': fingerprint(manifest)})
+        generation = cloud.append(key + 'manifest.json', manifest)
+        cloud.append(key + 'prepared.json', {**evidence, 'status': 'DEV_UPDATE_PREPARED',
+                                            'manifestGeneration': generation, 'manifestSha256': fingerprint(manifest)})
+        return {'status': 'DEV_UPDATE_PREPARED', 'candidate': request['candidate'],
+                'manifestGeneration': generation, 'manifestSha256': fingerprint(manifest),
+                'runtimeMutations': 0}
+    evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
+    if phase == 'stage':
+        def reserve(snapshot):
+            image_ops.verify_current(request)
+            cloud.append(key + 'stage-intent.json', {**evidence, 'status': 'DEV_UPDATE_STAGE_STARTED', **snapshot})
+        receipt = release.stage(manifest, cloud, previous, receipts, reserve=reserve)
+        record = {**evidence, 'status': 'DEV_UPDATE_STAGED', 'receipt': receipt}
+        generation = cloud.append(key + 'stage-verified.json', record)
+        return {'status': record['status'], 'candidate': request['candidate'], 'stageRunId': request['run'],
+                'stageGeneration': generation, 'stageSha256': planner.digest(record),
+                'rollbackAfterPromotionAllowed': False, 'recoveryPolicy': RECOVERY_POLICY}
+    receipt = bind_stage(cloud, request, manifest, previous)
+    require(cloud.receipt_generation(key + 'rollback-intent.json') is None, 'DEV_UPDATE_STAGE_ALREADY_RETIRED')
+    if phase == 'rollback':
+        require(cloud.receipt_generation(key + 'promote-intent.json') is None,
+                'DEV_UPDATE_POST_PROMOTION_ROLLBACK_FORBIDDEN')
+        for component in release.ORDER:
+            observed = release.verify_service(manifest, component, release.describe(manifest, cloud, component))
+            require(observed['traffic'] == receipt['before'][component]['traffic'],
+                    'DEV_UPDATE_TRAFFIC_CHANGED_REQUIRES_FORWARD_RECOVERY')
+    else:
+        image_ops.verify_current(request)
+    # This create-only latch also blocks repeating an uncertain partial traffic
+    # transition with a fresh workflow run. Inspect the recorded baseline first.
+    cloud.append(key + phase + '-intent.json', {**evidence, 'status': 'DEV_UPDATE_' + phase.upper() + '_STARTED',
+                                               'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']})
+    result = release.traffic(manifest, cloud, receipt, phase == 'rollback', receipts=receipts)
+    record = {**evidence, 'status': 'DEV_UPDATE_' + ('PROMOTED' if phase == 'promote' else 'STAGE_RETIRED'),
+              'result': result, 'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']}
+    generation = cloud.append(key + phase + '-verified.json', record)
+    return {'status': record['status'], 'candidate': request['candidate'], 'receiptGeneration': generation,
+            'rollbackAfterPromotionAllowed': False, 'authenticatedJourneysVerified': False,
+            'recoveryPolicy': RECOVERY_POLICY}
+
+
+class Cloud(image_ops.Cloud):
+    def __init__(self, target, request):
+        super().__init__(target, account=ACCOUNT, receipts=RECEIPTS)
+        self.request = request
+
+    def verify_effective_access(self):
+        # Read-only permission probes are an early diagnostic; actual metadata,
+        # source, image and mutation readbacks remain mandatory independently.
+        for component in release.ORDER:
+            endpoint = (f"https://run.googleapis.com/v2/projects/{self.target['projectId']}/locations/"
+                        f"{self.target['region']}/services/{service(component)}:testIamPermissions")
+            needed = {'run.services.get', 'run.services.getIamPolicy', 'run.services.update'}
+            denied = {'run.services.delete', 'run.services.setIamPolicy'}
+            result = access.Cloud.iam_request(self, endpoint, 'POST', {'permissions': sorted(needed | denied)})
+            require(set(result.get('permissions', [])) == needed, 'DEV_UPDATE_EFFECTIVE_SERVICE_ACCESS_MISMATCH')
+            endpoint = (f"https://iam.googleapis.com/v1/projects/{self.target['projectId']}/serviceAccounts/"
+                        f"{account(self.target, component)}:testIamPermissions")
+            result = access.Cloud.iam_request(self, endpoint, 'POST',
+                                              {'permissions': ['iam.serviceAccounts.actAs', 'iam.serviceAccounts.getAccessToken']})
+            require(set(result.get('permissions', [])) == {'iam.serviceAccounts.actAs'},
+                    'DEV_UPDATE_EFFECTIVE_RUNTIME_IDENTITY_ACCESS_MISMATCH')
+        previous = load_previous(self, self.target, self.request)
+        for suffix in required_secrets(previous):
+            endpoint = (f"https://secretmanager.googleapis.com/v1/projects/{self.target['projectNumber']}/"
+                        f"secrets/jems-dev-{suffix}:testIamPermissions")
+            needed = {'secretmanager.versions.get'}
+            denied = {'secretmanager.versions.access', 'secretmanager.versions.add', 'secretmanager.secrets.setIamPolicy'}
+            result = access.Cloud.iam_request(self, endpoint, 'POST', {'permissions': sorted(needed | denied)})
+            require(set(result.get('permissions', [])) == needed, 'DEV_UPDATE_EFFECTIVE_SECRET_ACCESS_MISMATCH')
+        endpoint = f"https://cloudresourcemanager.googleapis.com/v3/projects/{self.target['projectNumber']}:testIamPermissions"
+        needed = {'resourcemanager.projects.get'}
+        denied = {'resourcemanager.projects.setIamPolicy', 'cloudbuild.builds.create', 'run.services.create',
+                  'iam.serviceAccounts.setIamPolicy', 'secretmanager.versions.access'}
+        result = access.Cloud.iam_request(self, endpoint, 'POST', {'permissions': sorted(needed | denied)})
+        require(set(result.get('permissions', [])) == needed, 'DEV_UPDATE_EFFECTIVE_PROJECT_ACCESS_MISMATCH')
+        # The public API has bucket context only. It cannot prove conditional
+        # object-prefix permissions. Exact policy review, generation-pinned
+        # reads and create-if-absent writes supply that separate evidence.
+        needed = {'storage.buckets.get'}
+        denied = {'storage.buckets.setIamPolicy', 'storage.buckets.update', 'storage.buckets.delete',
+                  'storage.objects.delete', 'storage.objects.update'}
+        query = urllib.parse.urlencode([('permissions', permission) for permission in sorted(needed | denied)])
+        endpoint = f'https://storage.googleapis.com/storage/v1/b/{planner.BUCKET}/iam/testPermissions?{query}'
+        result = access.Cloud.iam_request(self, endpoint, 'GET')
+        require(set(result.get('permissions', [])) == needed, 'DEV_UPDATE_EFFECTIVE_BUCKET_ACCESS_MISMATCH')
+
+    def run(self, *args):
+        if args[:3] in (('run', 'services', 'update'), ('run', 'services', 'update-traffic')):
+            require(args[3] in {service(c) for c in release.ORDER}, 'DEV_UPDATE_MUTATION_TARGET_FORBIDDEN')
+            require(self.request['operation'] in ('stage', 'promote'), 'DEV_UPDATE_MUTATION_PHASE_FORBIDDEN')
+            if args[2] == 'update':
+                require(self.request['operation'] == 'stage' and len(args) == 11
+                        and args[4:7] == ('--region', self.target['region'], '--image')
+                        and args[8:10] == ('--no-traffic', '--revision-suffix'), 'DEV_UPDATE_IMAGE_ONLY_COMMAND_REQUIRED')
+            else:
+                require(self.request['operation'] == 'promote' and len(args) == 8
+                        and args[4:7] == ('--region', self.target['region'], '--to-revisions'),
+                        'DEV_UPDATE_TRAFFIC_ONLY_COMMAND_REQUIRED')
+            image_ops.verify_current(self.request)
+        else:
+            allowed = (('projects', 'describe'), ('iam', 'service-accounts', 'describe'),
+                       ('iam', 'service-accounts', 'keys', 'list'), ('run', 'services', 'list'),
+                       ('run', 'services', 'describe'), ('run', 'services', 'get-iam-policy'),
+                       ('run', 'revisions', 'describe'), ('iap', 'web', 'get-iam-policy'),
+                       ('secrets', 'versions', 'describe'), ('artifacts', 'docker', 'images', 'describe'),
+                       ('builds', 'describe'))
+            require(any(args[:len(prefix)] == prefix for prefix in allowed), 'DEV_UPDATE_CLOUD_COMMAND_FORBIDDEN')
+        return super().run(*args)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--preflight', action='store_true')
+    args = parser.parse_args()
+    try:
+        with planner.plan_stage('protected_update_source'):
+            request = context(os.environ)
+            target = planner.target(os.environ.get('DEV_PROJECT_NUMBER'))
+            protected.verify_owner_review(request['run'], environment=ENVIRONMENT)
+            proof = qualify_source(request)
+            if request['operation'] not in ('rollback', 'inspect'):
+                image_ops.fetch_candidate(request['candidate'])
+        if args.preflight:
+            return 0
+        with planner.plan_stage('update_credentials'):
+            planner.credentials(os.environ, target, provider_name=PROVIDER, account=ACCOUNT, mode='runtime_update')
+            cloud = Cloud(target, request)
+        with planner.plan_stage('image_only_update'):
+            if request['operation'] not in ('rollback', 'inspect'):
+                cloud.verify_effective_access()
+            result = execute(cloud, target, request, proof)
+        print(json.dumps(result, sort_keys=True))
+        return 0
+    except (planner.PlanStageFailure, *planner.PLAN_ERRORS, ci_evidence.EvidenceError, environment_github.GitHubError) as error:
+        check = getattr(error, 'check', None) or str(error)
+        print(json.dumps({'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
+                          'check': check if re.fullmatch(r'[A-Z_0-9]{5,100}', check) else type(error).__name__,
+                          'retryAuthorized': False}), file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())
