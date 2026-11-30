@@ -26,10 +26,11 @@ const audioRequest={id:'interrupted-audio',mime:'audio/webm',audio};
 
 async function fixture(t:TestContext,repo:Repository=new MemoryRepository()){
  const clock={now:Date.now()};t.mock.method(Date,'now',()=>clock.now);
- const parent={subject:'fixture-parent',familyId:'fixture-family',role:'parent' as const,expiresAt:clock.now+3600000};
+ const parent={subject:'family-parent',familyId:'fixture-family',deviceId:'fixture-parent-device',role:'parent' as const,expiresAt:clock.now+3600000};
  const month=new Date(clock.now).toISOString().slice(0,7);
  await repo.transaction(state=>{
   state.ledgers[parent.familyId]={month,allowance:1000000,used:0,reserved:0,paidEnabled:true};
+  state.devices=[{id:parent.deviceId,familyId:parent.familyId,name:'Synthetic parent fixture',secretHash:'0'.repeat(64),rotation:0,createdAt:clock.now,lastSeenAt:clock.now,expiresAt:clock.now+86400000}];
   return true;
  });
  await setOwnerCoachConsent(repo,parent,{familyId:parent.familyId,model:true,audio:true,

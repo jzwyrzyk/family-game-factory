@@ -1,0 +1,97 @@
+name: Jems DEV runtime images
+run-name: DEV images ${{ inputs.operation }} ${{ inputs.candidate }} on ${{ inputs.source }}${{ inputs.plan_sha256 && format(' with plan {0}', inputs.plan_sha256) || '' }}${{ inputs.services_retry && ' services-only retry' || '' }}
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Build only after the exact credential-free plan is reviewed
+        type: choice
+        options: [plan, build]
+        default: plan
+        required: true
+      source:
+        description: Exact protected-main operations SHA
+        type: string
+        required: true
+      candidate:
+        description: Exact reviewed draft PR 226 head SHA
+        type: string
+        required: true
+      plan_run_id:
+        description: Successful run for the reviewed plan, required for build
+        type: string
+        required: false
+      plan_sha256:
+        description: Full SHA-256 shown by that plan, required for build
+        type: string
+        required: false
+      services_retry:
+        description: Exact original run, plan and receipt identities for the one services-only retry
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  DEV_PROJECT_NUMBER: '300049441641'
+  DEV_IMAGE_SOURCE: ${{ inputs.source }}
+  DEV_IMAGE_CANDIDATE: ${{ inputs.candidate }}
+  DEV_IMAGE_PLAN_RUN_ID: ${{ inputs.plan_run_id }}
+  DEV_IMAGE_PLAN_SHA256: ${{ inputs.plan_sha256 }}
+  DEV_IMAGE_SERVICES_RETRY: ${{ inputs.services_retry }}
+jobs:
+  plan:
+    if: inputs.operation == 'plan' && github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha && github.actor_id == '356692244'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Record the exact source archives and DEV build recipes
+        shell: bash
+        run: |
+          python3 scripts/ops/dev_runtime_images.py plan > "$RUNNER_TEMP/dev-image-plan.json"
+          cat "$RUNNER_TEMP/dev-image-plan.json"
+          jq -r '"DEV image plan `\(.planSha256)` for `\(.candidate)`, review by \(.reviewBy)."' "$RUNNER_TEMP/dev-image-plan.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dev-image-plan-${{ github.run_id }}
+          path: ${{ runner.temp }}/dev-image-plan.json
+          if-no-files-found: error
+          retention-days: 7
+  build:
+    if: inputs.operation == 'build' && github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    concurrency:
+      group: jems-dev-runtime-images
+      cancel-in-progress: false
+    environment: jems-dev-runtime-images
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      id-token: write
+    env:
+      DEV_IMAGE_DISPATCHER_ID: ${{ vars.DEV_IMAGE_DISPATCHER_ID }}
+      DEV_IMAGE_DISPATCHER_LOGIN: ${{ vars.DEV_IMAGE_DISPATCHER_LOGIN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact reviewed DEV plan and owner approval before authentication
+        run: python3 scripts/ops/dev_runtime_images.py preflight
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
+        with:
+          workload_identity_provider: projects/300049441641/locations/global/workloadIdentityPools/jems-dev-operations/providers/github-dev-runtime-images
+          service_account: jems-dev-image-submit@jems-jzw-dev.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
+      - name: Submit once per reviewed image group and verify the immutable results
+        run: python3 scripts/ops/dev_runtime_images.py build

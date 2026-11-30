@@ -20,6 +20,15 @@ SANDBOX_SCOPE=['.dockerignore','server/sandbox','server/agent/game-assets.cjs','
 REQUIRED_SANDBOX_FILES=['server/sandbox/Dockerfile','server/sandbox/worker.cjs','server/sandbox/quality-capture.cjs','server/sandbox/source-validator.cjs','server/agent/game-assets.cjs','server/quality/game-quality-evidence.cjs']
 BUILDER='factory-service-builder@'+PROJECT+'.iam.gserviceaccount.com'
 SERVICE_SCOPE=['package.json','package-lock.json','.dockerignore','server','src/runtime/types.ts','src/runtime/manifests.ts','src/builder/submission.ts','src/storage/record-contract.ts','src/storage/sync-contract.ts','src/storage/cloud-recovery.ts','src/storage/recovery-format.ts','src/learning/grades.ts','src/studio/design.ts','src/studio/creation-readiness.ts','src/studio/conversation-view.ts','src/drawing/animation-path.ts','src/creation/movement-worlds.ts','src/creation/illustrated-art.ts','src/creation/model.ts','src/creation/projects.ts','src/pals/catalog.ts','src/pals/catalog-artwork.generated.ts','src/pals/historical-scene-art.json']
+# Shared static public/parent story imported by the gateway's entry pages.
+SERVICE_SCOPE += ['src/brand/about-jems.ts']
+# Exact pure parser/replay inputs and the three reviewed stamps. Do not replace
+# these with a drawing, family UI or public-library directory inclusion.
+SERVICE_SCOPE += ['src/drawing/model.ts','src/drawing/part-selection.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
+                  'src/drawing/workspace-engine.ts','src/drawing/pointer-input.ts','src/drawing/png-crc.ts','src/drawing/crayon-source.ts',
+                  'src/drawing/native-art-replay.ts','src/drawing/png-replay.ts','src/drawing/picture-transform.ts','src/quality/parts.ts',
+                  'src/family-beta/artwork-contract.ts','public/jems-art/gem_blue.webp',
+                  'public/jems-art/gem_gold.webp','public/jems-art/gem_mint.webp']
 REQUIRED_APIS={'cloudbuild.googleapis.com','artifactregistry.googleapis.com','logging.googleapis.com','storage.googleapis.com','iam.googleapis.com'}
 
 
@@ -102,10 +111,10 @@ def preflight(region,bucket):
 def verify_service_copy_inputs(context):
     # Validate the selected source's Dockerfiles, not the publisher's checkout:
     # older reviewed releases legitimately have no Creation source dependency.
-    for kind in ('gateway','preview','coach'):
+    for kind in ('gateway','preview','coach','artwork-gateway'):
         dockerfile=context/('server/Dockerfile.'+kind)
         # Older reviewed rollback sources predate the separate coach image.
-        if kind=='coach' and not dockerfile.is_file():continue
+        if kind in ('coach','artwork-gateway') and not dockerfile.is_file():continue
         for line in dockerfile.read_text().replace('\\\n',' ').splitlines():
             tokens=shlex.split(line,comments=True)
             if not tokens or tokens[0].upper()!='COPY':continue
@@ -120,9 +129,9 @@ def verify_service_copy_inputs(context):
                     raise RuntimeError('Reviewed service source is incomplete: '+name+' (Dockerfile.'+kind+' COPY)')
 
 
-def source_archive(root,tmp,sha):
+def source_archive(root,tmp,sha,*,scope=None):
     context=Path(tmp)/'context'
-    stage_sources(root,context,sha,SERVICE_SCOPE,services=True)
+    stage_sources(root,context,sha,SERVICE_SCOPE if scope is None else scope,services=True)
     for name in ['package.json','package-lock.json','.dockerignore','server/Dockerfile.gateway','server/Dockerfile.preview','src/studio/design.ts','src/runtime/types.ts','src/runtime/manifests.ts']:
         if not (context/name).is_file():raise RuntimeError('Reviewed service source is incomplete: '+name)
     verify_service_copy_inputs(context)

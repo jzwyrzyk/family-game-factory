@@ -3,6 +3,7 @@ import type {Drawing} from '../assets/private-drawings';
 import {drawingBlob,drawingHash} from '../assets/private-drawings';
 import {type DrawingAssembly,type DrawingKind,type DrawingPiece,type Role,validateAssembly,vehicleGeometry,assemblyRig} from './model';
 import {suggestParts,assemblyLayers} from './segmentation';
+import {movePieceOutline} from './part-selection';
 import {saveRig,listRigs,rigById,loadDrawingDraft,saveDrawingDraft,deleteDrawingDraft,type SavedRig} from './store';
 import {createVehicle,TRACKS,type VehicleSnapshot} from '../quality/physics';
 import {createDrawingPlayground,type PlayScene} from './playground';
@@ -262,7 +263,8 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
    const r=p.region,x=imageRect.x+r.x*imageRect.w,y=imageRect.y+r.y*imageRect.h,pw=r.w*imageRect.w,ph=r.h*imageRect.h;
    ctx.save();ctx.strokeStyle=p.id===selected?'#f5a739':'#238277';ctx.lineWidth=p.id===selected?4:2;
    ctx.setLineDash(p.id===selected?[]:[6,5]);ctx.beginPath();
-   if(r.shape==='ellipse')ctx.ellipse(x+pw/2,y+ph/2,Math.max(.1,pw/2),Math.max(.1,ph/2),0,0,2*Math.PI);
+   if(p.outline){p.outline.forEach((point,index)=>index?ctx.lineTo(imageRect.x+point.x*imageRect.w,imageRect.y+point.y*imageRect.h):ctx.moveTo(imageRect.x+point.x*imageRect.w,imageRect.y+point.y*imageRect.h));ctx.closePath();}
+   else if(r.shape==='ellipse')ctx.ellipse(x+pw/2,y+ph/2,Math.max(.1,pw/2),Math.max(.1,ph/2),0,0,2*Math.PI);
    else ctx.roundRect(x,y,pw,ph,4);ctx.stroke();ctx.setLineDash([]);
    const label=p.name.slice(0,21);ctx.font='bold 13px system-ui';ctx.fillStyle=p.id===selected?'#e28c22':'#176f65';
    ctx.fillRect(x,Math.max(2,y-21),Math.min(pw,Math.max(46,ctx.measureText(label).width+12)),20);
@@ -434,6 +436,7 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
   }else{
    p.region={...p.region,x:clamp(old!.region.x+dx,0,1-old!.region.w),y:clamp(old!.region.y+dy,0,1-old!.region.h)};
   }
+  if(old?.outline){p.outline=structuredClone(old.outline);movePieceOutline(p,old.region);}
   layerCache.clear();drawEdit();e.preventDefault();
  });
  const finishDrag=(e:PointerEvent)=>{
@@ -490,7 +493,7 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
   const piece=getSelected(),value=Number(input.value)/100;if(!piece||!Number.isFinite(value)){refresh();return;}
   const before=structuredClone(assembly),key=input.dataset.region as 'x'|'y'|'w'|'h';
   const max=key==='x'?1-piece.region.w:key==='y'?1-piece.region.h:key==='w'?1-piece.region.x:1-piece.region.y;
-  piece.region[key]=clamp(value,(key==='w'||key==='h')?.025:0,max);remember(before);layerCache.clear();refresh();
+  piece.region[key]=clamp(value,(key==='w'||key==='h')?.025:0,max);movePieceOutline(piece,before.pieces.find(p=>p.id===piece.id)!.region);remember(before);layerCache.clear();refresh();
  });
  for(const input of working.querySelectorAll<HTMLInputElement>('[data-pivot-axis]'))input.addEventListener('change',()=>{
   const piece=getSelected(),value=Number(input.value)/100;if(!piece||!Number.isFinite(value)||input.disabled){refresh();return;}
@@ -518,7 +521,7 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
  });
  shapeInput.addEventListener('change',()=>{
   const p=getSelected();if(!p)return;const before=structuredClone(assembly);
-  p.region.shape=shapeInput.value as 'rect'|'ellipse';remember(before);layerCache.clear();refresh();
+  p.region.shape=shapeInput.value as 'rect'|'ellipse';delete p.outline;remember(before);layerCache.clear();refresh();
  });
  parentInput.addEventListener('change',()=>{
   const p=getSelected();if(!p)return;const before=structuredClone(assembly);
@@ -567,6 +570,7 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
    const horizontal=e.code==='ArrowLeft'||e.code==='ArrowRight',amount=(e.code==='ArrowLeft'||e.code==='ArrowUp'?-.01:.01),r=piece.region;
    if(e.shiftKey){if(horizontal)r.w=clamp(r.w+amount,.025,1-r.x);else r.h=clamp(r.h+amount,.025,1-r.y);}
    else {if(horizontal)r.x=clamp(r.x+amount,0,1-r.w);else r.y=clamp(r.y+amount,0,1-r.h);}
+   movePieceOutline(piece,before.pieces.find(p=>p.id===piece.id)!.region);
    remember(before);layerCache.clear();refresh();return;
   }
   if(mode==='play'&&!paused&&(e.code==='Space'||e.code==='ArrowRight'||e.code==='KeyD')){e.preventDefault();go=true;}

@@ -30,6 +30,12 @@ If feedback applies to every header or control, change its shared implementation
 
 Retain `brand/icons`, `brand/maker-identity`, `pals/catalog`, `pals/presentation-image`, speech/read-aloud controls and the feature asset registries. Pal selection, same-form fallback, transparency masks, source hashes, original drawings and earned ownership remain authoritative there. Presentation must not resolve private artwork by bypassing those owners.
 
+Creative Studio destination examples use `creativeStudioTile`, including the
+gallery and Practice links; its larger introduction and open-scene starter use
+`creativeStudio`. `gemChest` identifies the gems-in-a-box experiment. The former
+generic workbench is retired from this registry. `blocks` remains the existing
+Math/English Practice destination art, with no role as a Creative Studio cover.
+
 ## Assemble a page
 
 ```ts

@@ -3,7 +3,8 @@ const beta=()=>typeof document!=='undefined'&&document.documentElement.dataset.p
 type Setting={grade:Grade;version:number};
 type Guidance={token:string;profileId:string;expiresAt:number};
 let requestGeneration=0;
-let guidance:Guidance|undefined,timer:ReturnType<typeof setTimeout>|undefined;
+let guidance:Guidance|undefined,timer:ReturnType<typeof setTimeout>|undefined,warningTimer:ReturnType<typeof setTimeout>|undefined;
+let sessionExpired=false;
 const settings:Record<string,Setting>={};
 export function betaProfileSettings(){
  if(!beta())return settings;
@@ -13,7 +14,7 @@ export function betaProfileSettings(){
 }
 const owner=()=>String((window as any).FG?.store?.current?.().id??'');
 function changed(){window.dispatchEvent(new Event('factory-parent-guidance'));}
-function clear(){requestGeneration++;guidance=undefined;clearTimeout(timer);changed();}
+function clear(){sessionExpired=!!guidance&&guidance.expiresAt<=Date.now();requestGeneration++;guidance=undefined;clearTimeout(timer);clearTimeout(warningTimer);changed();}
 export function hasParentGuidance(id=owner()){if(guidance&&guidance.expiresAt<=Date.now())clear();return beta()&&guidance?.profileId===id;}
 export function learnerHeaders(headers:Headers,id:string){
  headers.delete('X-Jems-Learner');headers.delete('X-Jems-Parent-Guidance');
@@ -45,8 +46,16 @@ export function installParentGuidance(){
  host.append(panel);
  const together=document.createElement('p');together.id='guidedCreationTogether';together.className='notice';together.setAttribute('role','status');together.textContent='Making together. Stay with your grown-up while creating.';document.getElementById('page-studio')?.prepend(together);
  const status=panel.querySelector<HTMLElement>('#parentGuidanceStatus')!,start=panel.querySelector<HTMLButtonElement>('#parentGuidanceStart')!,end=panel.querySelector<HTMLButtonElement>('#parentGuidanceEnd')!;
- const render=()=>{const current=(window as any).FG.store.current(),active=hasParentGuidance(current.id);panel.hidden=!isEarlyGrade(current.grade);together.hidden=!active;start.hidden=active;end.hidden=!active;start.disabled=document.documentElement.dataset.parentGuidance!=='true';status.textContent=active?'Stay together while creating. This session ends within 15 minutes, on reload, or when switching explorers.':start.disabled?'Supervised remote creation remains closed in this preview.':'Unlock Parent Controls, then start a session for this explorer. Separately verified processing choices are still required.';};
- start.onclick=async()=>{const profileId=owner(),request=++requestGeneration;start.disabled=true;try{const result=await command('parent-guidance',{profileId,supervise:true});if(request!==requestGeneration||owner()!==profileId)return;guidance=result;clearTimeout(timer);timer=setTimeout(clear,Math.max(0,result.expiresAt-Date.now()));changed();}catch(error){if(request===requestGeneration)status.textContent=(error as Error).message;}finally{if(request===requestGeneration)start.disabled=document.documentElement.dataset.parentGuidance!=='true';}};
+ const render=()=>{
+  const current=(window as any).FG.store.current(),active=hasParentGuidance(current.id),remaining=active?Math.max(0,guidance!.expiresAt-Date.now()):0;
+  panel.hidden=!isEarlyGrade(current.grade);together.hidden=panel.hidden||(!active&&!sessionExpired);start.hidden=active;end.hidden=!active;start.disabled=document.documentElement.dataset.parentGuidance!=='true';
+  start.textContent=sessionExpired?'Start another guided session':'Start parent-guided creation';
+  const ending=active&&remaining<=120000;
+  together.textContent=ending?'Making together ends soon. Keep your idea, then ask your grown-up before starting more online work.':active?'Making together. Stay with your grown-up while creating.':'Making together has ended. Your saved idea is still here. Ask your grown-up to start another session.';
+  status.textContent=active?(ending?'Less than two minutes remain. A new session needs a grown-up to unlock Parent Controls again. Expiry can stop an unfinished online build; check that build before trying again. ':'Stay together while creating. This session lasts up to 15 minutes. ')+ 'Reloading or switching explorers closes this tab’s access; already submitted work may need separate cancellation.':start.disabled?'Supervised remote creation remains closed in this preview.':sessionExpired?'This guided session ended. Saved local work stays here. Unlock Parent Controls to start another session, and check any unfinished build before sending another request.':'Unlock Parent Controls, then start a session for this explorer. Separately verified processing choices are still required.';
+  clearTimeout(warningTimer);if(active&&!ending)warningTimer=setTimeout(render,Math.max(0,remaining-120000));
+ };
+ start.onclick=async()=>{const profileId=owner(),request=++requestGeneration;start.disabled=true;try{const result=await command('parent-guidance',{profileId,supervise:true});if(request!==requestGeneration||owner()!==profileId)return;if(typeof result.token!=='string'||result.profileId!==profileId||!Number.isSafeInteger(result.expiresAt)||result.expiresAt<=Date.now())throw Error('Guided access could not be verified. Ask your grown-up to try again.');sessionExpired=false;guidance={...result,expiresAt:Math.min(result.expiresAt,Date.now()+15*60000)};clearTimeout(timer);timer=setTimeout(clear,Math.max(0,guidance!.expiresAt-Date.now()));changed();}catch(error){if(request===requestGeneration)status.textContent=(error as Error).message;}finally{if(request===requestGeneration)start.disabled=document.documentElement.dataset.parentGuidance!=='true';}};
  end.onclick=async()=>{const profileId=owner();clear();try{await command('parent-guidance',{profileId,supervise:false});}catch(error){status.textContent=(error as Error).message;}};
  window.addEventListener('factory-profile-changing',clear);window.addEventListener('pagehide',clear);
  for(const event of ['factory-parent-guidance','factory-profile','factory-learning-settings'])window.addEventListener(event,render);

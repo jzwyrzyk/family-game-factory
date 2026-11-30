@@ -1,5 +1,18 @@
 # Storage reliability and continuity — PR166
 
+The [native artwork continuity contract](ARTWORK-CONTINUITY.md) defines the
+dedicated server-validated copy lane, exact editable source and revision graph,
+parent recovery, independent recovery primitives and erasure exclusions. Its
+explicit runtime/release flag and operational evidence remain separate from the
+historical storage receipts below.
+
+## Parent copy and recovery journey
+
+The [Parent Center](../family-beta/PARENT-EXPERIENCE.md) distinguishes artwork, learning summaries, recovery backups and family privacy exports. Existing recovery controls live in a full-width disclosure in **Privacy & data**. Sensitive exports, resets and reviewed restores use current Parent Mode and owner-bound write guards; local-only confirmation is explicitly not verified guardian access. A plain-text copy guide inventories supported records, unavailable domains, exact original-art fingerprints and scope omissions without changing the JSON/archive schema or source bytes. A guide is not itself a restorable backup.
+
+Private family beta hides unsupported recovery-file upload controls and explains the approved recovery alternatives. It preserves the existing file-admission restriction. Separate private originals recovery, prepared stores, provider records and other offline devices retain their own authority and recovery contract. [Review findings and evidence](../family-beta/PARENT-EXPERIENCE-REVIEW.md) distinguish synthetic recovery checks from actual device/live acceptance.
+
+
 **Current-main completion continuation, November 25:** the application now combines protected main `0f459f5` with the preserved storage and family-beta/audit source. The [combined acceptance register](../family-beta/COMPLETION.md) records current requirements and dispositions; the [nine-stage runbook](../family-beta/ACTIVATION.md#nine-stage-activation-plan) is the consolidated future cloud plan. The dated PR166 measurements and implementation record below remain historical evidence for their original tree. Final-source implementation/evidence must not be inferred from those old results.
 
 ## Current integrated implementation

@@ -59,8 +59,11 @@ async function entryBrowser(browser:Browser,engine:string,tls:ServerOptions,out:
      const pair=await p.locator('#paired output').innerText();await mutate('verify',family.id,{pairingCode:pair,receipt:'synthetic-browser-'+engine+'-'+phase});
     }
     await mutate('policy',family.id,{capabilities:{...defaultCapabilities(),artwork:true},monthlyCents:0,paused:true,generationPaused:true});
-    await p.goto(local+'/grown-ups');await p.getByLabel('Parent passphrase').fill(parent);await p.getByRole('button',{name:'Unlock family controls'}).click();
-    await p.getByRole('button',{name:'Add an explorer'}).click();await p.getByText(/explorer profiles\./).waitFor();
+    await p.goto(local+'/grown-ups');await p.getByRole('heading',{name:'For parents',exact:true}).waitFor();await p.locator('#parentAccessGate').waitFor({state:'visible'});
+    assert.equal(await p.locator('#familyControls').evaluate(element=>{const controls=element as HTMLElement;return controls.hidden&&controls.inert;}),true,'the shared family entrance starts locked');
+    await p.getByLabel('Parent passphrase').fill(parent);await p.getByRole('button',{name:'Unlock family controls'}).click();await p.locator('#familyControls').waitFor({state:'visible'});
+    await p.getByRole('button',{name:'Add an explorer'}).click();await p.locator('#parentFamilyProfiles [data-profile-position="0"]').waitFor({state:'visible'});await p.getByText(/explorer profiles\./).waitFor();
+    assert.equal(await p.locator('#parentFamilyProfiles [data-profile-position]').count(),1,'the new explorer is recorded before play acknowledgment');
     const publicBeforePlay=p.url();assert.equal(publicBeforePlay,local+'/grown-ups');
     await p.goto(local+'/acknowledge');await p.screenshot({path:out+'/'+engine+'-acknowledgment.png',fullPage:true});
     await p.getByLabel('Parent passphrase').fill(parent);for(const box of await p.getByRole('checkbox').all())await box.check();
@@ -101,11 +104,16 @@ async function entryBrowser(browser:Browser,engine:string,tls:ServerOptions,out:
 }
 
 async function main(){
+ const stages=['entry','origin-isolation','early-guidance','operator','generic-migration','application-migration','preview'];
+ const requestedStages=(process.env.BETA_STAGES??stages.join(',')).split(','),selectedStages=new Set(requestedStages);
+ if(requestedStages.some(stage=>!stages.includes(stage))||selectedStages.size!==requestedStages.length)throw Error('BETA_STAGES must contain distinct supported beta browser stage names.');
+ const partial=selectedStages.size!==stages.length;
+ if(process.env.CI&&partial)throw Error('Hosted beta acceptance requires every browser stage.');
  const dir=mkdtempSync(join(tmpdir(),'jems-beta-browser-')),out='test-results/family-beta';mkdirSync(out,{recursive:true});
  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',dir+'/key','-out',dir+'/cert','-days','1','-subj','/CN=localhost'],{stdio:'ignore'});
  const tls={key:readFileSync(dir+'/key'),cert:readFileSync(dir+'/cert')};
  const results:{engine:string;stage:string;status:'passed'|'failed';error?:string}[]=[],failures:unknown[]=[];
- const run=async(engine:string,stage:string,work:()=>Promise<void>)=>{try{await work();results.push({engine,stage,status:'passed'});console.log('PASS beta '+engine+' '+stage);}catch(error){failures.push(error);results.push({engine,stage,status:'failed',error:String(error)});console.error('FAIL beta '+engine+' '+stage,error);}};
+ const run=async(engine:string,stage:string,work:()=>Promise<void>)=>{if(stage!=='browser-startup'&&!selectedStages.has(stage))return;try{await work();results.push({engine,stage,status:'passed'});console.log('PASS beta '+engine+' '+stage);}catch(error){failures.push(error);results.push({engine,stage,status:'failed',error:String(error)});console.error('FAIL beta '+engine+' '+stage,error);}};
  try{
   const engines=(process.env.BETA_BROWSERS??'chromium,webkit').split(',');
   if(process.env.CI&&(!engines.includes('chromium')||!engines.includes('webkit')))throw Error('Hosted beta acceptance requires Chromium and WebKit.');
@@ -130,6 +138,6 @@ async function main(){
    }finally{await browser.close();}
   }
   if(failures.length)throw new AggregateError(failures,failures.length+' independent beta browser stages failed.');
- }finally{writeFileSync(out+'/browser-results.json',JSON.stringify({schema:'jems.beta-browser-acceptance.v1',source:process.env.GITHUB_SHA??null,results},null,2));rmSync(dir,{recursive:true});}
+ }finally{writeFileSync(out+'/browser-results'+(partial?'-'+requestedStages.join('-'):'')+'.json',JSON.stringify({schema:'jems.beta-browser-acceptance.v1',source:process.env.GITHUB_SHA??null,requestedStages,partial,results},null,2));rmSync(dir,{recursive:true});}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

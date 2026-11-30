@@ -7,6 +7,7 @@ import {renderArtPlan} from '../game-art/plan-view';
 import {hostArtworkPath} from '../design-system/artwork';
 import { createCollectionHeader as createPageHeader } from '../design-system/templates/collection';
 import {hasParentGuidance,installParentGuidance} from '../family-beta/guidance';
+import {installChildConcernHelp} from '../parent/child-help';
 import {isEarlyGrade} from '../learning/grades';
 import {createEarlyHandoff,FAMILY_CREATION_LABEL} from './early-handoff';
 
@@ -2006,23 +2007,14 @@ export async function installStudio(){
  artEntries=installArtEntryPoints({homeAction:library.querySelector('.studio-home-action')!,libraryTools,open:()=>act(()=>artStudio.open()),chooseGameArt:()=>act(selectArtForGame)});
  installCreationProgress();
  const scenesNav=iconEl('button','','grid','Creative Studio') as HTMLButtonElement;scenesNav.id='studioNavScenes';scenesNav.type='button';scenesNav.onclick=()=>creation.open();$('studioNavCreate').after(scenesNav);
- const scenesEntry=el('button','studio-scene-entry') as HTMLButtonElement;scenesEntry.id='studioScenes';scenesEntry.type='button';
- scenesEntry.innerHTML='<img src="./jems-blocks.svg" alt=""><span><strong>Make your imagination move</strong><small>Tell a story with blocks, or watch a scene and rebuild it your way.</small></span><b aria-hidden="true">→</b>';
- // Keep a complete ready-to-play choice in the first mobile viewport.
- scenesEntry.onclick=()=>creation.open();
  const practice=installProblemSolvingPractice({
   enter:async ()=>{if(guardMath())return false;stopSpeech();(await flushDraft());(await creation.flush());hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('problem-solving');route='other';document.body.classList.remove('studio-designing','creation-open');setActiveNav('studioNavProblemSolving');return true;},
   home:()=>creation.open(),
  });
  const practiceNav=iconEl('button','','help','Try an idea') as HTMLButtonElement;practiceNav.id='studioNavProblemSolving';practiceNav.type='button';practiceNav.onclick=()=>practice.open();scenesNav.after(practiceNav);
  nav.classList.add('studio-nav-has-practice');document.querySelector('.site-header')!.classList.add('studio-practice-navigation');
- const practiceEntry=el('button','studio-scene-entry') as HTMLButtonElement;practiceEntry.id='studioProblemSolving';practiceEntry.type='button';
- practiceEntry.innerHTML='<img src="./jems-workbench.svg" alt=""><span><strong>Try an idea</strong><small>Make a guess, try a little test, and choose what to change.</small></span><b aria-hidden="true">→</b>';
- practiceEntry.querySelector('b')!.replaceChildren(createIcon('arrow'));
- practiceEntry.onclick=()=>practice.open();
  const scenePractice=iconEl('button','creation-button creation-quiet','arrow','Try an experiment') as HTMLButtonElement;scenePractice.id='creationTryIdea';scenePractice.type='button';scenePractice.className='creation-start';scenePractice.innerHTML=iconMarkup('help')+'<span><strong>Try an experiment</strong><small>Make a guess and test it.</small></span>'+iconMarkup('arrow');scenePractice.onclick=()=>practice.open();$('creationExperimentSlot').append(scenePractice);
  window.dispatchEvent(new CustomEvent('factory-problem-solving-updated',{detail:{owner:owner()}}));
-  scenesEntry.querySelector('b')!.replaceChildren(createIcon('arrow'));
  const sceneButton=iconEl('button','studio-button','grid','Animate & code') as HTMLButtonElement;sceneButton.id='studioMakeScene';sceneButton.type='button';
  palsInterface=installPalsInterface({
   controller:pals,
@@ -2039,12 +2031,16 @@ export async function installStudio(){
   ++viewIntent;
   stopSpeech();(await flushDraft());(await FG.creation?.flush());closeJourneyMap();hideJourney();disposeGame();
   FG.app.page('parent');route='other';setActiveNav(null);
-  if(connection)FG.parentDashboard?.openTab('settings');
-  const target=connection?$('builderConnection'):$('parentDashboard')?.querySelector<HTMLElement>('h1');
+  if(connection&&FG.parentDashboard?.center){await FG.parentDashboard.center.openConnection();return;}
+  const target=$('parentCenterTitle');
   if(target){target.tabIndex=-1;focusView(target);}
  }
  installStudioNavigation({nav,headerTools,helpButton,subjects:learningChoice,
   openArt:()=>act(()=>artStudio.open()),openParent:()=>act(async ()=>(await openParent())),
+ });
+ installChildConcernHelp({
+  leave:async()=>{stopSpeech();disposeGame();await flushDraft();await FG.creation?.flush();await home();},
+  parent:async()=>{await openParent();FG.parentDashboard?.center?.open('help');},
  });
  const destinations=el('nav','jems-destinations');destinations.id='studioDestinations';destinations.setAttribute('aria-label','Your Jems world');
  destinations.append(

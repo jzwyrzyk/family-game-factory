@@ -30,6 +30,10 @@ Keep a challenge's brief, Watch and Check near the active scene. Help can reveal
 
 Inspect text inside a scaled canvas as well as DOM text. Supply readable scene speech and counters outside the canvas when necessary; an 18px CSS label elsewhere does not make a tiny speech bubble readable. Approved Pals should belong visually in their world, with their original colors, white details and gem anatomy preserved when the renderer removes a paper background. See the [Creation Studio contract](../creation-studio/README.md#first-steps-and-more-tools) for the actual presentation and compatibility boundaries.
 
+## Drawing after the tablet trial
+
+The [November 29 drawing decision](../decisions/2026-11-29-tablet-drawing.md) makes **Draw → Save → Done** complete. Show Draw, Erase, Fill, five sizes and one color set; disclose shapes, stamps and detailed options when chosen. Save and Undo are clear actions. Support pinch/two-finger navigation and zoom buttons. After saving, show the picture and Done/Make it move without the library banner and technical metadata. Background correction and moving parts remain optional. The [drawing contract](../drawings/TABLET_DRAWING.md) covers touch cancellation, simple hinges, automatic cleanup and the premature full-page bug.
+
 ## Readability holds on phones
 
 | Element | Product target |

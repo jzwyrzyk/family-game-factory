@@ -7,6 +7,7 @@ import {closedPolicy,remoteAllowed,remoteScopes,uuid,workspaceOf,type BetaConfig
 import type {PipelineState,Repository} from '../pipeline/types';
 import type {PrivateArtifacts} from '../storage/artifacts';
 import {readWorkspace,writeWorkspace} from '../pipeline/workspace-state';
+import {operationsProjection} from './operator-overview';
 
 export interface Usage {used:number;reserved:number}
 export class FamilyDirectory {
@@ -48,7 +49,7 @@ export class FamilyDirectory {
   const globalPath=this.root+'/usage/'+period;
   s.ledgers[f.id]={...before,month:period,allowance:f.allowance,paidEnabled:!p.stop&&!f.paused&&p.participation&&f.status==='active'};
   s.betaScopes=Object.fromEntries(remoteScopes.map(scope=>[scope,remoteAllowed(f,p,this.config.providerEvidence,scope,now,this.synthetic)])) as PipelineState['betaScopes'];
-  const deviceStatus=()=>(s.devices??[]).map(({id,familyId,expiresAt,lastSeenAt,revokedAt})=>({id,familyId,expiresAt,lastSeenAt,revokedAt:revokedAt??null}));
+  const deviceStatus=()=>(s.devices??[]).map(({id,familyId,expiresAt,lastSeenAt,revokedAt,parentVersion})=>({id,familyId,expiresAt,lastSeenAt,parentVersion:parentVersion??0,revokedAt:revokedAt??null}));
   const devicesBefore=JSON.stringify(deviceStatus());
   const administration=()=>({pending:pendingReservations(s),devices:(s.devices??[]).map(({id,familyId,name,expiresAt,lastSeenAt,revokedAt})=>({id,familyId,name,expiresAt,lastSeenAt,revokedAt:revokedAt??null})),
    choices:s.parentPrivacyChoices??[]});
@@ -77,6 +78,9 @@ export class FamilyDirectory {
    const devices=deviceStatus();
    if(JSON.stringify(devices)!==devicesBefore)tx.set(this.path(f.id)+'/metadata/devices',{devices});
    const detail=administration();if(JSON.stringify(detail)!==administrationBefore||devicesBefore==='[]')tx.set(this.path(f.id)+'/metadata/administration',detail);
+   // Counts only, committed with their source. Legacy/missing projections stay
+   // unknown in Operations; this timestamp is not a child's activity signal.
+   tx.set(this.path(f.id)+'/metadata/operations',operationsProjection(s,now));
    delete s.betaScopes;
    await writeWorkspace(tx,loaded,art,this.encoding);
   }

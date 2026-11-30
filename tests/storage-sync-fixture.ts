@@ -10,7 +10,7 @@ import type {RecordOperation} from '../src/storage/record-contract';
 export async function syncFixture(store?:AtomicStore,environment='sync-'+randomUUID().slice(0,8)){
  const fixture=await betaFixture(store,environment),{d,enroll,mutate}=fixture,a=await enroll('sync-a'),profile=randomUUID();
  const session=verifySession(cookieValue(internalCookies(a.raw),'factory_session'),fixtureKey);
- const cookies=a.cookies+'; __Host-factory_parent='+signSession({...session,role:'parent',expiresAt:Date.now()+600000},fixtureKey);
+ const cookies=a.cookies+'; __Host-factory_parent='+signSession({...session,subject:'family-parent',role:'parent',expiresAt:Date.now()+600000},fixtureKey);
  await d.withFamily(a.id,async(tx,f)=>{f.profiles=[profile];tx.set(d.path(a.id),f);});
  const operation=(id='op1',expectedVersion=0,value:unknown={title:'Kept original'}):RecordOperation=>({id,scope:{family:a.id,profile},changes:[{collection:'games',id:'game1',expectedVersion,value}]});
  const call=(path:string,body:object)=>continuityRequest(d,a.id,a.cookies,fixtureKey,'/v1/storage/'+path,{profile,...body});

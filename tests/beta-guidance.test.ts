@@ -8,12 +8,13 @@ import {changeLearnerSetting,parentGuidance,withLearnerRequest} from '../server/
 import {defaultCapabilities,betaNotice} from '../server/beta/model';
 import {submitParentPrivacyChoice,recordExternalGuardianVerification} from '../server/privacy/parent-consent';
 import type {VerifiedSession} from '../server/contracts/api';
+import {lockBetaParent,parentAccount} from '../server/beta/requests';
 
 async function fixture(){
  const f=await betaFixture(),a=await f.enroll('guided-family'),other=await f.enroll('other-family');
  const profileId=randomUUID(),older=randomUUID();await f.d.withFamily(a.id,async(tx,family)=>{family.profiles=[profileId,older];tx.set(f.d.path(a.id),family);});
  const session=(await requirePlay(f.d,a.id,a.cookies,fixtureKey,'check')).session;
- const parent:VerifiedSession={...session,role:'parent'},cookies=internalCookies(a.cookies)+'; factory_parent='+signSession(parent,fixtureKey);
+ const parent:VerifiedSession={...session,subject:'family-parent',role:'parent'},cookies=internalCookies(a.cookies)+'; factory_parent='+signSession(parent,fixtureKey);
  const approve=async()=>{
   f.d.config.providerEvidence=[{scope:'generation',provider:'openai',notice:betaNotice,expiresAt:Date.now()+60000,privacyDigest:'a'.repeat(64),safetyDigest:'b'.repeat(64),zdrApproved:true}];
   await f.mutate('policy',a.id,{capabilities:{...defaultCapabilities(),generation:true},paused:false,generationPaused:false,monthlyCents:100});
@@ -75,4 +76,25 @@ test('expired supervision cannot publish work or survive notice renewal or revoc
  await assert.rejects(withLearnerRequest({...context,token:fresh.token},write),/PARENT_GUIDANCE_REQUIRED/);
  await d.repository(a.id).transaction(s=>{s.devices!.find(device=>device.id===session.deviceId)!.revokedAt=Date.now();});
  await assert.rejects(withLearnerRequest({...context,token:fresh.token},write),/UNAUTHENTICATED/);
+});
+
+test('closing parent management preserves only an existing bounded Make together grant and cannot extend its scopes',async()=>{
+ const f=await fixture(),{d,a,profileId,cookies,session,parent}=f;d.config.earlyLearningPreview=true;d.config.parentGuidedCreation=true;
+ await changeLearnerSetting(d,a.id,{profileId,grade:-1,expectedVersion:0},cookies,fixtureKey);await f.approve();
+ const grant=await parentGuidance(d,a.id,{profileId,supervise:true},cookies,fixtureKey);if(!('token'in grant))throw Error('Expected grant');
+ const before=await d.withFamily(a.id,async(_tx,family)=>family.parentGuidance);
+ const context={session,profileId,token:grant.token,scope:'generation' as const};
+ await withLearnerRequest(context,()=>d.repository(a.id).transaction(s=>{s.jobs.push({id:randomUUID(),familyId:a.id,gameId:'synthetic-game',baseRevisionId:null,prompt:'Synthetic supervised request',clientRequestId:randomUUID(),status:'queued',adapter:'mock',maxUnits:100,usedUnits:0,retryCount:0});s.ledgers[a.id].reserved+=100;}));
+ const raw=a.cookies+'; __Host-factory_parent='+signSession(parent,fixtureKey);
+ await lockBetaParent(d,a.id,raw,fixtureKey);
+ await assert.rejects(parentAccount(d,a.id,raw,fixtureKey),/FORBIDDEN/);
+ await assert.rejects(parentGuidance(d,a.id,{profileId,supervise:true},cookies,fixtureKey),/FORBIDDEN/);
+ assert.deepEqual(await d.withFamily(a.id,async(_tx,family)=>family.parentGuidance),before,'Lock neither replaces nor extends the separately granted learner session.');
+ const write=()=>d.repository(a.id).transaction(()=>true);
+ assert.equal(await withLearnerRequest(context,write),true);
+ assert.equal((await d.repository(a.id).snapshot()).jobs[0].status,'queued');
+ await assert.rejects(withLearnerRequest({...context,scope:'conversation'},write),/GUARDIAN_CONSENT_REQUIRED/);
+ await f.mutate('withdraw',a.id);
+ await assert.rejects(withLearnerRequest(context,write),/GUARDIAN_CONSENT_REQUIRED/);
+ assert.equal((await d.repository(a.id).snapshot()).jobs[0].status,'cancelled');
 });

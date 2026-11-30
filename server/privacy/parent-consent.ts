@@ -5,7 +5,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import type {PipelineState,Repository} from '../pipeline/types';
 import type {VerifiedSession} from '../contracts/api';
-import {assertActiveTrustedDevice} from '../trusted-devices';
+import {assertParentSession} from '../trusted-devices';
 import type {FamilyCoachConsent} from '../coach/consent';
 
 export const PARENT_PRIVACY_NOTICE_VERSION='jems-parent-privacy-2026-11-v1' as const;
@@ -26,7 +26,7 @@ const allBoolean=(v:unknown):v is ParentPrivacyScopes=>{
 const activeDevice=(state:PipelineState,s:VerifiedSession,now:number)=>{
  if(!s?.deviceId||s.role!=='parent'||!Number.isSafeInteger(s.expiresAt)||s.expiresAt<=now||
   !s.familyId||typeof s.subject!=='string'||!s.subject)throw Error('PARENT_UNLOCK_REQUIRED');
- assertActiveTrustedDevice(state,s,now);
+ assertParentSession(state,s,s,now);
 };
 const newest=(s:PipelineState,familyId:string)=>
  (s.parentPrivacyChoices||[]).filter(x=>x.familyId===familyId).at(-1);

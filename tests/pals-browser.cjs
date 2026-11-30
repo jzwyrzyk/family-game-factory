@@ -12,6 +12,7 @@ const { chromium } = require('playwright');
 const playwrightVersion = require('playwright/package.json').version;
 const { start } = require('./browser-server.cjs');
 const { exploreWelcome, navigate, openRetainedGame } = require('./studio-entry.cjs');
+const { parentSection } = require('./parent-mode-fixture.cjs');
 
 const root = path.resolve(__dirname, '..');
 const outputs = path.join(root, 'test-results');
@@ -501,7 +502,7 @@ async function installReceiptFixture(page) {
     mark('five UI-earned learning receipts grow one adventure; Pal hint remains assisted and learning pauses play');
 
     phase = 'parent preferences and profile isolation';
-    await page.locator('footer [data-page="parent"]').click();
+    await parentSection(page, 'learning', { settings: true });
     for (const preference of ['showCompanion', 'encouragement']) {
       assert.equal(await page.locator(`#parentPals [data-pal-preference="${preference}"]`).isChecked(), true);
       await page.locator(`#parentPals [data-pal-preference="${preference}"]`).click();
@@ -577,7 +578,10 @@ async function installReceiptFixture(page) {
     mark('explicit receipt fixtures verify 50/150 gem collection, Base/Grown growth with no third form, no spending and no replay on equip');
 
     phase = 'responsive integrated collection and owned-Pal picker';
-    const decodedHero = await page.locator('.pals-hero-portrait img').evaluate(async image => {
+    // Equipping Navi updates the profile before the portrait finishes its own load,
+    // decode and mask. Check the independently decoded image once the UI presents it.
+    const readyHero = page.locator('.pals-hero-portrait[data-pal="navi"][data-form="mature"][data-state="ready"] img');
+    const decodedHero = await readyHero.evaluate(async image => {
       const expected = document.querySelector('.pals-hero-portrait img'), source = image.src;
       await image.decode();
       return { sameImage: image === expected && image === document.querySelector('.pals-hero-portrait img'),

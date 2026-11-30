@@ -1,5 +1,6 @@
 import {assertQuestionEntry} from './learning-entry-viewport.cjs';
 import {authorizeLearningParent} from './learning-parent-fixture.cjs';
+import {parentSection} from './parent-mode-fixture.cjs';
 /** Production-shell integration; all game content here is a named local fixture. No model calls. */
 import assert from 'node:assert/strict';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -63,8 +64,7 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>void d.accept());
   try{
     await page.goto(base);await page.waitForFunction(()=>window.FG?.learning&&window.FG?.factory);
-    await page.getByRole('button',{name:'Grown-ups',exact:true}).click();
-    await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'learning',{settings:true});
     await authorizeLearningParent(page);
     assert.deepEqual(await page.locator('#parentGrade option').evaluateAll(nodes=>nodes.map(n=>(n as HTMLOptionElement).value)),['1','2','3','4']);
     assert.equal(await page.locator('#parentRate').getAttribute('min'),'1');
@@ -420,6 +420,8 @@ async function recoveryJourney(browser:Browser,base:string) {
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),STORE),original,'a future record must remain byte-for-byte recoverable');
     await page.locator('[data-game="gum"]').click();
     assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'unsupported evidence does not start a replacement learning history');
+    await parentSection(page,'privacy');
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),STORE),original,'opening the parent recovery view must not replace the original damaged record');
     const download=page.waitForEvent('download');
     await page.getByRole('button',{name:'Save original progress for recovery',exact:true}).click();
     const file=await (await download).path();assert.ok(file);assert.equal(readFileSync(file,'utf8'),original);

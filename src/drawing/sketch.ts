@@ -20,6 +20,16 @@ export function sketchPng(pixels: Blob, sheet: Sheet): Blob {
   return new Blob([pixels.slice(0, headerEnd), chunk, pixels.slice(headerEnd)], {type: 'image/png'});
 }
 
+/** Snapshot only the supplied artwork surface: never cursor/selection overlays. */
+export function captureSketchPng(canvas: HTMLCanvasElement, input: Sheet): Blob {
+  const sheet = parseSheet(input), size = sheetSize(sheet);
+  if (canvas.width !== size.width || canvas.height !== size.height) throw Error('This drawing page could not be captured safely.');
+  const url = canvas.toDataURL('image/png'), prefix = 'data:image/png;base64,';
+  if (!url.startsWith(prefix) || url.length > prefix.length + 4*Math.ceil(ART_LIMITS.imageBytes/3)) throw Error('This page needs more storage before it can be saved.');
+  const pixels = Uint8Array.from(atob(url.slice(prefix.length)),char => char.charCodeAt(0));
+  return sketchPng(new Blob([pixels],{type:'image/png'}),sheet);
+}
+
 /** Unknown and malformed source extensions leave the exact raster accessible. */
 export function readSketch(bytes: ArrayBuffer): Sheet | null {
   const view = new DataView(bytes);

@@ -8,3 +8,15 @@ footer{padding:24px 0 30px;margin-top:auto;font-size:.93rem;color:#444057}form{d
 form,label{min-width:0}form{grid-template-columns:minmax(0,1fr)}input,select{min-width:0;max-width:100%}.check input{width:23px;min-width:23px;max-width:23px;padding:0}.ops{min-width:0;overflow-wrap:anywhere}.ops button{max-width:100%;white-space:normal}
 @media(max-width:800px){.hero{grid-template-columns:1fr;gap:25px;max-width:620px}.mine{aspect-ratio:1.55;max-width:520px;justify-self:center}.rock{width:57%;left:13%;top:11%}.miner{width:23%;left:27%;top:0}.cart{width:26%}.mast{flex-wrap:wrap}.mast nav{gap:16px}.mast nav a{font-size:.9rem}.actions>*{flex:1}.hero h1 br{display:none}}
 @media(max-width:440px){.mast{align-items:flex-start}.mast nav{gap:9px;flex-wrap:wrap}.mast nav a{font-size:.82rem}.logo{width:110px}.hero{padding-top:14px}.actions{display:grid;gap:12px}.mine{border-width:4px}.links{display:block}.primary,.secondary{width:100%}}
+
+/* Operator replies use the same readable native form controls. */
+textarea{font:inherit;width:100%;min-width:0;max-width:100%;min-height:120px;padding:.68em .8em;border:2px solid #86769e;border-radius:12px;background:#fff;color:#152945;resize:vertical}
+
+/* The same approved story is available publicly and in the Parent Center. */
+.about-illustration{display:block;width:min(72%,280px);height:auto;margin:1.5rem auto;object-fit:contain}.about-mission{font-weight:700}.about-attribution{font-style:italic}.about-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.about-values .ops{margin:0}.about-values h2{margin-top:0}
+@media(max-width:650px){.about-values{grid-template-columns:1fr}}
+/* Operations retains this protected entry surface's native controls and palette. */
+main.operations{max-width:1120px}.ops-navigation{display:flex;flex-wrap:wrap;gap:12px 22px;margin-block:20px}.ops-navigation a{display:inline-flex;align-items:center;min-height:44px}.ops-counts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px}.ops-counts dd{margin:0;font-weight:800}.ops-attention{border-top:1px solid #d9d1e4;padding-block:16px}.ops-notice{border-left:4px solid #6545a0;padding-left:16px}.ops-table{max-width:100%;overflow-x:auto}.ops-table td,.ops-table th{vertical-align:top;overflow-wrap:anywhere}.operations section[id]{scroll-margin-top:24px}dialog{max-width:min(680px,94vw);max-height:90vh;overflow:auto;border:2px solid #86769e;border-radius:18px;color:#0b1e3b;background:#fffcf9}dialog form{margin:.5em}dialog p{overflow-wrap:anywhere}button:disabled{cursor:wait;opacity:.65}
+.ops-navigation [aria-current=page]{text-decoration-thickness:3px;font-weight:800}.ops-navigation a:focus-visible{border-radius:4px}
+.operations .ops>label{margin-block:10px}.operations .ops>.check{min-height:36px;margin-block:4px;align-items:center}.operations .ops>button{margin:6px 8px 6px 0}.operations .ops>select{margin-bottom:14px}
+.mast nav a,.public-policy-links a{display:inline-flex;align-items:center;min-height:44px}.mast nav a{font-size:16px}.public-policy-links{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:8px;font-size:16px}

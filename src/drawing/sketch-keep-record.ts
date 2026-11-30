@@ -1,5 +1,6 @@
 import type {Drawing} from '../assets/private-drawings';
 import {ART_LIMITS,artRequest,type DrawingMetadata} from './library';
+import {sketchDraftSizeRange} from './sketch-draft-record';
 
 export interface KeepRecord { id: string; token: string; image: Drawing }
 export const sketchKeepKey = (owner: string) => 'sketch-keep:' + owner;
@@ -28,13 +29,19 @@ export function artFootprint(image: Drawing | DrawingMetadata): ArtFootprint {
 /** Count unfinished pictures against the same slot and byte ceilings as saved pictures.
  * Small reservation rows let a quota check avoid opening a sibling profile's private PNG. */
 export async function checkReservedArtRoom(tx: IDBTransaction, pictures: ArtFootprint[]) {
-  const reservations: {owner:string;revisionId:string;size:number}[] = await artRequest(tx.objectStore('meta').getAll(sketchSizeRange()));
+  const reservations: {owner:string;revisionId:string;size:number}[] = [
+    ...await artRequest(tx.objectStore('meta').getAll(sketchSizeRange())),
+    ...await artRequest(tx.objectStore('meta').getAll(sketchDraftSizeRange())),
+  ];
   const occupied = new Map(pictures.map(picture => [picture.id,picture]));
   for (const reservation of reservations) {
     if (typeof reservation.owner !== 'string' || !sketchUuid.test(reservation.revisionId) ||
         !Number.isSafeInteger(reservation.size) || reservation.size < 1 || reservation.size > ART_LIMITS.imageBytes)
       throw invalidSketchKeep();
-    if (!occupied.has(reservation.revisionId)) occupied.set(reservation.revisionId,{id:reservation.revisionId,owner:reservation.owner,size:reservation.size});
+    const previous = occupied.get(reservation.revisionId);
+    if (previous && previous.owner !== reservation.owner) throw invalidSketchKeep();
+    if (!previous) occupied.set(reservation.revisionId,{id:reservation.revisionId,owner:reservation.owner,size:reservation.size});
+    else if (reservation.size > previous.size) occupied.set(reservation.revisionId,{...previous,size:reservation.size});
   }
   let total = 0;
   const counts = new Map<string,number>();

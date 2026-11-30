@@ -100,12 +100,13 @@ async function shellJourney(browser, base, viewport) {
     for (const id of SECONDARY) assert.equal(await page.locator('#' + id).isVisible(), ['studioNavNotifications','studioNavScenes','studioNavJourney','studioNavPowers'].includes(id), `${id} follows consolidated navigation`);
     assert.equal(await page.locator('#studioMenuArt').isVisible(), true);
     assert.equal(await page.locator('#studioJourneyHelp').isVisible(), true);
+    assert.equal(await page.locator('#studioMenuConcern').isVisible(), true);
     assert.equal(await page.locator('#jemsRewardsWidget').isVisible(), false,'gems belong inside My Journey');
     await menuGeometry(page, viewport);
     // Native modal focus stays inside the menu in both directions.
     await page.locator('#studioMenuClose').focus();
     await page.keyboard.press('Shift+Tab');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'studioJourneyHelp');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'studioMenuConcern');
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'studioMenuClose');
     await page.keyboard.press('Escape');

@@ -1,8 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {readJsonBody} from '../http-json';
-import {verifySession} from '../pipeline/auth';
-import {cookieValue} from '../trusted-devices';
 import {buildRecoveryArchive,validateRecoveryArchive,type RecoveryArchive} from '../../src/storage/recovery-format';
 import {readCloudRecovery} from '../../src/storage/cloud-recovery';
 import {ContinuityService,DocumentContinuityRepository} from '../storage/continuity';
@@ -12,7 +10,7 @@ import {captureGeneratedRecovery,validateGeneratedRecovery,generatedRecoveryHash
 import {recordId} from '../../src/storage/record-contract';
 import {authorizeBackupData,cloudBackupSchedule,backupIneligible} from './recovery';
 import {guardedBackupOperation,BackupOperationNotStarted,generatedRestoreReceiptId} from './backup-operations';
-import {exact,internalCookies,metadataPlay} from './access';
+import {exact,metadataParent,metadataPlay} from './access';
 import {familyOrigin,uuid} from './model';
 import {republishGeneratedRecoveryArtifacts} from '../storage/generated-recovery-artifacts';
 import type {FamilyDirectory} from './store';
@@ -48,7 +46,7 @@ export async function runGeneratedCloudRecovery(d:FamilyDirectory,family:string,
 }
 export async function generatedRecoveryRequest(d:FamilyDirectory,family:string,raw:string|undefined,key:string,path:string,input:unknown,ledgerFor:(profile:string)=>BackupScheduleLedger){
  requireEnabled(d);if(!input||typeof input!=='object'||!('profile'in input)||!recordId(input.profile))throw Error('INVALID_REQUEST');const body=input as Record<string,unknown>,profile=input.profile;
- const authorize=async(tx:Documents)=>{requireEnabled(d);const {family:f}=await authorizeBackupData(d,tx,family,profile),session=await metadataPlay(d,tx,f,raw,key,Date.now()),parent=verifySession(cookieValue(internalCookies(raw),'factory_parent'),key);if(parent.role!=='parent'||parent.familyId!==family||parent.deviceId!==session.deviceId)throw Error('FORBIDDEN');};
+ const authorize=async(tx:Documents)=>{requireEnabled(d);const {family:f}=await authorizeBackupData(d,tx,family,profile);await metadataPlay(d,tx,f,raw,key,Date.now());await metadataParent(d,tx,f,raw,key);};
  await d.db.run(authorize,true);const scope=internalScope(family),service=repository(d,family,authorize);
  if(path==='list'){exact(body,['profile','after']);if(typeof body.after!=='string')throw Error('INVALID_REQUEST');const page=await service.page(scope,scope,'generated-recovery-index',body.after,4);return {copies:page.records.map(r=>r.value),next:page.next};}
  if(path==='capture'){exact(body,['profile','requestId']);if(!recordId(body.requestId))throw Error('INVALID_REQUEST');return savePoint(d,family,profile,'scheduled-'+digest(JSON.stringify([scope,body.requestId])).slice(0,48),ledgerFor(profile),authorize);}

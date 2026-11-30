@@ -1,0 +1,26 @@
+{
+  "artifact": "/workspace/scratch/d2e6509e9ba5/jems-parent-experience/dist-review/jems-ui-review.html",
+  "mode": "file://, no server",
+  "pages": [
+    "studio-library",
+    "studio",
+    "creations",
+    "creation",
+    "art-studio",
+    "lab",
+    "problem-solving",
+    "jems-journey",
+    "jems-rewards",
+    "jems-pals",
+    "parent",
+    "home",
+    "game",
+    "create",
+    "feedback",
+    "studioNotifications"
+  ],
+  "viewports": 4,
+  "overflows": [],
+  "errors": [],
+  "network": []
+}

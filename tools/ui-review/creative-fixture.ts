@@ -120,10 +120,21 @@ export async function creativeDestination(action:string){
   await fg.artStudio.open();
   const id=action==='revision'?sample.revision:action==='original'?sample.rock:sample.dragon;
   (await element('[data-art-id="'+id+'"]')).click();
-  const version=await element('#artDetails[data-drawing-id="'+id+'"] #artVersion') as HTMLSelectElement;
+  const pane='#artDetails[data-drawing-id="'+id+'"]';
+  await element(pane+' #artDetailTitle');
   if(action==='animation'||action==='parts'){
-    version.value=action==='parts'?sample.parts:sample.movement;
+    const openMore=async()=>{
+      const more=await element(pane+' .art-more-choices') as HTMLDetailsElement;
+      if(!more.open)(await element(pane+' .art-more-choices > summary')).click();
+      return await element(pane+' #artVersion') as HTMLSelectElement;
+    };
+    const versionId=action==='parts'?sample.parts:sample.movement;
+    const version=await openMore();
+    version.value=versionId;
     version.dispatchEvent(new Event('change'));
-    (await element(action==='parts'?'#artEditMovement':'#artAnimatePath')).click();
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+    // Selecting a version may rebuild the details, including its disclosure.
+    if((await openMore()).value!==versionId)throw Error('The review could not select the saved movement version.');
+    (await element(pane+(action==='parts'?' #artEditMovement':' #artAnimatePath'))).click();
   }
 }

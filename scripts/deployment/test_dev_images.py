@@ -29,7 +29,8 @@ def result(m=None, r=None):
     m = m or manifest()
     r = r or receipt(m)
     source = {"bucket": m["projectId"] + "-build-source", "object": "source/reviewed.tgz", "generation": "1234567890"}
-    return {**images.recipe(m, r["components"], r["operationId"]), "id": r["buildId"], "projectId": m["projectId"],
+    return {**images.recipe(m, r["components"], r["operationId"], sandbox_buildkit=r.get("sandboxBuildKit", False)),
+        "id": r["buildId"], "projectId": m["projectId"],
         "status": "SUCCESS", "source": {"storageSource": source},
         "sourceProvenance": {"resolvedStorageSource": source, "fileHashes": {"gs://" + source["bucket"] + "/" + source["object"]:
             {"fileHash": [{"type": "SHA256", "value": base64.b64encode(bytes.fromhex(r["sourceArchiveSha256"])).decode()}]}}},
@@ -64,6 +65,65 @@ class ImageProvenanceTests(unittest.TestCase):
         b = result();b["steps"][0].update(status="SUCCESS", timing={"startTime": "observed"}, exitCode=0)
         images.verify_build_metadata(manifest(), receipt(), b)
 
+    def test_artifacts_must_mirror_the_exact_reviewed_images_with_no_other_outputs(self):
+        for selected in (["app"], ["gateway", "preview", "coach", "sandbox"]):
+            m = manifest()
+            r = receipt(m, selected)
+            build = result(m, r)
+            expected = images.verify_build_metadata(m, r, build)
+            build["options"].update(pool={}, workerRelease="observed")
+            for artifacts in (None, {}, {"images": build["images"]}):
+                with self.subTest(selected=selected, artifacts=artifacts):
+                    self.assertEqual(images.verify_build_metadata(m, r, {**build, "artifacts": artifacts}), expected)
+            with self.assertRaisesRegex(DevError, "unexpected option pool"):
+                images.verify_build_metadata(m, r, {**build, "artifacts": {"images": build["images"]},
+                    "options": {**build["options"], "pool": {"name": "unreviewed"}}})
+            for artifacts in ({"images": []}, {"images": build["images"] + build["images"]},
+                              {"images": ["other/image:unreviewed"]},
+                              {"images": build["images"], "objects": {"location": "gs://unreviewed"}},
+                              {"npmPackages": []}, []):
+                with self.subTest(selected=selected, artifacts=artifacts), self.assertRaisesRegex(DevError, "unexpected artifacts"):
+                    images.verify_build_metadata(m, r, {**build, "artifacts": artifacts})
+        with self.assertRaisesRegex(DevError, "unexpected artifacts"):
+            images.verify_build_metadata(m, r, {**build, "artifacts": {"images": list(reversed(build["images"]))}})
+
+    def test_metadata_failures_identify_the_property_without_returning_supplied_values(self):
+        changes = [
+            ({"serviceAccount": "private"}, "DEV_IMAGE_RECIPE_SERVICEACCOUNT"),
+            ({"availableSecrets": {"private": "private"}}, "DEV_IMAGE_UNEXPECTED_AVAILABLESECRETS"),
+            ({"substitutions": {"private": "private"}}, "DEV_IMAGE_UNEXPECTED_SUBSTITUTIONS"),
+            ({"artifacts": {"private": "private"}}, "DEV_IMAGE_UNEXPECTED_ARTIFACTS"),
+        ]
+        for change, check in changes:
+            with self.subTest(check=check), self.assertRaises(DevError) as caught:
+                images.verify_build_metadata(manifest(), receipt(), {**result(), **change})
+            self.assertEqual(images.PUBLIC_VERIFICATION_CHECKS[str(caught.exception)], check)
+        for key, check in (("logging", "DEV_IMAGE_OPTION_LOGGING"),
+                           ("env", "DEV_IMAGE_OPTION_OVERRIDE_ENV")):
+            build = result()
+            build["options"][key] = "private"
+            with self.subTest(check=check), self.assertRaises(DevError) as caught:
+                images.verify_build_metadata(manifest(), receipt(), build)
+            self.assertEqual(images.PUBLIC_VERIFICATION_CHECKS[str(caught.exception)], check)
+        self.assertNotIn("unexpected private value", images.PUBLIC_VERIFICATION_CHECKS)
+
+    def test_sandbox_buildkit_is_explicit_in_new_recipe_and_receipt(self):
+        m, old_receipt = manifest(), receipt()
+        new_receipt = {**old_receipt, "sandboxBuildKit": True}
+        new_build = result(m, new_receipt)
+        self.assertEqual(new_build["steps"], images.recipe(m, new_receipt["components"], new_receipt["operationId"])["steps"])
+        self.assertEqual(new_build["steps"][-1]["env"], ["DOCKER_BUILDKIT=1"])
+        self.assertTrue(all("env" not in step for step in new_build["steps"][:-1]))
+        self.assertEqual(images.verify_build_metadata(m, new_receipt, new_build),
+                         images.verify_build_metadata(m, old_receipt, result(m, old_receipt)))
+        with self.assertRaises(DevError):
+            images.verify_build_metadata(m, new_receipt, result(m, old_receipt))
+        with self.assertRaises(DevError):
+            images.verify_build_metadata(m, old_receipt, new_build)
+        new_build["steps"][-1]["env"].append("UNREVIEWED=yes")
+        with self.assertRaises(DevError):
+            images.verify_build_metadata(m, new_receipt, new_build)
+
     def test_source_generation_hash_and_image_result_substitution_fail(self):
         mutations = [lambda b: b["sourceProvenance"]["resolvedStorageSource"].update(bucket="production"),
             lambda b: b["sourceProvenance"]["resolvedStorageSource"].update(generation=""),
@@ -75,6 +135,31 @@ class ImageProvenanceTests(unittest.TestCase):
         for mutate in mutations:
             b = result();mutate(b)
             with self.assertRaises(DevError):images.verify_build_metadata(manifest(), receipt(), b)
+
+    def test_cloud_build_archive_hash_accepts_only_canonical_protojson_of_reviewed_digest(self):
+        reviewed = {
+            'app': 'c1789c267428afe35478c4e3a483e2ffbfc778d8b3f3c4cae3c949a3aacc92fb',
+            'services': 'c5426d18d3126c03d062505b03be4ed56be65f2fa70dfa3f9a4c02588d5aad1f',
+        }
+        for group, digest in reviewed.items():
+            r = {**receipt(selected=['app'] if group == 'app' else None), 'sourceArchiveSha256': digest}
+            b = result(r=r)
+            entry = next(iter(b['sourceProvenance']['fileHashes'].values()))['fileHash'][0]
+            standard = base64.b64encode(bytes.fromhex(digest)).decode('ascii')
+            urlsafe = base64.urlsafe_b64encode(bytes.fromhex(digest)).decode('ascii')
+            for value in (standard, urlsafe, standard[:-1], urlsafe[:-1]):
+                with self.subTest(group=group, encoding=value):
+                    entry['value'] = value
+                    images.verify_build_metadata(manifest(), r, b)
+
+            alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+            noncanonical = standard[:-2] + alphabet[alphabet.index(standard[-2]) + 1] + '='
+            wrong = base64.b64encode(bytes.fromhex('1' * 64)).decode('ascii')
+            for value in (wrong, noncanonical, standard.replace('+', '-'), standard + '=',
+                          standard[:-2], ' ' + standard, None):
+                with self.subTest(group=group, invalid=value), self.assertRaisesRegex(DevError, 'archive digest mismatch'):
+                    entry['value'] = value
+                    images.verify_build_metadata(manifest(), r, b)
 
     def test_receipt_is_bound_to_target_before_cloud_reads(self):
         r = receipt();r["projectId"] = "family-game-factory-jzw"
@@ -94,6 +179,65 @@ class ImageProvenanceTests(unittest.TestCase):
             with self.assertRaises(DevError):images.verify_release_images(m, object(), [backend, stale])
         with patch.object(images, "reviewed_archive", return_value=(Path("unused"), "e" * 64)):
             with self.assertRaises(DevError):images.verify_release_images(m, object(), [backend, app])
+
+
+class BuildSubmissionTests(unittest.TestCase):
+    def test_failed_reservation_halts_before_build_and_lost_response_keeps_original_intent(self):
+        m = manifest()
+        operation = receipt()["operationId"]
+        recorded = []
+
+        def reserve(intent):
+            if recorded:
+                raise DevError("Operation already reserved")
+            recorded.append(intent)
+
+        class UncertainCloud:
+            def __init__(self):
+                self.submissions = 0
+
+            def run(self, *args):
+                assert args[:2] == ("builds", "submit")
+                assert len(recorded) == 1 and recorded[0]["status"] == "submission-uncertain"
+                self.submissions += 1
+                raise DevError("Cloud response lost")
+
+        cloud = UncertainCloud()
+        with patch.object(images, "verify_project"), \
+             patch.object(images, "reviewed_archive", return_value=(Path("source.tgz"), "b" * 64)):
+            with self.assertRaisesRegex(DevError, "Cloud response lost"):
+                images.submit_build(m, cloud, Path("."), ["app"], operation, reserve, recorded.append)
+            with self.assertRaisesRegex(DevError, "Operation already reserved"):
+                images.submit_build(m, cloud, Path("."), ["app"], operation, reserve, recorded.append)
+        self.assertEqual(cloud.submissions, 1)
+        self.assertIsNone(recorded[0]["buildId"])
+        self.assertEqual(recorded[0]["operationId"], operation)
+
+    def test_success_keeps_an_unchanged_intent_and_records_exact_build_id(self):
+        m, known = manifest(), receipt()
+        recorded = []
+
+        class AcceptedCloud:
+            def run(self, *args):
+                config = json.loads(Path(args[4]).read_text())
+                expected_env = ["DOCKER_BUILDKIT=1"] if recorded[0]["components"] == ["sandbox"] else None
+                assert config["steps"][-1].get("env") == expected_env
+                return {"id": known["buildId"]}
+
+        with patch.object(images, "verify_project"), \
+             patch.object(images, "reviewed_archive", return_value=(Path("source.tgz"), "b" * 64)):
+            for component in ("app", "sandbox"):
+                with self.subTest(component=component):
+                    recorded.clear()
+                    submitted = images.submit_build(m, AcceptedCloud(), Path("."), [component], known["operationId"],
+                                                    recorded.append, recorded.append)
+                    self.assertEqual([record["status"] for record in recorded],
+                                     ["submission-uncertain", "submitted-awaiting-verification"])
+                    self.assertIsNone(recorded[0]["buildId"])
+                    self.assertEqual(submitted, recorded[1])
+                    self.assertEqual(submitted["buildId"], known["buildId"])
+                    self.assertEqual(recorded[0].get("sandboxBuildKit"), True if component == "sandbox" else None)
+                    self.assertEqual(submitted.get("sandboxBuildKit"), recorded[0].get("sandboxBuildKit"))
 
 
 class ExactAppSourceTests(unittest.TestCase):

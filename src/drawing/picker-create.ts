@@ -1,5 +1,6 @@
 import {saveDrawing, type Drawing} from '../assets/private-drawings';
 import {drawOnTablet} from './paint';
+import {automaticCutout} from './background-editor';
 import './picker-dialog.css';
 
 /** Keep the destination mounted while the child works. Every async callback is
@@ -53,6 +54,8 @@ export function createPickerArtwork(owner:string, current:()=>boolean):Promise<D
         for(const control of dialog.querySelectorAll('button'))control.disabled=true;
         try{
           saved=await saveDrawing(owner,file.name.replace(/\.[^.]+$/,'')||'My drawing',file,undefined,alive);
+          // The exact original is durable even if optional cleanup cannot finish.
+          try{saved=await automaticCutout(owner,saved,alive);}catch{/* Keep the saved original available. */}
           if(alive())dialog.close();
         }catch(e){if(alive())status.textContent=(e as Error).message;}
         finally{writing=false;input.value='';for(const control of dialog.querySelectorAll('button'))control.disabled=false;}

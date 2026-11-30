@@ -1,5 +1,239 @@
 # Jems delivery state
 
+## November 30 · Approved combined private DEV review
+
+The owner authorized bringing the drawing overhaul (#259), parent experience
+(#245), family readiness and artwork protection (#247) together into private
+DEV, and requested a further sweep for superseded coding/Creative Studio art.
+This supersedes the earlier parent merge/deployment hold for this DEV review.
+It does not establish TEST, production, external-family or provider acceptance.
+
+The last verified stable DEV runtime is application source
+`799b5ac031d8f5a19ffd881d8662ea8052e7e348`, independently inspected by protected
+operations source `63eb6e975b700871ccb8dede3527e968c374b1c7` in
+[run 46367965488](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46367965488).
+The run returned `DEV_CREATE_READBACK_VERIFIED` for app, gateway, preview and
+coach, with receipt generation `1796020954726279`. Creative Studio #244 is in
+that application; #259 is not. These are the observed baseline and control
+source, not a deployment receipt for the combined candidate.
+
+The selected integration retains #226 as the DEV application route, combines
+#247 head `4b0f25713ddb36a4d845bd3a7bbb2a3b81957562`, and reconciles current
+protected operations source. Earlier exact-head hosted results remain scoped to
+their original branches; the newly combined source needs its own qualification.
+Existing first-runtime automation verifies installed services but does not update
+them. A protected routine image-update path and its exact setup are being prepared.
+No new runtime, cloud trust or provider activation is claimed here.
+
+The stable DEV manifest uses the connected household route. It can exercise
+local drawing/draft protection, reports, backups, About and connected parent
+unlock/lock/device controls. Private-family artwork-copy transport, invitation
+management and independent backend recovery require their separate family
+hosting/configuration path. Native WebKit artwork-copy portability remains an
+unresolved family-beta engineering gate. Preserve exact originals and the honest
+copy-status UI during review.
+
+Rollback to the prior application is not established as compatible after new
+writes: old readers do not understand the new art transforms/parts/draft state,
+and the prior gateway does not enforce the new device-bound parent revocation
+version. Keep pre-promotion recovery distinct from post-promotion roll-forward.
+
+The follow-up artwork audit corrected five visible placements: Practice's
+Rebuild and Experiment links, the blank-scene starter, the gem experiment card,
+and the shared Creative Studio gallery card. It also removed two detached
+obsolete cards and replaced dormant CSS fallbacks. The visible Home hero was
+already approved artwork; functional dragon, bucket and robot starter covers
+remain. Active `src` and `tools` no longer select `jems-workbench.svg`.
+
+The combined application at local source `ed7bcd2646f7172ee170a8cd14a05da46051d88e`
+builds and passes 707 general unit tests, art unit groups, 122 CI-contract tests,
+and deployment/operations regressions. Its complete application and asset trees
+match the separately rendered artwork checkpoint `ab5b7b77f6f7d24ce4d058cf5d2de88922ccc945`,
+whose four-viewport child journeys, offline shell and design gallery passed.
+The broad local editing check was intentionally stopped (exit 130) after the
+published application source `e5e8b99fd3684421a14fef25e5fac0131c8f7265` reached
+hosted qualification. Its first
+[Arcade run 46375146737](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46375146737)
+failed solely in `tablet-art-journey-browser.cjs`: the isolated esbuild fixture
+did not recognize `/art/creative-studio/scene-and-code-v1.webp` as a public asset.
+The failure occurred before its browser assertions; the other 33 of 34 commands
+in the creation-art shard passed.
+[First-attempt job evidence](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46375146737/job/141701318597).
+Other workflow results remain scoped to that source; standalone review was still
+pending at this observation.
+
+This follow-up preserves the approved product CSS and every drawing assertion.
+The isolated fixture now serves real public assets through the shared browser
+server and decodes the approved scene illustration before its artwork checks.
+The production build, exact tablet-art browser test, 122 CI-contract tests and
+18 documentation-contract tests pass locally. Fresh hosted qualification of the
+corrected source remains pending; no uninterrupted broad local pass or new DEV
+runtime is claimed here.
+
+
+## November 29 · Drawing merged into family-readiness
+
+The owner authorized this integration provided it did not affect the active
+DEV rollout. [Drawing PR #259](https://github.com/jzwyrzyk/family-game-factory/pull/259)
+merged into `feature/family-production-readiness` (#247) on November 29 at
+11:00 p.m. Eastern, merge `ec9d5f09b0221dc89a0661083bbadc318c0b2693`.
+The merge retains qualified head `414ef2529bdd7b95ac86852fd8c258c57b54d6e7`
+and exactly its tree `f4e69cae5f0de977a4e7fc0649ca8fe4c843f0f9`; both merge
+parents were independently verified against the reviewed base and head.
+
+All 15 latest applicable PR workflows passed on their first attempts. The
+inventory contains 40 successful jobs and the intentionally disabled Arcade
+legacy-creative-shadow job; conditional skipped steps remain separate from
+successful checks. [Arcade: all 14 shards, aggregates and evidence](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705409)
+· [Ordinary/family image builds and isolated imports](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705561)
+· [Trusted-family and WebKit recovery](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705488)
+· [Complete standalone review, corrected journeys and captures](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705475)
+· [Documentation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705526).
+The local four-destination review also preserved exact picture hashes, revision
+lineage and complete saved rigs, with no external requests or stored-art changes.
+
+Authoritative Git refs matched immediately before and after merge: protected
+main remains `63eb6e975b700871ccb8dede3527e968c374b1c7`; the DEV rollout branch
+`execution/coordinated-activation` remains `799b5ac031d8f5a19ffd881d8662ea8052e7e348`;
+the parent-experience branch remains `c9a0bd32c055b004c26dc4c7a776a829e0faeecf`.
+No operational controller/runtime/image/foundation/release job was active or
+pending in the final pre-merge inventory. This integration did not merge #247,
+#245 or #226, change a rollout pin or release control, dispatch a deployment,
+or activate a provider. A documentation-only receipt follows on the same
+family-readiness candidate without changing the qualified application files.
+
+The drawing overhaul is now part of that family candidate. Its later DEV/TEST
+promotion, physical tablet and child acceptance, matching reader integration
+and inherited cross-browser native-copy release gate remain separate. The
+earlier local and hosted failures below retain their original source and scope.
+
+## November 29 · Tablet drawing overhaul candidate
+
+The owner's tablet-trial feedback authorizes the isolated
+`feature/tablet-drawing-overhaul` implementation, stacked on family production
+readiness #247 at `02460003cd52ac282b2d0929dc5d3bb508fec823`. This retains its
+unfinished-art protection and exact-copy boundaries. The selected integration
+route is the follow-up drawing PR; it does not replace or approve its dependency.
+Current main `63eb6e975b700871ccb8dede3527e968c374b1c7` was compared for newer art
+behavior before implementation. [Decision and scope](docs/decisions/2026-11-29-tablet-drawing.md).
+
+Source implements Draw / Erase / Fill, five sizes, one palette, explicit Undo,
+pinch/pan and zoom controls, a focused Save → Done result, automatic reversible
+paper removal, optional correction, and circled hinged parts. The premature
+24-fill ceiling is removed; no-op fills consume no marks. Editable source and
+native admission share their bounded capacity. [Current contract](docs/drawings/TABLET_DRAWING.md).
+
+Local synthetic Chromium evidence covers 61 real recolors plus 30 no-op fills,
+an 8,500-sample pen gesture with one Undo, two- and three-finger transitions,
+portrait/landscape/phone/desktop layout, saved exact originals, background replay,
+two hinged star arms, quota/retry and actual renderer-crash recovery for modern
+and historical crayon drafts. Existing advanced physics, art entry, immutable
+scene pins, portable recovery and connected-universe journeys passed their
+focused regressions. The review package records exact source, remaining checks
+and interactive artifacts; these observations do not imply hosted CI.
+
+Application checkpoint `016270bce8f952838f5dc5f845a951ee328df191` passed the
+complete local browser/storage umbrella, complete art-browser suite, 707 general
+unit tests, 476 deployment-contract tests and 98 creation unit tests. The
+required broad editing command first stopped at an old scene-learning fixture
+that clicked a now-disclosed action. Its two-line correction opens More choices
+and preserves the assertions; Math/Language continuity then passed. The creation
+rerun passed all eight normal learner viewports, then stopped when the installed
+Chromium headless shell could not navigate to `chrome://settings/appearance`
+for native browser zoom. That environment-dependent test remains unverified;
+the new canvas zoom/pinch tests passed independently. No uninterrupted complete
+monolithic pass is claimed. Problem-solving unit and browser groups passed.
+The gVisor check explicitly skipped because no approved local worker image is
+configured; no sandbox/container qualification is inferred from its zero exit.
+
+The remaining unchanged local groups passed: child journeys, gem progress and
+journeys, navigation continuity, rewards and rewards browser, Pal unit/assets
+and browser, the complete Studio group, notifications and Coach. The funded
+real-agent integration intentionally skipped without verified funded setup;
+no credentials or external inference were used. These completed suffix groups
+do not erase the native-browser-zoom limitation or turn the interrupted editing
+command into an uninterrupted pass.
+
+Both the compact drawing review and the full 399-asset offline integration/world
+review passed direct `file://` checks, with exact drawing bytes/source/versions,
+saved parts and zero external requests. Application source has not changed since the
+application checkpoint; the follow-up reconciles fixture and delivery records.
+Automatic approval review rejected publishing the feature branch to GitHub
+because external source publication was not explicit in this task. Read-only
+branch lookup confirmed it was absent. The code and interactive review were
+preserved for owner review. Subsequent explicit publication approval produced
+[drawing PR #259](https://github.com/jzwyrzyk/family-game-factory/pull/259) at
+`cd2df9aad3a26172c23a801493bf87900d882fb4`; its tree exactly matches local
+review `33af4b097a1fd5515d7c7067d00ba83c4b4038d6`. The initial publication hold
+is resolved; hosted qualification remains separate.
+
+The owner then authorized merging this drawing PR if it does not affect the
+active DEV rollout. The selected scope is #259 into #247's family-readiness
+branch. Live Git refs before integration are main `63eb6e975b700871ccb8dede3527e968c374b1c7`
+and rollout `execution/coordinated-activation` at
+`799b5ac031d8f5a19ffd881d8662ea8052e7e348`. This feature integration does not
+move those refs, merge its predecessors, change release pins or dispatch a
+deployment. The controller requires a protected exact source or a main-based
+eligible PR; #247 remains a separate candidate. Recheck live controller status
+and these refs immediately before and after the authorized feature merge.
+
+Hosted image packaging and trusted-family validation on `cd2df9a` both caught
+the same omitted runtime dependency: `model.ts` imports `part-selection.ts`,
+which was absent from the service archive and final gateway COPY lists. The
+narrow correction includes that pure module in `.dockerignore`, `SERVICE_SCOPE`,
+the ordinary and family gateway images, and the existing archive fixture.
+The two existing dependency/runtime-import checks and all 12 archive contracts
+pass locally. Docker is unavailable locally. The published correction
+`69c559b4b8588a021cb68ba1ccda7707d97fbc20` subsequently passed
+[hosted image packaging](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46346578680),
+including both gateway images and non-root, network-isolated runtime imports,
+and [trusted-family validation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46346578708).
+No drawing behavior, workflow, release control or live source pin changes in this repair.
+
+The standalone review on that source then exposed an older picker fixture
+clicking Picture Hunt before opening More choices. Its two-line correction
+retains every substantive assertion. The full picker, notebook-game, world and
+connected-learning sequence passed locally through actual `file://` navigation
+on the freshly built full review. A related review-destination audit found that
+the original/revision presets awaited a hidden version field, and movement
+presets needed to open the same disclosure. Those review helpers retain the
+exact selected artwork and rig IDs while following the new visible controls.
+The four preset destinations and final hosted qualification remain checks for
+the corrected source before merge; these helpers do not change the product's drawing UI.
+
+Private DEV publication, physical iPad/Android testing, the next child trial and
+owner visual acceptance are not yet observed for this candidate. Its matching
+schema readers must be integrated before deployment; old readers may reject new
+masks/polygons. The offline review remains synthetic and disconnected. No
+production deployment, paid activation, external invitation or predecessor merge
+was performed by this work.
+
+## November 28 · Comprehensive family development candidate
+
+The owner approved execution of the [comprehensive family scope](docs/family-beta/PRODUCTION-READINESS.md).
+The isolated development branch combines #226 application/operations input
+`22c2133`, #245 Parent Center through `c9a0bd3`, and #244 approved illustration
+through `2bd5d33`, including the byte-identical asset-path/offline correction to
+`532f80e`. It extends the existing art stores, family consent, Parent Center and
+protected owner console. Protected main, provider activation, external family
+invitations, DNS and production traffic have not been changed by this work.
+
+Source adds automatic editable-art checkpoints, reversible child picture
+archiving, bounded picture-edit provenance, a verified family-copy lane and
+default-off scheduled independent recovery, shared About content, parent recovery
+controls, durable operator commands and observed usage/cost projections. The
+public myjems.com artifact, service and DNS/cutover tools produce reviewable
+preparation with `readyToRelease: false`. The 40-family invitation bound and
+explicit **Billing not enabled** state remain. [Acceptance register](docs/family-beta/PRODUCTION-ACCEPTANCE.md)
+and [domain release evidence](docs/family-beta/PUBLIC-DOMAIN-RELEASE.md) separate
+source behavior from deployed identity, native-renderer isolation, actual-device
+and recovery/migration qualification. Final integration and hosted receipts are
+recorded with the candidate PR; earlier branch tests are scoped evidence only.
+The [development review](docs/family-beta/PRODUCTION-DEVELOPMENT-REVIEW.md)
+maps implemented behavior, local evidence and remaining operating cases.
+The [dependency qualification](docs/operations/DEPENDENCY-SECURITY-2026-11-28.md)
+records the clean full audit and Node 22 database/client compatibility checks.
+
 ## DEV foundation provisioning verified — November 29, 2026
 
 [PR #248](https://github.com/jzwyrzyk/family-game-factory/pull/248) merged the IAM policy correction to protected main at `a88601fef0e9492149edac9c2bfa65d9711f2eb8`. The owner verified the administrator prerequisites in `jems-jzw-dev`. The private dispatcher advanced to `39088f26cf0247540c6d52464753a74e47a30388` with its plan, API and foundation commit pins aligned. [The owner-approved read-only plan](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46276539721) verified its private object at generation `1795966186624601` with SHA-256 `3e574f8c7bd9d76f349791d99ab3b6a474cf54a9fad7837d9ee9b5cba360bfdd`.

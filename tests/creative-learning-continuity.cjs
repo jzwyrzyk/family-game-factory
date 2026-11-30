@@ -8,6 +8,7 @@ const evidenceDir = path.join(root, 'test-results', 'creative-learning');
 fs.mkdirSync(evidenceDir, { recursive: true });
 const { chromium } = require('playwright'),
   { start } = require('./browser-server.cjs');
+const { openArtMore } = require('./art-ui.cjs');
 const source = require('node:child_process')
   .execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' })
   .trim();
@@ -78,6 +79,7 @@ async function prepare(page, base, subject) {
       document.querySelector('[aria-label="Artwork name"]')?.value ===
       'My Rock',
   );
+  await openArtMore(page);
   await page.locator('#artPictureHunt').click();
   await page.waitForFunction(
     () => FG.creation.scene()?.actors[0].role === 'collectible',

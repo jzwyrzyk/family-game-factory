@@ -121,9 +121,9 @@ export async function artDatabase(): Promise<IDBDatabase> {
   } catch (error) { database.close(); throw error; }
 }
 
-export async function withArtTransaction<T>(stores: ArtStoreName[], mode: IDBTransactionMode, action: (transaction: IDBTransaction) => Promise<T> | T): Promise<T> {
+export async function withArtTransaction<T>(stores: ArtStoreName[], mode: IDBTransactionMode, action: (transaction: IDBTransaction) => Promise<T> | T, options?: IDBTransactionOptions): Promise<T> {
   const database = await artDatabase();
-  const transaction = database.transaction(mode==='readwrite'&&stores.includes('drawings')?[...new Set([...stores,'drawingMetadata'])]:stores, mode), done = transactionDone(transaction); void done.catch(() => {});
+  const transaction = database.transaction(mode==='readwrite'&&stores.includes('drawings')?[...new Set([...stores,'drawingMetadata'])]:stores, mode, options), done = transactionDone(transaction); void done.catch(() => {});
   try { const result = await action(transaction); await done; return result; }
   catch (error) { try { transaction.abort(); } catch {} await done.catch(() => {}); throw error; }
   finally { database.close(); }

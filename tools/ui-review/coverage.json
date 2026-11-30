@@ -53,7 +53,7 @@
     },
     {
       "id": "parent",
-      "label": "Parent dashboard",
+      "label": "For parents / Family",
       "action": "parent"
     },
     {
@@ -190,7 +190,7 @@
     },
     {
       "id": "settings",
-      "label": "Parent: learning & privacy settings",
+      "label": "Parent: child learning settings",
       "action": "parent:settings"
     },
     {
@@ -244,22 +244,22 @@
       "action": "coding-intro"
     },
     {
-      "label": "My Rock · original drawing",
+      "label": "My Rock \u00b7 original drawing",
       "action": "creative:original",
       "id": "creative-original"
     },
     {
-      "label": "My Rock · editable revision",
+      "label": "My Rock \u00b7 editable revision",
       "action": "creative:revision",
       "id": "creative-revision"
     },
     {
-      "label": "My Dragon · whole-picture movement",
+      "label": "My Dragon \u00b7 whole-picture movement",
       "action": "creative:animation",
       "id": "creative-animation"
     },
     {
-      "label": "My Dragon · movable wing",
+      "label": "My Dragon \u00b7 movable wing",
       "action": "creative:parts",
       "id": "creative-parts"
     },
@@ -269,12 +269,12 @@
       "id": "creative-picker"
     },
     {
-      "label": "My World · kept forest scene",
+      "label": "My World \u00b7 kept forest scene",
       "action": "creative:kept-world",
       "id": "creative-kept-world"
     },
     {
-      "label": "My World · reuse kept version",
+      "label": "My World \u00b7 reuse kept version",
       "action": "creative:fork-world",
       "id": "creative-fork-world"
     },
@@ -289,7 +289,7 @@
       "id": "creative-world-plate-forest"
     },
     {
-      "label": "Inventor’s Workshop",
+      "label": "Inventor\u2019s Workshop",
       "action": "creative:world-plate-workshop",
       "id": "creative-world-plate-workshop"
     },
@@ -327,24 +327,54 @@
       "id": "design-system",
       "label": "Design system \u00b7 foundations, components & product archetypes",
       "action": "design-system"
+    },
+    {
+      "id": "parent-gate",
+      "label": "Parent: locked entrance",
+      "action": "parent-gate"
+    },
+    {
+      "id": "parent-learning",
+      "label": "Parent: Learning & play",
+      "action": "parent-section:learning"
+    },
+    {
+      "id": "parent-data",
+      "label": "Parent: Privacy & data",
+      "action": "parent-section:privacy"
+    },
+    {
+      "id": "parent-account",
+      "label": "Parent: Account & devices",
+      "action": "parent-section:account"
+    },
+    {
+      "id": "parent-help",
+      "label": "Parent: Help",
+      "action": "parent-section:help"
+    },
+    {
+      "id": "child-concern",
+      "label": "Child: something is wrong / grown-up handoff",
+      "action": "child-concern"
     }
   ],
   "journeys": [
-    "Welcome → character → creation conversation → build → wait → play → keep",
-    "Ready-to-play native game → local edit → compare → keep / undo",
-    "Creative Studio → scene → blocks → run → save → reopen",
-    "Coding challenge → inspect target → rebuild → check / retry",
-    "Art Studio → draw / upload → prepare → save → reuse",
-    "Practice → Math / English → Start practicing → answer → hint / retry → next",
-    "Parent → learner → progress → evidence → school → settings / export",
-    "Gem Pals → choose / inspect → growth → create with Pal",
-    "Rewards → gems → achievements → maker journey",
-    "Notifications → build status → open saved creation",
-    "Trusted devices → invitation → guardian choices → private adult session",
-    "My Games → My Journey → My Pals / Gems & achievements",
-    "My Games or Menu → Practice",
-    "Creative Studio → first-visit movement → skip / finish → Make / Rebuild / experiment",
-    "Ready saved conversation → unsent correction → explicit Build → updated review → explicit Build"
+    "Welcome \u2192 character \u2192 creation conversation \u2192 build \u2192 wait \u2192 play \u2192 keep",
+    "Ready-to-play native game \u2192 local edit \u2192 compare \u2192 keep / undo",
+    "Creative Studio \u2192 scene \u2192 blocks \u2192 run \u2192 save \u2192 reopen",
+    "Coding challenge \u2192 inspect target \u2192 rebuild \u2192 check / retry",
+    "Art Studio \u2192 draw / upload \u2192 prepare \u2192 save \u2192 reuse",
+    "Practice \u2192 Math / English \u2192 Start practicing \u2192 answer \u2192 hint / retry \u2192 next",
+    "Parent \u2192 learner \u2192 progress \u2192 evidence \u2192 school \u2192 settings / export",
+    "Gem Pals \u2192 choose / inspect \u2192 growth \u2192 create with Pal",
+    "Rewards \u2192 gems \u2192 achievements \u2192 maker journey",
+    "Notifications \u2192 build status \u2192 open saved creation",
+    "Trusted devices \u2192 invitation \u2192 guardian choices \u2192 private adult session",
+    "My Games \u2192 My Journey \u2192 My Pals / Gems & achievements",
+    "My Games or Menu \u2192 Practice",
+    "Creative Studio \u2192 first-visit movement \u2192 skip / finish \u2192 Make / Rebuild / experiment",
+    "Ready saved conversation \u2192 unsent correction \u2192 explicit Build \u2192 updated review \u2192 explicit Build"
   ],
   "scenarios": [
     "normal",

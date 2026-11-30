@@ -1,15 +1,17 @@
 const $=id=>document.getElementById(id);
 const status=text=>{$('message').textContent=text;};
-const errors={STORAGE_CONSENT_REQUIRED:'Review your private copy choices again.',CONTINUITY_DISABLED:'Private copies are not enabled for this workshop.',STORAGE_DOMAIN_DENIED:'This kind of work is not approved for private copies.',INVALID_INVITATION:'This code cannot be used. Ask your operator for a fresh private code.',INVALID_PARENT_ACCESS:'Check your parent passphrase and try again.',PARENT_LOCKED:'Too many attempts. Try again in 15 minutes.',UNAUTHENTICATED:'Connect this device or sign in again.',FAMILY_ACCESS_PAUSED:'Your workshop is awaiting approval or has been paused. Contact your operator.',CURRENT_NOTICE_REQUIRED:'Review the updated family notices before continuing.',PLAY_REQUIRED:'Start a new supervised play session.',RATE_LIMIT:'Please wait a minute before trying again.'};
+const errors={REQUEST_OPERATION_REUSED:'This request changed after an earlier attempt. Check its history before starting another.',REQUEST_VERSION_CONFLICT:'Another review updated this request. Refresh its history before continuing.',REQUEST_LIMIT:'Several requests are already open. Check their progress or contact jems with your reference.',INVALID_REQUEST_CURSOR:'The request list changed. Refresh it to continue.',PARENT_UNLOCK_REQUIRED:'Unlock with your parent passphrase to continue.',STORAGE_CONSENT_REQUIRED:'Review your private copy choices again.',CONTINUITY_DISABLED:'Private copies are not enabled for this workshop.',STORAGE_DOMAIN_DENIED:'This kind of work is not approved for private copies.',INVALID_INVITATION:'This code cannot be used. Ask your operator for a fresh private code.',INVALID_PARENT_ACCESS:'Check your parent passphrase and try again.',PARENT_LOCKED:'Too many attempts. Try again in 15 minutes.',UNAUTHENTICATED:'Connect this device or sign in again.',FAMILY_ACCESS_PAUSED:'Your workshop is awaiting approval or has been paused. Contact your operator.',CURRENT_NOTICE_REQUIRED:'Review the updated family notices before continuing.',PLAY_REQUIRED:'Start a new supervised play session.',RATE_LIMIT:'Please wait a minute before trying again.'};
 export async function request(path,data){
  const res=await fetch(path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:data===undefined?{}:{'Content-Type':'application/json','X-Factory-Request':'1'},body:data===undefined?undefined:JSON.stringify(data)});
- const result=await res.json();if(!res.ok)throw Error(errors[result.errorCode]||'This action could not be completed. Check your access or contact the operator.');
+ const result=await res.json();if(!res.ok){const error=Error(errors[result.errorCode]||'This action could not be completed. Check your access or contact the operator.');error.code=result.errorCode;throw error;}
  return result;
 }
 function act(fn){return async event=>{event?.preventDefault();const btn=event?.submitter??event?.currentTarget;if(btn)btn.disabled=true;
  try{status('');await fn();}catch(e){status(e.message);}finally{if(btn)btn.disabled=false;}};}
 function bind(id,fn){const el=$(id);if(el)el.onsubmit=act(()=>fn(el,new FormData(el)));}
 const here=location.pathname;
+let exportEpoch=0;
+addEventListener('pagehide',()=>{exportEpoch++;});
 let policy;
 const current=async()=>policy??=await request('/entry/status');
 bind('workshop',async(_,v)=>{const {origin}=await request('/entry/workshop',{code:String(v.get('code')).trim()});location.assign(origin+here);});
@@ -58,17 +60,19 @@ addEventListener('pagehide',()=>{for(const f of document.forms)f.reset();for(con
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 
 if($('familyExport'))$('familyExport').onclick=act(async()=>{
- const data=await request('/entry/export',{});
- for(const kind of ['acknowledgments','usage']){
-  let after='';const values=[];do{const page=await request('/entry/export-receipts',{kind,after});values.push(...page.rows);after=page.next;}while(after);
-  data[kind==='usage'?'monthlyUsage':kind]=values;
- }
- data.storageMetadata={};for(const kind of ['storage-consents','backup-scans','backup-schedules','backup-operations','generated-restores']){
-  let after='';const values=[];do{const page=await request('/entry/export-storage-metadata',{kind,after});values.push(...page.rows);after=page.next;}while(after);data.storageMetadata[kind]=values;
- }
- const storage=[];let cursor='';do{const page=await request('/entry/export-storage',{after:cursor});storage.push(...page.rows);cursor=page.next;}while(cursor);data.storageRecords=storage;
- try{const {exportFamilyDevice}=await import('/entry/export-device.js');data.device=await exportFamilyDevice();}
- catch{data.deviceExportIncomplete=true;status('Server records are ready. Device storage needs separate recovery. Keep this device and contact the operator.');}
- const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
- const a=document.createElement('a');a.href=url;a.download='jems-private-family-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const at=exportEpoch;
+ status('Preparing your approved copy. Keep this page open.');
+ const {prepareFamilyExport,saveDownload}=await import('/entry/parent-data.js');
+ const data=await prepareFamilyExport();
+ // Recheck the purpose-limited release after local capture, including expiry/revocation.
+ await request('/entry/export',{});
+ if(at!==exportEpoch)return;
+ saveDownload('jems-private-family-export.json',JSON.stringify(data,null,2),'application/json');
+ status(data.deviceExportIncomplete?'Server records were downloaded. This browser needs separate recovery; keep this device and contact jems.':'Download requested. The readable index explains which records are included. Keep this copy private.');
+});
+
+if($('copyOperatorContact'))$('copyOperatorContact').onclick=act(async()=>{
+ const email=$('copyOperatorContact').dataset.email;
+ try{await navigator.clipboard.writeText(email);status('Email address copied.');}
+ catch{status('Select and copy the email address shown above.');}
 });

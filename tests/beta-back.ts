@@ -18,15 +18,20 @@ export function isWebKitHistoryCancellation(engine:string,error:unknown):boolean
 export async function assertEndedPlayEntry(page:Page,context:BrowserContext,expectedURL:string):Promise<void>{
  const expected=new URL(expectedURL);assert.equal(expected.pathname,'/grown-ups');
  await page.waitForURL(expectedURL,{waitUntil:'load'});
- await page.getByRole('heading',{name:'Family privacy and profiles',exact:true}).waitFor({state:'visible'});
+ await page.getByRole('heading',{name:'For parents',exact:true}).waitFor({state:'visible'});
+ await page.locator('#parentAccessGate').waitFor({state:'visible'});
  await page.waitForFunction(()=>document.readyState==='complete');
  const documentState=await page.evaluate(()=>{
   const controls=document.getElementById('familyControls');
-  return {url:location.href,origin:location.origin,privateBeta:!!document.querySelector('[data-private-beta]'),hasFG:'FG' in window,hasStore:!!(window as any).FG?.store,
+  // The shared public parent bundle marks the root for remote Parent Mode.
+  // That authority marker is not a private-play document or restored play state.
+  return {url:location.href,origin:location.origin,remoteParentMode:document.documentElement.dataset.privateBeta==='true',hasParentEntry:!!document.getElementById('parentEntry'),hasFG:'FG' in window,hasStore:!!(window as any).FG?.store,
+   privatePlayScripts:[...document.scripts].filter(script=>script.src&&new URL(script.src).pathname.startsWith('/play/')).length,
    studio:document.querySelectorAll('#page-studio,#studioLibraryTitle,#studioWelcomeTitle,#studioLibrary,#studioGameHost').length,
-   controlsHidden:!!controls&&controls.hidden&&getComputedStyle(controls).display==='none'};
+   controlsHidden:!!controls&&controls.hidden&&getComputedStyle(controls).display==='none',controlsInert:!!controls&&controls.inert,
+   profileCards:document.querySelectorAll('#parentFamilyProfiles [data-profile-position]').length,requestCases:document.querySelectorAll('#parentRequestHistory article').length};
  });
- assert.deepEqual(documentState,{url:expectedURL,origin:expected.origin,privateBeta:false,hasFG:false,hasStore:false,studio:0,controlsHidden:true});
+ assert.deepEqual(documentState,{url:expectedURL,origin:expected.origin,remoteParentMode:true,hasParentEntry:true,hasFG:false,hasStore:false,privatePlayScripts:0,studio:0,controlsHidden:true,controlsInert:true,profileCards:0,requestCases:0});
  assert.equal((await context.request.get(expected.origin+'/entry/check',{maxRedirects:0})).status(),401,'Back must not restore the ended play authorization');
  const denied=await context.request.get(expected.origin+'/play/',{maxRedirects:0});
  assert.ok([303,401].includes(denied.status()),'private play remains unavailable after Back');

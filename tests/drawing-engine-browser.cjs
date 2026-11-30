@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const fs=require('node:fs');
 const {build}=require('esbuild');
 const {exploreWelcome,navigate}=require('./studio-entry.cjs');
+const {openAdvancedParts}=require('./art-ui.cjs');
 const readArt=(page,store)=>page.evaluate(name=>new Promise((resolve,reject)=>{const request=indexedDB.open('family-private-drawings-v1');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result,tx=db.transaction(name),r=tx.objectStore(name).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();};}),store);
 async function tryArticulatedWings(page,server,touch,device=touch?'tablet':'desktop'){
  await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/?art=1');
@@ -21,7 +22,7 @@ async function tryArticulatedWings(page,server,touch,device=touch?'tablet':'desk
   return paper.toDataURL().split(',')[1];
  });
  await page.setInputFiles('#artUpload',{name:'Crayon butterfly.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
- await page.locator('#artEditMovement').click();
+ await openAdvancedParts(page);
  const lab=page.locator('dialog.drawing-lab'),canvas=lab.locator('.dl-canvas');
  await lab.waitFor({state:'visible'});
  assert.equal(await lab.locator('[data-kind]').inputValue(),'machine','an unknown object starts with one intact body');
@@ -71,7 +72,7 @@ async function tryArticulatedWings(page,server,touch,device=touch?'tablet':'desk
  }
  await lab.locator('[data-save]').click();await page.waitForFunction(()=>document.querySelector('[data-draft-status]')?.textContent.includes('Version 1 saved'));
  await lab.locator('[data-close]').click();await lab.waitFor({state:'detached'});
- await page.locator('#artEditMovement').click();await lab.waitFor({state:'visible'});
+ await openAdvancedParts(page);await lab.waitFor({state:'visible'});
  assert.equal(await lab.locator('[data-piece-list] button').count(),2);
  await lab.locator('[data-piece-list] button').last().click();assert.equal(await lab.locator('[data-role]').inputValue(),'wing');
  await lab.locator('[data-close]').click();await lab.waitFor({state:'detached'});
@@ -199,15 +200,25 @@ async function tryArticulatedWings(page,server,touch,device=touch?'tablet':'desk
    const missing='00000000-0000-4000-8000-000000000000';await page.evaluate(id=>FG.app.openGame('hill',{drawingRigId:id,stateKey:'missing-rig-test'}),missing);await page.waitForFunction(()=>FG.runtime.snapshot().state.drawingUnavailable);
    const unavailable=await page.evaluate(()=>FG.runtime.snapshot().state);assert.equal(unavailable.requestedDrawingRigId,missing);assert.equal(unavailable.drawingRigId,null);assert.equal(unavailable.time,0);assert.equal(await page.locator('.quality-hill').getByRole('button',{name:'Let’s drive',exact:true}).isDisabled(),true);
    await shelf();await page.getByRole('button',{name:/Draw here/,exact:false}).click();const painter=page.locator('dialog.drawing-paint');await painter.waitFor({state:'visible'});
-   await drag(painter.locator('[data-paper]'),{x:.3,y:.3},{x:.55,y:.6});await painter.locator('[data-undo]').click();assert.equal(await painter.locator('[data-save]').isDisabled(),true);await painter.locator('[data-redo]').click();await painter.locator('[data-title]').fill('A silly paper robot');await painter.locator('[data-save]').click();await painter.waitFor({state:'detached'});
+   await drag(painter.locator('[data-paper]'),{x:.3,y:.3},{x:.55,y:.6});await painter.locator('[data-undo]').click();assert.equal(await painter.locator('[data-save]').isDisabled(),true);await painter.locator('[data-redo]').click();await painter.locator('[data-options] > summary').click();await painter.locator('[data-title]').fill('A silly paper robot');await painter.locator('[data-save]').click();await painter.waitFor({state:'detached'});
    await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===2);assert.equal(await page.getByText('A silly paper robot',{exact:true}).count(),1);
    const finalSource=(await readArt(page,'drawings')).find(d=>d.id===source.id);assert.equal(finalSource.sha256,source.sha256,'original artwork hash never changes');
    await openCar();await lab.locator('[data-piece-name]').fill('My route-safe body');await lab.locator('[data-piece-name]').press('Tab');
    await page.evaluate(()=>FG.app.page('lab'));await lab.waitFor({state:'detached'});
    assert.equal((await readArt(page,'drafts')).find(d=>d.sourceId===source.id).assembly.pieces[0].name,'My route-safe body','same-owner navigation flushes the edited draft before closing');
    await shelf();
-   await openCar();await page.evaluate(()=>{if(!FG.store.choose('player2'))throw Error('Missing fixture player');window.dispatchEvent(new Event('factory-profile'));});await lab.waitFor({state:'detached'});await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===0);
-   await page.locator('#studioProfileSummary').click();await page.locator('.profile-choice').first().click();await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===2);
+   await openCar();const protectedDrafts=await readArt(page,'drafts');const switched=await page.evaluate(()=>{
+    const previews=[...document.querySelectorAll('#drawingList img')].map(image=>image.src),revoked=[],revoke=URL.revokeObjectURL;
+    URL.revokeObjectURL=url=>{revoked.push(url);revoke.call(URL,url);};
+    try{if(!FG.store.choose('player2'))throw Error('Missing fixture player');window.dispatchEvent(new Event('factory-profile'));return {previews,revoked,count:document.querySelectorAll('#drawingList article').length};}finally{URL.revokeObjectURL=revoke;}
+   });
+   assert.equal(switched.count,0,'profile change synchronously removes the previous child’s private shelf even if navigation cancels its replacement read');
+   assert.ok(switched.previews.length===2&&switched.previews.every(url=>switched.revoked.includes(url)),'profile change revokes the previous child’s preview URLs');
+   await lab.waitFor({state:'detached'});await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===0);
+   await page.locator('#page-studio-library').waitFor({state:'visible'});await exploreWelcome(page);await shelf();assert.equal(await page.locator('#drawingList article').count(),0,'the sibling has no inherited art');
+   await page.locator('#studioProfileSummary').click();await page.locator('.profile-choice').first().click();await page.locator('#page-studio-library').waitFor({state:'visible'});await exploreWelcome(page);await shelf();await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===2);
+   const restoredSource=(await readArt(page,'drawings')).find(d=>d.id===source.id);assert.equal(restoredSource.sha256,source.sha256,'profile cleanup never deletes or rewrites the saved original');
+   assert.deepEqual(await readArt(page,'drafts'),protectedDrafts,'profile cleanup preserves the former child’s editable recovery drafts');
    await tryArticulatedWings(page,server,touch);
    assert.deepEqual(sent,[],'drawing flow uses no image uploads or paid requests');assert.deepEqual(errors,[]);
    console.log('PASS drawing '+(touch?'tablet':'desktop')+': draft, drag-to-add, Undo/Redo, pixel masks, actual physics, immutable game binding, unavailable art, painting and profile isolation');await context.close();

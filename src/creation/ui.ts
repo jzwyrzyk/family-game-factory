@@ -572,7 +572,7 @@ export function installCreationStudio(host: Host) {
       ['dragon', 'A dragon’s big day', 'Old friends. A brand-new story.', './jems-world-dragon.svg'],
       ['buckets', 'A splash of silliness', 'Surprises, splashes, and silly dances.', './jems-world-buckets.svg'],
       ['robot', 'A robot with a plan', 'Every little step starts with you.', './jems-world-robot.svg'],
-      ['blank', 'Anything you imagine', 'An open stage for your next idea.', './jems-workbench.svg'],
+      ['blank', 'Anything you imagine', 'An open stage for your next idea.', hostArtworkPath('creativeStudio')],
     ] as const) {
       const button = node('button', 'creation-starter creation-starter-' + kind); button.type = 'button'; button.dataset.creationStarter = kind;
       const image = node('img'); image.src = src; image.alt = '';

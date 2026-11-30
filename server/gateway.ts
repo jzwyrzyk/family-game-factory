@@ -4,6 +4,10 @@ import {isolatedHousehold,trialContext,trialReadback,type TestTrialAuthorization
 import {generatedRecoveryHttp,runGeneratedCloudRecovery} from './beta/generated-recovery';
 import {cloudBackupSchedule,runFamilyCloudRecovery,familyBackupLedger} from './beta/recovery';
 import {reconcileFamilies} from './beta/reconcile';
+import {reconcileArtworkUploads} from './beta/artwork-copies';
+import {artworkRecoverySchedule,runScheduledArtworkRecoveries,type ArtworkRecoveryScheduleConfig} from './beta/artwork-recovery';
+import {configuredArtworkRecovery} from './storage/artwork-recovery-store';
+import {pruneOperatorCommands} from './beta/operator-commands';
 import {platformMode,validateBeta,familyOrigin,uuid,type BetaConfig} from './beta/model';
 import {mappedHouseholdRepository,type HouseholdBinding} from './beta/household';
 import {FamilyDirectory} from './beta/store';
@@ -58,6 +62,7 @@ export interface GatewayConfig {
  githubAppId:string;githubInstallationId:string;githubPrivateKey:string;githubPrivateKeyFile?:string;
  premiumApproval?:PremiumApproval;premiumWorkerApprovedSha?:string;premiumMaxJobMicroUsd?:number;
  approval:AgentApproval;maxJobMicroUsd:number;workspace:string;projectId?:string;artifactBucket?:string;localFile?:string;schedulerEmail?:string;
+ artworkRecovery?:ArtworkRecoveryScheduleConfig;
  /** Optional private identity-authenticated coach executor URL, never the OpenAI API URL. */
  coachPrivateOrigin?:string;
  storageEncoding?:'private-game-v2';
@@ -237,6 +242,9 @@ export async function privateBetaGateway(config:GatewayConfig,surface?:Surface){
  const d=new FamilyDirectory(firestoreStore(db),beta,workspace=>new GcsPrivateArtifacts(config.artifactBucket!,workspace),artifactEncoding(config),
   policy?.providerMode==='fixture'?{familyId:beta.testReset!.familyId,expiresAt:policy.expiresAt}:undefined);
  cloudBackupSchedule(d); // Validate separate, default-off backup configuration.
+ const independentArtworkSchedule=artworkRecoverySchedule(config.artworkRecovery,config.artifactBucket);
+ if(independentArtworkSchedule.enabled&&(!beta.continuity?.enabled||beta.continuity.nativeArtworkCopies!==true))throw Error('ARTWORK_RECOVERY_CONFIGURATION_REQUIRED');
+ const independentArtwork=independentArtworkSchedule.enabled?configuredArtworkRecovery({primaryArtifactBucket:config.artifactBucket!,recoveryBucket:independentArtworkSchedule.bucket!,environment:beta.environment}):undefined;
  const runtimes=new Map<string,ReturnType<typeof createGateway>>();
  const runtime=(id:string)=>{
   if(!uuid(id))throw Error('INVALID_FAMILY');
@@ -276,15 +284,17 @@ export async function privateBetaGateway(config:GatewayConfig,surface?:Surface){
    if(req.method!=='POST'||!bearer||!config.schedulerEmail)throw Error('FORBIDDEN');
    const {payload}=await jwtVerify(bearer,schedulerKeys,{issuer:['https://accounts.google.com','accounts.google.com'],audience:config.gatewayOrigin,algorithms:['RS256']});
    if(payload.email!==config.schedulerEmail||payload.email_verified!==true)throw Error('FORBIDDEN');
+   await d.db.run(tx=>pruneOperatorCommands(d,tx,Date.now()));
    const index=await d.db.run(tx=>tx.get<{ids:string[]}>(d.root+'/metadata/directory'));
    await reconcileFamilies(index?.ids??[],async id=>{
     const retired=await d.withFamily(id,async(_tx,f)=>f.request?.kind==='deletion'&&['deleting','completed'].includes(f.request.state));
     if(retired)return;
+    await reconcileArtworkUploads(d,id);
     const target=await runtime(id);await reconcilePaidReceipts(target.repo);await target.coordinator.tick();
     await runFamilyCloudRecovery(d,id,profile=>familyBackupLedger(db,d,config.artifactBucket!,id,profile));
     await runGeneratedCloudRecovery(d,id,profile=>familyBackupLedger(db,d,config.artifactBucket!,id,profile));
    });
-
+   if(independentArtwork)await runScheduledArtworkRecoveries(d,index?.ids??[],independentArtworkSchedule,independentArtwork);
    res.writeHead(204);res.end();
   }});
 }

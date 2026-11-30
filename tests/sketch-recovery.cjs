@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const {start}=require('./browser-server.cjs');
+const {openDrawingOptions,finishArtSave}=require('./art-ui.cjs');
 
 async function pictures(page) {
   return page.evaluate(async()=>{
@@ -51,6 +52,7 @@ async function failNextDrawingWrite(page){
     await page.route('**/factory-config.json',r=>r.fulfill({contentType:'application/json',body:'{"version":1,"mode":"unavailable"}'}));
     await page.goto(base);await page.locator('#artDrawButton').click();
     const editor=page.locator('dialog.drawing-paint'),paper=editor.locator('[data-paper]');
+    await openDrawingOptions(editor);
     await editor.getByRole('button',{name:'Character',exact:true}).click();
     await paper.press('Enter');
     const options=editor.locator('[data-options]');
@@ -62,8 +64,12 @@ async function failNextDrawingWrite(page){
     await editor.locator('[data-message]').filter({hasText:/full/i}).waitFor();
     assert.equal(await editor.locator('[data-title]').inputValue(),'Moon mole');
     assert.deepEqual(await pictures(page),[],'failed first save rolls back and keeps the open drawing');
+    await paper.press('ArrowRight');await paper.press('Enter');
+    await editor.locator('[data-draft-state]').filter({hasText:/^Saved on this device$/}).waitFor();
     await page.reload();await page.locator('#artDrawButton').click();
-    const recovery=page.locator('dialog.dp-recovery');await recovery.getByRole('button',{name:'Open my drawing'}).click();
+    const recovery=page.locator('dialog.dp-recovery');await recovery.waitFor();
+    assert.equal(await recovery.locator('[data-keep]').isVisible(),false,'newer autosaved changes are offered before the earlier interrupted Keep');
+    await recovery.getByRole('button',{name:'Open my drawing'}).click();
     assert.equal(await editor.locator('[data-title]').inputValue(),'Moon mole','interrupted Keep reopens the private page');
     assert.equal(await editor.locator('[data-background]').inputValue(),'clear');
     assert.equal(await editor.locator('[data-save]').isEnabled(),true);
@@ -75,6 +81,7 @@ async function failNextDrawingWrite(page){
     assert.equal(await editor.locator('[data-title]').inputValue(),'Moon mole');
     assert.equal(await editor.locator('[data-background]').inputValue(),'clear');
     await editor.locator('[data-tool=eraser]').click();await paper.press('Enter');
+    await openDrawingOptions(editor);
     await editor.locator('[data-title]').fill('Moon mole hiding');await failNextDrawingWrite(page);
     await editor.locator('[data-save]').click();await editor.locator('[data-message]').filter({hasText:/full/i}).waitFor();
     await page.reload();await page.locator('#artDrawButton').click();
@@ -83,6 +90,7 @@ async function failNextDrawingWrite(page){
     const rows=await pictures(page),version=rows.find(x=>x.parent===original.id);
     assert.ok(version);assert.deepEqual(rows.find(x=>x.id===original.id),original);
     assert.equal(version.parentDigest,original.digest);assert.notEqual(version.digest,original.digest);assert.equal(version.ink[3],0);
+    await finishArtSave(page);
     await page.locator('.art-library-more summary').click();
     const downloading=page.waitForEvent('download');await page.locator('#artExport').click();
     const library=JSON.parse(await fs.readFile(await (await downloading).path(),'utf8'));
@@ -99,5 +107,7 @@ async function failNextDrawingWrite(page){
     assert.equal(await recovered.locator('[data-background]').inputValue(),'clear');
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
     console.log('PASS sketch retry across reload, true transparency, editable reopen, immutable version and private bundle restore');
+    await context.close();await restored.close();
+    await require('./sketch-draft-recovery.cjs')(base);
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

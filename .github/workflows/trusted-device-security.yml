@@ -26,7 +26,7 @@ jobs:
           selected=true
           if git cat-file -e "$BASE_REV^{commit}" && git cat-file -e "$SOURCE_REV^{commit}"; then
             git diff --name-only "$BASE_REV" "$SOURCE_REV" > "$RUNNER_TEMP/family-beta-paths"
-            if ! grep -Eq '^(server/|src/|public/|scripts/beta/|infra/nonproduction/family-beta/|tests/beta-|index.html|package(-lock)?.json|.github/workflows/trusted-device-security.yml)' "$RUNNER_TEMP/family-beta-paths"; then selected=false; fi
+            if ! grep -Eq '^(server/|src/|public/|scripts/beta/|infra/nonproduction/family-beta/|infra/production/public-front-door/|tests/beta-|tests/artwork-|tests/sketch-draft|tests/parent-(access|artwork|backup|center)|tests/backup-guide|index.html|package(-lock)?.json|.github/workflows/trusted-device-security.yml)' "$RUNNER_TEMP/family-beta-paths"; then selected=false; fi
           fi
           echo "selected=$selected" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
@@ -52,6 +52,7 @@ jobs:
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           test -x "$CHROMIUM_PATH"
           node --import tsx --test tests/beta-*.test.ts
+          node --import tsx --test tests/artwork-*.test.ts
       - name: Exercise Firestore transaction contention against the local emulator
         if: steps.beta.outputs.selected == 'true'
         run: |
@@ -61,6 +62,27 @@ jobs:
         id: privatebuild
         if: steps.beta.outputs.selected == 'true'
         run: npm run build && npm run build:family-beta && node scripts/beta/build.mjs --early-preview
+      - name: Parent journeys, guarded backups and privacy request recovery
+        if: steps.beta.outputs.selected == 'true'
+        run: |
+          npm run test:parent-center
+          PARENT_CENTER_BROWSER=webkit node --import tsx tests/parent-center-browser.ts
+      - name: Chromium parent artwork consent and guarded recovery
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.privatebuild.outcome == 'success' && steps.browsers.outcome == 'success' }}
+        run: node --import tsx tests/parent-artwork-browser.ts
+      - name: WebKit parent artwork consent and guarded recovery
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.privatebuild.outcome == 'success' && steps.browsers.outcome == 'success' }}
+        env:
+          PARENT_ARTWORK_BROWSER: webkit
+        run: node --import tsx tests/parent-artwork-browser.ts
+      - name: Chromium automatic artwork copies and interrupted outbox
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.browsers.outcome == 'success' }}
+        run: node tests/artwork-continuity-browser.cjs
+      - name: WebKit automatic artwork copies and interrupted outbox
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.browsers.outcome == 'success' }}
+        env:
+          ARTWORK_CONTINUITY_BROWSER: webkit
+        run: node tests/artwork-continuity-browser.cjs
       - name: Exact original bytes in the reviewed workshop import
         if: steps.beta.outputs.selected == 'true'
         run: node tests/beta-reviewed-art-browser.cjs
@@ -107,6 +129,14 @@ jobs:
           path: |
             test-results/family-beta/*.png
             test-results/family-beta/*.json
+            test-results/parent-center/**
+            test-results/parent-center-webkit/**
+            test-results/parent-artwork/**
+            test-results/parent-artwork-webkit/**
+            test-results/artwork-continuity/**
+            test-results/artwork-continuity-webkit/**
+            test-results/artwork-picture-compatibility/**
+            test-results/parent-backup/**
             test-results/complete-recovery/**
             test-results/complete-recovery-ui/**
             test-results/adult-transfer/**

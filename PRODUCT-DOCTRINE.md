@@ -38,6 +38,8 @@ Use actual physics when weight, contact, balance, momentum, suspension or anothe
 
 ### Original drawings belong to the child across creations
 
+Drawing and saving must be a complete, approachable journey. The [November 29 tablet-trial decision](docs/decisions/2026-11-29-tablet-drawing.md) requires a minimal Draw/Erase/Fill workspace, visible Undo, zoom, automatic reversible paper cleanup, and optional simple moving parts after Save. A child must not lose the ability to continue a lightly drawn page because of a small fill-action limit. Simplification preserves editable originals, recoverable drafts and the child's authored choices.
+
 A child's drawing is the finished artistic creation. Keeping or importing it preserves the exact original bytes. Never send private art or its rendered captures to a generative model, redraw it, beautify it, synthesize a substitute or change its appearance to match a game. Explicit deterministic preparation saves a traceable derivative. New games use 2D sprites and environments. The same original can play different roles in different adventures, each pinned to the version the child chose. [Creative Asset & World Design Standard](docs/creative-universe/STANDARD.md)
 
 The [Art Studio](docs/drawings/ART_STUDIO.md) is a dedicated place to import or draw pictures, prepare separate derivatives, develop meaningful parts and motion, and reuse chosen versions in games and scenes. Preserve original pixels and the child’s decisions. A saved use pins the chosen image or movement revision; later library edits cannot silently change an earlier adventure. Keep local storage, export/restore and missing-asset recovery explicit. Supported physical and block-scene adapters do not imply arbitrary generated-game compatibility, universal recognition or cloud synchronization. [The accepted decision](docs/decisions/2026-11-19-private-art-studio.md) records this extension.
@@ -47,6 +49,15 @@ The [Art Studio](docs/drawings/ART_STUDIO.md) is a dedicated place to import or 
 Keep the current playable game and earlier editions safe while a new experiment is built. New alternatives start from the selected main edition unless the child explicitly continues a particular test. Compare, Keep, Undo, copy and return must preserve ownership and provenance. Autosave protects work; it does not select a favorite, publish or silently promote an experiment.
 
 While a build runs, the child can keep playing, make supported local edits and choose optional practice. A ready result must not seize focus, replace a newer decision or interrupt the learning host. Failure, cancellation, disconnection or a stale callback must not destroy the last working version. Report save failures honestly.
+
+The approved family production work protects unfinished artwork before Keep and
+offers separately consented, verified family copies and independent recovery.
+An upload queue is not a completed copy. Preserve exact original pixels and
+editable source, including supported historical formats; never erase the only
+copy to make room or regenerate a child's work to make validation pass. About
+jems tells the same family story publicly and in the Parent Center. Owner metrics
+describe observed operational facts without child-content capture or invented
+sales. [Accepted development decision](docs/decisions/2026-11-28-family-production-readiness.md).
 
 A known failed build offers a working explicit retry, including after reopening its saved idea. An uncertain connection offers a status check when the job is known; neither uncertainty nor closing a dialog authorizes another paid build. Recover an already accepted retry before creating another one, and preserve the exact accepted request and owner.
 

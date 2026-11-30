@@ -28,11 +28,21 @@ API_WORKFLOW = 'jems-dev-api-enablement.yml'
 API_ENVIRONMENT = 'jems-dev-api-enablement'
 FOUNDATION_WORKFLOW = 'jems-dev-foundation-apply.yml'
 FOUNDATION_ENVIRONMENT = 'jems-dev-foundation-apply'
+IMAGE_WORKFLOW = 'jems-dev-runtime-images.yml'
+IMAGE_ENVIRONMENT = 'jems-dev-runtime-images'
+CREATE_WORKFLOW = 'jems-dev-runtime-create.yml'
+CREATE_ENVIRONMENT = 'jems-dev-runtime-create'
 PERMISSIONS = {'actions': 'write', 'metadata': 'read'}
 
 
 class Stop(RuntimeError):
     pass
+
+
+class RequestStop(Stop):
+    def __init__(self, reason, details):
+        super().__init__(reason)
+        self.details = details
 
 
 def require(value, message):
@@ -43,32 +53,79 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args): return None
 
 
+def request_details(path, method):
+    target = '/repos/' + REPOSITORY
+    workflows = {f'{target}/actions/workflows/{name}' for name in
+                 (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW)}
+    environments = {f'{target}/environments/{name}' for name in
+                    (ENVIRONMENT, API_ENVIRONMENT, FOUNDATION_ENVIRONMENT, IMAGE_ENVIRONMENT, CREATE_ENVIRONMENT)}
+    endpoints = {target: 'repository', target + '/branches/main': 'protected_branch',
+                 '/app': 'app_metadata', '/app/installations?per_page=100': 'app_installations',
+                 '/installation/repositories?per_page=100': 'installation_repositories',
+                 '/installation/token': 'installation_token_revoke'}
+    endpoints.update({p: 'target_workflow' for p in workflows})
+    endpoints.update({p + '/dispatches': 'workflow_dispatch' for p in workflows})
+    endpoints.update({p: 'target_environment' for p in environments})
+    endpoints.update({p + '/deployment-branch-policies': 'environment_branch_policies' for p in environments})
+    endpoint = endpoints.get(path, 'unclassified')
+    if re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path):
+        endpoint = 'installation_token_create'
+    elif re.fullmatch(r'/users/[a-z0-9-]+%5Bbot%5D', path):
+        endpoint = 'bot_metadata'
+    phase = 'read' if method == 'GET' else {'workflow_dispatch': 'dispatch',
+        'installation_token_create': 'token_create', 'installation_token_revoke': 'token_revoke'}.get(endpoint, 'mutation')
+    auth = 'app_jwt' if endpoint in {
+        'app_metadata', 'app_installations', 'installation_token_create'} else 'installation_token'
+    return {'endpoint': endpoint, 'method': method, 'phase': phase, 'auth': auth}
+
+
+def rate_limit_headers(headers):
+    values = {}
+    for name, field, max_digits in (('X-RateLimit-Remaining', 'remaining', 8),
+                                    ('X-RateLimit-Reset', 'resetEpochSeconds', 10),
+                                    ('Retry-After', 'retryAfterSeconds', 8)):
+        value = headers.get(name, '') if headers else ''
+        if isinstance(value, str) and re.fullmatch(rf'[0-9]{{1,{max_digits}}}', value):
+            values[field] = int(value)
+    return values
+
+
 class GitHub:
     def __init__(self):
         self.opener = urllib.request.build_opener(NoRedirect())
 
     def request(self, path, token=None, method='GET', body=None):
         require(path.startswith('/') and not path.startswith('//'), 'invalid_api_path')
+        require(isinstance(token, str) and token, 'authenticated_github_request_required')
         if method != 'GET':
             dispatch_paths = {f'/repos/{REPOSITORY}/actions/workflows/{name}/dispatches'
-                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW)}
+                              for name in (WORKFLOW, API_WORKFLOW, FOUNDATION_WORKFLOW, IMAGE_WORKFLOW, CREATE_WORKFLOW)}
             require((method == 'POST' and (re.fullmatch(r'/app/installations/[1-9][0-9]*/access_tokens', path)
                                           or path in dispatch_paths))
                     or (method == 'DELETE' and path == '/installation/token'), 'forbidden_mutation')
         headers = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
-        if token: headers['Authorization'] = 'Bearer ' + token
+        headers['Authorization'] = 'Bearer ' + token
         request = urllib.request.Request('https://api.github.com' + path, method=method, headers=headers, data=json.dumps(body).encode() if body is not None else None)
+        details = request_details(path, method)
         try:
             with self.opener.open(request, timeout=20) as response:
                 raw = response.read()
                 # No list truncation can silently establish exact scope.
-                require('rel="next"' not in response.headers.get('Link', ''), 'incomplete_api_listing')
+                if 'rel="next"' in response.headers.get('Link', ''):
+                    raise RequestStop('incomplete_api_listing', details)
                 return json.loads(raw) if raw else {}
-        except Stop: raise
+        except Stop:
+            raise
         except urllib.error.HTTPError as error:
-            raise Stop('github_http_' + str(error.code) + '; do_not_automatically_redispatch') from None
+            status = error.code
+            rate = rate_limit_headers(error.headers)
+            error.close()
+            limited = status in (403, 429) and ('retryAfterSeconds' in rate or rate.get('remaining') == 0)
+            kind = 'rate_limit' if limited else 'application_access_forbidden' if status == 403 else 'http_error'
+            raise RequestStop(f'github_http_{status}', {**details, 'status': status,
+                              'kind': kind, 'rateLimit': rate}) from None
         except Exception:
-            raise Stop('github_response_uncertain; inspect_run_history_before_any_new_dispatch') from None
+            raise RequestStop('github_response_uncertain', details) from None
 
 
 def context(env):
@@ -90,6 +147,46 @@ def context(env):
 def intent(env, source):
     operation = env.get('RELEASE_OPERATION', 'plan')
     inputs = {'source': source}
+    candidate = env.get('RELEASE_IMAGE_CANDIDATE', '')
+    services_retry = env.get('RELEASE_IMAGE_SERVICES_RETRY', '')
+    app_generation, service_generation = (env.get(name, '') for name in
+                                          ('RELEASE_APP_IMAGE_GENERATION', 'RELEASE_SERVICE_IMAGE_GENERATION'))
+    if operation == 'create-dev-runtime':
+        require(env.get('DEV_CREATE_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'), 'dev_runtime_dispatch_not_installed')
+        inputs.update(candidate=candidate, manifest_generation=env.get('RELEASE_PLAN_GENERATION', ''),
+                      manifest_sha256=env.get('RELEASE_PLAN_SHA256', ''), app_image_generation=app_generation,
+                      service_image_generation=service_generation)
+        require(re.fullmatch(r'[a-f0-9]{40}', candidate) and re.fullmatch(r'[a-f0-9]{64}', inputs['manifest_sha256'])
+                and all(re.fullmatch(r'[1-9][0-9]{0,19}', inputs[k]) for k in
+                        ('manifest_generation', 'app_image_generation', 'service_image_generation'))
+                and not env.get('RELEASE_PLAN_RUN_ID') and not services_retry, 'exact_dev_runtime_inputs_required')
+        return CREATE_WORKFLOW, CREATE_ENVIRONMENT, inputs
+    require(not app_generation and not service_generation, 'unexpected_dev_runtime_image_receipt')
+    if operation == 'build-dev-images':
+        require(env.get('DEV_IMAGE_DISPATCH_APPROVED_SHA') == env.get('GITHUB_SHA'),
+                'dev_image_dispatch_not_installed')
+        inputs.update(operation='build', candidate=candidate,
+                      plan_run_id=env.get('RELEASE_PLAN_RUN_ID', ''), plan_sha256=env.get('RELEASE_PLAN_SHA256', ''))
+        require(re.fullmatch(r'[a-f0-9]{40}', candidate) and re.fullmatch(r'[1-9][0-9]{0,19}', inputs['plan_run_id'])
+                and re.fullmatch(r'[a-f0-9]{64}', inputs['plan_sha256']) and not env.get('RELEASE_PLAN_GENERATION'),
+                'exact_dev_image_plan_required')
+        if services_retry:
+            require(len(services_retry) <= 1024, 'exact_dev_image_retry_inputs_required')
+            try:
+                retry = json.loads(services_retry)
+            except ValueError:
+                raise Stop('exact_dev_image_retry_inputs_required') from None
+            patterns = {'runId': r'[1-9][0-9]{0,19}', 'planRunId': r'[1-9][0-9]{0,19}',
+                        'operatorSource': r'[a-f0-9]{40}', 'planSha256': r'[a-f0-9]{64}',
+                        'appSubmittedGeneration': r'[1-9][0-9]{0,19}', 'servicesSubmittedGeneration': r'[1-9][0-9]{0,19}',
+                        'servicesBuildId': r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'}
+            require(isinstance(retry, dict) and set(retry) == set(patterns)
+                    and all(isinstance(retry[key], str) and re.fullmatch(pattern, retry[key])
+                            for key, pattern in patterns.items()) and retry['runId'] != retry['planRunId']
+                    and inputs['plan_run_id'] not in (retry['runId'], retry['planRunId']), 'exact_dev_image_retry_inputs_required')
+            inputs['services_retry'] = json.dumps(retry, sort_keys=True, separators=(',', ':'))
+        return IMAGE_WORKFLOW, IMAGE_ENVIRONMENT, inputs
+    require(not candidate and not services_retry, 'unexpected_dev_image_candidate')
     if operation == 'plan':
         require(not any(env.get(name) for name in ('RELEASE_PLAN_RUN_ID', 'RELEASE_PLAN_GENERATION',
                                                   'RELEASE_PLAN_SHA256')), 'unexpected_plan_inputs')
@@ -111,7 +208,7 @@ def intent(env, source):
     return workflow, environment, inputs
 
 
-def gate(api, source, token=None, *, workflow=WORKFLOW, environment=ENVIRONMENT):
+def gate(api, source, token, *, workflow=WORKFLOW, environment=ENVIRONMENT):
     repo = api.request('/repos/' + REPOSITORY, token)
     require(repo.get('id') == REPOSITORY_ID and repo.get('owner', {}).get('id') == OWNER_ID and repo.get('private') is False, 'exact_public_target_required')
     branch = api.request('/repos/' + REPOSITORY + '/branches/main', token)
@@ -147,9 +244,6 @@ def jwt(app_id, key):
 def initiate(api, env, signer=jwt):
     source = context(env)
     workflow, environment, inputs = intent(env, source)
-    gate(api, source, workflow=workflow, environment=environment)
-    bot = api.request('/users/' + urllib.parse.quote(env['RELEASE_BOT_LOGIN'], safe=''))
-    require(bot.get('type') == 'Bot' and str(bot.get('id')) == env['RELEASE_BOT_ID'], 'bot_identity_readback_failed')
     signed = signer(env['RELEASE_APP_ID'], env.get('RELEASE_APP_PRIVATE_KEY', ''))
     app = api.request('/app', signed)
     require(str(app.get('id')) == env['RELEASE_APP_ID'] and app.get('slug', '') + '[bot]' == env['RELEASE_BOT_LOGIN'] and app.get('permissions') == PERMISSIONS and not app.get('events'), 'unexpected_app_permissions_or_webhooks')
@@ -166,6 +260,9 @@ def initiate(api, env, signer=jwt):
         require(response.get('permissions') == PERMISSIONS, 'installation_token_permission_mismatch')
         repos = api.request('/installation/repositories?per_page=100', token)
         require(repos.get('total_count') == 1 and len(repos.get('repositories', [])) == 1 and repos['repositories'][0].get('id') == REPOSITORY_ID, 'installation_token_repository_mismatch')
+        bot = api.request('/users/' + urllib.parse.quote(env['RELEASE_BOT_LOGIN'], safe=''), token)
+        require(bot.get('type') == 'Bot' and bot.get('login') == env['RELEASE_BOT_LOGIN']
+                and str(bot.get('id')) == env['RELEASE_BOT_ID'], 'bot_identity_readback_failed')
         gate(api, source, token, workflow=workflow, environment=environment)
         # One POST only. A timeout is an unknown outcome, never permission to retry.
         result = api.request('/repos/' + REPOSITORY + '/actions/workflows/' + workflow + '/dispatches', token,
@@ -190,15 +287,18 @@ def main():
     try:
         if args.preflight:
             source = context(os.environ)
-            workflow, environment, _ = intent(os.environ, source)
-            gate(GitHub(), source, workflow=workflow, environment=environment)
+            intent(os.environ, source)
             report = {'status': 'preflight_passed', 'source': source, 'dispatch': 'not_started'}
         else:
             report = initiate(GitHub(), os.environ)
         print(json.dumps(report, sort_keys=True))
         return 0
     except Stop as error:
-        print(json.dumps({'status': 'stopped', 'reason': str(error), 'instruction': 'Do not rerun an uncertain dispatch; inspect target run history.'}))
+        report = {'status': 'stopped', 'reason': str(error),
+                  'instruction': 'Do not rerun an uncertain dispatch; inspect target run history.'}
+        if isinstance(error, RequestStop):
+            report['githubRequest'] = error.details
+        print(json.dumps(report, sort_keys=True))
         return 1
     except Exception:
         print(json.dumps({'status': 'stopped', 'reason': 'unexpected_response; raw error suppressed', 'instruction': 'Inspect target run history before any new dispatch.'}))

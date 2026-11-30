@@ -17,11 +17,7 @@ help was involved? What would be useful next?** Use concrete examples before bro
 conclusions. Keep Math, Language Arts, Computational Thinking, and Problem Solving
 separate; their observations are not interchangeable units of a total score.
 
-The implemented [UI](../../src/parent/ui.ts) is a read-only reporting layer over existing profile-owned learning and
-creation records. It adds no assessment engine, child-data database, LLM grading,
-account synchronization, parent authentication, messaging, or school connection.
-Existing settings still use their existing owners and persistence paths. A parent
-page is not a new access-control boundary; existing family/device controls apply.
+The implemented [report UI](../../src/parent/ui.ts) remains a read-only reporting layer over existing profile-owned learning and creation records. It adds no assessment engine, LLM grading, account synchronization or school connection. The [Parent Center](../family-beta/PARENT-EXPERIENCE.md) now contains these reports in **Learning & play** and gates viewing, summary download and settings with the current parent-access controller. Remote family access rechecks the real device-bound grant; local confirmation is explicitly a device view, not guardian verification. Existing settings retain their own persistence paths. Closing Parent Mode clears report snapshots and prevents late reads from repopulating them.
 
 ## Parent journey
 
@@ -31,7 +27,7 @@ page is not a new access-control boundary; existing family/device controls apply
 | Skills & progress | Skills seen, support needs, current evidence states, and due reviews | Existing Math/Language states remain authoritative; activity charts are not gain scores. |
 | Evidence journal | What task was offered, what happened, what help was recorded, and when | Keep responses, forms, outcomes, and source identity together; no invented examples. |
 | School connections | How Jems relates to familiar products and educational frameworks | Related content is not complete curriculum coverage, grade placement, or score equivalence. |
-| Settings | Existing learning preferences and family/privacy/backup controls | Reuse current controls; changing a filter does not change the child's learning plan. |
+| Learning settings | Existing child learning preferences, reading and companion choices | Reuse current controls; changing a filter does not change the child's learning plan. Family privacy and backup controls are in Privacy & data. |
 
 Skills initially foreground observed work when the selected period contains evidence, with the full catalog available through All skills. Empty histories start with the catalog. Entering a domain makes the same choice for that domain; ordinary refreshes preserve the parent's chosen filter. On narrow screens, learner and period selectors each have a full-width row.
 
@@ -76,8 +72,7 @@ no skill result. Overview and the journal distinguish retained source context
 from task-decision observations, including when only context is available.
 Ordinary game completion and scene passes do not substitute for useful-test,
 interpretation or revision evidence. The report is part of the existing parent
-dashboard; its Settings tab retains observation clearing and coordinated family
-backup controls. My Powers keeps the separate child-facing observation view.
+dashboard; its Learning settings tab retains observation clearing, while coordinated family backups live in Privacy & data. My Powers keeps the separate child-facing observation view.
 
 ## Evidence language
 

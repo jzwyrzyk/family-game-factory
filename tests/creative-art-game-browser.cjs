@@ -4,6 +4,7 @@ const { mkdirSync } = require('node:fs');
 const { once } = require('node:events');
 const { chromium } = require('playwright');
 const { start } = require('./browser-server.cjs');
+const {finishArtSave}=require('./art-ui.cjs');
 
 async function createFixture(page) {
   // A deliberately irregular ink outline, translucent body and asymmetric feet
@@ -30,7 +31,7 @@ async function createFixture(page) {
   const chooser = page.waitForEvent('filechooser');
   await page.locator('#artUploadButton').click();
   await (await chooser).setFiles({name:'Pink pebble.png', mimeType:'image/png', buffer:Buffer.from(data,'base64')});
-  await page.waitForFunction(() => document.getElementById('artStatus')?.textContent.includes('picture is saved'));
+  await finishArtSave(page);
   return data;
 }
 
