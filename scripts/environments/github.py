@@ -45,10 +45,17 @@ MAX_ARCHIVE = 512 * 1024 * 1024
 MAX_PAGES = 20
 COMMENT_MARKER = "<!-- jems-nonproduction-preview:v1 -->"
 DIRECTORY_MARKER = "<!-- jems-environment-directory:v1 -->"
+# PR #226 receives exactly one hold commit on the reviewed candidate before merge.
+DEV_ONLY_MAIN_PARENT = "3da283d718b851e18cbc1dc661c76140d0e8617c"
+DEV_ONLY_REVIEWED_HEAD = "a764ca525db4e7b0862a9ea0aab1d174a7825bee"
 
 
 class GitHubError(ValueError):
     """Sanitized public failure; never includes raw API errors or credentials."""
+
+
+class StaticTestHeld(GitHubError):
+    """The owner limited this source merge to DEV."""
 
 
 def positive_int(value: Any, label: str) -> int:
@@ -205,9 +212,23 @@ def check_source(api: GitHub, source: str, policy: list[dict], kind: str, pr: in
         return False
 
 
+def _commit_parents(api: GitHub, source: str) -> list[str]:
+    commit = api.request(f"{PREFIX}/git/commits/{source}")
+    if not isinstance(commit, dict) or commit.get("sha") != source:
+        raise GitHubError("INVALID_COMMIT_METADATA")
+    parents = commit.get("parents")
+    if not isinstance(parents, list) or not all(isinstance(parent, dict) for parent in parents):
+        raise GitHubError("INVALID_COMMIT_PARENTS")
+    return [sha(parent.get("sha")) for parent in parents]
+
+
 def _current_target(api: GitHub, source: str) -> tuple[str, int | None]:
     main = api.request(f"{PREFIX}/git/ref/heads/main")
     if main.get("object", {}).get("sha") == source:
+        parents = _commit_parents(api, source)
+        if len(parents) == 2 and parents[0] == DEV_ONLY_MAIN_PARENT:
+            if _commit_parents(api, parents[1]) == [DEV_ONLY_REVIEWED_HEAD]:
+                raise StaticTestHeld("STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE")
         return "test", None
     candidates = api.pages(f"{PREFIX}/commits/{source}/pulls")
     current = [p for p in candidates if p.get("state") == "open"
@@ -292,6 +313,8 @@ def choose_candidate(api: GitHub, run_id: int, policy: list[dict], download_dir:
         return {"eligible": False, "reason": "UNTRUSTED_OR_UNSUCCESSFUL_TRIGGER"}
     try:
         environment, pr = _current_target(api, source)
+    except StaticTestHeld as held:
+        return {"eligible": False, "reason": str(held)}
     except GitHubError:
         return {"eligible": False, "reason": "SOURCE_NO_LONGER_CURRENT"}
     ci_proof = check_source(api, source, policy, environment, pr)

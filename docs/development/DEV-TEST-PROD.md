@@ -69,6 +69,8 @@ Use zero minimum instances, a bounded maximum per service, an approved maximum n
 
 Evaluate preview applicability against the complete PR diff, and TEST against its last successful owned deployment. A documentation commit arriving during an application build must not cancel that build and strand the application change without a current eligible bundle. Documentation-only PRs skip packaging; documentation-only main advances skip it only when the prior deployed TEST application already covers the unchanged inputs. Missing deployment evidence fails safely toward producing a bundle, never toward assuming the application shipped. For an existing DEV preview, reverting all application changes also compares the deployed source so the reverted application replaces the old preview.
 
+The owner approved a one-release static TEST hold for [#226](https://github.com/jzwyrzyk/family-game-factory/pull/226). Its merge must have protected `3da283d7` as the first parent and the single hold commit built directly on reviewed candidate `a764ca52` as the second parent. Verify these parents before merging with GitHub's merge-commit method. The static controller reports `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` before artifact retrieval and rejects a previously staged candidate for that same source. A later eligible main commit follows the usual TEST process and can publish changes inherited from #226.
+
 ### CI receipt compatibility with parallel Arcade validation
 
 Environment contracts run once on the prospective PR merge and independently on applicable main pushes; feature-branch push duplication is removed without changing any contract, path rule or deployment trigger.

@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T12:22:45.733Z",
-      "sourceDigest": "69151d4e553667d7cc06e3094ca6f6921f17d9b0b7a1b6e8dfa1ebcdad53e04c",
+      "reviewedAt": "2026-11-30T13:08:54.347Z",
+      "sourceDigest": "13fb11d25b64824ddde1e100b9a12dc9f82796bd04886ce64acee2032a9530bc",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the integrated device and readiness tests together with the drawing and family journeys and the protected operations verification tests.",
+      "reviewReason": "Documented the regression criteria for repeated static TEST preparation, staged traffic rechecks, other main merges and ordinary DEV previews.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T12:34:35.060Z",
-      "sourceDigest": "edf69657717acf2f32f80d8154fed2ef812a9898f56dc04479fb0b32929ca35d",
+      "reviewedAt": "2026-11-30T13:08:53.909Z",
+      "sourceDigest": "891835aa7b998460eaee9c1bfa723916cab0af90767dcdfca17800e149a7cdde",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the verified #260 source merge and check receipts, and identified the separate protected DEV and automatic static TEST release paths.",
+      "reviewReason": "Recorded the authorized single-release static TEST hold, its exact parent selection and the preceding TEST deployment.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

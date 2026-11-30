@@ -1,5 +1,14 @@
 # Jems delivery state
 
+## November 30 · Static TEST hold for the #226 merge
+
+The owner approved merging the combined DEV source while holding static TEST
+for this release. The most recent successful static TEST deployment before the
+merge was [8161068106](https://github.com/jzwyrzyk/family-game-factory/deployments/activity_log?environments_filter=test)
+at `3da283d7`. The [environment contract](docs/development/DEV-TEST-PROD.md)
+records the exact merge shape and how to verify the hold. The new source must
+still pass a separate release and signed-in acceptance on the four-service DEV site.
+
 ## November 30 · DEV sign-in repair joined the drawing and family release
 
 [PR #260](https://github.com/jzwyrzyk/family-game-factory/pull/260) merged into
