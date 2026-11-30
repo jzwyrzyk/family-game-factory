@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T00:02:26.444Z",
-      "sourceDigest": "25bb1f076ef9734d09a7fc8de58b1d88f116d4d513edfd3fd573b5c3991d2e7b",
+      "reviewedAt": "2026-11-30T00:39:46.849Z",
+      "sourceDigest": "12773423e2254cd48ce6700e284fc3e71583cd12f82e2d6746ace2cfb11e704b",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the exact Cloud Build source hash comparison with canonical ProtoJSON encoding for both successful builds and verified failed predecessor archives.",
+      "reviewReason": "Documented the observed exact Cloud Build image-list mirror and strict rejection of any additional artifact destinations.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

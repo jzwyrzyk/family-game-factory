@@ -352,8 +352,9 @@ def main():
         return 0
     except planner.PlanStageFailure as error:
         receipt = {'status': 'DEV_IMAGES_STOPPED', 'stage': error.stage, 'errorType': error.error_type}
-        if error.check:
-            receipt['check'] = error.check
+        check = error.check or images.PUBLIC_VERIFICATION_CHECKS.get(str(error))
+        if check:
+            receipt['check'] = check
         elif error.error_type == 'DevError' and re.fullmatch(r'DEV_IMAGE_[A-Z_]+', str(error)):
             receipt['check'] = str(error)
         print(json.dumps(receipt, sort_keys=True), file=sys.stderr)
