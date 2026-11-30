@@ -48,6 +48,13 @@ DIRECTORY_MARKER = "<!-- jems-environment-directory:v1 -->"
 # PR #226 receives exactly one hold commit on the reviewed candidate before merge.
 DEV_ONLY_MAIN_PARENT = "3da283d718b851e18cbc1dc661c76140d0e8617c"
 DEV_ONLY_REVIEWED_HEAD = "a764ca525db4e7b0862a9ea0aab1d174a7825bee"
+DEV_ONLY_MERGED_SOURCE = "66daca7047b84ec1815d64519f85c922751087b9"
+DEV_ONLY_OPERATION_FILES = frozenset({
+    "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
+    "docs/development/DEV-TEST-PROD.md", "docs/evidence/README.md",
+    "scripts/environments/github.py", "scripts/environments/ci_evidence.py",
+    ".github/workflows/jems-operations-contracts.yml",
+})
 
 
 class GitHubError(ValueError):
@@ -77,7 +84,8 @@ class GitHub:
     def _endpoint(endpoint: str) -> str:
         if not endpoint.startswith(PREFIX + "/") or any(c in endpoint for c in "\n\r#"):
             raise GitHubError("FOREIGN_API_ENDPOINT")
-        if ".." in endpoint or "://" in endpoint:
+        exact_compare = re.fullmatch(re.escape(PREFIX) + r"/compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}", endpoint)
+        if (".." in endpoint and not exact_compare) or "://" in endpoint:
             raise GitHubError("INVALID_API_ENDPOINT")
         return endpoint
 
@@ -222,6 +230,44 @@ def _commit_parents(api: GitHub, source: str) -> list[str]:
     return [sha(parent.get("sha")) for parent in parents]
 
 
+def _dev_only_operation_path(path: str) -> bool:
+    # These paths control DEV delivery or its evidence, not application/build
+    # inputs. Unknown paths never acquire an operations exemption by suffix.
+    return (path in DEV_ONLY_OPERATION_FILES
+            or path.startswith(("scripts/ops/", "ops/release-initiation/"))
+            or (path.startswith("docs/operations/") and path.endswith(".md"))
+            or (path.startswith("tests/test_environment_") and path.endswith(".py"))
+            or (path.startswith(".github/workflows/jems-dev-") and path.endswith(".yml")))
+
+
+def _dev_only_followup(api: GitHub, source: str) -> bool:
+    if source == DEV_ONLY_MERGED_SOURCE:
+        return True
+    comparison = api.request(f"{PREFIX}/compare/{DEV_ONLY_MERGED_SOURCE}...{source}")
+    if not isinstance(comparison, dict) or comparison.get("status") not in ("ahead", "identical", "behind", "diverged"):
+        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
+    merge_base = comparison.get("merge_base_commit", {})
+    if not isinstance(merge_base, dict):
+        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
+    base = sha(merge_base.get("sha"))
+    if comparison["status"] in ("behind", "diverged"):
+        if base == DEV_ONLY_MERGED_SOURCE:
+            raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
+        return False
+    if base != DEV_ONLY_MERGED_SOURCE:
+        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
+    try:
+        held = ci_evidence.tree(api, ci_evidence.commit(api, DEV_ONLY_MERGED_SOURCE))
+        current = ci_evidence.tree(api, ci_evidence.commit(api, source))
+    except (ci_evidence.EvidenceError, KeyError, TypeError, AttributeError):
+        raise GitHubError("STATIC_TEST_HOLD_TREE_UNVERIFIED") from None
+    # Complete recursive trees avoid the compare endpoint's changed-file cap.
+    held = {path: row for path, row in held.items() if row[1] != "tree"}
+    current = {path: row for path, row in current.items() if row[1] != "tree"}
+    changed = {path for path in held.keys() | current.keys() if held.get(path) != current.get(path)}
+    return all(_dev_only_operation_path(path) for path in changed)
+
+
 def _current_target(api: GitHub, source: str) -> tuple[str, int | None]:
     main = api.request(f"{PREFIX}/git/ref/heads/main")
     if main.get("object", {}).get("sha") == source:
@@ -229,6 +275,8 @@ def _current_target(api: GitHub, source: str) -> tuple[str, int | None]:
         if len(parents) == 2 and parents[0] == DEV_ONLY_MAIN_PARENT:
             if _commit_parents(api, parents[1]) == [DEV_ONLY_REVIEWED_HEAD]:
                 raise StaticTestHeld("STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE")
+        if _dev_only_followup(api, source):
+            raise StaticTestHeld("STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE")
         return "test", None
     candidates = api.pages(f"{PREFIX}/commits/{source}/pulls")
     current = [p for p in candidates if p.get("state") == "open"

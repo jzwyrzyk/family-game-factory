@@ -86,15 +86,17 @@ def qualify_source(request, api=None):
         # Recovery/observation relies on the previously sealed stage and cannot
         # be stranded by a later PR head or an unrelated failing application CI.
         return None
-    image_ops.verify_current(request)
+    kind = image_ops.verify_current(request)
+    require(kind in ('dev', 'release'), 'DEV_UPDATE_SOURCE_KIND_INVALID')
     api = api or environment_github.GitHub()
     rules = json.loads((image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
     policy = environment_github.required_checks(rules)
     require(environment_github.required_checks_pass(api, request['candidate'], policy),
             'DEV_UPDATE_REQUIRED_CHECKS_NOT_VERIFIED')
-    proof = ci_evidence.verify_full_ci(api, request['candidate'], 'dev', image_ops.PR,
+    proof = ci_evidence.verify_full_ci(api, request['candidate'], kind, image_ops.PR if kind == 'dev' else None,
                                       review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
     require(isinstance(proof, dict), 'DEV_UPDATE_FULL_CI_NOT_VERIFIED')
+    require(image_ops.verify_current(request) == kind, 'DEV_UPDATE_SOURCE_CHANGED_DURING_CI')
     return proof
 
 

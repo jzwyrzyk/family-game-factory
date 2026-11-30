@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T13:08:54.347Z",
-      "sourceDigest": "13fb11d25b64824ddde1e100b9a12dc9f82796bd04886ce64acee2032a9530bc",
+      "reviewedAt": "2026-11-30T16:58:59.327Z",
+      "sourceDigest": "138c8593a29a0d41b6fb2c9ea51b93c25dae6e8f84a975c8a8132a4b582b6085",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the regression criteria for repeated static TEST preparation, staged traffic rechecks, other main merges and ordinary DEV previews.",
+      "reviewReason": "Documented the installed merged-release full-CI path and exact 66daca7 push receipt without repinning historical draft profiles or relaxing required jobs, commands, artifact provenance or first-attempt checks. Added negative coverage for merged PR identity and ancestry drift, strict two-SHA transport, and complete-tree TEST continuation before artifact retrieval and staged traffic.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T13:08:53.909Z",
-      "sourceDigest": "891835aa7b998460eaee9c1bfa723916cab0af90767dcdfca17800e149a7cdde",
+      "reviewedAt": "2026-11-30T16:58:58.730Z",
+      "sourceDigest": "6bec7a65150db19aa0a09eef47dcd3edaa2265ae907d39a67a983132a67bb948",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the authorized single-release static TEST hold, its exact parent selection and the preceding TEST deployment.",
+      "reviewReason": "Reconciled the exact merged PR 226 candidate, retained DEV-only static TEST hold through operations-only descendants, and documented the approved setup versus observed GitHub environment and still-unavailable cloud access. Corrected dispatcher migration to the actual five existing pins with the update pin withheld until cloud readback; preserved runtime, IAP, recovery and provider boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

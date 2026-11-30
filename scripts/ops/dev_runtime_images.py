@@ -85,14 +85,50 @@ def github(path):
     return json.loads(planner.command(['gh', 'api', f'repos/{planner.REPOSITORY}/{path}']))
 
 
-def verify_current(request):
-    protected.current_main(request['source'])
-    pr = github(f'pulls/{PR}')
+def candidate_record(pr):
+    require(isinstance(pr, dict), 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
     head, base = pr.get('head', {}), pr.get('base', {})
-    require(pr.get('number') == PR and pr.get('state') == 'open' and pr.get('draft') is True
-            and head.get('sha') == request['candidate'] and head.get('ref') == 'execution/coordinated-activation'
-            and base.get('ref') == 'main' and head.get('repo', {}).get('id') == base.get('repo', {}).get('id') == 1458033181,
+    require(type(pr.get('number')) is int and pr['number'] == PR
+            and isinstance(head, dict) and isinstance(base, dict)
+            and head.get('ref') == 'execution/coordinated-activation' and base.get('ref') == 'main'
+            and all(isinstance(value.get('sha'), str) and re.fullmatch(r'[a-f0-9]{40}', value['sha'])
+                    and isinstance(value.get('repo'), dict) and value['repo'].get('id') == 1458033181
+                    and value['repo'].get('full_name') == planner.REPOSITORY for value in (head, base)),
             'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    return {'state': pr.get('state'), 'draft': pr.get('draft'), 'merged': pr.get('merged'),
+            'head': head['sha'], 'base': base['sha'],
+            'merge': pr.get('merge_commit_sha') if pr.get('state') == 'closed' else None}
+
+
+def verify_current(request):
+    require(all(isinstance(request.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', request[key])
+                for key in ('source', 'candidate')), 'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
+    protected.current_main(request['source'])
+    current = candidate_record(github(f'pulls/{PR}'))
+    if current['state'] == 'open' and current['draft'] is True and current['merged'] is False:
+        require(current['head'] == request['candidate'], 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+        kind = 'dev'
+    else:
+        require(current['state'] == 'closed' and current['draft'] is False and current['merged'] is True
+                and current['merge'] == request['candidate'], 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+        merged = github(f"git/commits/{request['candidate']}")
+        head = github(f"git/commits/{current['head']}")
+        require(isinstance(merged, dict) and isinstance(head, dict)
+                and merged.get('sha') == request['candidate'] and head.get('sha') == current['head']
+                and isinstance(merged.get('parents'), list) and all(isinstance(p, dict) for p in merged['parents'])
+                and [p.get('sha') for p in merged['parents']] == [current['base'], current['head']]
+                and isinstance(merged.get('tree'), dict) and isinstance(head.get('tree'), dict)
+                and isinstance(head['tree'].get('sha'), str)
+                and re.fullmatch(r'[a-f0-9]{40}', head['tree']['sha'])
+                and merged.get('tree', {}).get('sha') == head['tree']['sha'], 'DEV_IMAGE_MERGED_CANDIDATE_MISMATCH')
+        comparison = github(f"compare/{request['candidate']}...{request['source']}")
+        require(isinstance(comparison, dict) and comparison.get('status') in ('ahead', 'identical')
+                and comparison.get('merge_base_commit', {}).get('sha') == request['candidate'],
+                'DEV_IMAGE_CANDIDATE_NOT_IN_CURRENT_MAIN')
+        kind = 'release'
+    require(candidate_record(github(f'pulls/{PR}')) == current, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    protected.current_main(request['source'])
+    return kind
 
 
 def plan_creation_time(request, phase):
@@ -114,7 +150,8 @@ def plan_creation_time(request, phase):
 def fetch_candidate(candidate):
     # Only protected scripts execute on the GitHub runner. Candidate bytes are
     # read directly from Git, without checking out their code or workflows.
-    planner.command(['git', 'fetch', '--no-tags', '--depth=1', 'origin', f'refs/pull/{PR}/head'], timeout=180)
+    require(isinstance(candidate, str) and re.fullmatch(r'[a-f0-9]{40}', candidate), 'DEV_IMAGE_CANDIDATE_REQUIRED')
+    planner.command(['git', 'fetch', '--no-tags', '--depth=1', 'origin', candidate], timeout=180)
     require(planner.command(['git', 'rev-parse', 'FETCH_HEAD']).decode().strip() == candidate,
             'DEV_IMAGE_FETCHED_CANDIDATE_MISMATCH')
 
