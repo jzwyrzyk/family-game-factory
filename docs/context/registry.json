@@ -484,10 +484,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "01ab6445c7c6a48f7bd66195dc5dd2186def6f8c4ecb30f04f7f2b631d5eb7c1",
-      "reviewedAt": "2026-11-30T07:24:00.461Z",
+      "sourceDigest": "2c6751138b9ee290294eb62605858d2c6bb931bdc2899ee2738820e35f643e8c",
+      "reviewedAt": "2026-11-30T19:42:04.213Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated Creation Studio entrances to identify approved illustrations on the blank starter and Practice links. Interpreter, scene/world assets, control semantics, saved versions and checkpoints are unchanged.",
+      "reviewReason": "Document current-profile shelf publication and the desktop and tablet delayed-read pagination regression.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T16:58:59.327Z",
-      "sourceDigest": "138c8593a29a0d41b6fb2c9ea51b93c25dae6e8f84a975c8a8132a4b582b6085",
+      "reviewedAt": "2026-11-30T19:41:49.133Z",
+      "sourceDigest": "dcb7d88fcab546cc9ae13981225257ac84c6536c38f4859eab164e6d0c181be4",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the installed merged-release full-CI path and exact 66daca7 push receipt without repinning historical draft profiles or relaxing required jobs, commands, artifact provenance or first-attempt checks. Added negative coverage for merged PR identity and ancestry drift, strict two-SHA transport, and complete-tree TEST continuation before artifact retrieval and staged traffic.",
+      "reviewReason": "The existing prepared-scene browser test now exercises one held first-page read and a single pagination action. Its feature contract records the new checks and retained recovery coverage.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
