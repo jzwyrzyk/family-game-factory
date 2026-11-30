@@ -18,6 +18,18 @@ One durable `devSpend.admittedMicroUsd` counter reserves maximum cost for genera
 
 The lifetime admission counter is an application control, not a cap on Cloud Run, worker, registry, storage or network charges. Infrastructure and model/provider entitlement decisions are separate. Default provider and narration flags remain off; enable only the individually approved capabilities with current prices, isolated credentials and verified project bindings.
 
+### Synthetic chat and narration allowance
+
+Once the reviewed DEV provider revisions serve all traffic, the operator can initialize the synthetic family's current UTC monthly allowance while game generation stays off. Use the exact private release manifest, its reviewed digest, the approved UTC month and an explicit limit in micro-USD. The same DEV lifetime ceiling and expiry still apply. The helper reads back the serving app, gateway and coach revisions, their numeric secret mounts, images, IAM and configuration before funding. The operator uses the existing authorized DEV identity and runs the following from the reviewed source with its Node dependencies installed, a signed-in Google Cloud CLI for readback and authorized Application Default Credentials for the ledger transaction.
+
+```sh
+python3 scripts/deployment/dev_provider_allowance.py --manifest "$private_dev_manifest" \
+  --manifest-sha256 "$reviewed_dev_sha" --month "$approved_utc_month" \
+  --allowance-micro-usd "$approved_dev_monthly_limit"
+```
+
+Review the returned ledger amounts and add `--apply` to write them. The transaction records the authorization beside the synthetic workspace. Replaying it preserves later charges and respects a subsequent stop. At an explicitly authorized month change it archives the previous monthly counters, carries outstanding reservations, and preserves the permanent DEV spend counter. The helper requires a reviewed chat or narration configuration and disabled generation and dictation. Device enrollment, operator identity, the Adult profile permit, the synthetic profile grant, the live provider rollout and actual listening and chat checks retain their own procedures.
+
 ## Reused preparation and qualification
 
 - `scripts/deployment/dev_contract.py`, `dev_config.py`, `dev_bootstrap.py`, `dev_images.py`, `dev_secrets.py` and `dev_release.py` preserve the existing finite DEV resource/configuration/image/release contracts. Config updates retain signing keys and data. Uncertain publication is observed by its existing operation identity rather than replayed.
