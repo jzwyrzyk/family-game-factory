@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -234,7 +233,6 @@ def verify_retry_predecessor(cloud, manifest, retry, root):
     resolved = provenance.get('resolvedStorageSource', {})
     declared = build.get('source', {}).get('storageSource', {})
     hashes = provenance.get('fileHashes', {})
-    archive_hash = base64.b64encode(bytes.fromhex(archive_sha)).decode()
     require(archive_sha == original['sourceArchiveSha256']
             and resolved.get('bucket') == manifest['projectId'] + '-build-source'
             and isinstance(resolved.get('object'), str) and resolved['object'].startswith('source/')
@@ -242,7 +240,7 @@ def verify_retry_predecessor(cloud, manifest, retry, root):
             and all(declared.get(key) == resolved.get(key) for key in ('bucket', 'object'))
             and (not declared.get('generation') or str(declared['generation']) == str(resolved['generation']))
             and isinstance(hashes, dict) and len(hashes) == 1
-            and any(entry.get('type') == 'SHA256' and entry.get('value') == archive_hash
+            and any(entry.get('type') == 'SHA256' and images.matches_archive_sha256(entry.get('value'), archive_sha)
                     for entry in next(iter(hashes.values())).get('fileHash', [])),
             'DEV_IMAGE_ORIGINAL_SERVICES_SOURCE_PROVENANCE_REQUIRED')
     app = images.verify_existing_build(manifest, cloud, original_submission(cloud, manifest, retry, 'app'), root)

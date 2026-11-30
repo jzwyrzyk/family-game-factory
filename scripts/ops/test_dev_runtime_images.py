@@ -221,6 +221,24 @@ class ImageExecutionTests(unittest.TestCase):
             verifier.assert_not_called()
             self.assertEqual(cloud.records, {})
 
+    def test_services_retry_accepts_urlsafe_original_archive_sha256_only_when_bytes_match(self):
+        manifest = {**TARGET, 'sourceSha': CANDIDATE}
+        digest = 'c5426d18d3126c03d062505b03be4ed56be65f2fa70dfa3f9a4c02588d5aad1f'
+        cloud = self.RetryEvidence(manifest)
+        cloud.original['services']['sourceArchiveSha256'] = digest
+        entry = next(iter(cloud.failed_build['sourceProvenance']['fileHashes'].values()))['fileHash'][0]
+        entry['value'] = base64.urlsafe_b64encode(bytes.fromhex(digest)).decode('ascii')
+        app = {**cloud.original['app'], 'verified': True, 'images': {'fixture': 'app'}}
+        with patch.object(runtime.images, 'reviewed_archive', return_value=(Path('source.tgz'), digest)), \
+             patch.object(runtime.images, 'verify_existing_build', return_value=app) as verifier:
+            result = runtime.verify_retry_predecessor(cloud, manifest, RETRY, runtime.ROOT)
+            self.assertEqual(result['buildId'], APP_BUILD_ID)
+            verifier.assert_called_once()
+            entry['value'] = base64.urlsafe_b64encode(bytes.fromhex('1' * 64)).decode('ascii')
+            with self.assertRaisesRegex(runtime.planner.DevError, 'ORIGINAL_SERVICES_SOURCE_PROVENANCE_REQUIRED'):
+                runtime.verify_retry_predecessor(cloud, manifest, RETRY, runtime.ROOT)
+            verifier.assert_called_once()
+
     def test_intent_create_precedes_submission_and_stops_repeat_dispatch(self):
         approved = proposal()
         cloud = self.Evidence()
