@@ -30,7 +30,7 @@ class RepairQualificationTests(unittest.TestCase):
         self.current = patch.object(images.protected, 'current_main').start()
         self.legacy = patch.object(images, 'github', return_value=original_pr()).start()
         self.identity = patch.object(images.environment_github, 'reviewed_dev_repair', return_value=True, create=True).start()
-        self.hold = patch.object(images.environment_github,'_dev_only_followup',return_value=True).start()
+        self.files = patch.object(images.environment_github, '_files', return_value={}).start()
         self.addCleanup(patch.stopall)
         runs = {images.ci_evidence.WORKFLOW:200,'.github/workflows/documentation.yml':201,
                 '.github/workflows/jems-operations-contracts.yml':202}
@@ -54,10 +54,10 @@ class RepairQualificationTests(unittest.TestCase):
         self.assertEqual(images.qualify_image_source(REQUEST,self.api),'release')
         self.assertEqual(self.current.call_count,4)
         self.assertEqual(self.identity.call_count,2)
-        self.assertEqual(self.hold.call_count,2)
+        self.assertEqual(self.files.call_count,4)
         self.full.assert_called_once_with(self.api,REPAIR,'release',None,review_profile_path=images.ci_evidence.RUNTIME_REVIEW_PROFILE)
         self.assertEqual(update.qualify_source({**REQUEST,'operation':'prepare'},self.api),self.hashes)
-        self.hold.side_effect=AssertionError('unexpected descendant check for the repair itself')
+        self.files.side_effect=AssertionError('unexpected descendant check for the repair itself')
         self.assertEqual(images.qualify_image_source({**REQUEST,'source':REPAIR},self.api),'release')
 
     def test_creator_keeps_original_contract_and_unreviewed_merge_is_rejected(self):
@@ -70,14 +70,11 @@ class RepairQualificationTests(unittest.TestCase):
         self.full.assert_not_called()
 
     def test_later_main_must_be_held_and_descend_from_the_repair(self):
-        self.hold.return_value=False
+        endpoint=f'{PREFIX}/compare/{REPAIR}...{SOURCE}'
+        self.records[endpoint]={'status':'diverged','merge_base_commit':{'sha':LEGACY}}
         with self.assertRaisesRegex(images.planner.DevError,'NOT_IN_HELD_MAIN'):
             images.qualify_image_source(REQUEST,self.api)
         self.full.assert_not_called()
-        self.hold.return_value=True
-        self.records[f'{PREFIX}/compare/{REPAIR}...{SOURCE}']['merge_base_commit']['sha']=LEGACY
-        with self.assertRaisesRegex(images.planner.DevError,'NOT_IN_HELD_MAIN'):
-            images.qualify_image_source(REQUEST,self.api)
 
     def test_original_release_preserves_its_installed_checks(self):
         with patch.object(images,'verify_current',return_value='release') as original:
@@ -144,5 +141,21 @@ class RepairQualificationTests(unittest.TestCase):
                 renewal.renew(cloud,SOURCE,REPAIR,NEW,CONDITION,plan['planSha256'],now=NOW)
         verify.assert_called_once_with(REQUEST)
         self.assertEqual(cloud.writes,[])
+
+class RepairOperatorTests(unittest.TestCase):
+    def test_descendant_that_restores_old_app_stays_held_but_cannot_release_repair(self):
+        from test_dev_repair_hold import RepairRepository, MERGE, LATER
+        api=RepairRepository()
+        request={'candidate':MERGE,'source':LATER}
+        g=images.environment_github
+        with patch.object(g,'DEV_REPAIR_REGISTRY',api.app_registry), \
+             patch.object(images,'github',return_value=original_pr()), patch.object(images.protected,'current_main'):
+            self.assertEqual(images.verify_update_candidate(request,api),'release')
+            for path in g.DEV_REPAIR_BLOBS:
+                api.tree(LATER)[path]=api.tree(LEGACY)[path]
+            self.assertTrue(g._dev_only_followup(api,LATER))
+            with self.assertRaisesRegex(images.planner.DevError,'OPERATOR_CHANGED_APPLICATION'):
+                images.verify_update_candidate(request,api)
+
 
 if __name__=='__main__': unittest.main()

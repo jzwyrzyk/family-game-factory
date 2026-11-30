@@ -152,9 +152,13 @@ def verify_update_candidate(request, api=None):
     api = api or environment_github.GitHub()
     require(environment_github.reviewed_dev_repair(api, candidate), 'DEV_IMAGE_REVIEWED_REPAIR_REQUIRED')
     if source != candidate:
-        comparison = api.request(f'{environment_github.PREFIX}/compare/{candidate}...{source}')
-        require(comparison.get('status') == 'ahead' and comparison.get('merge_base_commit', {}).get('sha') == candidate
-                and environment_github._dev_only_followup(api, source), 'DEV_IMAGE_REPAIR_NOT_IN_HELD_MAIN')
+        require(environment_github._descends_from(api, source, candidate), 'DEV_IMAGE_REPAIR_NOT_IN_HELD_MAIN')
+        # Both the old and repaired applications are intentionally held out of TEST.
+        # The operator must specifically retain the repaired application, including file modes.
+        delta = environment_github._file_delta(environment_github._files(api, candidate),
+                                               environment_github._files(api, source))
+        require(all(environment_github._dev_only_operation_path(path) for path in delta),
+                'DEV_IMAGE_REPAIR_OPERATOR_CHANGED_APPLICATION')
     protected.current_main(source)
     return 'release'
 
