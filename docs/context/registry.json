@@ -898,10 +898,10 @@
         "scripts/environments/ci_evidence.py"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:46:15.590Z",
-      "sourceDigest": "cd3aac451cd4e59dbbbb73d6baed679728433176d01cecb1c263e95960ccd0eb",
+      "reviewedAt": "2026-11-30T08:21:26.814Z",
+      "sourceDigest": "f7e78cd8da58fe9f09d3628edad373005e243369cb76a7177c5c04f8c97ae3cc",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the fixed runtime companion branch and exact parent, tree and blob gates for the unchanged PR226 application source. Added a meaningful conflicted-runtime-profile test proving full companion PR plus later exact-head first-attempt receipts remain necessary, arbitrary static fallback fails, and older, rerun, failed or wrong-parent evidence is rejected. All29 CI-evidence fixtures pass with the legacy static profile retained.",
+      "reviewReason": "Reviewed the narrow dirty-PR metadata fix and its allowed-baseline, clean-PR, repository/ref/type and final-readback regressions; updated exact installed/resolved verifier blobs without changing candidate source, CI policy or expanded commands, both full first-attempt receipts, or the default static profile.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T07:58:29.661Z",
-      "sourceDigest": "1c3dc9be23c2e5d0da76175fda663ec376a6acb077cba163330f8b390515559e",
+      "reviewedAt": "2026-11-30T08:21:26.492Z",
+      "sourceDigest": "7057c520816b3182ad0a3d9a0b2b3074a22d3dbb1443cf3c9e144c47d504e27a",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the fixture-only successor2079 to held applicatione5 after its isolated tablet artwork asset-resolution failure. Repinned only the exact runtime candidate source/tree and runbook examples; installed and reviewed CI policy, expanded commands, allowed companion resolution and all runtime bytes remain unchanged. Fresh source-specific first-attempt hosted evidence is still required, and cloud authority, environment protections and dispatcher installation remain paused.",
+      "reviewReason": "Documented the observed held PR base cache after operations integration and the exact protected-baseline exception; companion parents and current-main readbacks remain mandatory, with source 2079be2, data compatibility limits, installation authority and rollout gates unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
