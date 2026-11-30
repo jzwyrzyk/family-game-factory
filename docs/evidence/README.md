@@ -22,6 +22,12 @@ The bounded [static TEST hold](../development/DEV-TEST-PROD.md#static-test-hold-
 
 The learner browser suite checks usable workspace dimensions, the viewport and clipping ancestors, and five unobstructed hit points before it taps or clicks a control. On entry, all six First steps controls must pass without scrolling. Longer programs use coordinate wheel or touch input. Each of the eight viewport journeys captures the initial palette and the edited sequence. The zoom check uses Chromium’s own page zoom in a disposable profile. The [Creation Studio acceptance record](../creation-studio/ACCEPTANCE.md#responsive-coding-workspace--november-25-2026) pairs these captures with the reproduced baseline and documents the revised stage-size requirements.
 
+## Saved native games after reloading
+
+The storage-preview browser test opens a synthetic library of 30 games and a 126-version history. It holds real indexed reads during navigation and pagination, then checks the page order, retained versions, playable mechanics and original local bytes. Desktop exercises the pointer and tablet exercises keyboard activation. [Native storage UI fixture](../../tests/storage-native-ui.cjs)
+
+On reload the fixture requires both Live Remix and the builder to be ready within 30 seconds. If the existing single-writer dialog appears, the fixture can use **Try this tab** once after confirming the fixture tab is alone and the origin writer lock is free. A separate controlled reload holds that same lock in a second document and checks that recovery stays blocked until release. Failure output records readiness flags and request counts. The protected WebKit workflow runs this fixture against its own built checkout. [Writer and recovery contract](../rewards/README.md)
+
 ## CI architecture and performance
 
 For the Phase 2 workflow inventory, current editing command, partition timings and baseline sampling, read [Development validation](DEVELOPMENT-VELOCITY.md). The dated observations below retain their original sources and scope.

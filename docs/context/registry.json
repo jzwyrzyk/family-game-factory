@@ -366,10 +366,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:29:05.171Z",
-      "sourceDigest": "afa366f95f325ee129bdc9d8789e141aac3e32404d53e53b6b5d642f38c072dd",
+      "reviewedAt": "2026-11-30T21:10:37.237Z",
+      "sourceDigest": "9f1b5583b220c504fdcdb54440d95afd717aba7885079e086c6ab0c9cd841736",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated the brand placement map for Creative Studio Practice links, open-scene starter, design gallery and gem-gate thumbnail. Removed superseded detached cards and dormant Home CSS fallback images; rendered Home continues using its approved Journey workshop. Existing functional scene imagery and exact logo stay intact.",
+      "reviewReason": "Documented native My Creations pagination, current-player read ownership, stable ordering, focused keyboard continuation and recovery after a failed page read.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T20:34:47.617Z",
-      "sourceDigest": "c9241ad8a97e8801f9efe8b8f9e73ceecdd34c3104f72dda363e2f326100833c",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The stored-scene fixture now verifies keyboard pagination with the protected concurrent-request preview tests present. The existing evidence contract already records both verification scopes.",
+      "reviewedAt": "2026-11-30T21:10:38.175Z",
+      "sourceDigest": "93083396b219d5bb13183b635b133be9bf26c9cc605353946b6b49d29e59ba27",
+      "reviewOutcome": "updated",
+      "reviewReason": "Documented bounded native reload readiness, real writer contention and normal recovery, pointer and keyboard pagination under controlled indexed reads, and retained synthetic original bytes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

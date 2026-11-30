@@ -49,6 +49,10 @@ The source owners remain the [Studio navigation](../../src/studio/ui.ts), [origi
 - Nielsen Norman Group, [Visual design principles](https://www.nngroup.com/articles/principles-visual-design/): use scale, contrast, proximity and balance to organize attention.
 - W3C [WCAG 2.2](https://www.w3.org/TR/wcag/): minimum target-size and focus guidance; this implementation intentionally targets larger, 44px actions for child touch use.
 
+## Saved playable remixes in My Creations
+
+In Arcade, **My Creations → My playable remixes** opens the current player's saved games. A prepared device displays up to 24 games on its first page. Opening the collection clears the previous controls while the fresh page loads. **Show more games** appends the next page once and preserves the order of the games already visible. If a read fails, the same button can try again. When activated with the keyboard, it moves focus to the first added game if the player still has focus on the button. Moving away or changing players cancels publication from the previous collection.
+
 ## Automated and manual gates
 
 - `npm test` must pass at the exact PR head, including the `tests/homepage-entry.cjs` contract, existing Studio/voice/continuity/learning/game suites and explicit old Arcade regression tests.
