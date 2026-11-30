@@ -16,8 +16,8 @@
   "resolutionBranch": "ops/dev-runtime-resolution-226",
   "resolvedBlobs": {
     "scripts/environments/ci_evidence.py": {
-      "installed": ["22aa42115f9ef8c6e6316958924ded682e56405e"],
-      "resolved": "69c236163e0f78b6a1522c934d5627d5f6622a89"
+      "installed": ["f37fa44a2af8d9b4d0bfd2b2e09dea6e1cff06ba"],
+      "resolved": "5a62ce1d2c1dddd8394b17c74093db1986e6ba1f"
     }
   }
 }
