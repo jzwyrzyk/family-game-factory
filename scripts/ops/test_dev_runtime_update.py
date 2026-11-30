@@ -135,7 +135,7 @@ class DocumentationPairTests(unittest.TestCase):
 
     def test_merged_candidate_still_requires_every_other_check_and_full_ci(self):
         with patch.object(update.protected, 'current_main'), \
-             patch.object(update.image_ops, 'verify_current', return_value='release'), \
+             patch.object(update.image_ops, 'verify_update_candidate', return_value='release'), \
              patch.object(update.environment_github, 'required_checks_pass', return_value=True) as others, \
              patch.object(update.ci_evidence, 'verify_full_ci', return_value={'full': True}) as full:
             r = request(candidate=self.source)
@@ -158,7 +158,7 @@ class UpdateTests(unittest.TestCase):
     def setUp(self):
         self.cloud = EvidenceCloud()
         self.provenance = patch.object(update.release, 'verify_build_receipts').start()
-        self.current = patch.object(update.image_ops, 'verify_current', return_value='dev').start()
+        self.current = patch.object(update.image_ops, 'verify_update_candidate', return_value='dev').start()
         self.review = patch.object(update.protected, 'verify_owner_review').start()
         self.addCleanup(patch.stopall)
 
@@ -210,23 +210,26 @@ class UpdateTests(unittest.TestCase):
 
     def test_merged_release_uses_complete_exact_source_ci_and_rechecks_identity(self):
         api = object()
+        candidate = update.environment_github.DEV_ONLY_MERGED_SOURCE
+        self.addCleanup(patch.stopall)
+        patch.object(update, 'merged_documentation_checks_pass', return_value=True).start()
         self.current.return_value = 'release'
         with patch.object(update.protected, 'current_main'), \
              patch.object(update.environment_github, 'required_checks_pass', return_value=True), \
              patch.object(update.ci_evidence, 'verify_full_ci', return_value={'full': True}) as verify:
-            self.assertEqual(update.qualify_source(request(), api), {'full': True})
-            verify.assert_called_once_with(api, CANDIDATE, 'release', None,
+            self.assertEqual(update.qualify_source(request(candidate=candidate), api), {'full': True})
+            verify.assert_called_once_with(api, candidate, 'release', None,
                                           review_profile_path=update.ci_evidence.RUNTIME_REVIEW_PROFILE)
             self.assertEqual(self.current.call_count, 2)
             self.current.side_effect = ['release', 'dev']
             with self.assertRaisesRegex(update.planner.DevError, 'SOURCE_CHANGED_DURING_CI'):
-                update.qualify_source(request(), api)
+                update.qualify_source(request(candidate=candidate), api)
         self.current.side_effect = None
         self.current.return_value = 'release'
         with patch.object(update.protected, 'current_main'), \
              patch.object(update.environment_github, 'required_checks_pass', return_value=False), \
              patch.object(update.ci_evidence, 'verify_full_ci') as verify, self.assertRaises(update.planner.DevError):
-            update.qualify_source(request(), api)
+            update.qualify_source(request(candidate=candidate), api)
         verify.assert_not_called()
 
     def test_config_provider_or_exact_receipt_changes_stop_before_writes(self):
@@ -330,7 +333,7 @@ class AuthorityTests(unittest.TestCase):
         cloud = self.cloud()
         allowed = ('run', 'services', 'update', 'jems-dev-app', '--region', TARGET['region'], '--image',
                    PREVIOUS['images']['app'], '--no-traffic', '--revision-suffix', 'fixture')
-        with patch.object(update.image_ops.Cloud, 'run') as run, patch.object(update.image_ops, 'verify_current') as current:
+        with patch.object(update.image_ops.Cloud, 'run') as run, patch.object(update.image_ops, 'verify_update_candidate') as current:
             for args in (('secrets', 'versions', 'access', '1'), ('run', 'deploy', 'jems-dev-app'),
                          (*allowed, '--set-env-vars', 'DANGEROUS=true'),
                          (*allowed[:3], 'other-service', *allowed[4:]),

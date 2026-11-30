@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from itertools import pairwise
 import json
 import os
 from pathlib import Path
@@ -49,6 +50,42 @@ DIRECTORY_MARKER = "<!-- jems-environment-directory:v1 -->"
 DEV_ONLY_MAIN_PARENT = "3da283d718b851e18cbc1dc661c76140d0e8617c"
 DEV_ONLY_REVIEWED_HEAD = "a764ca525db4e7b0862a9ea0aab1d174a7825bee"
 DEV_ONLY_MERGED_SOURCE = "66daca7047b84ec1815d64519f85c922751087b9"
+# The app-only head and blob transitions are reviewed before the hold is installed.
+DEV_REPAIR_PR = 267
+DEV_REPAIR_BRANCH = "fix/dev-scene-shelf-pagination"
+DEV_REPAIR_BASE = "eb1e917b9421434b923caefc89ca7961cdc4e6cf"
+DEV_REPAIR_CHECKPOINTS = (
+    "24cc6e1d9fb6ca5a1d8d74ddf9221ce96e1f12d2",
+    "2e997fab9a5af779356cacb8f9db423f66daee1c",
+    "8030b6960404666a410acf68f2bb07bcc025a287",
+)
+DEV_REPAIR_ORIGINAL_HEAD = DEV_REPAIR_CHECKPOINTS[-1]
+DEV_REPAIR_BLOBS = {
+    "src/creation/ui.ts": ("f1f5ae1c610a587f1870cef0905f171d8b5d62e2", "0c87f2a5e359b439f84336343b3f0b23d502094d"),
+    "tests/storage-creation-ui.cjs": ("dbf0e7c82c2d53f99a099de470c7dcc51852aaf2", "cc787fdc8b2e7a71bfb18bd07571754ee0bcde96"),
+    "docs/creation-studio/README.md": ("188492604df1c27390795445042e362e3ced178d", "8fe2b6b3ade8c4c58c2f2be71eaadf71a141bf2a"),
+}
+DEV_REPAIR_REGISTRY = "5c9a17ae6700907702b9d36ba235552878e33e1d"
+# This harness change is an immutable two-file commit on the protected #268 merge.
+DEV_PREVIEW_BASE = "9749d9389ade157e85b9cc1f241e5ce1ca9e110b"
+DEV_PREVIEW_HEAD = "8322ee79ff4f83aba644693a30ff0458551e9452"
+DEV_PREVIEW_BLOBS = {
+    "tests/environments/deployed-smoke.cjs": ("d921c028097a95fed797b73f55684b81b8aa43a7", "3c061b5d307ffe314c04d4e228649531b68c2341"),
+    "tests/environments/deployed-smoke.test.cjs": ("83bc14c2ccec6e5b0fc3e8d04996d66df4f7860c", "50334f870878b68e7b131fc17d95d8d3b96c286b"),
+}
+DEV_PREVIEW_VALIDATION = {
+    "sourceDigest": "2f47643e61e4f843b8066ecbc918a9fee47b5bfea2406164b6c718d47e5d4cda",
+    "reviewedAt": "2026-11-30T20:34:47.610Z",
+    "reviewOutcome": "updated",
+    "reviewReason": "The deployed preview evidence contract describes authenticated DEV request teardown and its two-request Chromium regression. The established TEST request path retains its existing behavior."
+}
+DEV_INTEGRATED_VALIDATION = {
+    "sourceDigest": "c9241ad8a97e8801f9efe8b8f9e73ceecdd34c3104f72dda363e2f326100833c",
+    "reviewedAt": "2026-11-30T20:34:47.617Z",
+    "reviewOutcome": "unchanged",
+    "reviewReason": "The stored-scene fixture now verifies keyboard pagination with the protected concurrent-request preview tests present. The existing evidence contract already records both verification scopes."
+}
+DOC_REGISTRY = "docs/context/registry.json"
 DEV_ONLY_OPERATION_FILES = frozenset({
     "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
     "docs/development/DEV-TEST-PROD.md", "docs/evidence/README.md",
@@ -240,32 +277,197 @@ def _dev_only_operation_path(path: str) -> bool:
             or (path.startswith(".github/workflows/jems-dev-") and path.endswith(".yml")))
 
 
+def _descends_from(api: GitHub, source: str, ancestor: str) -> bool:
+    if source == ancestor:
+        return True
+    comparison = api.request(f"{PREFIX}/compare/{ancestor}...{source}")
+    if not isinstance(comparison, dict) or comparison.get("status") not in ("ahead", "behind", "diverged"):
+        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
+    merge_base = comparison.get("merge_base_commit")
+    if not isinstance(merge_base, dict):
+        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
+    ahead = comparison["status"] == "ahead"
+    if ahead != (sha(merge_base.get("sha")) == ancestor):
+        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
+    return ahead
+
+
+def _files(api: GitHub, source: str) -> dict:
+    try:
+        rows = ci_evidence.tree(api, ci_evidence.commit(api, source))
+    except (ci_evidence.EvidenceError, KeyError, TypeError, AttributeError):
+        raise GitHubError("STATIC_TEST_HOLD_TREE_UNVERIFIED") from None
+    valid = (("040000", "tree"), ("100644", "blob"), ("100755", "blob"),
+             ("120000", "blob"), ("160000", "commit"))
+    if any(row[:2] not in valid for row in rows.values()):
+        raise GitHubError("STATIC_TEST_HOLD_TREE_UNVERIFIED")
+    return {path: row for path, row in rows.items() if row[1] != "tree"}
+
+
+def _file_delta(before: dict, after: dict) -> dict:
+    return {path: (before.get(path), after.get(path)) for path in before.keys() | after.keys()
+            if before.get(path) != after.get(path)}
+
+
+def _reviewed_file_delta(blobs: dict) -> dict:
+    return {path: (("100644", "blob", old), ("100644", "blob", new))
+            for path, (old, new) in blobs.items()}
+
+
+def _application_delta(before: dict, after: dict) -> dict:
+    return {path: change for path, change in _file_delta(before, after).items()
+            if not _dev_only_operation_path(path)}
+
+
+def _inherits_reviewed_preview(api: GitHub, source: str) -> bool:
+    if not _descends_from(api, source, DEV_PREVIEW_HEAD):
+        return False
+    if _commit_parents(api, DEV_PREVIEW_HEAD) != [DEV_PREVIEW_BASE]:
+        raise GitHubError("DEV_PREVIEW_HARNESS_ANCESTRY_UNVERIFIED")
+    return True
+
+
+def _repair_pr(api: GitHub) -> dict:
+    pr = api.request(f"{PREFIX}/pulls/{positive_int(DEV_REPAIR_PR, 'PR_NUMBER')}")
+    if not isinstance(pr, dict) or pr.get("number") != DEV_REPAIR_PR:
+        raise GitHubError("DEV_REPAIR_PR_UNVERIFIED")
+    for side, ref in (("base", "main"), ("head", DEV_REPAIR_BRANCH)):
+        branch = pr.get(side)
+        if not isinstance(branch, dict) or branch.get("ref") != ref or not _same_repository(branch.get("repo")):
+            raise GitHubError("DEV_REPAIR_PR_UNVERIFIED")
+        sha(branch.get("sha"))
+    if (pr.get("state") != "closed" or pr.get("merged") is not True
+            or pr.get("draft") is not False):
+        raise GitHubError("DEV_REPAIR_PR_UNVERIFIED")
+    try:
+        ci_evidence.timestamp(pr.get("merged_at"))
+    except ci_evidence.EvidenceError:
+        raise GitHubError("DEV_REPAIR_PR_UNVERIFIED") from None
+    sha(pr.get("merge_commit_sha"))
+    return pr
+
+
+def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protected_base: dict,
+                       preview: bool) -> str:
+    # Compose the protected registry with the already reviewed evidence fields in
+    # the app-only head. The ordinary docs checker also verifies their digests.
+    try:
+        before, app, protected = (ci_evidence.policy_json(api, tree, DOC_REGISTRY)[0]
+                                  for tree in (original_base, original, protected_base))
+        for area_id in ("creation", "validation"):
+            old_area, app_area, target_area = (
+                [row for row in registry["areas"] if row["id"] == area_id]
+                for registry in (before, app, protected))
+            if len(old_area) != 1 or len(app_area) != 1 or len(target_area) != 1:
+                raise ValueError
+            if preview and area_id == "validation":
+                if target_area[0] != {**old_area[0], **DEV_PREVIEW_VALIDATION}:
+                    raise ValueError
+                target_area[0].update(DEV_INTEGRATED_VALIDATION)
+            else:
+                if target_area != old_area:
+                    raise ValueError
+                for field in ("sourceDigest", "reviewedAt", "reviewOutcome", "reviewReason"):
+                    target_area[0][field] = app_area[0][field]
+        data = (json.dumps(protected, ensure_ascii=False, indent=2) + "\n").encode()
+        return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise GitHubError("DEV_REPAIR_REGISTRY_UNVERIFIED") from None
+
+
+def _verify_repair_merge(api: GitHub, pr: dict, held: dict) -> None:
+    merged, base, head = pr["merge_commit_sha"], pr["base"]["sha"], pr["head"]["sha"]
+    if (_commit_parents(api, merged) != [base, head]
+            or any(_commit_parents(api, child) != [parent]
+                   for parent, child in pairwise((DEV_REPAIR_BASE, *DEV_REPAIR_CHECKPOINTS)))
+            or (head != DEV_REPAIR_ORIGINAL_HEAD and _commit_parents(api, head) != [DEV_REPAIR_ORIGINAL_HEAD, base])
+            or not _descends_from(api, base, DEV_REPAIR_BASE)
+            or not _descends_from(api, DEV_REPAIR_BASE, DEV_ONLY_MERGED_SOURCE)):
+        raise GitHubError("DEV_REPAIR_PARENTS_UNVERIFIED")
+
+    expected = _reviewed_file_delta(DEV_REPAIR_BLOBS)
+    original_base = _files(api, DEV_REPAIR_BASE)
+    original = _files(api, DEV_REPAIR_ORIGINAL_HEAD)
+    original_delta = _file_delta(original_base, original)
+    original_registry = original_delta.pop(DOC_REGISTRY, None)
+    if (original_delta != expected or not original_registry
+            or original_registry[0] is None or original_registry[0][:2] != ("100644", "blob")
+            or original_registry[1] != ("100644", "blob", DEV_REPAIR_REGISTRY)):
+        raise GitHubError("DEV_REPAIR_ORIGINAL_TREE_UNVERIFIED")
+
+    base_tree = _files(api, base)
+    preview = _inherits_reviewed_preview(api, base)
+    expected_base = _reviewed_file_delta(DEV_PREVIEW_BLOBS) if preview else {}
+    if _application_delta(held, base_tree) != expected_base:
+        raise GitHubError("DEV_REPAIR_MERGE_BASE_UNVERIFIED")
+    try:
+        if ci_evidence.commit(api, head)["tree"]["sha"] != ci_evidence.commit(api, merged)["tree"]["sha"]:
+            raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
+    except (ci_evidence.EvidenceError, KeyError, TypeError, AttributeError):
+        raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED") from None
+    expected[DOC_REGISTRY] = (base_tree.get(DOC_REGISTRY),
+                              ("100644", "blob", _reviewed_registry(api, original_base, original, base_tree, preview)))
+    if _file_delta(base_tree, _files(api, merged)) != expected:
+        raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
+    after = _repair_pr(api)
+    if (after["merge_commit_sha"], after["base"]["sha"], after["head"]["sha"]) != (merged, base, head):
+        raise GitHubError("DEV_REPAIR_PR_CHANGED")
+
+
+def reviewed_dev_repair(api: GitHub, candidate: str) -> bool:
+    """Verify the exact repaired app merge. The caller separately verifies release CI and current main."""
+    pr = _repair_pr(api)
+    if pr["merge_commit_sha"] != sha(candidate):
+        return False
+    _verify_repair_merge(api, pr, _files(api, DEV_ONLY_MERGED_SOURCE))
+    return True
+
+
+def _has_repair_parents(api: GitHub, source: str) -> bool:
+    parents = _commit_parents(api, source)
+    if len(parents) != 2:
+        return False
+    base, head = parents
+    if head in DEV_REPAIR_CHECKPOINTS:
+        return True
+    if base == DEV_ONLY_MERGED_SOURCE:
+        return False
+    synced = _commit_parents(api, head)
+    return len(synced) == 2 and synced[0] in DEV_REPAIR_CHECKPOINTS and synced[1] == base
+
+
 def _dev_only_followup(api: GitHub, source: str) -> bool:
     if source == DEV_ONLY_MERGED_SOURCE:
         return True
-    comparison = api.request(f"{PREFIX}/compare/{DEV_ONLY_MERGED_SOURCE}...{source}")
-    if not isinstance(comparison, dict) or comparison.get("status") not in ("ahead", "identical", "behind", "diverged"):
-        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
-    merge_base = comparison.get("merge_base_commit", {})
-    if not isinstance(merge_base, dict):
-        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
-    base = sha(merge_base.get("sha"))
-    if comparison["status"] in ("behind", "diverged"):
-        if base == DEV_ONLY_MERGED_SOURCE:
-            raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
+    if not _descends_from(api, source, DEV_ONLY_MERGED_SOURCE):
         return False
-    if base != DEV_ONLY_MERGED_SOURCE:
-        raise GitHubError("STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED")
-    try:
-        held = ci_evidence.tree(api, ci_evidence.commit(api, DEV_ONLY_MERGED_SOURCE))
-        current = ci_evidence.tree(api, ci_evidence.commit(api, source))
-    except (ci_evidence.EvidenceError, KeyError, TypeError, AttributeError):
-        raise GitHubError("STATIC_TEST_HOLD_TREE_UNVERIFIED") from None
-    # Complete recursive trees avoid the compare endpoint's changed-file cap.
-    held = {path: row for path, row in held.items() if row[1] != "tree"}
-    current = {path: row for path, row in current.items() if row[1] != "tree"}
-    changed = {path for path in held.keys() | current.keys() if held.get(path) != current.get(path)}
-    return all(_dev_only_operation_path(path) for path in changed)
+    held, current = _files(api, DEV_ONLY_MERGED_SOURCE), _files(api, source)
+    application = _application_delta(held, current)
+    preview_delta = _reviewed_file_delta(DEV_PREVIEW_BLOBS)
+    if preview_delta.items() <= application.items():
+        other = {path: change for path, change in application.items() if path not in preview_delta}
+        if _inherits_reviewed_preview(api, source):
+            application = other
+        elif not other or other == _reviewed_file_delta(DEV_REPAIR_BLOBS):
+            raise GitHubError("DEV_PREVIEW_HARNESS_ANCESTRY_UNVERIFIED")
+    if not application:
+        return True
+    if application != _reviewed_file_delta(DEV_REPAIR_BLOBS):
+        # A sync of the exact app branch onto the installed operations base
+        # must never send unexpected sources to TEST, even before PR readback.
+        parents = _commit_parents(api, source)
+        if (len(parents) == 2 and parents[0] == DEV_PREVIEW_BASE
+                and _inherits_reviewed_preview(api, parents[1])):
+            raise GitHubError("DEV_PREVIEW_HARNESS_TREE_UNVERIFIED")
+        if _has_repair_parents(api, source):
+            raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
+        return False
+    # Exact repair bytes are never routed to TEST during a GitHub metadata lag.
+    pr = _repair_pr(api)
+    _verify_repair_merge(api, pr, held)
+    if not _descends_from(api, source, pr["merge_commit_sha"]):
+        raise GitHubError("DEV_REPAIR_DESCENT_UNVERIFIED")
+    return True
 
 
 def _current_target(api: GitHub, source: str) -> tuple[str, int | None]:

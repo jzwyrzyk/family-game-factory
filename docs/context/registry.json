@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T20:04:53.030Z",
-      "sourceDigest": "6bf198060451721001546120ac0b4db368d11ad9277fa716d025f61412f97b91",
+      "reviewedAt": "2026-11-30T20:34:47.617Z",
+      "sourceDigest": "c9241ad8a97e8801f9efe8b8f9e73ceecdd34c3104f72dda363e2f326100833c",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The prepared-scene browser command adds focus assertions to its existing journey. The CI evidence format, workflow, command selection and validation policy retain their documented behavior.",
+      "reviewReason": "The stored-scene fixture now verifies keyboard pagination with the protected concurrent-request preview tests present. The existing evidence contract already records both verification scopes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T18:11:29.201Z",
-      "sourceDigest": "a5f52bf213c219498ad0fb3b5a25babc0d4ff9a0e4c94dee90e48931a16425ac",
+      "reviewedAt": "2026-11-30T20:36:19.981Z",
+      "sourceDigest": "25e4233d44710137d06326bc7c8a2a3bf5dd8fd98081e2b75803cd18a101d2fd",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the DEV updater stop on the scheduled documentation check and the reviewed-source procedure verifying both exact successful checks before merged-source qualification.",
+      "reviewReason": "The release ledger records the protected DEV test hold and preview failure, and the runtime procedure documents the exact two-file exception and validation review reconciliation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

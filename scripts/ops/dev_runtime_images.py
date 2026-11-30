@@ -20,7 +20,15 @@ import dev_foundation_plan as planner
 import dev_images as images
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts/environments'))
+import ci_evidence
+import github as environment_github
+
 PR = 226
+NATIVE_CHECK = {'context': 'auth-contract', 'integration_id': 15368}
+NATIVE_WORKFLOW = '.github/workflows/trusted-device-security.yml'
+NATIVE_WORKFLOW_ID = 422646577
+NATIVE_STORAGE_STEP = 'WebKit transactional storage and complete recovery'
 ENVIRONMENT = 'jems-dev-runtime-images'
 WORKFLOW_PATH = f'.github/workflows/{ENVIRONMENT}.yml'
 WORKFLOW = f'{planner.REPOSITORY}/{WORKFLOW_PATH}@refs/heads/main'
@@ -128,6 +136,106 @@ def verify_current(request):
         kind = 'release'
     require(candidate_record(github(f'pulls/{PR}')) == current, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
     protected.current_main(request['source'])
+    return kind
+
+
+def verify_update_candidate(request, api=None):
+    """Allow the existing #226 inputs or just the one reviewed repair merge."""
+    candidate, source = request.get('candidate'), request.get('source')
+    require(all(isinstance(s, str) and re.fullmatch(r'[a-f0-9]{40}', s) for s in (candidate, source)),
+            'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
+    if candidate == environment_github.DEV_ONLY_MERGED_SOURCE:
+        return verify_current(request)
+    # The historical draft lane still verifies its original live PR and exact head.
+    original = candidate_record(github(f'pulls/{PR}'))
+    if original['state'] == 'open':
+        return verify_current(request)
+    require(original['state'] == 'closed' and original['merged'] is True and original['draft'] is False
+            and original['merge'] == environment_github.DEV_ONLY_MERGED_SOURCE, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    protected.current_main(source)
+    api = api or environment_github.GitHub()
+    require(environment_github.reviewed_dev_repair(api, candidate), 'DEV_IMAGE_REVIEWED_REPAIR_REQUIRED')
+    if source != candidate:
+        require(environment_github._descends_from(api, source, candidate), 'DEV_IMAGE_REPAIR_NOT_IN_HELD_MAIN')
+        # Both the old and repaired applications are intentionally held out of TEST.
+        # The operator must specifically retain the repaired application, including file modes.
+        delta = environment_github._file_delta(environment_github._files(api, candidate),
+                                               environment_github._files(api, source))
+        require(all(environment_github._dev_only_operation_path(path) for path in delta),
+                'DEV_IMAGE_REPAIR_OPERATOR_CHANGED_APPLICATION')
+    protected.current_main(source)
+    return 'release'
+
+
+def repaired_native_storage(row, job, run):
+    run_id, job_id = run['id'], row['id']
+    api_base = f'https://api.github.com/{environment_github.PREFIX}'
+    run_url = f'{api_base}/actions/runs/{run_id}'
+    run_page = f'https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}'
+    job_page = f'{run_page}/job/{job_id}'
+    require(run.get('workflow_id') == NATIVE_WORKFLOW_ID and run.get('url') == run_url
+            and run.get('html_url') == run_page and job.get('run_url') == run_url
+            and job.get('url') == f'{api_base}/actions/jobs/{job_id}' and job.get('html_url') == job_page
+            and row.get('html_url') == job_page and row.get('url') == f'{api_base}/check-runs/{job_id}',
+            'DEV_IMAGE_REPAIR_NATIVE_WORKFLOW_CHANGED')
+    steps = [step for step in job.get('steps', []) if step.get('name') == NATIVE_STORAGE_STEP]
+    require(len(steps) == 1 and steps[0].get('status') == 'completed' and steps[0].get('conclusion') == 'success'
+            and ci_evidence.positive(steps[0].get('number')), 'DEV_IMAGE_REPAIR_WEBKIT_STORAGE_NOT_VERIFIED')
+    step = steps[0]
+    require(ci_evidence.timestamp(job.get('started_at')) <= ci_evidence.timestamp(step.get('started_at'))
+            <= ci_evidence.timestamp(step.get('completed_at')) <= ci_evidence.timestamp(job.get('completed_at')),
+            'DEV_IMAGE_REPAIR_WEBKIT_STORAGE_TIME_INVALID')
+    return {'workflowId': NATIVE_WORKFLOW_ID, 'runId': run_id, 'jobId': job_id,
+            'stepNumber': step['number'], 'stepName': NATIVE_STORAGE_STEP}
+
+
+def repaired_ci(request, api):
+    """Tie the required checks, native WebKit storage step and full receipt to first-attempt main pushes."""
+    candidate = request['candidate']
+    proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
+                                      review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
+    require(isinstance(proof, dict) and proof.get('sourceHeadSha') == proof.get('testedSha') == candidate
+            and proof.get('runAttempt') == 1 and ci_evidence.positive(proof.get('runId')),
+            'DEV_IMAGE_REPAIR_FULL_CI_NOT_VERIFIED')
+    policy = environment_github.required_checks(json.loads((ROOT / 'ops/github-main-ruleset.json').read_text()))
+    require({p['context'] for p in policy} == set(environment_github.CHECK_WORKFLOWS),
+            'DEV_IMAGE_REPAIR_CHECK_POLICY_CHANGED')
+    prefix = environment_github.PREFIX
+    rows = api.pages(f'{prefix}/commits/{candidate}/check-runs?filter=all', 'check_runs')
+    workflow_runs = {}
+    for requirement in [*policy, NATIVE_CHECK]:
+        name = requirement['context']
+        matches = [r for r in rows if r.get('name') == name and r.get('head_sha') == candidate
+                   and r.get('app', {}).get('id') == requirement['integration_id']]
+        require(matches, 'DEV_IMAGE_REPAIR_REQUIRED_CHECK_MISSING')
+        row = max(matches, key=lambda r: environment_github.positive_int(r.get('id'), 'CHECK_ID'))
+        require(row.get('status') == 'completed' and row.get('conclusion') == 'success'
+                and environment_github.check_provenance(api, row, candidate), 'DEV_IMAGE_REPAIR_REQUIRED_CHECK_UNVERIFIED')
+        job = api.request(f"{prefix}/actions/jobs/{row['id']}")
+        run_id = job.get('run_id')
+        require(ci_evidence.positive(run_id) and job.get('run_attempt') == 1 and job.get('id') == row['id']
+                and row['details_url'] == f"https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}/job/{row['id']}",
+                'DEV_IMAGE_REPAIR_FIRST_PUSH_REQUIRED')
+        workflow = NATIVE_WORKFLOW if requirement == NATIVE_CHECK else environment_github.CHECK_WORKFLOWS[name]
+        if workflow not in workflow_runs:
+            run = api.request(f'{prefix}/actions/runs/{run_id}')
+            require(run.get('id') == run_id and run.get('event') == 'push' and run.get('head_branch') == 'main'
+                    and run.get('run_attempt') == 1 and environment_github._valid_run(run, candidate, workflow),
+                    'DEV_IMAGE_REPAIR_FIRST_PUSH_REQUIRED')
+            workflow_runs[workflow] = run
+        current = workflow_runs[workflow]
+        require(current['id'] == run_id, 'DEV_IMAGE_REPAIR_CHECK_RUN_MISMATCH')
+        if requirement == NATIVE_CHECK:
+            proof = {**proof, 'nativeWebKitStorage': repaired_native_storage(row, job, current)}
+    require(workflow_runs[ci_evidence.WORKFLOW]['id'] == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
+    require(verify_update_candidate(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
+    return proof
+
+
+def qualify_image_source(request, api=None):
+    kind = verify_update_candidate(request, api)
+    if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
+        repaired_ci(request, api or environment_github.GitHub())
     return kind
 
 
@@ -290,7 +398,7 @@ def verify_retry_predecessor(cloud, manifest, retry, root):
     return {'buildId': app['buildId'], 'receiptGeneration': generation, 'images': app['images']}
 
 
-def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_current, clock=protected.utc_now):
+def submit(cloud, proposal, request, *, root=ROOT, verify_source=qualify_image_source, clock=protected.utc_now):
     cloud.verify_target()
     manifest = {**proposal['target'], 'sourceSha': proposal['candidate']}
     pending = {}
@@ -357,7 +465,7 @@ def main():
         with planner.plan_stage('protected_image_source'):
             request = context(os.environ, args.phase)
             target = planner.target(os.environ.get('DEV_PROJECT_NUMBER'))
-            verify_current(request)
+            qualify_image_source(request)
             if request.get('servicesRetry'):
                 verify_original_run(request)
             if args.phase != 'plan':

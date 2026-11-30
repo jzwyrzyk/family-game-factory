@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
-const { configuration, identity, requestAllowed, anonymousDenied, closeJourneyContext, INCOMPLETE } = require('./deployed-smoke.cjs');
+const { configuration, identity, requestAllowed, anonymousDenied, closeJourneyContext, installJourneyRoutes, handleJourneyRequest, INCOMPLETE } = require('./deployed-smoke.cjs');
 const SOURCE = 'a'.repeat(40);
 const env = overrides => ({ JEMS_UAT_BASE_URL: 'https://jems-dev.example.test/',
   JEMS_UAT_ALLOWED_ORIGIN: 'https://jems-dev.example.test', JEMS_UAT_SOURCE_SHA: SOURCE, ...overrides });
@@ -85,4 +85,111 @@ test('teardown propagates drain failures and closes the context', async () => {
     async close() { closed = true; },
   }), /fixture drain failure/);
   assert.equal(closed, true);
+});
+
+test('TEST retains its normal route handler and teardown', async () => {
+  const calls = [];
+  let handler;
+  const context = {
+    async route(pattern, value) { assert.equal(pattern, '**/*'); handler = value; },
+    async setOffline(value) { calls.push(['offline', value]); },
+    async unrouteAll(options) { calls.push(['unroute', options.behavior]); },
+    async close() { calls.push(['close']); },
+  };
+  const close = await installJourneyRoutes(context, 'test', async (route, closing) => {
+    calls.push(['handler', route, closing]);
+    throw Error('TEST fixture handler failure');
+  });
+  await assert.rejects(handler('route', 'request'), /TEST fixture handler failure/);
+  await close();
+  assert.deepEqual(calls, [['handler', 'route', false], ['offline', true], ['unroute', 'wait'], ['close']]);
+});
+
+test('closing rejects new same-origin reads and still records prohibited methods and origins', async () => {
+  const config = configuration(env());
+  const result = { blockedRequests: 0 };
+  const reasons = [];
+  for (const [url, method] of [[config.base.href, 'GET'], [config.base.href, 'POST'], ['https://other.example.test/', 'GET']]) {
+    const route = { request: () => ({ url: () => url, method: () => method }), abort: async why => reasons.push(why) };
+    await handleJourneyRequest(route, true, config, result);
+  }
+  assert.deepEqual(reasons, ['aborted', 'blockedbyclient', 'blockedbyclient']);
+  assert.equal(result.blockedRequests, 2);
+});
+
+test('DEV preserves request failures and bounds a stalled drain', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const stalled of [false, true]) {
+    const pending = Promise.withResolvers();
+    const offline = Promise.withResolvers();
+    const calls = [];
+    let handler;
+    const close = await installJourneyRoutes({
+      async route(pattern, value) { handler = value; },
+      async setOffline() { offline.resolve(); },
+      async unrouteAll() { calls.push('unroute'); },
+      async close() { calls.push('close'); },
+    }, 'dev', async () => {
+      if (stalled) return pending.promise;
+      throw Error('original route failed');
+    });
+    const handling = handler({});
+    const closing = close();
+    await offline.promise;
+    if (stalled) t.mock.timers.tick(30000);
+    await assert.rejects(closing, stalled ? /UAT_DEV_ROUTE_DRAIN_TIMED_OUT/ : /UAT_DEV_ROUTE_FAILED/);
+    assert.deepEqual(calls, ['close']);
+    pending.resolve();
+    await handling;
+  }
+});
+
+test('DEV drains two intercepted Chromium requests and denies a new request before it reaches the server', {timeout: 20000}, async t => {
+  const { createServer } = require('node:http');
+  const { existsSync } = require('node:fs');
+  const { chromium } = require('playwright');
+  const requests = [];
+  const server = createServer((req, res) => {
+    requests.push(req.url);
+    res.writeHead(200, { 'Content-Type': req.url === '/' ? 'text/html' : 'text/plain' });
+    res.end(req.url === '/' ? '<!doctype html><title>Local fixture</title>' : 'fixture');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const executablePath = process.env.CHROMIUM_PATH || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
+  const browser = await chromium.launch({ headless: true, executablePath });
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const base = new URL('http://127.0.0.1:' + server.address().port);
+  const held = new Map(['/one', '/two'].map(name => [name, {
+    ready: Promise.withResolvers(), release: Promise.withResolvers(), finished: Promise.withResolvers(),
+  }]));
+  const refused = [];
+  const close = await installJourneyRoutes(context, 'dev', async (route, closing) => {
+    const request = route.request(), path = new URL(request.url()).pathname;
+    assert.ok(requestAllowed(request.url(), request.method(), { base }));
+    if (closing) { refused.push(path); return handleJourneyRequest(route, closing, { base }, { blockedRequests: 0 }); }
+    const response = await route.fetch({ maxRedirects: 0, timeout: 5000 });
+    const requestGate = held.get(path);
+    if (requestGate) { requestGate.ready.resolve(); await requestGate.release.promise; }
+    await route.fulfill({ response });
+    requestGate?.finished.resolve();
+  });
+  await page.goto(base.href);
+  await page.evaluate(() => { for (const path of ['/one', '/two']) void fetch(path).catch(() => {}); });
+  await Promise.all([...held.values()].map(gate => gate.ready.promise));
+  const closing = close();
+  try {
+    assert.equal(await page.evaluate(() => fetch('/during-close').then(() => true, () => false)), false);
+    held.get('/one').release.resolve();
+    await held.get('/one').finished.promise;
+    await page.evaluate(() => true);
+  } finally {
+    for (const gate of held.values()) gate.release.resolve();
+    await closing;
+  }
+  assert.ok(refused.includes('/during-close'));
+  assert.equal(requests.includes('/during-close'), false);
+  assert.deepEqual(requests.filter(path => held.has(path)).sort(), ['/one', '/two']);
 });
