@@ -25,6 +25,7 @@ def original_pr():
 class RepairQualificationTests(unittest.TestCase):
     def setUp(self):
         self.api = MagicMock()
+        patch.object(images.environment_github, 'DEV_ARTWORK_BASE', REPAIR).start()
         self.hashes = {'sourceHeadSha':REPAIR, 'testedSha':REPAIR, 'runAttempt':1, 'runId':200}
         self.full = patch.object(images.ci_evidence, 'verify_full_ci', return_value=self.hashes).start()
         self.current = patch.object(images.protected, 'current_main').start()
@@ -122,6 +123,28 @@ class RepairQualificationTests(unittest.TestCase):
         self.rows[:]=[r for r in self.rows if r['name']!='Documentation references']
         with self.assertRaisesRegex(images.planner.DevError,'CHECK_MISSING'):
             images.qualify_image_source(REQUEST,self.api)
+
+    def test_artwork_successor_requires_whole_job_and_all_three_real_webkit_steps(self):
+        row = next(r for r in self.rows if r['name'] == 'auth-contract')
+        job = self.records[f'{PREFIX}/actions/jobs/{row["id"]}']
+        storage = job['steps'][0]
+        private = {**storage, 'name': images.PRIVATE_ENTRY_STEP, 'number': 19}
+        continuity = {**storage, 'name': images.ARTWORK_STEP, 'number': 17}
+        with patch.object(images.environment_github, 'DEV_ARTWORK_BASE', LEGACY):
+            with patch.dict(job, steps=[continuity, private, storage]):
+                proof = update.qualify_source({**REQUEST, 'operation': 'prepare'}, self.api)
+                self.assertEqual(proof['privateEntryWebKit'], {**proof['nativeWebKitStorage'],
+                                 'stepName': images.PRIVATE_ENTRY_STEP, 'stepNumber': 19})
+                self.assertEqual(proof['artworkContinuityWebKit'], {**proof['nativeWebKitStorage'],
+                                 'stepName': images.ARTWORK_STEP, 'stepNumber': 17})
+                with patch.dict(job, conclusion='failure'), self.assertRaises(images.planner.DevError):
+                    images.qualify_image_source(REQUEST, self.api)
+            for steps in ([continuity, storage], [private, storage], [continuity, private, private, storage],
+                          [continuity, private], [continuity, {**private, 'conclusion': 'skipped'}, storage],
+                          [{**continuity, 'conclusion': 'skipped'}, private, storage],
+                          [continuity, {**private, 'conclusion': 'failure'}, storage]):
+                with self.subTest(steps=steps), patch.dict(job, steps=steps), self.assertRaises(images.planner.DevError):
+                    images.qualify_image_source(REQUEST, self.api)
 
     def test_native_storage_step_must_run_exactly_once_and_succeed_on_the_exact_push(self):
         row=next(r for r in self.rows if r['name']=='auth-contract')

@@ -29,6 +29,8 @@ NATIVE_CHECK = {'context': 'auth-contract', 'integration_id': 15368}
 NATIVE_WORKFLOW = '.github/workflows/trusted-device-security.yml'
 NATIVE_WORKFLOW_ID = 422646577
 NATIVE_STORAGE_STEP = 'WebKit transactional storage and complete recovery'
+PRIVATE_ENTRY_STEP = 'Chromium and WebKit private entry and responsive acceptance'
+ARTWORK_STEP = 'WebKit automatic artwork copies and interrupted outbox'
 ENVIRONMENT = 'jems-dev-runtime-images'
 WORKFLOW_PATH = f'.github/workflows/{ENVIRONMENT}.yml'
 WORKFLOW = f'{planner.REPOSITORY}/{WORKFLOW_PATH}@refs/heads/main'
@@ -140,7 +142,7 @@ def verify_current(request):
 
 
 def verify_update_candidate(request, api=None):
-    """Allow the existing #226 inputs or just the one reviewed repair merge."""
+    """Allow the existing #226 inputs and the two exact reviewed DEV repair merges."""
     candidate, source = request.get('candidate'), request.get('source')
     require(all(isinstance(s, str) and re.fullmatch(r'[a-f0-9]{40}', s) for s in (candidate, source)),
             'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
@@ -164,13 +166,15 @@ def verify_update_candidate(request, api=None):
         # An application repair can own a previously operational document.
         # The later operator must retain every reviewed repair path as well.
         reviewed = environment_github.DEV_REPAIR_BLOBS.keys() | environment_github.DEV_NATIVE_BLOBS.keys()
+        if candidate != environment_github.DEV_ARTWORK_BASE:
+            reviewed |= environment_github.DEV_ARTWORK_BLOBS.keys()
         require(all(environment_github._dev_only_operation_path(path) and path not in reviewed for path in delta),
                 'DEV_IMAGE_REPAIR_OPERATOR_CHANGED_APPLICATION')
     protected.current_main(source)
     return 'release'
 
 
-def repaired_native_storage(row, job, run):
+def repaired_webkit_step(row, job, run, step_name):
     run_id, job_id = run['id'], row['id']
     api_base = f'https://api.github.com/{environment_github.PREFIX}'
     run_url = f'{api_base}/actions/runs/{run_id}'
@@ -181,19 +185,20 @@ def repaired_native_storage(row, job, run):
             and job.get('url') == f'{api_base}/actions/jobs/{job_id}' and job.get('html_url') == job_page
             and row.get('html_url') == job_page and row.get('url') == f'{api_base}/check-runs/{job_id}',
             'DEV_IMAGE_REPAIR_NATIVE_WORKFLOW_CHANGED')
-    steps = [step for step in job.get('steps', []) if step.get('name') == NATIVE_STORAGE_STEP]
+    error = 'DEV_IMAGE_REPAIR_WEBKIT_STORAGE' if step_name == NATIVE_STORAGE_STEP else 'DEV_IMAGE_REPAIR_WEBKIT_STEP'
+    steps = [step for step in job.get('steps', []) if step.get('name') == step_name]
     require(len(steps) == 1 and steps[0].get('status') == 'completed' and steps[0].get('conclusion') == 'success'
-            and ci_evidence.positive(steps[0].get('number')), 'DEV_IMAGE_REPAIR_WEBKIT_STORAGE_NOT_VERIFIED')
+            and ci_evidence.positive(steps[0].get('number')), error + '_NOT_VERIFIED')
     step = steps[0]
     require(ci_evidence.timestamp(job.get('started_at')) <= ci_evidence.timestamp(step.get('started_at'))
             <= ci_evidence.timestamp(step.get('completed_at')) <= ci_evidence.timestamp(job.get('completed_at')),
-            'DEV_IMAGE_REPAIR_WEBKIT_STORAGE_TIME_INVALID')
+            error + '_TIME_INVALID')
     return {'workflowId': NATIVE_WORKFLOW_ID, 'runId': run_id, 'jobId': job_id,
-            'stepNumber': step['number'], 'stepName': NATIVE_STORAGE_STEP}
+            'stepNumber': step['number'], 'stepName': step_name}
 
 
 def repaired_ci(request, api):
-    """Tie the required checks, native WebKit storage step and full receipt to first-attempt main pushes."""
+    """Tie every required check, release-specific WebKit step and full receipt to first-attempt main pushes."""
     candidate = request['candidate']
     proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
                                       review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
@@ -229,7 +234,10 @@ def repaired_ci(request, api):
         current = workflow_runs[workflow]
         require(current['id'] == run_id, 'DEV_IMAGE_REPAIR_CHECK_RUN_MISMATCH')
         if requirement == NATIVE_CHECK:
-            proof = {**proof, 'nativeWebKitStorage': repaired_native_storage(row, job, current)}
+            proof = {**proof, 'nativeWebKitStorage': repaired_webkit_step(row, job, current, NATIVE_STORAGE_STEP)}
+            if candidate != environment_github.DEV_ARTWORK_BASE:
+                proof['privateEntryWebKit'] = repaired_webkit_step(row, job, current, PRIVATE_ENTRY_STEP)
+                proof['artworkContinuityWebKit'] = repaired_webkit_step(row, job, current, ARTWORK_STEP)
     require(workflow_runs[ci_evidence.WORKFLOW]['id'] == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
     require(verify_update_candidate(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
     return proof

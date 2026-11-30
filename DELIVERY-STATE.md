@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## November 30 · Private-entry WebKit failure held the DEV rollout
+
+The protected merge of PR #267 is `d3d889bbbb742ef493b34ecf3ca7203c9da3de32`. Its first main-push Arcade run passed. The separate trusted-device job failed in the WebKit private-entry journey at the artwork-status assertion. That job failure blocks the DEV image and runtime gates. The environment controller recorded `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` for the protected push and skipped all nine downstream jobs. The last verified four-service DEV runtime remains `799b5ac`. [Protected merge](https://github.com/jzwyrzyk/family-game-factory/pull/267) · [Arcade push](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46520706765) · [Trusted-device failure](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46520706833/job/142208380859) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46520800724/job/142208719856)
+
+PR #271 contains the reviewed successor for DEV, `f9c0cfd466d656f4706e5b4c4ebe5df22254f03e`, based on the #267 merge. The release verifier requires the exact artwork repair, a protected synchronization, complete first-attempt CI, and successful private-entry, artwork outbox and storage-recovery WebKit steps on the resulting protected main push. Image verification, promotion and authenticated acceptance remain pending. [Application review](https://github.com/jzwyrzyk/family-game-factory/pull/271) · [DEV update procedure](docs/operations/DEV-RUNTIME-UPDATES.md#artwork-status-successor)
+
 ## November 30 · Private DEV preview verified and native library qualification extended
 
 The protected preview repair merged as `a25f93d8ae204aacf7cd4c77337c5ec75aba0730`. Its TEST controller recorded the DEV-only hold and skipped all nine downstream jobs. The private preview of application source `1af44a63` then passed 42 checks across three device layouts. Its nine screenshots and report are in artifact `15423568581`, SHA-256 `6621efeda8f9a63ba0ab3b6d0c9101f5fe0fa1e9e49665e20cf0b922679dea07`. [Protected merge](https://github.com/jzwyrzyk/family-game-factory/pull/269) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46510346941/job/142171663073) · [Private preview smoke](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46512772861/job/142182615653)
