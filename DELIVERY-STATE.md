@@ -1,5 +1,24 @@
 # Jems delivery state
 
+## November 30 · DEV update stopped at documentation check provenance
+
+A read-only replay of the DEV update source gate at protected main
+`1b16647f3b26a9d4433a33146ebe6a0f9640a755` rejected application
+`66daca7047b84ec1815d64519f85c922751087b9` with
+`DEV_UPDATE_REQUIRED_CHECKS_NOT_VERIFIED`. Five required contexts passed.
+The documentation [main push](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994490/job/141879893449)
+and later [weekly review](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46441156654/job/141926224627)
+both succeeded on the exact merge. The newer check has event `schedule`,
+which the standard provenance gate rejects. The original full Arcade receipt
+remains recorded below.
+
+The owner approved a protected DEV-only repair requiring both documentation
+checks. The [runtime procedure](docs/operations/DEV-RUNTIME-UPDATES.md#source-and-ci-gates)
+records their identities and verification. At the stop, GitHub listed zero
+runtime-update workflow runs. The last verified DEV runtime was `799b5ac`.
+Cloud setup readback, image renewal, build, promotion and signed-in acceptance
+remain pending.
+
 ## November 30 · DEV operations and dispatcher installed; runtime pending
 
 [PR #264](https://github.com/jzwyrzyk/family-game-factory/pull/264) merged at
