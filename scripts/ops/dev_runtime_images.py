@@ -161,7 +161,10 @@ def verify_update_candidate(request, api=None):
         # The operator must specifically retain the repaired application, including file modes.
         delta = environment_github._file_delta(environment_github._files(api, candidate),
                                                environment_github._files(api, source))
-        require(all(environment_github._dev_only_operation_path(path) for path in delta),
+        # An application repair can own a previously operational document.
+        # The later operator must retain every reviewed repair path as well.
+        reviewed = environment_github.DEV_REPAIR_BLOBS.keys() | environment_github.DEV_NATIVE_BLOBS.keys()
+        require(all(environment_github._dev_only_operation_path(path) and path not in reviewed for path in delta),
                 'DEV_IMAGE_REPAIR_OPERATOR_CHANGED_APPLICATION')
     protected.current_main(source)
     return 'release'
