@@ -18,6 +18,11 @@ SHA='a'*40
 REGION='us-east5'
 ID='11111111-2222-3333-4444-555555555555'
 BUCKET=b.PROJECT+'-service-builds-'+REGION
+ARTWORK_INPUTS=['src/drawing/model.ts','src/drawing/part-selection.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
+                'src/drawing/workspace-engine.ts','src/drawing/pointer-input.ts','src/drawing/png-crc.ts','src/drawing/crayon-source.ts',
+                'src/drawing/native-art-replay.ts','src/drawing/png-replay.ts','src/drawing/picture-transform.ts','src/quality/parts.ts',
+                'src/family-beta/artwork-contract.ts','public/jems-art/gem_blue.webp',
+                'public/jems-art/gem_gold.webp','public/jems-art/gem_mint.webp']
 
 class FakeCloud:
     def __init__(self):
@@ -104,9 +109,9 @@ class ServiceBuildTests(unittest.TestCase):
             def git(*args):return subprocess.check_output(['git',*args],cwd=root,stderr=subprocess.DEVNULL).decode().strip()
             git('init','-q')
             reviewed=['package.json','package-lock.json','.dockerignore','server/Dockerfile.gateway','server/Dockerfile.preview',
-                   'server/gateway.ts','server/private-config.ts','src/runtime/types.ts','src/runtime/manifests.ts','src/studio/design.ts',
+                   'server/gateway.ts','server/private-config.ts','src/runtime/types.ts','src/runtime/manifests.ts','src/studio/design.ts','src/brand/about-jems.ts',
                    'src/studio/creation-readiness.ts','src/studio/conversation-view.ts','src/builder/submission.ts','src/storage/record-contract.ts','src/storage/sync-contract.ts','src/storage/cloud-recovery.ts','src/storage/recovery-format.ts','src/learning/grades.ts',
-                   'src/creation/model.ts','src/creation/projects.ts',
+                   'src/drawing/animation-path.ts','src/creation/movement-worlds.ts','src/creation/illustrated-art.ts','src/creation/model.ts','src/creation/projects.ts',
                    'src/pals/catalog.ts','src/pals/catalog-artwork.generated.ts','src/pals/historical-scene-art.json']
             files=reviewed+['server/key.pem','server/config.json','server/config.private.json','server/service-account.json','server/credentials.json',
                    'server/token.json','server/api-key.json','server/.env','server/.private/config.json','server/node_modules/p/index.js',
@@ -130,7 +135,7 @@ class ServiceBuildTests(unittest.TestCase):
 
     def test_real_archive_contains_current_dockerfile_copy_inputs_and_supports_older_sources(self):
         source=Path(__file__).resolve().parents[2]
-        dockerfiles={kind:(source/('server/Dockerfile.'+kind)).read_text() for kind in ('gateway','preview','coach')}
+        dockerfiles={kind:(source/('server/Dockerfile.'+kind)).read_text() for kind in ('gateway','preview','coach','artwork-gateway')}
         dockerignore=(source/'.dockerignore').read_text()
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/'repo';root.mkdir()
@@ -143,12 +148,12 @@ class ServiceBuildTests(unittest.TestCase):
             git('init','-q')
             inputs=['package.json','package-lock.json','.dockerignore','server/gateway.ts','server/preview-server.ts',
                     'server/coach/private-executor.ts','server/trusted-devices.ts','server/http-json.ts','server/privacy/parent-consent.ts',
-                    'server/adult-pilot.ts','server/pipeline/auth.ts',
-                    'src/runtime/types.ts','src/runtime/manifests.ts','src/studio/design.ts',
+                    'server/adult-pilot.ts','server/pipeline/auth.ts','server/dev-access.ts','server/dev-test-policy.ts',
+                    'src/runtime/types.ts','src/runtime/manifests.ts','src/studio/design.ts','src/brand/about-jems.ts',
                     'src/studio/creation-readiness.ts','src/studio/conversation-view.ts','src/builder/submission.ts','src/storage/record-contract.ts','src/storage/sync-contract.ts','src/storage/cloud-recovery.ts','src/storage/recovery-format.ts','src/learning/grades.ts',
                     'src/pals/catalog.ts','src/pals/catalog-artwork.generated.ts','src/pals/historical-scene-art.json',
-                    'src/creation/model.ts','src/creation/projects.ts']
-            for name in inputs:write(name,'reviewed '+name)
+                    'src/drawing/animation-path.ts','src/creation/movement-worlds.ts','src/creation/illustrated-art.ts','src/creation/model.ts','src/creation/projects.ts']
+            for name in [*inputs,*ARTWORK_INPUTS]:write(name,'reviewed '+name)
             write('.dockerignore',dockerignore)
             for kind,content in dockerfiles.items():write('server/Dockerfile.'+kind,content)
             sha=commit()
@@ -168,16 +173,16 @@ class ServiceBuildTests(unittest.TestCase):
                             paths=[token for token in tokens if not token.startswith('--')][:-1]
                             for name in paths:
                                 self.assertTrue(name in names or any(p.startswith(name+'/') for p in names),(kind,name))
-                                if name.startswith('src/'):
+                                if name.startswith(('src/','public/')):
                                     self.assertIn('!'+name,patterns,(kind,name,'Docker context excludes this COPY input'))
                                     for parent in Path(name).parents:
                                         if parent!=Path('.'):self.assertIn('!'+parent.as_posix()+'/',patterns)
-                    for name in inputs[-2:]:self.assertEqual(tar.extractfile(name).read(),('reviewed '+name).encode())
+                    for name in inputs[-5:]:self.assertEqual(tar.extractfile(name).read(),('reviewed '+name).encode())
 
             # A future Dockerfile dependency outside the narrow source allowlist
             # must fail locally instead of starting a billable doomed build.
             write('src/unstaged.ts','reviewed but not allowed')
-            for kind in ('gateway','coach'):
+            for kind in ('gateway','coach','artwork-gateway'):
                 for name,content in dockerfiles.items():write('server/Dockerfile.'+name,content)
                 write('server/Dockerfile.'+kind,dockerfiles[kind]+'COPY src/unstaged.ts ./src/\n')
                 missing=commit()
@@ -185,12 +190,12 @@ class ServiceBuildTests(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError,'src/unstaged.ts.*Dockerfile.'+kind+' COPY'):b.source_archive(root,staged,missing)
                     cloud.assert_not_called()
 
-            # Rollback source predating Creation, Pals, readiness and private coach
+            # Rollback source predating About, Creation, Pals, readiness and private coach
             # must stay publishable; its own Dockerfiles determine the inputs.
             for kind,content in dockerfiles.items():
-                if kind=='coach':(root/'server/Dockerfile.coach').unlink();continue
-                write('server/Dockerfile.'+kind,'\n'.join(line for line in content.splitlines() if 'src/builder/' not in line and 'src/creation/' not in line and 'src/pals/' not in line and 'src/studio/creation-readiness.ts' not in line)+'\n')
-            for name in [*inputs[-2:],'src/builder/submission.ts','src/studio/creation-readiness.ts','src/studio/conversation-view.ts','src/pals/catalog.ts','src/pals/catalog-artwork.generated.ts','src/pals/historical-scene-art.json']:(root/name).unlink()
+                if kind in ('coach','artwork-gateway'):(root/('server/Dockerfile.'+kind)).unlink();continue
+                write('server/Dockerfile.'+kind,'\n'.join(line for line in content.splitlines() if 'src/brand/' not in line and 'src/builder/' not in line and 'src/creation/' not in line and 'src/drawing/' not in line and 'src/pals/' not in line and 'src/studio/creation-readiness.ts' not in line)+'\n')
+            for name in [*inputs[-5:],'src/brand/about-jems.ts','src/builder/submission.ts','src/studio/creation-readiness.ts','src/studio/conversation-view.ts','src/pals/catalog.ts','src/pals/catalog-artwork.generated.ts','src/pals/historical-scene-art.json']:(root/name).unlink()
             older=commit()
             with tempfile.TemporaryDirectory() as staged:
                 archive,_=b.source_archive(root,staged,older)
@@ -198,7 +203,9 @@ class ServiceBuildTests(unittest.TestCase):
                     self.assertFalse(any(name.startswith('src/creation/') for name in tar.getnames()))
                     self.assertFalse(any(name.startswith('src/pals/') for name in tar.getnames()))
                     self.assertNotIn('server/Dockerfile.coach',tar.getnames())
+                    self.assertNotIn('server/Dockerfile.artwork-gateway',tar.getnames())
                     self.assertNotIn('src/studio/creation-readiness.ts',tar.getnames())
+                    self.assertNotIn('src/brand/about-jems.ts',tar.getnames())
 
     def test_full_publish_stages_once_builds_both_and_independently_verifies_digests(self):
         cloud=FakeCloud()

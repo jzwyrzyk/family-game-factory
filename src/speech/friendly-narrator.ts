@@ -63,7 +63,7 @@ interface ReadingCallbacks {
   onDelivered?(): void;
   onFinished?(): void;
   onUnavailable?(reason: 'voice' | 'audio'): void;
-  onMode?(mode: 'natural' | 'device'): void;
+  onMode?(mode: 'natural' | 'device' | 'recorded'): void;
   /** Mobile playback needs another tap; retain this request without resynthesis. */
   onPlayRequired?(): void;
 }
@@ -83,7 +83,7 @@ export function createFriendlyNarrator(canSpeak: () => boolean) {
   installReadingLifecycle();
   const owner = {};
   function cancel() { if (activeReading?.owner === owner) activeReading.cancel(); }
-  function speak(text: string, callbacks: ReadingCallbacks = {}, options: { deviceOnly?: boolean } = {}) {
+  function speak(text: string, callbacks: ReadingCallbacks = {}, options: { deviceOnly?: boolean; recording?: Blob } = {}) {
     stopReadAloud();
     if (!text.trim() || !canSpeak()) { callbacks.onFinished?.(); return; }
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
@@ -205,6 +205,15 @@ export function createFriendlyNarrator(canSpeak: () => boolean) {
         fail('audio');
       }
     }
+    function useRecording(audio: Blob, mode: 'natural' | 'recorded') {
+      try {
+        media = new Audio(); media.preload = 'auto';
+        mediaUrl = URL.createObjectURL(audio); media.src = mediaUrl;
+        media.onplaying = onStarted; media.onended = delivered; media.onerror = () => fail('audio');
+        callbacks.onMode?.(mode);
+        void playMedia();
+      } catch { fail('audio'); }
+    }
     async function useNaturalVoice(provider: NaturalNarrationProvider) {
       try {
         const available = await provider.available(controller.signal);
@@ -212,11 +221,7 @@ export function createFriendlyNarrator(canSpeak: () => boolean) {
         if (!available) { useDeviceVoice(); return; }
         const audio = await provider.read(text, controller.signal);
         if (!current()) { request.cancel(); return; }
-        media = new Audio(); media.preload = 'auto';
-        mediaUrl = URL.createObjectURL(audio); media.src = mediaUrl;
-        media.onplaying = onStarted; media.onended = delivered; media.onerror = () => fail('audio');
-        callbacks.onMode?.('natural');
-        await playMedia();
+        useRecording(audio, 'natural');
       } catch { if (current()) fail('audio'); else request.cancel(); }
     }
     activeReading = request;
@@ -224,7 +229,9 @@ export function createFriendlyNarrator(canSpeak: () => boolean) {
     // turn one tap into a series of paid requests.
     const withinNaturalBudget=text.length<=2000&&new TextEncoder().encode(text).byteLength<=4000;
     const provider = options.deviceOnly||!withinNaturalBudget ? null : naturalProvider;
-    if (provider) void useNaturalVoice(provider); else useDeviceVoice();
+    if (options.recording) useRecording(options.recording, 'recorded');
+    else if (provider) void useNaturalVoice(provider);
+    else useDeviceVoice();
   }
   return { speak, cancel,
     resume() { if (activeReading?.owner === owner) activeReading.resume?.(); },

@@ -6,12 +6,24 @@ These records explain durable choices without turning chat history into another 
 
 ## Index
 
+The [November 28 family production decision](2026-11-28-family-production-readiness.md)
+authorizes comprehensive development of artwork protection, recovery, About,
+owner operations, measurement and the isolated myjems.com public front door,
+while preserving exact-source release and external-family activation gates.
+
+- [Unified learning workspace](2026-11-26-unified-learning-workspace.md) — shared Math and English presentation with host-owned attempts and curriculum-specific interactions.
+
+- [November 26 — authentic artwork, reusable creative assets and illustrated 2D worlds](2026-11-26-connected-creative-universe.md)
+
+- [Preserve original child artwork in generated games](2026-11-26-private-game-art.md)
+
 - [Journey cards, starter eligibility and permanent retirements](2026-11-25-journey-cards-and-starter-pals.md)
 
 - [November 25: one child-facing Jems world](2026-11-25-child-experience-modernization.md) — owner-approved navigation, landing-page reference, purpose-driven scenes and unified Send/Build concept. Supersedes earlier menu and retained-game placement only.
 
 | Record | Decision | Status | Source |
 | --- | --- | --- | --- |
+| [Parent family experience](2026-11-28-parent-family-experience.md) | One parent destination, live access checks, useful downloads, scoped requests and child concern handoff | Accepted for draft implementation; no merge or rollout | Owner's November 28 review and implementation request |
 | [Private Family Beta](2026-11-25-private-family-beta.md) | Family origins, server-authorized workspaces, verified privacy controls, shared accounting and authenticated household delivery | Proposed for release review | Owner assignment, November 2026 |
 | [DEV → TEST → PROD](2026-11-23-dev-test-prod.md) | Independent private PR previews, permanent isolated TEST and exact-release approval through the existing production controller; zero routine Cloud Shell | Accepted operating direction; source foundation and deployed completion separate | Owner's November 23 automated environment assignment, superseding previous unimplemented DEV/staging proposals |
 | [Retained games in My Creations](2026-11-23-retained-games-in-my-creations.md) | Move Dragon/Buckets cards into My Creations, preserve every variant and retain four Home games; scope the owner's retention exception to this cutover | Accepted for implementation; source and live acceptance separate | Owner's November 23 retained-games and production-cutover direction |
@@ -49,6 +61,8 @@ These records explain durable choices without turning chat history into another 
 **Accepted describes the choice, not a deployment, feature completion or universal validation.** The first records summarize decisions already present in the repository. They do not invent a new approval. Dates distinguish when a record was written from when a decision was made.
 
 ## When to record a decision
+
+The [November 29 tablet drawing decision](2026-11-29-tablet-drawing.md) records the child trial's simplified canvas, automatic reversible cleanup, optional circle-selected limbs and mandatory premature-full-page repair. It is accepted for implementation; owner/device and release acceptance remain separate.
 
 Add a short record for a material change to product intent, trust boundaries, architecture, persistence, contracts, learning evidence, game/runtime selection or an important operating method. Routine refactors and bug fixes can simply reference the applicable record. Link a new record from this index and the affected canonical document in the same PR.
 

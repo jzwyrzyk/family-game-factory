@@ -15,7 +15,7 @@ body.studio-review #page-studio-library .studio-home-hero{
  box-shadow:0 12px 32px #0B1E3B12;
 }
 body.studio-review #page-studio-library .studio-home-hero::before{
- background:url('/jems-workbench.svg') center/contain no-repeat;
+ background:url('/art/creative-studio/scene-and-code-v1.webp') center/contain no-repeat;
  top:auto;bottom:-39px;right:-72px;width:289px;height:173px;
  border:0;opacity:.22;z-index:0;
 }
@@ -156,9 +156,9 @@ body.studio-review .studio-versions .studio-section-heading h2::after{
 }
 
 /* Math and English have identities outside questions; the actual activity stays calm. */
-body.studio-review #page-lab .panel:first-child{border-top:4px solid var(--jems-zone-learn-math)}
-body.studio-review #page-lab .panel:last-child{border-top:4px solid var(--jems-zone-build)}
-body.studio-review #page-lab:has(#labSubjectLanguage[aria-pressed='true']) .panel:first-child{
+body.studio-review #labActivity{border-top:4px solid var(--jems-zone-learn-math)}
+body.studio-review #page-lab .practice-progress{border-top:4px solid var(--jems-zone-build)}
+body.studio-review #labActivity:has(#labSubjectLanguage[aria-pressed='true']){
  border-top-color:var(--jems-zone-learn-english);
 }
 body.studio-review .studio-learning-choice{border-left:4px solid var(--jems-zone-learn-math)}

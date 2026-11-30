@@ -23,3 +23,7 @@ Check both starters, collision with an already-owned replacement, a retired acti
 ## Secondary navigation and focus
 
 The owner selected the Choose your Pal heading as the reference across secondary pages. Its visible outline came from a shared heading focus style applied during route announcements. Keep programmatic heading focus and use the shared page header for collection, progress and notification pages. The structured My Powers activity keeps its existing exit and learning focus. [Scope and exceptions](../brand/CHILD_INTERFACE.md#secondary-page-headers-and-focus)
+
+## November 28 update
+
+The owner approved **Practice** as a direct destination from My Games and Menu. The shorter action tells a child what happens there, with Math and English as the first choices. Keep My Gems and My Pals in My Journey with making progress and achievements. Practice offers an explicit start for the subject a grown-up enables. Rebuild a scene and Try an experiment link to their existing activities under More to try. Keep the prior route identifiers for existing integrations and preserve active learning checkpoints, profile settings and saved observations. [Release candidate](https://github.com/jzwyrzyk/family-game-factory/pull/226)

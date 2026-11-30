@@ -82,16 +82,21 @@ async function uiHarness() {
   }
   const node = (id: string) => { if (!nodes.has(id)) { const e = new Element(); e.id = id; } return nodes.get(id); };
   const profiles: any[] = [{ id: 'a', skills: {}, mathModes: { 'builder-generated': 'both' } }, { id: 'b', skills: {} }];
-  let active = profiles[0], nextRevision = 'revision-one', jobs = 0;
+  let active = profiles[0], nextRevision = 'revision-one', jobs = 0, parentExpiresAt = 0;
   const pending = new Map<string, {resolve:(value:unknown)=>void;reject:(error:Error)=>void}>(), requests: string[] = [];
-  const delayedManagement=new Set<string>(),managementPending=new Map<string,(value:unknown)=>void>();
-  const emit = (type: string, detail?: string) => { for (const listener of listeners.get(type) || []) listener({ detail }); };
+  const delayedManagement=new Map<string,number>(),managementPending=new Map<string,((value:unknown)=>void)[]>();
+  class FixtureCustomEvent<T = unknown> extends Event {
+    readonly detail: T;
+    constructor(type: string, options: CustomEventInit<T> = {}) { super(type, options); this.detail = options.detail as T; }
+  }
+  const dispatchEvent = (event: Event) => { for (const listener of listeners.get(event.type) || []) listener(event); return !event.defaultPrevented; };
+  const emit = (type: string, detail?: unknown) => { dispatchEvent(new FixtureCustomEvent(type, { detail })); };
   const FG: any = { store: { current: () => active }, learning: {
     active:false,focus(){},
     modeFor: (key: string) => active.mathModes?.[key] || 'checkpoint',
     setMode: (key: string, mode: string) => { active.mathModes = { ...active.mathModes, [key]: mode }; }, modeControl() {},
   }, app: { page: (page: string) => emit('factory-page', page) } };
-  const window: any = { FG, mounts: [], disposals: 0, addEventListener: (type: string, listener: Function) => listeners.set(type, [...listeners.get(type) || [], listener]) };
+  const window: any = { FG, mounts: [], disposals: 0, dispatchEvent, addEventListener: (type: string, listener: Function) => listeners.set(type, [...listeners.get(type) || [], listener]) };
   const document: any = { documentElement:{dataset:{}}, baseURI: 'https://app.example/', createElement: (name: string) => new Element(name),
     createElementNS: (namespace: string, name: string) => new Element(name, namespace), createTextNode: (text: string) => new TextNode(text),
     getElementById: node, querySelector: () => ({ id: 'page-create' }) };
@@ -101,9 +106,13 @@ async function uiHarness() {
     let body: any;
     if (path === '/factory-config.json') body = { version: 1, mode: 'remote', apiBaseUrl: 'https://api.example', previewOrigin: 'https://preview.example' };
     else if (path === '/v1/sessions/status') body = { connected: true, trusted: true, expiresAt: Date.now() + 60_000 };
-    else if(delayedManagement.has(path))return {ok:true,status:200,json:()=>new Promise(resolve=>managementPending.set(path,resolve))};
-    else if(path==='/v1/devices/unlock')body={unlocked:true};
-    else if(path==='/v1/devices')body={devices:[{id:'device-one',name:'Parent browser',current:true}]};
+    else if(delayedManagement.has(path) && delayedManagement.get(path) === 0)return {ok:true,status:200,json:()=>new Promise(resolve=>managementPending.set(path,[...managementPending.get(path) || [],resolve]))};
+    else if(path==='/v1/devices/unlock')body={unlocked:true,expiresAt:parentExpiresAt=Date.now()+15*60_000};
+    else if(path==='/v1/devices/lock'){parentExpiresAt=0;body={locked:true};}
+    else if(path==='/v1/devices'){
+      if(parentExpiresAt<=Date.now())return {ok:false,status:403,json:async()=>({errorCode:'PARENT_UNLOCK_REQUIRED'})};
+      body={devices:[{id:'device-one',name:'Parent browser',current:true}],parentExpiresAt};
+    }
     else if(path==='/v1/devices/privacy')body={status:'not-requested',scopes:{generation:false,conversation:false,remoteSpeech:false}};
     else if(path==='/v1/devices/invite')body={invitation:'current-parent-invitation',expiresAt:Date.now()+60_000};
     else if (path === '/v1/jobs') body = { jobId: 'job-' + ++jobs, status: 'ready', revisionId: nextRevision };
@@ -111,16 +120,17 @@ async function uiHarness() {
     else if (path.endsWith('/fork')) body = { revisionId: 'fork-revision' };
     else if (path === '/v1/creations') body = [];
     else throw Error('Unexpected test request: ' + path);
+    if(delayedManagement.has(path))delayedManagement.set(path,Math.max(0,delayedManagement.get(path)!-1));
     return { ok: true, status: 200, json: async () => body };
   };
-  const context: any = { window, document, fetch, URL, Headers, Response, AbortController, AbortSignal, crypto: { randomUUID,subtle:webcrypto.subtle }, TextEncoder, setTimeout, clearTimeout,
+  const context: any = { window, document, fetch, URL, Headers, Response, Event, CustomEvent:FixtureCustomEvent, AbortController, AbortSignal, crypto: { randomUUID,subtle:webcrypto.subtle }, TextEncoder, setTimeout, clearTimeout, queueMicrotask,
     localStorage: { getItem: (key: string) => saved.get(key) || null, setItem: (key: string, value: string) => saved.set(key, value), removeItem: (key: string) => saved.delete(key) } };
   runInNewContext(bundledUI, context);
   await context.BuilderUI.initBuilder();
   const flush = () => new Promise<void>(resolve => setImmediate(resolve));
   return { node, window, profiles, emit, pending, flush,
-    delayManagement(path:string){delayedManagement.add(path);},
-    async resolveManagement(path:string,value:unknown){assert.ok(managementPending.has(path),'management request is pending');managementPending.get(path)!(value);managementPending.delete(path);await flush();},
+    delayManagement(path:string,after=0){delayedManagement.set(path,after);},
+    async resolveManagement(path:string,value:unknown){assert.ok(managementPending.has(path),'management request is pending');const waiting=managementPending.get(path)!;managementPending.delete(path);delayedManagement.delete(path);for(const resolve of waiting)resolve(value);await flush();},
     async unlockParent(){node('builderParentUnlockPassphrase').value='fixture parent passphrase';node('builderParentUnlock').onsubmit({preventDefault(){}});await flush();},
     async start(id = 'revision-one') {
       nextRevision = id;const expectedJobs=jobs+1;node('inventIdea').value = 'Catch three stars';node('createTry').onclick();
@@ -132,13 +142,19 @@ async function uiHarness() {
     async openReady(){node('openReadyBuild').onclick();await flush();},
     async reject(id:string){assert.ok(pending.has(id));pending.get(id)!.reject(Error('PREVIEW_FETCH_FAILED'));pending.delete(id);await flush();},
     saved, requests,
-    switchProfile() { active = profiles[1]; emit('factory-profile'); },
+    revokeParent() { parentExpiresAt = 0; },
+    switchProfile() { emit('factory-profile-changing');active = profiles[1]; emit('factory-profile'); },
   };
 }
 
 test('late parent device listing cannot reappear after a profile switch',async()=>{
- const h=await uiHarness();h.emit('factory-page','parent');h.delayManagement('/v1/devices');await h.unlockParent();
- h.switchProfile();await h.resolveManagement('/v1/devices',{devices:[{id:'device-one',name:'Private parent browser',current:true}]});
+ const h=await uiHarness();h.emit('factory-page','parent');
+ // Let the unlock and current-grant probes finish; hold the subsequent device
+ // rendering requests so this still tests late sensitive content, not merely a
+ // failed parent unlock. Both legacy and shared-center refreshes may be pending.
+ h.delayManagement('/v1/devices',2);await h.unlockParent();
+ assert.ok(h.requests.filter(path=>path==='/v1/devices').length>=3,'the actual device listing is pending after authorization');
+ h.switchProfile();await h.resolveManagement('/v1/devices',{devices:[{id:'device-one',name:'Private parent browser',current:true}],parentExpiresAt:Date.now()+15*60_000});
  assert.equal(h.node('builderDeviceList').children.length,0);
  assert.equal(h.node('builderIssueInvite').hidden,true);
  assert.equal(h.node('builderDisconnect').hidden,true);
@@ -151,6 +167,21 @@ test('late invitation cannot reappear after leaving and returning to Parent Cont
  h.emit('factory-page','home');h.emit('factory-page','parent');
  await h.resolveManagement('/v1/devices/invite',{invitation:'sensitive-one-use-secret',expiresAt:Date.now()+60_000});
  assert.equal(h.node('builderNewInvitation').children.length,0);
+ assert.equal(h.node('builderIssueInvite').hidden,false,'the fresh verified view may manage devices without restoring the previous invitation');
+});
+
+test('reentering Parent Controls refreshes an existing grant and never adopts a revoked one',async()=>{
+ const h=await uiHarness();h.emit('factory-page','parent');await h.flush();
+ assert.equal(h.node('builderPrivacyPanel').hidden,true,'entry alone does not grant parent access');
+ await h.unlockParent();assert.equal(h.node('builderPrivacyPanel').hidden,false);
+ const unlocks=h.requests.filter(path=>path==='/v1/devices/unlock').length;
+ h.emit('factory-page','parent');
+ assert.equal(h.node('builderPrivacyPanel').hidden,true,'the old private view is cleared before refreshing');
+ await h.flush();assert.equal(h.node('builderPrivacyPanel').hidden,false,'a live verified grant restores the current privacy view');
+ assert.equal(h.requests.filter(path=>path==='/v1/devices/unlock').length,unlocks,'reentry does not resubmit a passphrase');
+ h.revokeParent();h.emit('factory-page','parent');await h.flush();
+ assert.equal(h.node('builderPrivacyPanel').hidden,true);
+ assert.equal(h.node('builderDeviceList').children.length,0);
  assert.equal(h.node('builderIssueInvite').hidden,true);
 });
 

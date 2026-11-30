@@ -1,4 +1,5 @@
 const {exploreWelcome,navigate,sendChildMessage}=require('./studio-entry.cjs');
+const {parentSection}=require('./parent-mode-fixture.cjs');
 /* jems joy layer contract: durable idea, color zones and respectful motion. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -35,8 +36,7 @@ const {start}=require('./browser-server.cjs');
   assert.equal(await page.evaluate(()=>window.__jemsMilestones.filter(x=>x==='idea').length),0,'conversation does not emit cosmetic first-idea celebrations');
   await page.locator('#studioNavHome').click();
   assert.ok(await page.locator('[data-session] .jems-project-badge').count(),'honest badge on saved creation');
-  await page.locator('footer [data-page="parent"]').click();
-  await page.locator('[data-parent-tab="settings"]').click();
+  await parentSection(page,'learning',{settings:true});
   await page.locator('#parentSubject').selectOption('both');await page.locator('#saveParent').click();
   await page.locator('#studioNavHome').click();
   assert.equal(await page.locator('#studioSubjectLanguage').isDisabled(),false);

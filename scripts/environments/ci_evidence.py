@@ -405,6 +405,13 @@ def verify_full_ci(api, source, kind, pr_number=None, now=None, *, review_profil
             return proof
         require(identity[1] == main, 'CI_PR_SOURCE_CHANGED')
         tested = sha(current_pr.get('merge_commit_sha'))
+    elif kind == 'release':
+        require(pr_number is None, 'CI_RELEASE_SOURCE_INVALID')
+        comparison = api.request(f'{PREFIX}/compare/{source}...{main}')
+        require(comparison.get('status') in ('ahead', 'identical')
+                and comparison.get('merge_base_commit', {}).get('sha') == source,
+                'CI_RELEASE_SOURCE_NOT_MERGED')
+        tested = source
     else:
         require(kind == 'test' and pr_number is None and source == main, 'CI_TEST_NOT_CURRENT_MAIN')
         tested = source

@@ -2,7 +2,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {isGrade,isEarlyGrade,type Grade} from '../../src/learning/grades';
 import {verifySession} from '../pipeline/auth';
-import {cookieValue,assertActiveTrustedDevice} from '../trusted-devices';
+import {cookieValue,assertActiveTrustedDevice,assertParentSession} from '../trusted-devices';
 import {verifiedParentScope} from '../privacy/parent-consent';
 import {settleStoppedJob} from '../pipeline/premium-policy';
 import type {PipelineState} from '../pipeline/types';
@@ -22,7 +22,7 @@ const enabled=(config:BetaConfig)=>config.earlyLearningPreview===true&&config.pa
 const liveGrant=(f:Family,g:ParentGuidance,now:number)=>g.expiresAt>now&&g.guardianId===f.guardian.id&&g.notice===betaNotice&&g.terms===participationNotice&&g.renewalAt===(f.guardian.participationRenewedAt??0)&&g.gradeVersion===setting(f,g.profileId).version;
 function requireParent(f:Family,s:PipelineState,cookies:string|undefined,key:string,now:number){
  const session=liveSession(f,s,cookies,key,now),parent=verifySession(cookieValue(cookies,'factory_parent'),key,now);
- if(parent.role!=='parent'||parent.familyId!==f.id||parent.deviceId!==session.deviceId)throw Error('PARENT_UNLOCK_REQUIRED');
+ assertParentSession(s,parent,session,now);
  return {session,parent};
 }
 export async function changeLearnerSetting(d:FamilyDirectory,id:string,input:unknown,cookies:string|undefined,key:string,now=Date.now()){

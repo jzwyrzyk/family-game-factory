@@ -1,6 +1,7 @@
 import { validateAssembly, vehicleGeometry, type DrawingAssembly } from './model';
 import type { Drawing } from '../assets/private-drawings';
 import { artOwner, artRequest,ownerArtRecords, assertArtWrite, checkArtCapacity, withArtTransaction, type ArtGuard } from './library';
+import {artChanged} from './art-events';
 export interface SavedRig { id: string; owner: string; parentId: string | null; assembly: DrawingAssembly; savedAt: string }
 export interface DrawingDraft { id: string; owner: string; sourceId: string; parentId: string | null; assembly: DrawingAssembly; updatedAt: string }
 const draftKey = (owner: string, sourceId: string) => JSON.stringify([owner, sourceId]);
@@ -23,7 +24,7 @@ export async function rigById(owner: string, id: string): Promise<SavedRig> {
 }
 export async function saveRig(owner: string, input: DrawingAssembly, parentId: string | null = null, guard?: ArtGuard): Promise<SavedRig> {
   assertArtWrite(owner, guard); validateParentId(parentId); const assembly = validateAssembly(input);
-  return withArtTransaction(['drawings', 'rigs', 'drafts'], 'readwrite', async transaction => {
+  const saved = await withArtTransaction(['drawings', 'rigs', 'drafts'], 'readwrite', async transaction => {
     const original = await artRequest(transaction.objectStore('drawings').get(assembly.sourceId)) as Drawing | undefined; validSource(original, owner, assembly);
     const store = transaction.objectStore('rigs'), all = await artRequest(store.getAll()) as SavedRig[];
     if (parentId && !all.some(rig => rig.id === parentId && rig.owner === owner && rig.assembly.sourceId === assembly.sourceId)) throw Error('Cannot continue that movement version.');
@@ -34,16 +35,19 @@ export async function saveRig(owner: string, input: DrawingAssembly, parentId: s
     if (draft && sameDesign(draft.assembly, assembly)) transaction.objectStore('drafts').delete(key);
     return entry;
   });
+  artChanged({owner,kind:'rig',id:saved.id,revision:saved.assembly.revision,operation:'save'});
+  return saved;
 }
 export async function selectRig(owner: string, id: string, guard?: ArtGuard) {
   assertArtWrite(owner, guard);
-  return withArtTransaction(['drawings', 'rigs', 'active'], 'readwrite', async transaction => {
+  await withArtTransaction(['drawings', 'rigs', 'active'], 'readwrite', async transaction => {
     const rig = await artRequest(transaction.objectStore('rigs').get(id)) as SavedRig | undefined;
     if (!rig || rig.owner !== owner) throw Error('Choose a saved movement version in this profile.');
     const assembly = validateAssembly(rig.assembly); vehicleGeometry(assembly);
     const original = await artRequest(transaction.objectStore('drawings').get(assembly.sourceId)) as Drawing | undefined; validSource(original, owner, assembly);
     assertArtWrite(owner, guard); transaction.objectStore('active').put({ owner, id });
   });
+  artChanged({owner,kind:'rig',id,operation:'save'});
 }
 export async function activeRig(owner: string): Promise<SavedRig | null> {
   if (!owner) return null;
@@ -52,7 +56,8 @@ export async function activeRig(owner: string): Promise<SavedRig | null> {
   try { return await rigById(owner, choice.id); } catch { return null; }
 }
 export async function clearRig(owner: string, guard?: ArtGuard) {
-  assertArtWrite(owner, guard); return withArtTransaction(['active'], 'readwrite', transaction => { assertArtWrite(owner, guard); transaction.objectStore('active').delete(owner); });
+  assertArtWrite(owner, guard); await withArtTransaction(['active'], 'readwrite', transaction => { assertArtWrite(owner, guard); transaction.objectStore('active').delete(owner); });
+  artChanged({owner,kind:'rig',id:owner,operation:'delete'});
 }
 export async function loadDrawingDraft(owner: string, sourceId: string): Promise<DrawingDraft | null> {
   artOwner(owner);
@@ -71,7 +76,7 @@ export async function loadDrawingDraft(owner: string, sourceId: string): Promise
 }
 export async function saveDrawingDraft(owner: string, input: DrawingAssembly, parentId: string | null = null, guard?: ArtGuard): Promise<DrawingDraft> {
   assertArtWrite(owner, guard); validateParentId(parentId); const assembly = validateAssembly(input);
-  return withArtTransaction(['drawings', 'rigs', 'drafts'], 'readwrite', async transaction => {
+  const saved = await withArtTransaction(['drawings', 'rigs', 'drafts'], 'readwrite', async transaction => {
     const original = await artRequest(transaction.objectStore('drawings').get(assembly.sourceId)) as Drawing | undefined; validSource(original, owner, assembly);
     if (parentId) {
       const parent = await artRequest(transaction.objectStore('rigs').get(parentId)) as SavedRig | undefined;
@@ -82,7 +87,10 @@ export async function saveDrawingDraft(owner: string, input: DrawingAssembly, pa
     if (new TextEncoder().encode(JSON.stringify([...all.filter(item => item.id !== draft.id), draft])).byteLength > 8 * 1024 * 1024) throw Error('Draft storage is full. Save a movement version before starting more drafts.');
     assertArtWrite(owner, guard); store.put(draft); return draft;
   });
+  artChanged({owner,kind:'movement-draft',id:saved.id,revision:saved.assembly.revision,operation:'save'});
+  return saved;
 }
 export async function deleteDrawingDraft(owner: string, sourceId: string, guard?: ArtGuard) {
-  assertArtWrite(owner, guard); return withArtTransaction(['drafts'], 'readwrite', transaction => { assertArtWrite(owner, guard); transaction.objectStore('drafts').delete(draftKey(owner, sourceId)); });
+  assertArtWrite(owner, guard); await withArtTransaction(['drafts'], 'readwrite', transaction => { assertArtWrite(owner, guard); transaction.objectStore('drafts').delete(draftKey(owner, sourceId)); });
+  artChanged({owner,kind:'movement-draft',id:draftKey(owner,sourceId),operation:'delete'});
 }

@@ -258,7 +258,9 @@ try{
   'revoked trusted device must never reserve another model call');
  await assert.rejects(metered.eraseFamilyReceipts(designer),/FORBIDDEN/);
  const total=(await repository.snapshot()).ledgers[family].used;
- assert.deepEqual(await metered.eraseFamilyReceipts(parent),{erased:2});
+ const eraseDevice='synthetic-parent-erase';
+ await repository.transaction(state=>{state.devices!.push({id:eraseDevice,familyId:family,name:'Synthetic parent fixture',secretHash:'0'.repeat(64),rotation:0,createdAt:Date.now(),lastSeenAt:Date.now(),expiresAt:Date.now()+86400000});return true;});
+ assert.deepEqual(await metered.eraseFamilyReceipts({...parent,subject:'family-parent',deviceId:eraseDevice}),{erased:2});
  assert.equal((await repository.snapshot()).coachReceipts?.length,0);
  assert.equal((await repository.snapshot()).ledgers[family].used,total,'erasure does not falsify charges');
  assert.equal((await repository.snapshot()).audit.length,3,'content-free audit remains');

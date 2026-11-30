@@ -15,14 +15,14 @@ The [Notifications contract](NOTIFICATIONS.md) supersedes the former duplicate b
 The [November 25 modernization](../decisions/2026-11-25-child-experience-modernization.md) supersedes earlier menu and retained-card placement. Returning Home follows:
 
 1. Original illustrated hero: **What jems will you make today?**, **Imagine it. Play it. Make it yours.**, and one **Invent a game** action.
-2. Equal illustrated destinations: **My Journey**, **My Art**, **Creative Studio**.
+2. Equal illustrated destinations: **My Journey**, **Practice**, **My Art**, **Creative Studio**.
 3. One contextual Continue / Notifications card, only for meaningful saved work, with unchanged priority and dismissal rules.
 4. **Ready to Play jems**: Gem Factory, Mind Your Jems!, Bubble Gum Builders and Junkyard Rally with their original artwork and engines.
 5. **My jems**: retained Dragon Island and Splash or Pass, eligible owned saved games/variants and **Saved ideas & versions** for the original collection, family notebook and history. An illustrated empty state invites an invention; no placeholder game is seeded.
 
 The hero omits ordinary workshop administration. Actual service unavailability remains visible. First visits still select Spark or Nova and enter creation; no home reorganization bypasses that gate.
 
-The header keeps **My Games**, **Create**, **Menu**, and the active profile. Make contains **Invent a game**, **Creative Studio**, **My Art**. Your world contains **My Journey** and **Notifications**. Learning mode retains authorized Math/English selection. Grown-ups and Help retain existing access and recovery controls. Inside My Journey, section navigation connects maker overview, Pals, Gems & achievements and My Powers without reopening Menu. Creative Studio contains the experiment entrance.
+The header keeps **My Games**, **Create**, **Menu**, and the active profile. Make contains **Invent a game**, **Creative Studio**, **My Art**. Your world contains **My Journey** and **Notifications**. Learning contains **Practice** and the authorized subject switch. Practice is also a direct tile on My Games. Grown-ups and Help retain existing access and recovery controls. Inside My Journey, section navigation connects maker overview, Pals, and Gems & achievements. Creative Studio contains the experiment entrance.
 
 ## Saved ideas and versions remain reachable
 
@@ -62,7 +62,7 @@ The source owners remain the [Studio navigation](../../src/studio/ui.ts), [origi
 
 ## Discoverable Math and English practice
 
-**Menu → Learn & explore** has the compact **Learning adventure** Math/English control when **Both — child can switch** is enabled. The grown-up chooses Math only, English only or Both. **My Powers** also displays the subject choices before voluntary practice, with switching disabled when the parent selected only one subject. Subject switching is disabled while a question is active. Switching selects the subject for future questions, is saved to the current child profile, survives reload, and does not reset separate learning records or the shared required-checkpoint budget. Parent Controls display both subject reports when Both is enabled.
+**Menu → Learning** has the compact **Learning adventure** Math/English control when **Both — child can switch** is enabled. The grown-up chooses Math only, English only or Both. **Practice** displays the subjects available to the current player and waits for **Start practicing** before opening a question. Subject switching is disabled while a question is active. Switching selects the subject for future questions, is saved to the current child profile, survives reload, and does not reset separate learning records or the shared required-checkpoint budget. Parent Controls display both subject reports when Both is enabled.
 
 Both means children can **choose** the next subject; there is no forced alternation, no Off mode, and no new claims of curriculum completeness. Existing profiles retain their previously chosen subject and restriction until a grown-up enables Both.
 
@@ -80,4 +80,4 @@ The [fitted-play contract](PLAY_VIEW.md) records lifecycle behavior, game adapte
 
 ### My Journey dashboard cards
 
-My Gems, My Pals and My Powers each use one native button with the same upper-left artwork slot, title, supporting line and trailing arrow. Their callbacks open the original Journey sections. The rewards atlas supplies the gem, the Pal portrait renderer supplies the earned form or starter preview, and My Powers uses its existing illustrated workbench. The gem balance follows the current owner's reward subscription. Use equal grid rows and artwork fitted to its original proportions. On a phone the same controls become compact horizontal rows. [Shared component](../../src/brand/dashboard-card.ts)
+My Gems and My Pals each use one native button with the same upper-left artwork slot, title, supporting line and trailing arrow. Their callbacks open the original Journey sections. The rewards atlas supplies the gem, and the Pal portrait renderer supplies the earned form or starter preview. The gem balance follows the current owner's reward subscription. Use equal grid rows and artwork fitted to its original proportions. On a phone the same controls become compact horizontal rows. [Shared component](../../src/design-system/components/dashboard-card.ts)

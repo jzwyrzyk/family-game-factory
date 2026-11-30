@@ -3,7 +3,8 @@
 const host=parent.__jemsReview, cfg=host.config, nativeURL=window.URL, nativeFetch=window.fetch.bind(window);
 window.__reviewConfig=cfg;
 const log=(type,detail)=>parent.postMessage({type:'review-event',kind:type,detail},'*');
-const keyFor=value=>{try{const u=new nativeURL(String(value),document.baseURI);for(const key of host.assetKeys)if(u.pathname.endsWith('/'+key))return key;}catch{}return null;};
+const packagedKeys=new Set(host.assetKeys);
+const keyFor=value=>{const direct=String(value).replace(/^(?:\.\/|\/)/,'');if(packagedKeys.has(direct))return direct;try{const u=new nativeURL(String(value),document.baseURI);for(const key of host.assetKeys)if(u.pathname.endsWith('/'+key))return key;}catch{}return null;};
 const resolve=value=>{if(!value||String(value).startsWith('data:')||String(value).startsWith('blob:')||String(value).startsWith('#'))return value;const key=keyFor(value);return key?host.asset(key):value;};
 const rewrite=text=>String(text).replace(/((?:src|href)\s*=\s*["'])([^"']+)(["'])/gi,(m,a,v,b)=>a+resolve(v)+b).replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/g,(m,q,v)=>`url("${resolve(v)}")`);
 class ReviewURL extends nativeURL {constructor(value,base){super(resolve(value),base);}}
@@ -33,7 +34,7 @@ try{Object.defineProperty(navigator,'mediaDevices',{value:undefined});}catch{}
 window.open=()=>{log('unsupported','External navigation is disabled in this offline review.');return null;};
 document.addEventListener('click',event=>{const a=event.target.closest?.('a[href]');if(a&&!a.download&&!/^(#|blob:|data:)/.test(a.getAttribute('href'))){event.preventDefault();log('unsupported','External link disabled: '+a.getAttribute('href'));}},true);
 document.addEventListener('submit',event=>event.preventDefault(),true);
-let connected=true,privacy='verified',jobCounter=0;
+let connected=true,privacy='verified',jobCounter=0,parentUntil=0;
 const jobs=new Map();
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -70,7 +71,13 @@ window.fetch=async(input,init={})=>{
  if(p==='/v1/creations')return json([]);
  if(p==='/v1/revisions')return json({revisionId:'review-base'});
  if(p==='/v1/sessions/adult/unlock')return json({active:true,profileId:'adult:11111111-1111-4111-8111-111111111111',sessionToken:'r'.repeat(43),expiresAt:Date.now()+3500000});
- if(p==='/v1/devices')return json({devices:[{id:'review-device',name:'Review browser',current:true,createdAt:Date.now(),lastSeenAt:Date.now()}]});
+ // Synthetic state for reviewing the real parent form; no real family grant.
+ if(p==='/v1/devices/unlock'){
+  if(!connected||cfg.scenario==='locked')return json({errorCode:'INVALID_PARENT_ACCESS'},403);
+  parentUntil=Date.now()+900000;return json({unlocked:true,expiresAt:parentUntil});
+ }
+ if(p==='/v1/devices/lock'){parentUntil=0;return json({locked:true});}
+ if(p==='/v1/devices')return parentUntil>Date.now()?json({parentExpiresAt:parentUntil,devices:[{id:'review-device',name:'Synthetic review browser',current:true,createdAt:Date.now(),lastSeenAt:Date.now()}]}):json({errorCode:'FORBIDDEN'},403);
  if(p==='/v1/devices/privacy'){if(init.method==='POST')privacy='pending';return json({status:privacy,scopes:body.scopes||{generation:true,conversation:true,remoteSpeech:false},choiceId:'11111111-1111-4111-8111-111111111111'});}
  if(p.endsWith('/privacy/revoke')){privacy='revoked';return json({ok:true});}
  if(p.endsWith('/privacy/erase'))return json({ok:true,erased:true});
@@ -87,31 +94,59 @@ Object.defineProperty(HTMLIFrameElement.prototype,'src',{...frameSrc,set(value){
  if(/^(https?:|file:)/.test(String(value)))throw Error('External frame disabled in review');return frameSrc.set.call(this,value);
 }});
 window.__reviewNavigate=async action=>{
+ document.getElementById('design-system-gallery')?.remove();
  const FG=window.FG,click=id=>document.getElementById(id)?.click();
- const enterParent=()=>new Promise((resolve,reject)=>{
+ const enterParent=async(unlock=true)=>{await new Promise((resolve,reject)=>{
   const opened=event=>{if(event.detail==='parent'){clearTimeout(timeout);window.removeEventListener('factory-page',opened);resolve();}};
   const timeout=setTimeout(()=>{window.removeEventListener('factory-page',opened);reject(Error('Parent navigation did not finish. Check the saved-work notice.'));},10000);
   window.addEventListener('factory-page',opened);click('studioMenuParent');
  });
+  const center=FG.parentDashboard.center;await center.activate();
+  if(unlock&&!center.canRead()){
+   document.getElementById('parentCenterPassphrase').value='review-demo-only';
+   document.getElementById('parentUnlock').requestSubmit();
+   const deadline=Date.now()+10000;
+   while(!center.canRead()){if(Date.now()>deadline)throw Error('Synthetic Parent Mode did not open.');await delay(20);}
+  }
+  return center;
+ };
  FG.learning?.dispose();for(const d of document.querySelectorAll('dialog[open]'))d.close();
- if(action==='home')FG.studio.home();
+ if(action.startsWith('learn:')){
+  const sample=host.learningSamples.find(sample=>sample.action===action);
+  if(!sample)throw Error('Unknown review sample');
+  window.__openLearningSample(sample,host.learningTheme,host.config.grade);
+ }else if(action==='design-system'){await FG.studio.home();window.__reviewDesignSystem();}
+ else if(action==='home')FG.studio.home();
  else if(action==='create')click('studioNavCreate');
  else if(action==='creations'){FG.studio.home();click('studioSavedIdeas');}
  else if(action==='coding')FG.creation.open();
+ else if(action==='creative-picker'){await FG.artStudio.open();click('artBrowseAssets');}
+ else if(action==='world-builder')await window.__reviewCreative('world-plate-forest');
+ else if(action.startsWith('creative:'))await window.__reviewCreative(action.slice(9));
  else if(action==='art')await FG.artStudio.open();
  else if(action==='art-draw'){await FG.artStudio.open();click('artDrawButton');}
  else if(action==='coding-make'){FG.creation.open();await delay(80);click('creationIntroSkip');click('creationFreeMode');}
  else if(action==='coding-intro'){FG.creation.openIntroduction();}
  else if(action==='coding-editor'){FG.creation.open();await delay(80);click('creationIntroSkip');click('creationFreeMode');document.querySelector('[data-creation-starter="robot"]')?.click();}
  else if(action==='coding-challenge'){FG.creation.openChallenges();await delay(80);document.querySelector('[data-challenge]')?.click();}
- else if(action==='privacy'){await enterParent();FG.parentDashboard.openTab('settings');document.getElementById('builderParentUnlockPassphrase').value='review-demo-only';document.getElementById('builderParentUnlock')?.requestSubmit();}
+ else if(action==='review-recovery') {
+  const center=await enterParent();center.open('privacy');
+  document.getElementById('parentBackupTools').open=true;
+  const section=document.getElementById('jemsRecovery');
+  if(!section)throw Error('The recovery controls are unavailable.');
+  section.scrollIntoView({block:'start'});
+ }
+ else if(action==='privacy'){const center=await enterParent();center.open('privacy');}
+ else if(action==='parent-gate'){const center=await enterParent(false);await center.lock();}
+ else if(action.startsWith('parent-section:')){const center=await enterParent();center.open(action.split(':')[1]);}
+ else if(action==='child-concern'){await FG.studio.home();dispatchEvent(new Event('factory-content-concern'));}
 
  else if(action==='powers'||action==='math'||action==='english'){if(action!=='powers'){FG.store.current().learningSubject=action==='math'?'math':'language';FG.store.current().allowSubjectSwitch=true;}FG.app.page('lab');}
  else if(action==='reasoning')click('studioNavProblemSolving');
  else if(action==='journey')click('studioNavJourney');
  else if(action==='rewards')click('studioNavRewards');
  else if(action==='pals')FG.pals.open();
- else if(action==='parent'||action.startsWith('parent:')||action==='connection'){await enterParent();FG.parentDashboard.openTab(action.split(':')[1]|| (action==='connection'?'settings':'overview'));}
+ else if(action==='parent'||action.startsWith('parent:')||action==='connection'){const center=await enterParent();if(action==='connection')center.open('account');else if(action==='parent')center.open('family');else FG.parentDashboard.openTab(action.split(':')[1]);}
  else if(action==='adult-session')dispatchEvent(new Event('factory-open-parent-session'));
  else if(action==='menu'){FG.studio.home();click('studioNavMenu');}
  else if(action==='profiles'){FG.studio.home();document.getElementById('studioProfileMenu').open=true;}

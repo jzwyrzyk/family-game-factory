@@ -1,16 +1,19 @@
 import {continuityHttp,storageConsent} from './continuity';
+import {ArtworkCopies,artworkHttp,exportArtworkPage} from './artwork-copies';
+import type {NativeArtworkVerifier} from './native-art';
 import {changeLearnerSetting,parentGuidance,withLearnerRequest} from './guidance';
 import {randomUUID} from 'node:crypto';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {readJsonBody} from '../http-json';
 import {verifySession} from '../pipeline/auth';
-import {cookieValue,assertActiveTrustedDevice} from '../trusted-devices';
-import {acknowledge,renewParticipation,exact,internalCookies,liveSession,metadataSession,logout,redeem,requirePlay} from './access';
+import {cookieValue} from '../trusted-devices';
+import {acknowledge,renewParticipation,exact,internalCookies,metadataParent,metadataSession,parentDevices,logout,redeem,requirePlay} from './access';
 import {activeFamily,verifiedGuardian,needsNoticeRenewal,betaNotice,familyOrigin,participationNotice,uuid,type Capabilities} from './model';
 import {exportGuardian,authorizeFamilyExport,unlockFamilyExport,exportReceiptPage,exportStorageMetadataPage,exportWorkspace} from './portability';
 import {previewAdmission,type PreviewRouting} from './preview';
 import {BetaAdministration,verifyAdministrator} from './admin';
 import type {FamilyDirectory} from './store';
+import {createParentRequest,parentRequests,parentAccount,renameParentDevice,unlockParentRequests,lockBetaParent} from './requests';
 
 type Handler=(req:IncomingMessage,res:ServerResponse)=>Promise<void>;
 export type Surface=(req:IncomingMessage,res:ServerResponse,context:{path:string;family?:string;capabilities?:Capabilities;administrator?:boolean;guardianTool?:boolean;expires?:number;idleUntil?:number;profiles?:string[];profileSettings?:Record<string,{grade:number;version:number}>})=>Promise<boolean>;
@@ -19,9 +22,9 @@ export function json(res:ServerResponse,status:number,data:unknown,cookies?:stri
 }
 const read=(req:IncomingMessage)=>readJsonBody(req,4096,{invalidJsonError:'INVALID_REQUEST',emptyObject:true});
 export function betaRouter(d:FamilyDirectory,key:string,options:{
- runtime:(id:string)=>Promise<Handler>;operatorReadiness?:{jobCeilingMicroUsd:number;generationDispatch:boolean;coachBridge:boolean;speechBridge:boolean};preview?:PreviewRouting;worker?:Handler;scheduler?:Handler;generatedRecovery?:(id:string,req:IncomingMessage,res:ServerResponse)=>Promise<void>;surface?:Surface;adminIdentity?:typeof verifyAdministrator;
+ runtime:(id:string)=>Promise<Handler>;reset?:(subject:string,input:unknown)=>Promise<unknown>;operatorReadiness?:{jobCeilingMicroUsd:number;generationDispatch:boolean;coachBridge:boolean;speechBridge:boolean};preview?:PreviewRouting;worker?:Handler;scheduler?:Handler;generatedRecovery?:(id:string,req:IncomingMessage,res:ServerResponse)=>Promise<void>;surface?:Surface;adminIdentity?:typeof verifyAdministrator;artworkVerifier?:NativeArtworkVerifier;
 }):Handler {
- const hub=new URL(d.config.hubOrigin),admin=new BetaAdministration(d);
+ const hub=new URL(d.config.hubOrigin),admin=new BetaAdministration(d),artwork=new ArtworkCopies(d,key,options.artworkVerifier);
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), geolocation=(), payment=()');
@@ -41,8 +44,18 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
     (req.headers.origin!==origin||req.headers['x-factory-request']!=='1'||!(path==='/v1/coach/audio'?/^audio\/(?:webm|mp4|ogg)(?:;|$)/i:/^application\/json(?:;|$)/i).test(req.headers['content-type']??''))))throw Error('FORBIDDEN');
    if(!id&&(path==='/manage'||path.startsWith('/manage/'))){
     const assertion=req.headers['x-goog-iap-jwt-assertion'];
+    if(req.method==='POST'&&path==='/manage/test-reset'){
+     const reset=d.config.testReset;
+     if(d.config.environment!=='test'||!reset||!options.reset)throw Error('NOT_FOUND');
+     const sub=await (options.adminIdentity??verifyAdministrator)(typeof assertion==='string'?assertion:undefined,{administrator:{audience:d.config.administrator.audience,subject:reset.subject}});
+     json(res,200,await options.reset(sub,await read(req)));return;
+    }
     const sub=await (options.adminIdentity??verifyAdministrator)(typeof assertion==='string'?assertion:undefined,d.config);
     if(req.method==='POST'&&path==='/manage/action'){json(res,200,await admin.change(sub,await read(req)));return;}
+    if(req.method==='POST'&&path==='/manage/command'){json(res,200,await admin.commandStatus(sub,await read(req)));return;}
+    if(req.method==='GET'&&path==='/manage/overview'){json(res,200,await admin.overview(sub));return;}
+    if(req.method==='GET'&&path==='/manage/audit'){json(res,200,await admin.audit(sub));return;}
+    if(req.method==='POST'&&path==='/manage/requests-page'){json(res,200,await admin.requestPage(sub,await read(req)));return;}
     if(req.method==='GET'&&(path==='/manage/state'||path.startsWith('/manage/family/'))){
      const result=await admin.view(sub,path==='/manage/state'?undefined:path.slice('/manage/family/'.length));
      json(res,200,path==='/manage/state'?{...result,runtime:options.operatorReadiness??null}:result);return;
@@ -84,6 +97,21 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
    if(req.method==='POST'&&path==='/entry/privacy-export-unlock'){
     const result=await unlockFamilyExport(d,id,await read(req),raw,key);json(res,200,{unlocked:true,expiresAt:result.expiresAt},[result.cookie]);return;
    }
+   if(req.method==='POST'&&path==='/entry/requests-unlock'){
+    const result=await unlockParentRequests(d,id,await read(req),raw,key);json(res,200,{unlocked:true,expiresAt:result.expiresAt},[result.cookie]);return;
+   }
+   if(path==='/entry/requests'){
+    json(res,200,req.method==='POST'?await createParentRequest(d,id,await read(req),raw,key):await parentRequests(d,id,raw,key));return;
+   }
+   if(req.method==='POST'&&path==='/entry/requests/page'){
+    const body=await read(req);exact(body,['after']);if(typeof body.after!=='string')throw Error('INVALID_REQUEST');
+    json(res,200,await parentRequests(d,id,raw,key,body.after));return;
+   }
+   if(req.method==='GET'&&path==='/entry/account'){json(res,200,await parentAccount(d,id,raw,key));return;}
+   if(req.method==='POST'&&path==='/entry/device-name'){json(res,200,await renameParentDevice(d,id,await read(req),raw,key));return;}
+   if(req.method==='POST'&&(path==='/entry/parent-lock'||path==='/v1/devices/lock')){
+    exact(await read(req),[]);json(res,200,{locked:true},await lockBetaParent(d,id,raw,key));return;
+   }
    if(req.method==='POST'&&path==='/entry/acknowledge'){
     const cookie=await acknowledge(d,id,await read(req),internalCookies(raw),key);json(res,200,{enter:'/play/'},[cookie]);return;
    }
@@ -92,20 +120,24 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
    }
    if(path.startsWith('/v1/recovery/generated/')){if(!options.generatedRecovery)throw Error('NOT_FOUND');await options.generatedRecovery(id,req,res);return;}
    if(path==='/entry/storage-consent'){json(res,200,await storageConsent(d,id,raw,key,req.method==='POST'?await read(req):undefined));return;}
+   if(path.startsWith('/v1/artwork/')){await artworkHttp(artwork,id,raw,req,res);return;}
    if(path.startsWith('/v1/storage/')){await continuityHttp(d,id,raw,key,req,res);return;}
    if(req.method==='POST'&&(path==='/entry/profile-settings'||path==='/entry/parent-guidance')){json(res,200,await (path==='/entry/profile-settings'?changeLearnerSetting:parentGuidance)(d,id,await read(req),internalCookies(raw),key));return;}
-   if(path==='/entry/profiles'||path==='/entry/review-art'||['/entry/export','/entry/export-receipts','/entry/export-storage-metadata','/entry/export-storage','/entry/export-device.js'].includes(path)){
+   if(path==='/entry/profiles'||path==='/entry/review-art'||['/entry/export','/entry/export-receipts','/entry/export-storage-metadata','/entry/export-storage','/entry/export-artwork','/entry/export-device.js'].includes(path)){
 
     const body=req.method==='POST'?await read(req):{};
-    exact(body,path==='/entry/review-art'?['digest']:['/entry/export-receipts','/entry/export-storage-metadata'].includes(path)?['kind','after']:path==='/entry/export-storage'?['after']:[]);
+    exact(body,path==='/entry/review-art'?['digest']:['/entry/export-receipts','/entry/export-storage-metadata'].includes(path)?['kind','after']:path==='/entry/export-storage'?['after']:path==='/entry/export-artwork'?['profile','kind','after','operation']:[]);
     const result=await d.withFamily(id,async(tx,f,p)=>{
      const isExport=path.startsWith('/entry/export');if(!isExport)activeFamily(f,p);
-     const cookies=internalCookies(raw),now=Date.now();
+     const now=Date.now();
      const session=await metadataSession(d,tx,f,raw,key,now);
      if(isExport){
-      authorizeFamilyExport(f,p,session,raw,key,now);
+      const devices=await parentDevices(d,tx,f),version=devices.find(x=>x.id===session.deviceId)?.parentVersion??0;
+      authorizeFamilyExport(f,p,session,raw,key,now,version);
+      if(!cookieValue(raw,'__Host-jems-export'))await metadataParent(d,tx,f,raw,key,now);
       if(path==='/entry/export-device.js'){if(req.method!=='GET')throw Error('FORBIDDEN');return {guardianTool:true};}
       if(req.method!=='POST')throw Error('FORBIDDEN');
+      if(path==='/entry/export-artwork')return exportArtworkPage(tx,d,f,body);
       if(path==='/entry/export-storage'){
        if(typeof body.after!=='string'||body.after&&!/^[a-f0-9]{64}$/.test(body.after))throw Error('INVALID_REQUEST');
        const rows=await tx.page('factoryContinuity/beta-'+id+'/continuityRecordsV1',body.after,4);
@@ -116,8 +148,7 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
       const data=await d.inWorkspace(tx,f,p,s=>exportWorkspace(f,s,now),false);
       f.request!.state='completed';tx.set(d.path(id),f);return data;
      }
-     const parent=verifySession(cookieValue(cookies,'factory_parent'),key,now);
-     if(parent.role!=='parent'||parent.familyId!==id||parent.deviceId!==session.deviceId)throw Error('FORBIDDEN');
+     await metadataParent(d,tx,f,raw,key,now);
      if(path==='/entry/review-art'){
       if(req.method!=='POST'||typeof body.digest!=='string'||!f.capabilities.artwork||!f.approvedArt?.includes(body.digest))throw Error('ART_REVIEW_REQUIRED');
       return {approved:true};
@@ -143,7 +174,7 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
     if(req.method==='POST')exact(await read(req),[]);
     const {expires,idleUntil,capabilities}=await requirePlay(d,id,raw,key,req.method==='POST'?'activity':'check');json(res,200,{expires,idleUntil,capabilities});return;
    }
-   const entryRoutes=['/v1/sessions/enroll','/v1/sessions/renew','/v1/sessions/status','/v1/devices/unlock','/v1/devices/privacy','/v1/devices/privacy/revoke','/v1/devices','/v1/devices/invite','/v1/devices/revoke'];
+   const entryRoutes=['/v1/sessions/enroll','/v1/sessions/renew','/v1/sessions/status','/v1/devices/unlock','/v1/devices/lock','/v1/devices/privacy','/v1/devices/privacy/revoke','/v1/devices','/v1/devices/invite','/v1/devices/revoke'];
    if(!path.startsWith('/v1/')||path==='/v1/sessions'||path.startsWith('/v1/sessions/adult/')||path.startsWith('/v1/worker/')||
     path.startsWith('/v1/internal/')||req.headers['x-factory-adult-session']!==undefined)throw Error('FORBIDDEN');
    if(entryRoutes.includes(path)){
@@ -163,10 +194,11 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
    }else await (await options.runtime(id))(req,res);
   }catch(e){
    if(res.headersSent){res.end();return;}
-   const reason=e instanceof Error?e.message:'';
+   const jwtCode=e&&typeof e==='object'&&'code'in e?String(e.code):'';
+   const reason=req.url?.startsWith('/v1/worker/')&&(e instanceof Error&&e.message==='WORKER_FORBIDDEN'||/^ERR_(?:JWT_|JWS_|JOSE_ALG_NOT_ALLOWED$|JWKS_NO_MATCHING_KEY$)/.test(jwtCode))?'FORBIDDEN':e instanceof Error?e.message:'';
    const status=reason==='NOT_FOUND'||reason==='FAMILY_UNAVAILABLE'?404:
-    ['PLAY_REQUIRED','UNAUTHENTICATED'].includes(reason)?401:['PROFILE_VERSION_CONFLICT','STORAGE_CONFLICT','STORAGE_OPERATION_REUSED','STORAGE_CONSENT_CHANGED'].includes(reason)?409:['RATE_LIMIT','PARENT_LOCKED'].includes(reason)?429:
-    /^(FORBIDDEN|ADMIN_REQUIRED|INVALID_(PARENT_ACCESS|INVITATION)|.*_REQUIRED|FAMILY_ACCESS_PAUSED|INVITATIONS_PAUSED|INVALID_LIFECYCLE|DELETION_PENDING|CONTINUITY_DISABLED|CONTINUITY_DENIED|STORAGE_DOMAIN_DENIED)$/.test(reason)?403:
+    ['PLAY_REQUIRED','UNAUTHENTICATED'].includes(reason)?401:['COMMAND_CANCELLED','COMMAND_VERSION_CONFLICT','COMMAND_ID_REUSED','ARTWORK_OPERATION_REUSED','ARTWORK_IMMUTABLE_CONFLICT','ARTWORK_OBJECT_PENDING','ARTWORK_BASE_UNAVAILABLE','ARTWORK_DRAFT_REMOVED','ARTWORK_OPERATION_EXPIRED','ARTWORK_BRANCH_LIMIT','PROFILE_VERSION_CONFLICT','STORAGE_CONFLICT','STORAGE_OPERATION_REUSED','STORAGE_CONSENT_CHANGED','TEST_RESET_CONFLICT','TEST_RESET_BUSY','REQUEST_OPERATION_REUSED','REQUEST_VERSION_CONFLICT'].includes(reason)?409:['RATE_LIMIT','PARENT_LOCKED','REQUEST_LIMIT','ARTWORK_VALIDATOR_BUSY','ARTWORK_RATE_LIMIT','ARTWORK_VALIDATION_RATE_LIMIT','ARTWORK_VALIDATION_BUSY'].includes(reason)?429:
+    /^(FORBIDDEN|ADMIN_REQUIRED|INVALID_(PARENT_ACCESS|INVITATION)|.*_REQUIRED|FAMILY_ACCESS_PAUSED|INVITATIONS_PAUSED|INVALID_LIFECYCLE|DELETION_PENDING|CONTINUITY_DISABLED|CONTINUITY_DENIED|STORAGE_DOMAIN_DENIED|ARTWORK_COPIES_DISABLED|ARTWORK_ERASED|STORAGE_SCOPE_DENIED|ARTWORK_SOURCE_REJECTED|ARTWORK_SOURCE_MISMATCH)$/.test(reason)?403:
     /^(INVALID_|STORAGE_(?:CURSOR|PAGE|RECORD|OPERATION)_|BETA_CAPACITY|RECEIPT_REUSED|REQUEST_PENDING)/.test(reason)?400:503;
    json(res,status,{errorCode:status===503?'SERVICE_UNAVAILABLE':reason});
   }

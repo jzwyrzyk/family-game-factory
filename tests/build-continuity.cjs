@@ -113,7 +113,7 @@ async function stayAfterBuild(page,phase){
     await notification.locator('[data-notification-open]').click();await page.locator('#studioPrompt').waitFor({state:'visible'});
     assert.equal(submitted,1,'opening uncertain work does not replay its submission');
     statusUnavailable=false;
-    // Ordinary Home -> Menu -> My Powers replaces the duplicate practice link;
+    // Ordinary Home -> Menu -> Practice uses the same guarded navigation;
     // departure still must stop recording while the build continues separately.
     await page.evaluate(()=>{
      class LocalSpeech {

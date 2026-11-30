@@ -97,15 +97,16 @@ async function shellJourney(browser, base, viewport) {
     await page.locator('#studioProfileMenu summary').click();
 
     await drawer(page);
-    for (const id of SECONDARY) assert.equal(await page.locator('#' + id).isVisible(), ['studioNavNotifications','studioNavScenes','studioNavJourney'].includes(id), `${id} follows consolidated navigation`);
+    for (const id of SECONDARY) assert.equal(await page.locator('#' + id).isVisible(), ['studioNavNotifications','studioNavScenes','studioNavJourney','studioNavPowers'].includes(id), `${id} follows consolidated navigation`);
     assert.equal(await page.locator('#studioMenuArt').isVisible(), true);
     assert.equal(await page.locator('#studioJourneyHelp').isVisible(), true);
+    assert.equal(await page.locator('#studioMenuConcern').isVisible(), true);
     assert.equal(await page.locator('#jemsRewardsWidget').isVisible(), false,'gems belong inside My Journey');
     await menuGeometry(page, viewport);
     // Native modal focus stays inside the menu in both directions.
     await page.locator('#studioMenuClose').focus();
     await page.keyboard.press('Shift+Tab');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'studioJourneyHelp');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'studioMenuConcern');
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'studioMenuClose');
     await page.keyboard.press('Escape');
@@ -117,6 +118,7 @@ async function shellJourney(browser, base, viewport) {
       ['studioNavJourney', '#page-jems-journey'],
       ['studioNavRewards', '#page-jems-rewards'],
       ['studioNavPals', '#page-jems-pals'],
+      ['studioNavPowers', '#page-lab'],
       ['studioNavScenes', '#page-creation'],
       ['studioMenuArt', '#page-art-studio'],
       ['studioNavProblemSolving', '#page-problem-solving'],
@@ -126,7 +128,7 @@ async function shellJourney(browser, base, viewport) {
       assert.equal(await page.locator('#studioMenuDialog').isVisible(), false, `${id} closes the menu before navigating`);
       if (id.startsWith('studioNav')) {
         assert.equal(await page.locator('#' + id).getAttribute('aria-current'), 'page', `${id} retains current-route semantics`);
-        assert.equal(await page.locator('#studioNavMenu').getAttribute('data-current-destination'), ({studioNavPals:'studioNavJourney',studioNavRewards:'studioNavJourney',studioNavPowers:'studioNavJourney',studioNavProblemSolving:'studioNavScenes'})[id]||id);
+        assert.equal(await page.locator('#studioNavMenu').getAttribute('data-current-destination'), ({studioNavPals:'studioNavJourney',studioNavRewards:'studioNavJourney',studioNavProblemSolving:'studioNavScenes'})[id]||id);
       }
     }
     await navigate(page, '#studioMenuParent');

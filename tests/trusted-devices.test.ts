@@ -10,6 +10,7 @@ import {mintDeviceInvitation} from '../server/device-owner';
 import {signSession} from '../server/pipeline/auth';
 import {JobService} from '../server/pipeline/service';
 import {CoachService,type CoachConfig} from '../server/coach/service';
+import {verifySession} from '../server/pipeline/auth';
 
 const origin='https://jems.example',familyId='family-one',signing='a-really-long-test-only-key-for-session-signing-not-a-secret';
 const day=86400000;
@@ -38,6 +39,38 @@ async function fixture(fn:(args:{
 async function addInvite(repo:MemoryRepository,code:string){
  await repo.transaction(state=>{state.invitations??=[];state.invitations.push({hash:createHash('sha256').update(code).digest('hex'),familyId,expiresAt:Date.now()+600000,used:false});return true;});
 }
+test('parent lock revokes copied grants while keeping play trusted; a new unlock is required',async()=>{
+ await fixture(async({repo,request})=>{
+  await addInvite(repo,invitation);
+  const enrolled=await request('/v1/sessions/enroll','POST',{invitation,deviceName:'Shared tablet',parentPassphrase:passphrase});
+  const play=jar(enrolled),unlocked=await request('/v1/devices/unlock','POST',{parentPassphrase:passphrase},play);
+  assert.equal(unlocked.status,200);
+  const token=cookie(unlocked,'factory_parent'),parent=play+'; factory_parent='+token;
+  const expiry=(await unlocked.json()).expiresAt;
+  assert.equal((await (await request('/v1/devices','GET',undefined,parent)).json()).parentExpiresAt,expiry);
+  const locked=await request('/v1/devices/lock','POST',{},play);
+  assert.equal(locked.status,200);assert.deepEqual(await locked.json(),{locked:true});
+  assert.ok(locked.headers.getSetCookie().some(value=>value.startsWith('factory_parent=;')&&value.includes('Max-Age=0')));
+  assert.equal((await repo.snapshot()).devices![0].parentVersion,1);
+  await assert.rejects(verifyBrowserSession(repo,'factory_session='+token,signing),/FORBIDDEN/,'renaming a copied parent cookie cannot bypass its lock version');
+  for(const [path,method,body] of [
+   ['/v1/devices','GET',undefined],['/v1/devices/privacy','GET',undefined],
+   ['/v1/devices/invite','POST',{}],['/v1/devices/disconnect','POST',{}],
+  ] as const)assert.equal((await request(path,method,body,parent)).status,403,path+' rejects a copied old parent cookie');
+  assert.equal((await request('/v1/sessions/status','GET',undefined,play)).status,200,'returning to play does not revoke the family device');
+  const renewed=await request('/v1/devices/unlock','POST',{parentPassphrase:passphrase},play);
+  assert.equal(renewed.status,200);
+  const next=cookie(renewed,'factory_parent');assert.notEqual(next,token);
+  assert.equal(verifySession(next,signing).subject,'family-parent:1');
+  assert.equal((await request('/v1/devices','GET',undefined,play+'; factory_parent='+next)).status,200);
+  assert.equal((await request('/v1/devices','GET',undefined,parent)).status,403,'a later unlock never revives the old grant');
+  const expiredPlay=signSession({...verifySession(cookie(enrolled,'factory_session'),signing),expiresAt:Date.now()-1},signing);
+  assert.equal((await request('/v1/devices/lock','POST',{},'factory_session='+expiredPlay+'; factory_parent='+next)).status,200,'a current parent grant can lock itself after the play cookie expires');
+  assert.equal((await repo.snapshot()).devices![0].parentVersion,2);
+  assert.equal((await request('/v1/devices','GET',undefined,play+'; factory_parent='+next)).status,403);
+  assert.equal((await request('/v1/devices/lock','POST',{})).status,401,'missing proof does not claim a copied grant was revoked');
+ });
+});
 test('trusted device: invitation enrollment, hashed storage, secure cookies and renewal across tabs',async()=>{
  await fixture(async({repo,request})=>{
   await addInvite(repo,invitation);

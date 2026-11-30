@@ -27,15 +27,16 @@ export interface Family {
  id:string;workspace:string;status:'invited'|'pending'|'active'|'suspended'|'revoked';
  guardian:Guardian;capabilities:Capabilities;allowance:number;paused:boolean;generationPaused:boolean;
  invitation?:Invitation;plays:Play[];createdAt:number;profiles?:string[];profileSettings?:Record<string,LearnerSetting>;parentGuidance?:ParentGuidance[];approvedArt?:string[];storageDomains?:StorageDomain[];
- request?:{id:string;kind:'export'|'deletion';at:number;state:'requested'|'ready'|'deleting'|'completed';approvedAt?:number};
+ request?:{id:string;kind:'export'|'deletion';at:number;state:'requested'|'ready'|'deleting'|'completed';approvedAt?:number;parentRequestId?:string};
 }
 export interface Policy {version:1;invitations:boolean;participation:boolean;stop:boolean;monthlyLimit:number}
 export const closedPolicy=():Policy=>({version:1,invitations:false,participation:false,stop:true,monthlyLimit:0});
 export interface ProviderEvidence {notice:string;expiresAt:number;provider:'openai'|'google-cloud';privacyDigest:string;safetyDigest:string;scope:RemoteScope;zdrApproved?:boolean}
 export interface BetaConfig {
+ testReset?:{familyId:string;subject:string};
  environment:string;hubOrigin:string;earlyLearningPreview?:boolean;parentGuidedCreation?:boolean;workerRoute?:'beta-dev'|'beta-test'|'beta-prod';administrator:{audience:string;subject:string;verifier:Pick<FamilyParentAuth,'salt'|'digest'>};
  ownerActivation:string;operatorContact:string;providerEvidence:ProviderEvidence[];
- continuity?:{enabled:boolean;notice:string;domains:StorageDomain[];generatedRecovery?:boolean;backupSchedule?:{enabled:boolean;intervalMs:number;maxPointsPerRun:number}};
+ continuity?:{enabled:boolean;notice:string;domains:StorageDomain[];generatedRecovery?:boolean;nativeArtworkCopies?:boolean;backupSchedule?:{enabled:boolean;intervalMs:number;maxPointsPerRun:number}};
 }
 export function validateBeta(config:BetaConfig|undefined,householdWorkspace:string){
  if(!config||config.earlyLearningPreview!==undefined&&typeof config.earlyLearningPreview!=='boolean'||config.parentGuidedCreation!==undefined&&typeof config.parentGuidedCreation!=='boolean'||config.ownerActivation!=='private-family-beta-v1'||!/^[-a-z0-9]{1,30}$/.test(config.environment)||
@@ -45,11 +46,12 @@ export function validateBeta(config:BetaConfig|undefined,householdWorkspace:stri
   householdWorkspace.startsWith('beta-')||!/^\/projects\/\d+\/global\/backendServices\/\d+$/.test(config.administrator?.audience)||
   !/^[\w:.@-]{1,200}$/.test(config.administrator?.subject)||!/^([a-f0-9]{32})$/.test(config.administrator?.verifier?.salt)||
   !/^[a-f0-9]{64}$/.test(config.administrator?.verifier?.digest)||!Array.isArray(config.providerEvidence))throw Error('BETA_CONFIGURATION_REQUIRED');
+ if(config.testReset&&(config.environment!=='test'||!uuid(config.testReset.familyId)||typeof config.testReset.subject!=='string'||!/^([\w:.@-]{1,200})$/.test(config.testReset.subject)||config.testReset.subject===config.administrator.subject))throw Error('TEST_RESET_IDENTITY_REQUIRED');
  for(const e of config.providerEvidence)if(!remoteScopes.includes(e.scope)||e.notice!==betaNotice||
   e.provider!==(e.scope==='remoteSpeech'?'google-cloud':'openai')||!Number.isSafeInteger(e.expiresAt)||
   !/^[a-f0-9]{64}$/.test(e.privacyDigest)||!/^[a-f0-9]{64}$/.test(e.safetyDigest)||
   (e.provider==='openai'&&e.zdrApproved!==true))throw Error('PROVIDER_EVIDENCE_REJECTED');
- if(config.continuity){const c=config.continuity;if(typeof c.enabled!=='boolean'||c.generatedRecovery!==undefined&&typeof c.generatedRecovery!=='boolean'||!/^[-a-z0-9]{8,80}$/.test(c.notice)||!Array.isArray(c.domains)||new Set(c.domains).size!==c.domains.length||c.domains.some(d=>!storageDomains.includes(d)))throw Error('STORAGE_POLICY_REQUIRED');}
+ if(config.continuity){const c=config.continuity;if(typeof c.enabled!=='boolean'||c.generatedRecovery!==undefined&&typeof c.generatedRecovery!=='boolean'||c.nativeArtworkCopies!==undefined&&typeof c.nativeArtworkCopies!=='boolean'||!/^[-a-z0-9]{8,80}$/.test(c.notice)||!Array.isArray(c.domains)||new Set(c.domains).size!==c.domains.length||c.domains.some(d=>!storageDomains.includes(d)))throw Error('STORAGE_POLICY_REQUIRED');}
  return config;
 }
 export function createFamily(contactRef:string,now=Date.now()):Family{
@@ -65,11 +67,12 @@ export function workspaceOf(family:Family){
  if(!uuid(family.id)||family.workspace!=='beta-'+family.id)throw Error('FAMILY_MAPPING_REJECTED');
  return family.workspace;
 }
-export function remoteAllowed(family:Family,policy:Policy,evidence:ProviderEvidence[],scope:RemoteScope,now:number){
+export function remoteAllowed(family:Family,policy:Policy,evidence:ProviderEvidence[],scope:RemoteScope,now:number,synthetic?:{familyId:string;expiresAt:number}){
  return policy.participation===true&&policy.stop===false&&family.status==='active'&&!family.paused&&
   family.guardian.participationVersion===participationNotice&&family.guardian.noticeVersion===betaNotice&&!!family.guardian.receiptDigest&&
   family.capabilities[scope]===true&&(scope!=='generation'||!family.generationPaused)&&
-  evidence.some(e=>e.scope===scope&&e.expiresAt>now&&e.notice===betaNotice);
+  (evidence.some(e=>e.scope===scope&&e.expiresAt>now&&e.notice===betaNotice)||
+   scope!=='remoteSpeech'&&synthetic?.familyId===family.id&&synthetic.expiresAt>now);
 }
 export function verifiedGuardian(family:Family,policy:Policy){
  if(!policy.participation||family.status!=='active'||!family.guardian.verifiedAt||!family.guardian.receiptDigest||family.request?.kind==='deletion')throw Error('FAMILY_ACCESS_PAUSED');

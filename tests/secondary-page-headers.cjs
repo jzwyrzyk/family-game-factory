@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 exports.checkSecondaryHeaders = async function ({page, app, out, name, width, height, offline}) {
  const pages = [
   ['journey', '#page-jems-journey'], ['pals', '#page-jems-pals'],
-  ['rewards', '#page-jems-rewards'], ['powers', '#page-lab'],
+  ['rewards', '#page-jems-rewards'], ['practice', '#page-lab'],
  ];
  let reference;
  const scope = offline ? 'offline' : 'app';
@@ -12,7 +12,17 @@ exports.checkSecondaryHeaders = async function ({page, app, out, name, width, he
  // the actual application navigation before checking its route announcement.
  if (offline) await app.locator('#page-jems-journey [data-journey-section="overview"]').click();
  for (const [section, selector] of pages) {
-  if (section !== 'journey') {
+  if (section === 'practice') {
+   if (offline) {
+    await page.locator('#return').click();
+    await page.selectOption('#destination','powers');
+    await app.locator(selector).waitFor({state:'visible'});
+    await page.locator('#hide').click();
+   } else {
+    await app.locator('#studioNavMenu').click();
+    await app.locator('#studioNavPowers').click();
+   }
+  } else if (section !== 'journey') {
    const link = app.locator('#page-jems-journey [data-journey-section="' + section + '"]');
    if (name === 'phone') await link.tap(); else await link.click();
   }
@@ -20,19 +30,19 @@ exports.checkSecondaryHeaders = async function ({page, app, out, name, width, he
   await header.waitFor();
   const heading = header.locator('h1');
   if (section === 'pals') await app.waitForFunction(()=>document.querySelector('.pals-starter-grid .pals-portrait')?.dataset.state === 'ready');
-  if (section !== 'powers') await app.waitForFunction(id=>document.activeElement === document.querySelector(id+' h1'), selector);
-  // A learning question may own initial focus on My Powers. Test the ordinary title independently.
+  // The offline fixture opens the retained route through its toolbar.
+  if (!offline || section !== 'practice') await app.waitForFunction(id=>document.activeElement === document.querySelector(id+' h1'), selector);
   await heading.focus();
   await app.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); });
   const metrics = await heading.evaluate(node => {
    const box = node.getBoundingClientRect(), style = getComputedStyle(node);
    const header = node.parentElement, back = header.querySelector('button').getBoundingClientRect();
    const description = header.querySelector('p');
-   const nav = header.previousElementSibling.getBoundingClientRect();
+   const row = header.getBoundingClientRect();
    return {
-    viewport: [innerWidth, innerHeight], x: box.x, y: box.y - nav.bottom, font: style.font,
+    viewport: [innerWidth, innerHeight], x: box.x, y: box.y - row.top, font: style.font,
     color: style.color, descriptionFont: getComputedStyle(description).font,
-    left: description.getBoundingClientRect().x, backX: back.x, backY: back.y - nav.bottom,
+    left: description.getBoundingClientRect().x, backX: back.x, backY: back.y - row.top,
     backHeight: back.height, outline: style.outlineStyle,
    };
   });
@@ -60,7 +70,7 @@ exports.checkSecondaryHeaders = async function ({page, app, out, name, width, he
    await app.waitForFunction(()=>document.activeElement.id === 'jemsChangeCharacter');
   } else {
    await page.keyboard.press('Enter');
-   if (section === 'powers') {
+   if (section === 'practice') {
     await app.locator('#page-studio-library').waitFor({state:'visible'});
     if (offline) {
      // The empty fixture returns to first-visit Home. Open Journey from the

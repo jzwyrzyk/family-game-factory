@@ -1,3 +1,4 @@
+const {parentSection}=require('./parent-mode-fixture.cjs');
 const {exploreWelcome,navigate}=require('./studio-entry.cjs');
 const {buildAndRide}=require('./bubble-gum-fixture.cjs');
 /* Production app reward journey. Grants come only from ordinary host UI actions.
@@ -14,6 +15,7 @@ const FAMILY_KEY = 'family-game-factory-state-v1';
 const ADULT = 'adult:12345678-1234-4123-8123-123456789abc';
 const TOKEN = 'a'.repeat(43);
 const PASSPHRASE = 'rewards adult fixture passphrase';
+const PARENT_PHRASE = 'separate family parent fixture phrase';
 const activeMath = page => page.locator('.math-activity:visible');
 const summary = page => page.evaluate(() => FG.rewards.summary());
 const total = async page => (await summary(page)).lifetimeGems;
@@ -23,7 +25,7 @@ const noOverflow = async page => assert.ok(await page.evaluate(() => document.do
 
 async function startMath(page) {
   await navigate(page,'#studioNavPowers');
-  if (!await page.evaluate(() => FG.learning.active)) await page.click('#lab-next');
+  await page.click('#lab-next');
   await activeMath(page).waitFor({ state: 'visible' });
 }
 async function answerMath(page, { hint = false, wrong = false } = {}) {
@@ -57,13 +59,12 @@ async function openRewards(page) {
   await page.locator('#page-jems-rewards').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.getElementById('page-jems-rewards').getAttribute('aria-busy') === 'false');
 }
+const {answerLanguageChoice} = require('./language-choice-fixture.cjs');
 async function answerLanguage(page) {
   const item = await page.evaluate(() => FG.learning.activeItem);
   const activity = page.locator('.language-activity:visible');
   if (item.kind === 'choice') {
-    const values = await activity.locator('.language-choice').evaluateAll(elements => elements.map(element => element.dataset.value));
-    const index = values.indexOf(String(item.answer));
-    assert.ok(index >= 0); await activity.locator('.language-choice').nth(index).click();
+    await answerLanguageChoice(activity, item.answer);
   } else if (item.kind === 'edit') {
     await activity.locator('.language-edit-input').fill(String(item.answer));
     await activity.locator('.language-edit-form button[type="submit"]').click();
@@ -71,7 +72,7 @@ async function answerLanguage(page) {
     await activity.locator('.language-creative-input').fill('My imaginary rocket carries a garden to the moon.');
     await activity.locator('.language-creative-form button[type="submit"]').click();
   } else {
-    const joiner = item.kind === 'sentence-tiles' ? ' ' : '';
+    const joiner = item.kind === 'word-tiles' ? '' : ' ';
     const find = (chosen, remaining) => {
       const value = chosen.map(index => item.tiles[index]).join(joiner);
       if (value === item.answer) return chosen;
@@ -88,7 +89,7 @@ async function answerLanguage(page) {
 }
 
 async function installAuthFixture(context) {
-  let authorized = false;
+  let authorized = false, parentUntil = 0;
   await context.route('**/factory-config.json', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: 1, mode: 'remote', apiBaseUrl: 'https://rewards-adult.test', previewOrigin: 'https://rewards-preview.test' }) }));
   await context.route('https://rewards-adult.test/**', async route => {
     const request = route.request(), pathname = new URL(request.url()).pathname;
@@ -103,6 +104,10 @@ async function installAuthFixture(context) {
       authorized = true; return send({ active: true, profileId: ADULT, sessionToken: TOKEN, expiresAt: Date.now() + 3600000 });
     }
     if (pathname === '/v1/sessions/adult/lock') { authorized = false; return send({ active: false }); }
+    if (pathname === '/v1/devices/unlock') {if (JSON.parse(request.postData()).parentPassphrase !== PARENT_PHRASE) return send({errorCode:'INVALID_PARENT_ACCESS'},403);parentUntil=Date.now()+900000;return send({unlocked:true,expiresAt:parentUntil});}
+    if (pathname === '/v1/devices/lock') {parentUntil=0;return send({locked:true});}
+    if (pathname === '/v1/devices') return parentUntil>Date.now()?send({devices:[],parentExpiresAt:parentUntil}):send({errorCode:'FORBIDDEN'},403);
+    if (pathname === '/v1/devices/privacy') return parentUntil>Date.now()?send({status:'not-requested',noticeVersion:'jems-parent-privacy-2026-11-v1',scopes:{generation:false,conversation:false,remoteSpeech:false},externalVerificationRequired:true}):send({errorCode:'FORBIDDEN'},403);
     if (pathname === '/v1/coach/status' || pathname === '/v1/coach/audio/status') return send({ available: false, mode: 'unavailable' });
     if (pathname === '/v1/builder/status') return send({ available: false });
     if (pathname === '/v1/creations') return send([]);
@@ -130,6 +135,9 @@ async function installAuthFixture(context) {
     }).observe(document, { childList: true, subtree: true });
   });
   const page = await context.newPage(), errors = [], paid = [], dialogs = [];
+  // Advance the authored full tour with Playwright's clock; the shared helper
+  // still asserts the complete launch and journey durations.
+  await page.clock.install();
   page.setDefaultTimeout(12000);
   page.on('pageerror', error => errors.push(error.message));
   page.on('dialog', dialog => { dialogs.push({ type: dialog.type(), message: dialog.message() }); void dialog.accept(); });
@@ -167,7 +175,7 @@ async function installAuthFixture(context) {
     assert.equal(madeIdea.session.game, 'new', 'Your own game opens a new saved idea');
     await expectTotal(page, 0);
 
-    await page.locator('footer [data-page="parent"]').click(); await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'learning',{settings:true,passphrase:PARENT_PHRASE});
     await page.selectOption('#parentSubject', 'math'); await page.click('#saveParent');
     await openRewards(page);
     const lockedSettings = await page.evaluate(() => ({ subject: FG.store.current().learningSubject, switchAllowed: FG.store.current().allowSubjectSwitch }));
@@ -179,6 +187,7 @@ async function installAuthFixture(context) {
     assert.equal(await page.evaluate(() => FG.learning.subject), 'math');
     await expectTotal(page, 0);
     await page.click('[data-reward-activity="math"]');
+    await page.click('#lab-next');
     await activeMath(page).waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => FG.learning.subject), 'math', 'The permitted current subject opens even when switching is locked');
     assert.deepEqual(await page.evaluate(() => ({ subject: FG.store.current().learningSubject, switchAllowed: FG.store.current().allowSubjectSwitch })), lockedSettings);
@@ -223,16 +232,16 @@ async function installAuthFixture(context) {
 
     // The parent permits both subjects; the Rewards language route chooses the
     // exact subject without changing that permission, then earns a real grant.
-    await page.locator('footer [data-page="parent"]').click(); await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'learning',{settings:true,passphrase:PARENT_PHRASE});
     await page.selectOption('#parentSubject', 'both'); await page.click('#saveParent');
     await openRewards(page); await page.click('[data-reward-activity="language"]');
+    await page.click('#lab-next');
     assert.equal(await page.evaluate(() => FG.learning.subject), 'language');
     assert.equal(await page.evaluate(() => FG.store.current().allowSubjectSwitch), true);
-    if (!await page.evaluate(() => FG.learning.active)) await page.click('#lab-next');
     await page.locator('.language-activity:visible').waitFor();
     await answerLanguage(page); await expectTotal(page, 32);
     assert.equal((await summary(page)).counts.language, 1);
-    await page.locator('footer [data-page="parent"]').click(); await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'learning',{settings:true,passphrase:PARENT_PHRASE});
     await page.selectOption('#parentSubject', 'math'); await page.click('#saveParent');
     await page.click('#studioNavHome');
 
@@ -256,7 +265,7 @@ async function installAuthFixture(context) {
     assert.equal(await page.locator('#jemsRewardCelebrations, #jems-delight-host').evaluateAll(hosts => hosts.reduce((count, host) => count + host.childElementCount, 0)), 0, 'Earned rewards cannot put an overlay over fitted game controls');
     assert.equal(await page.evaluate(() => window.rewardToastMessages.length), toastCountBeforeMaking, 'The real maker grant never renders even a transient reward popup');
     assert.deepEqual(await summary(page), makerReward, 'Quiet projection preserves the committed total and reward history');
-    await buildAndRide(page);
+    await buildAndRide(page,{clockInstalled:true});
     await page.waitForFunction(() => FG.studio.exportNotebook().sessions.some(session => session.reflection));
     await page.click('#studioChange'); await page.click('#studioReflectAnswer');
     await page.fill('#studioPrompt', 'The extra pieces made me look more carefully before joining my rocket.'); await page.click('#studioSend');
@@ -303,7 +312,7 @@ async function installAuthFixture(context) {
 
     // Parent UI exports the actual ledger; restoring it twice remains idempotent.
     await page.click('#creationHome');
-    await page.locator('footer [data-page="parent"]').click(); await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'privacy',{recovery:true,passphrase:PARENT_PHRASE});
     const downloadPromise = page.waitForEvent('download'); await page.click('#exportData');
     const download = await downloadPromise, backupPath = path.resolve('test-results/rewards-family-backup.json');
     await download.saveAs(backupPath);
@@ -314,7 +323,7 @@ async function installAuthFixture(context) {
     assert.equal(rewardBackup.data.profiles.find(profile => profile.owner === 'player1').receipts.reduce((sum, receipt) => sum + receipt.amount, 0), 100);
     assert.equal(rewardBackup.data.profiles.some(profile => profile.owner.startsWith('adult:')), false);
     for (let copy = 0; copy < 2; copy++) {
-      await page.locator('footer [data-page="parent"]').click(); await page.locator('[data-parent-tab="settings"]').click();
+      await parentSection(page,'privacy',{recovery:true,passphrase:PARENT_PHRASE});
       const reloaded = page.waitForNavigation({ waitUntil: 'load' });
       const restored = page.waitForEvent('dialog', { predicate: dialog => dialog.type() === 'alert' && /restored successfully/i.test(dialog.message()) });
       await page.locator('#importData').setInputFiles(backupPath); await restored;
@@ -329,7 +338,7 @@ async function installAuthFixture(context) {
     await page.waitForFunction(id => FG.store.current().id === id, ADULT); await expectTotal(page, 0); await exploreWelcome(page);
     await startMath(page); await answerMath(page); await expectTotal(page, 2);
     await chooseFamily(page, 0); await expectTotal(page, 100);
-    await page.locator('footer [data-page="parent"]').click(); await page.locator('[data-parent-tab="settings"]').click();
+    await parentSection(page,'privacy',{recovery:true,passphrase:PARENT_PHRASE});
     const afterAdultDownload = page.waitForEvent('download'); await page.click('#exportData');
     const afterAdultPath = path.resolve('test-results/rewards-family-after-adult.json');
     await (await afterAdultDownload).saveAs(afterAdultPath);
@@ -356,7 +365,8 @@ async function installAuthFixture(context) {
     // The legacy host still participates in the same reward ledger without an alternate award path.
     await page.goto(base + '?arcade=1'); await page.waitForFunction(() => window.FG?.rewards && window.FG?.learning);
     assert.equal(await total(page), 100);
-    await page.getByRole('navigation').getByRole('button', { name: 'My Powers', exact: true }).click();
+    await page.getByRole('navigation').getByRole('button', { name: 'Practice', exact: true }).click();
+    await page.click('#lab-next');
     await answerMath(page); await expectTotal(page, 102);
 
     // A second real tab cannot write over the active tab. Taking over reloads its
@@ -394,6 +404,7 @@ async function installAuthFixture(context) {
     console.log('PASS: full app rewards from Math/English/making/coding, quiet fitted-play earnings without replay, assisted evidence, no shown/duplicate credit, reload, profile/adult isolation, parent backup/restore, source-save failure, legacy host, two-tab save ownership and responsive navigation.');
   } catch (error) {
     console.error('Rewards browser failure before capture:', error);
+    console.error('Synthetic reward journey state:',await page.evaluate(()=>({page:document.querySelector('main > .page:not(.hidden)')?.id,game:FG.runtime?.snapshot?.().state,learning:!!FG.learning?.active,focused:document.activeElement?.id,hidden:document.hidden})).catch(()=>null));
     if (dialogs.length) console.error('Recent application dialogs:', JSON.stringify(dialogs.slice(-3)));
     await context.pages().at(-1)?.screenshot({ path: 'test-results/rewards-app-failure.png', fullPage: true, timeout: 5000 }).catch(() => {});
     throw error;

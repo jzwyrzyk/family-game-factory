@@ -1,4 +1,5 @@
 const {exploreWelcome,navigate,sendChildMessage,openRetainedGame}=require('./studio-entry.cjs');
+const {parentSection}=require('./parent-mode-fixture.cjs');
 /* jems final premerge screenshot review: real built app, synthetic local browser data. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
@@ -56,17 +57,20 @@ async function pages(device,viewport){
    await p.waitForTimeout(300);await shot(p,device,num+'-play-'+game);await home(p);
   }
   await navigate(p,'#studioNavPowers');await p.locator('#page-lab').waitFor({state:'visible'});
-  await shot(p,device,'08-my-powers-math');
-  await p.locator('footer [data-page="parent"]').click();await p.locator('#page-parent').waitFor({state:'visible'});
+  await p.click('#lab-next');
+  await shot(p,device,'08-practice-math');
+  await parentSection(p,'family');
   await shot(p,device,'09-parent-controls');
-  await p.locator('[data-parent-tab="settings"]').click();
+  await parentSection(p,'learning',{settings:true});
   await p.locator('#parentSubject').selectOption('both');await p.locator('#saveParent').click();
+  await p.waitForFunction(()=>window.FG.store.current().allowSubjectSwitch===true);
   assert.equal(await p.locator('#parentSubject').inputValue(),'both');
   await shot(p,device,'10-parent-both-subjects');
   await home(p);await p.locator('#studioNavMenu').click();await p.locator('#studioSubjectLanguage').click();await p.locator('#studioMenuClose').click();
   assert.equal(await p.evaluate(()=>window.FG.learning.subject),'language');
   await navigate(p,'#studioNavPowers');await p.locator('#page-lab').waitFor({state:'visible'});
-  await shot(p,device,'11-my-powers-english');await home(p);
+  await p.click('#lab-next');
+  await shot(p,device,'11-practice-english');await home(p);
   await shot(p,device,'12-returning-child-home');
  }finally{await ctx.close();}
  const c2=await browser.newContext({viewport,hasTouch:device==='mobile',reducedMotion:'reduce',serviceWorkers:'block'}),legacy=await c2.newPage();
@@ -78,7 +82,7 @@ async function pages(device,viewport){
    await legacy.locator('.site-header nav [data-page="'+dest+'"]').click();
    await legacy.locator('#page-'+dest).waitFor({state:'visible'});await shot(legacy,device,num+'-'+name);
   }
-  await legacy.locator('footer [data-page="parent"]').click();await legacy.locator('#page-parent').waitFor({state:'visible'});
+  await parentSection(legacy,'family');
   await shot(legacy,device,'17-legacy-parent-controls');
  }finally{await c2.close();}
 }

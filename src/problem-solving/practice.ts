@@ -1,4 +1,5 @@
 import {isEarlyGrade} from '../learning/grades';
+import {hostArtworkPath} from '../design-system/artwork';
 import type { ProblemSolvingDraft } from './model';
 
 /** Authored, bounded practice. These rules check choices in a known miniature world;
@@ -127,7 +128,7 @@ function gateTask(band: PracticeBand): PracticeTask {
     invitation: early ? 'Help a three-gem gift get through.' : 'Try the edge of a rule. Will it still work?',
     goal: early ? 'Make a gift with exactly 3 gems.' : 'Open for 3 or more gems. Stay closed for fewer.',
     setup: early ? 'The gate opens for exactly 3 gems. This box has 2.' : 'The current rule says “open for exactly 3”. A box with 4 arrives.',
-    thumbnail: './jems-workbench.svg', initial: gate([early ? 2 : 4], 'exactly-three', goal),
+    thumbnail: hostArtworkPath('gemChest'), initial: gate([early ? 2 : 4], 'exactly-three', goal),
     prediction: { prompt: 'What will the gate do with this box?', choices: earlyGateAnswers },
     test: early ? {
       prompt: 'What could test when the gate opens?', choices: [

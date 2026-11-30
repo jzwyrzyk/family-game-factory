@@ -56,6 +56,7 @@ Use **Ink** for readable copy, **Cloud/white** for most surfaces, **Soft Lilac**
 |---|---|---|
 | Navigation and header | Exact mark/outlined lowercase wordmark, Ink, lilac selected pills | Low |
 | Studio homepage | Cloud/lilac atmosphere, faint cloud/blocks/spark graphics, accessible blue→purple creation action | Medium |
+| Creative Studio | Layered paper-cut scene, a moving character and snap-together arrow blocks | Illustrated welcome and compact Home tile |
 | Six Factory Favorites | Distinct game art, quiet white frames, lilac hover/focus, readable Ink metadata | Low |
 | Saved projects, versions, background builds | Mint continuity border, gentle facets, Ink build shelf, accessible statuses | Low |
 | Making journey and character choice | Bright white page, four evolving character/gem stages, short labels and truthful earned/preview states | Illustrated hero; restrained controls and popup |
@@ -68,6 +69,38 @@ Use **Ink** for readable copy, **Cloud/white** for most surfaces, **Soft Lilac**
 **Non-negotiable restraint:** Graphics never obscure text, hijack input focus, displace playable game media, degrade 390px mobile first-action visibility, or animate while reduced-motion is requested. Branding must never claim educational mastery or model availability not supported by the product.
 
 The making journey's **Gem Master** label describes saved creation cycles, not educational mastery. Both Spark and Nova have the same progression and are presented without gender labels. See the [evidence and UI contract](GEM_PROGRESS.md), [decision rationale](../decisions/0008-cosmetic-making-journey.md), and [review artwork](achievement-art/README.md) before changing those surfaces. Ordinary Math/Language questions and grown-up controls retain the calm treatments above.
+
+## Creative Studio
+
+| Term | Meaning in jems |
+|---|---|
+| **Creative Studio** | The place to build 2D scenes and make characters move with coding blocks. |
+| **Scene** | A world, its characters and the actions the child gives them. |
+| **Coding block** | A piece the child puts in order to give a character an instruction. Use short action names and familiar symbols. |
+| **My scenes** | The child's collection of saved scenes. |
+
+The illustration makes both parts of Creative Studio visible. Layered paper-cut scenery establishes the 2D world. A single character in motion and a row of arrow blocks show what a child can make happen. Use tactile matte shapes, a clear silhouette, Soft Lilac and mint with restrained gold and berry accents. Use the full-color [jems logo](../../public/jems-logo.svg) as a separate element in branded headers and the exact [compact mark](../../public/jems-mark.svg) when space requires it. Keep interactive blocks and labels in the interface.
+
+| Asset | Placement |
+|---|---|
+| [Scene and code](../../public/art/creative-studio/scene-and-code-v1.webp) | Creative Studio welcome, the open **Anything you imagine** starter and other introductions to the feature. Use the transparent illustration beside the real action labels. |
+| [Scene and code tile](../../public/art/creative-studio/scene-and-code-tile-v1.webp) | Home destination, Practice's **More to try** links and the shared design gallery's Creative Studio card. Use the smaller export of the same illustration for compact Creative Studio links. |
+| [Intro backdrop](../../public/art/creative-studio/intro-backdrop-v1.webp) | The first-visit arrow exercise. Keep the center quiet so children can follow the live dragon and gem. |
+
+These versioned feature assets are listed in the [shared illustration registry](../../src/design-system/artwork.ts). The approved factory workshop illustration supplied the style reference for the new raster art. The transparent welcome art depicts the concept, and the exercise background supports live sprites and controls. Follow the My Art layout standard for clear Creative Studio actions.
+
+The November 30 reference audit also replaces the old generic workbench on the
+gem-gate experiment card with the approved gem chest, which represents that
+task's box of gems. Creative Studio's active entrances and open-scene starter
+no longer select `jems-workbench.svg` or the generic `jems-blocks.svg` illustration.
+Dormant Home decoration fallbacks also use the approved scene illustration;
+the current Home hero continues to render its approved Journey workshop art.
+The generic blocks still identify Math/English Practice.
+The retained dragon, buckets and robot starter covers still identify their
+specific scenes; world backgrounds, live sprites, functional arrow controls,
+the storage empty-state chest and the approved header logo keep their existing
+roles. The shared production components supply the early learner, private
+family and offline review builds, so those builds use the same asset choices.
 
 ## Historical source-guide lockups — PR #34
 
