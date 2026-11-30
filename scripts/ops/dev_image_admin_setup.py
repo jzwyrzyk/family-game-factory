@@ -128,6 +128,15 @@ def inspect_provider(cloud, condition):
     expected = {bootstrap.POOL + '/providers/' + name: condition.replace(runtime.ENVIRONMENT, env) for name, env in old.items()}
     provider_names = set(expected)
     expected[PROVIDER] = condition
+    # The pool principal is shared by all providers. Recognize only the exact
+    # later runtime contracts, each bound to a different environment subject.
+    expected = {name: re.escape(value) for name, value in expected.items()}
+    runtime_condition = condition.replace(runtime.ENVIRONMENT, 'jems-dev-runtime-create')
+    expected[bootstrap.POOL + '/providers/github-dev-runtime-create'] = re.escape(runtime_condition) + (
+        r" && assertion\.sha == '([a-f0-9]{40})' && assertion\.workflow_sha == '\1'")
+    update_condition = condition.replace(runtime.ENVIRONMENT, 'jems-dev-runtime-update') + (
+        " && assertion.ref_protected == 'true' && assertion.run_attempt == '1' && assertion.workflow_sha == assertion.sha")
+    expected[bootstrap.POOL + '/providers/github-dev-runtime-update'] = re.escape(update_condition)
     present = set()
     for provider in result.get('workloadIdentityPoolProviders', []):
         name = provider['name']
@@ -135,7 +144,8 @@ def inspect_provider(cloud, condition):
             continue
         oidc = provider.get('oidc', {})
         require(name not in present and name in expected and provider.get('state') == 'ACTIVE' and not provider.get('disabled')
-                and provider.get('attributeMapping') == {'google.subject': 'assertion.sub'} and provider.get('attributeCondition') == expected[name]
+                and provider.get('attributeMapping') == {'google.subject': 'assertion.sub'}
+                and re.fullmatch(expected[name], provider.get('attributeCondition', ''))
                 and oidc.get('issuerUri') == 'https://token.actions.githubusercontent.com'
                 and not oidc.get('allowedAudiences') and not oidc.get('jwksJson'), 'DEV_IMAGE_PROVIDER_CONFLICT')
         present.add(name)

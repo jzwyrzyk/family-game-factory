@@ -53,6 +53,25 @@ class FakeGitHub:
 
 
 class InitiatorTests(unittest.TestCase):
+    def test_runtime_update_route_needs_its_own_pin_exact_envelope_and_no_mixed_operations(self):
+        values = {'candidate': 'c' * 40, 'previousCandidate': 'd' * 40, 'previousManifestKind': 'initial',
+                  'previousManifestGeneration': '17', 'previousManifestSha256': 'e' * 64,
+                  'appImageGeneration': '18', 'serviceImageGeneration': '19'}
+        settings = {**env(), 'RELEASE_OPERATION': 'update-dev-runtime',
+                    'RELEASE_RUNTIME_UPDATE': json.dumps({'operation': 'prepare', 'request': values})}
+        with self.assertRaisesRegex(r.Stop, 'not_installed'):
+            r.intent(settings, 'b' * 40)
+        settings['DEV_UPDATE_DISPATCH_APPROVED_SHA'] = settings['GITHUB_SHA']
+        route, gate, inputs = r.intent(settings, 'b' * 40)
+        self.assertEqual((route, gate), (r.UPDATE_WORKFLOW, r.UPDATE_ENVIRONMENT))
+        self.assertEqual(json.loads(inputs['request']), values)
+        self.assertEqual(inputs['operation'], 'prepare')
+        for change in ({'RELEASE_PLAN_RUN_ID': '99'}, {'RELEASE_IMAGE_CANDIDATE': 'c' * 40},
+                       {'RELEASE_RUNTIME_UPDATE': json.dumps({'operation': 'stage', 'request': values})},
+                       {'RELEASE_RUNTIME_UPDATE': json.dumps({'operation': 'prepare', 'request': {**values, 'profile': '/tmp/a'}})}):
+            with self.subTest(change=change), self.assertRaises(r.Stop):
+                r.intent({**settings, **change}, 'b' * 40)
+
     @staticmethod
     def http_error(status, headers):
         return HTTPError('https://example.invalid/private-raw-url', status, 'private detail', headers,
