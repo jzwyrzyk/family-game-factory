@@ -1,5 +1,11 @@
 # Synthetic validation evidence
 
+## Private DEV preview browser smoke
+
+The disposable context used for an authenticated PR preview must finish its accepted, same-origin requests before removing the request handler. The preview's verified deployment manifest selects the DEV close sequence. Closing admission rejects newly arriving requests locally. The browser then goes offline and waits for the outstanding handlers to finish before it removes them and closes the context. The existing request allowlist, redirect restriction, credentials and journey assertions continue to apply. TEST uses its existing close sequence.
+
+The deployed smoke requires a successful desktop, tablet and phone result and the final report. A successful deployment and partial screenshots establish which source served and which screens the browser reached. The concurrent-request regression exercises the teardown condition independently of application storage. The [delivery ledger](../../DELIVERY-STATE.md) records the affected DEV preview and its failed run.
+
 ## Protected DEV runtime qualification
 
 The [runtime image update lane](../operations/DEV-RUNTIME-UPDATES.md) distinguishes the exact open draft PR #226 from its verified merged release. The merged route requires the PR's recorded merge SHA, exact `[base, head]` parents, identical head/merge trees, ancestry under current protected main and stable PR/main rereads. It uses the already installed `kind=release` verifier: current-main CI-policy equality, authenticated required checks, complete jobs and expanded commands, a digest-verified artifact, and a first-attempt main-branch push or manual receipt for the exact merge. A PR receipt or reused/narrowed run cannot substitute. The API transport permits only fixed-repository comparisons of two full SHA values.
