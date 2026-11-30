@@ -65,6 +65,28 @@ class ImageProvenanceTests(unittest.TestCase):
         b = result();b["steps"][0].update(status="SUCCESS", timing={"startTime": "observed"}, exitCode=0)
         images.verify_build_metadata(manifest(), receipt(), b)
 
+    def test_artifacts_must_mirror_the_exact_reviewed_images_with_no_other_outputs(self):
+        for selected in (["app"], ["gateway", "preview", "coach", "sandbox"]):
+            m = manifest()
+            r = receipt(m, selected)
+            build = result(m, r)
+            expected = images.verify_build_metadata(m, r, build)
+            build["options"].update(pool={}, workerRelease="observed")
+            for artifacts in (None, {}, {"images": build["images"]}):
+                with self.subTest(selected=selected, artifacts=artifacts):
+                    self.assertEqual(images.verify_build_metadata(m, r, {**build, "artifacts": artifacts}), expected)
+            with self.assertRaisesRegex(DevError, "unexpected option pool"):
+                images.verify_build_metadata(m, r, {**build, "artifacts": {"images": build["images"]},
+                    "options": {**build["options"], "pool": {"name": "unreviewed"}}})
+            for artifacts in ({"images": []}, {"images": build["images"] + build["images"]},
+                              {"images": ["other/image:unreviewed"]},
+                              {"images": build["images"], "objects": {"location": "gs://unreviewed"}},
+                              {"npmPackages": []}, []):
+                with self.subTest(selected=selected, artifacts=artifacts), self.assertRaisesRegex(DevError, "unexpected artifacts"):
+                    images.verify_build_metadata(m, r, {**build, "artifacts": artifacts})
+        with self.assertRaisesRegex(DevError, "unexpected artifacts"):
+            images.verify_build_metadata(m, r, {**build, "artifacts": {"images": list(reversed(build["images"]))}})
+
     def test_metadata_failures_identify_the_property_without_returning_supplied_values(self):
         changes = [
             ({"serviceAccount": "private"}, "DEV_IMAGE_RECIPE_SERVICEACCOUNT"),

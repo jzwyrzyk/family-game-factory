@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T00:35:13.162Z",
-      "sourceDigest": "47808ed07217809b022a2de7f81b026aafcf3b28d484113087e712c32a39017e",
+      "reviewedAt": "2026-11-30T00:39:46.849Z",
+      "sourceDigest": "12773423e2254cd48ce6700e284fc3e71583cd12f82e2d6746ace2cfb11e704b",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented fixed diagnostic labels for source, Cloud Build recipe and Artifact Registry verification mismatches.",
+      "reviewReason": "Documented the observed exact Cloud Build image-list mirror and strict rejection of any additional artifact destinations.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

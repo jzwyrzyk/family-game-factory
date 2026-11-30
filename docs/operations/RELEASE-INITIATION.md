@@ -85,6 +85,8 @@ For an observed terminal sandbox build-step failure after all three preceding se
 
 For a terminal Cloud Build failure, the hosted job reports the image group, the build status and any recognized failure category. A failed source, recipe, output image or registry check reports its fixed field label, including whether the digest or fully qualified registry reference differed. Detailed Cloud Build output remains in Google Cloud. [Cloud Build result metadata](https://docs.cloud.google.com/build/docs/api/reference/rest/v1/projects.builds)
 
+Cloud Build can return the approved image destinations in both `images` and `artifacts.images`. The verifier accepts the latter only when it repeats the entire ordered reviewed list and contains no additional artifact fields. The build result and Artifact Registry must still confirm every image digest. [Cloud Build artifact fields](https://docs.cloud.google.com/build/docs/api/reference/rest/v1/projects.builds#Artifacts)
+
 Cloud Build source verification compares the exact reviewed SHA-256 bytes. It accepts canonical standard and URL-safe Base64 with or without the single padding character. It still requires the matching declared and resolved storage source, the exact source generation and the original reviewed archive. [Cloud Build provenance examples](https://docs.cloud.google.com/build/docs/view-build-results) · [ProtoJSON byte encodings](https://protobuf.dev/programming-guides/json/#format-description)
 
 ## Why this custody boundary

@@ -29,7 +29,7 @@ COMPONENTS = ("gateway", "preview", "coach", "sandbox", "app")
 UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 HASH = re.compile(r"[a-f0-9]{64}")
 BUILD_FIELDS = ("serviceAccount", "images", "tags", "timeout")
-BUILD_FORBIDDEN_FIELDS = ("availableSecrets", "secrets", "substitutions", "artifacts", "gitConfig")
+BUILD_FORBIDDEN_FIELDS = ("availableSecrets", "secrets", "substitutions", "gitConfig")
 OPTION_FIELDS = ("logging", "machineType", "sourceProvenanceHash")
 OPTION_FORBIDDEN_FIELDS = ("env", "secretEnv", "volumes", "pool", "workerPool", "dynamicSubstitutions", "automapSubstitutions")
 
@@ -47,6 +47,7 @@ PUBLIC_VERIFICATION_CHECKS = {
     "DEV build/source identity required": "DEV_IMAGE_RECEIPT_IDENTITY",
     "DEV sandbox BuildKit receipt is invalid": "DEV_IMAGE_SANDBOX_RECEIPT",
     "DEV receipt does not bind the selected Git source": "DEV_IMAGE_RECEIPT_ARCHIVE",
+    "DEV build has unexpected artifacts": "DEV_IMAGE_UNEXPECTED_ARTIFACTS",
     "DEV build metadata missing": "DEV_IMAGE_BUILD_METADATA",
     "DEV Cloud Build identity mismatch": "DEV_IMAGE_BUILD_IDENTITY",
     "DEV_BUILD_NOT_SUCCESSFUL: inspect the existing build; do not resubmit": "DEV_IMAGE_BUILD_STATUS",
@@ -175,6 +176,8 @@ def verify_build_metadata(m: dict, receipt: dict, result: dict) -> dict[str, str
         require(result.get(key) == expected[key], f"DEV build {key} differs from the reviewed recipe")
     for key in BUILD_FORBIDDEN_FIELDS:
         require(not result.get(key), f"DEV build has unexpected {key}")
+    artifacts = result.get("artifacts")
+    require(artifacts in (None, {}, {"images": expected["images"]}), "DEV build has unexpected artifacts")
     actual_options = result.get("options", {})
     for key in OPTION_FIELDS:
         require(actual_options.get(key) == expected["options"][key], f"DEV build option {key} differs from the reviewed recipe")
