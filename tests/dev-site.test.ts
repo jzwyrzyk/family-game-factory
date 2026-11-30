@@ -58,10 +58,11 @@ test('same-origin proxy preserves Jems sessions, strips unrelated credentials an
  let calls=0;let observed:{url:string;options:RequestInit}|undefined;
  const app=await site(async(input,options)=>{calls++;observed={url:String(input),options:options!};return new Response('{"connected":true}',{headers:{'Content-Type':'application/json','Set-Cookie':'factory_session=next; Path=/v1; Secure; HttpOnly; SameSite=None; Partitioned'}});});
  try{
-  const reply=await app.call('/v1/sessions/renew',{method:'POST',body:'{}',headers:{...signed,origin:config.appOrigin,'content-type':'application/json','x-factory-request':'1',authorization:'Bearer must-not-forward',cookie:'IAP_AUTH_TOKEN=never; factory_device=device; factory_session=session; factory_adult=adult'}});
+  const reply=await app.call('/v1/sessions/renew',{method:'POST',body:'{}',headers:{...signed,origin:config.appOrigin,'content-type':'application/json','x-factory-request':'1','x-jems-dev-iap-assertion':'must-not-forward',authorization:'Bearer must-not-forward',cookie:'IAP_AUTH_TOKEN=never; factory_device=device; factory_session=session; factory_adult=adult'}});
   assert.equal(reply.status,200);assert.equal(calls,1);assert.equal(observed!.url,config.gatewayServiceOrigin+'/v1/sessions/renew');
   const headers=observed!.options.headers as Headers;assert.equal(headers.get('cookie'),'factory_device=device; factory_session=session; factory_adult=adult');assert.equal(headers.get('authorization'),null);
-  assert.equal(headers.get('x-goog-iap-jwt-assertion'),'verified-fixture');assert.equal(observed!.options.redirect,'manual');assert.equal(reply.headers['set-cookie']?.length,1);
+  assert.equal(headers.get('x-jems-dev-iap-assertion'),'verified-fixture');assert.equal(headers.get('x-goog-iap-jwt-assertion'),null);
+  assert.equal(observed!.options.redirect,'manual');assert.equal(reply.headers['set-cookie']?.length,1);
   for(const url of ['/v1/worker/claim','/v1/internal/dispatch','/v1/%77orker/claim'])assert.equal((await app.call(url,{method:'POST',headers:{...signed,origin:config.appOrigin}})).status,403);
   assert.equal(calls,1);
  }finally{await app.close();}

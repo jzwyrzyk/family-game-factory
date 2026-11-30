@@ -805,10 +805,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T03:20:51.187Z",
-      "sourceDigest": "54623d82b91e64960298d26b356bc97b5f176af4ec7e17a8f1060d5b79337d4c",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Reviewed the explicit part-selection.ts additions to ordinary and family gateway packaging. Existing service, artwork admission and architecture contracts already require the shared bounded reader; this closes its transitive runtime file set without changing APIs, access, worker/model boundaries, configuration or rollout controls.",
+      "reviewedAt": "2026-11-30T12:20:16.429Z",
+      "sourceDigest": "2bfedfbfdcb486b02c6ca66d071d236c6405a4fb70e16751d7331c6ed34c4b9e",
+      "reviewOutcome": "updated",
+      "reviewReason": "Confirmed the combined candidate retains site-to-gateway adult assertion verification and both signed-in readiness checks in the DEV workbench.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:53:23.721Z",
-      "sourceDigest": "02a38c23d11b6c715dad5434d48c083194cc32010a22628dd828a2a47d8ffdec",
+      "reviewedAt": "2026-11-30T12:20:16.889Z",
+      "sourceDigest": "ad11404426100d60575d2e53a2d4f05d808ad170e57f6d1932a54cbd75d8e23e",
       "reviewOutcome": "updated",
-      "reviewReason": "Preserved the first exact-E5 hosted esbuild failure and corrected only isolated tablet public-asset handling with the shared local server plus an approved-WebP decode. All original drawing, touch, recovery, profile and child-flow assertions remain; the exact browser test, production build, 122 CI contracts and 18 documentation contracts pass locally.",
+      "reviewReason": "Reviewed the combined drawing and recovery journeys alongside tests for signed adult chat and narration readiness with providers disabled.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
