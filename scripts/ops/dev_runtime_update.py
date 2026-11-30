@@ -35,6 +35,9 @@ WORKFLOW = f'{planner.REPOSITORY}/{WORKFLOW_PATH}@refs/heads/main'
 ACCOUNT = f'jems-dev-release@{planner.PROJECT}.iam.gserviceaccount.com'
 PROVIDER = 'github-dev-runtime-update'
 RECEIPTS = 'runtime-updates/'
+# The reviewed main push and its later weekly documentation check for merged #226.
+DOCUMENTATION_CHECK = {'context': 'Documentation references', 'integration_id': 15368}
+DOCUMENTATION_RUNS = ((46427994490, 141879893449, 'push'), (46441156654, 141926224627, 'schedule'))
 PHASES = ('prepare', 'stage', 'promote', 'rollback', 'inspect')
 SHA = r'[a-f0-9]{40}'
 DIGEST = r'[a-f0-9]{64}'
@@ -80,6 +83,34 @@ def context(env):
             'actor': actor, 'actorId': actor_id}
 
 
+def merged_documentation_checks_pass(api, source):
+    prefix = environment_github.PREFIX
+    name = DOCUMENTATION_CHECK['context']
+    rows = api.pages(f'{prefix}/commits/{source}/check-runs?filter=all&check_name={urllib.parse.quote(name)}',
+                     'check_runs')
+    # Consume the complete check history. An additional, missing or rerun check
+    # cannot be hidden behind the two historical successes.
+    by_id = {row.get('id'): row for row in rows}
+    if len(rows) != len(DOCUMENTATION_RUNS) or set(by_id) != {job for _, job, _ in DOCUMENTATION_RUNS}:
+        return False
+    for run_id, job_id, event in DOCUMENTATION_RUNS:
+        check = by_id[job_id]
+        job = api.request(f'{prefix}/actions/jobs/{job_id}')
+        run = api.request(f'{prefix}/actions/runs/{run_id}')
+        if (check.get('app', {}).get('id') != DOCUMENTATION_CHECK['integration_id']
+                or check.get('details_url') != f'https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}/job/{job_id}'
+                or not all(record.get('name') == name and record.get('head_sha') == source
+                           and record.get('status') == 'completed' and record.get('conclusion') == 'success'
+                           for record in (check, job))
+                or job.get('id') != job_id or job.get('run_id') != run_id or job.get('run_attempt') != 1
+                or job.get('check_run_url') != f'https://api.github.com/{prefix}/check-runs/{job_id}'
+                or run.get('id') != run_id or run.get('event') != event or run.get('head_branch') != 'main'
+                or run.get('run_attempt') != 1
+                or not environment_github._valid_run(run, source, environment_github.CHECK_WORKFLOWS[name])):
+            return False
+    return True
+
+
 def qualify_source(request, api=None):
     protected.current_main(request['source'])
     if request['operation'] in ('rollback', 'inspect'):
@@ -91,6 +122,10 @@ def qualify_source(request, api=None):
     api = api or environment_github.GitHub()
     rules = json.loads((image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
     policy = environment_github.required_checks(rules)
+    if kind == 'release' and request['candidate'] == environment_github.DEV_ONLY_MERGED_SOURCE:
+        require(policy.count(DOCUMENTATION_CHECK) == 1 and merged_documentation_checks_pass(api, request['candidate']),
+                'DEV_UPDATE_DOCUMENTATION_PAIR_NOT_VERIFIED')
+        policy = [entry for entry in policy if entry != DOCUMENTATION_CHECK]
     require(environment_github.required_checks_pass(api, request['candidate'], policy),
             'DEV_UPDATE_REQUIRED_CHECKS_NOT_VERIFIED')
     proof = ci_evidence.verify_full_ci(api, request['candidate'], kind, image_ops.PR if kind == 'dev' else None,
