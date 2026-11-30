@@ -20,6 +20,10 @@ import dev_foundation_plan as planner
 import dev_images as images
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts/environments'))
+import ci_evidence
+import github as environment_github
+
 PR = 226
 ENVIRONMENT = 'jems-dev-runtime-images'
 WORKFLOW_PATH = f'.github/workflows/{ENVIRONMENT}.yml'
@@ -128,6 +132,77 @@ def verify_current(request):
         kind = 'release'
     require(candidate_record(github(f'pulls/{PR}')) == current, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
     protected.current_main(request['source'])
+    return kind
+
+
+def verify_update_candidate(request, api=None):
+    """Allow the existing #226 inputs or just the one reviewed repair merge."""
+    candidate, source = request.get('candidate'), request.get('source')
+    require(all(isinstance(s, str) and re.fullmatch(r'[a-f0-9]{40}', s) for s in (candidate, source)),
+            'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
+    if candidate == environment_github.DEV_ONLY_MERGED_SOURCE:
+        return verify_current(request)
+    # The historical draft lane still verifies its original live PR and exact head.
+    original = candidate_record(github(f'pulls/{PR}'))
+    if original['state'] == 'open':
+        return verify_current(request)
+    require(original['state'] == 'closed' and original['merged'] is True and original['draft'] is False
+            and original['merge'] == environment_github.DEV_ONLY_MERGED_SOURCE, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    protected.current_main(source)
+    api = api or environment_github.GitHub()
+    require(environment_github.reviewed_dev_repair(api, candidate), 'DEV_IMAGE_REVIEWED_REPAIR_REQUIRED')
+    if source != candidate:
+        comparison = api.request(f'{environment_github.PREFIX}/compare/{candidate}...{source}')
+        require(comparison.get('status') == 'ahead' and comparison.get('merge_base_commit', {}).get('sha') == candidate
+                and environment_github._dev_only_followup(api, source), 'DEV_IMAGE_REPAIR_NOT_IN_HELD_MAIN')
+    protected.current_main(source)
+    return 'release'
+
+
+def repaired_ci(request, api):
+    """Tie every current ruleset context and the full receipt to successful main pushes."""
+    candidate = request['candidate']
+    proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
+                                      review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
+    require(isinstance(proof, dict) and proof.get('sourceHeadSha') == proof.get('testedSha') == candidate
+            and proof.get('runAttempt') == 1 and ci_evidence.positive(proof.get('runId')),
+            'DEV_IMAGE_REPAIR_FULL_CI_NOT_VERIFIED')
+    policy = environment_github.required_checks(json.loads((ROOT / 'ops/github-main-ruleset.json').read_text()))
+    require({p['context'] for p in policy} == set(environment_github.CHECK_WORKFLOWS),
+            'DEV_IMAGE_REPAIR_CHECK_POLICY_CHANGED')
+    prefix = environment_github.PREFIX
+    rows = api.pages(f'{prefix}/commits/{candidate}/check-runs?filter=all', 'check_runs')
+    workflow_runs = {}
+    for requirement in policy:
+        name = requirement['context']
+        matches = [r for r in rows if r.get('name') == name and r.get('head_sha') == candidate
+                   and r.get('app', {}).get('id') == requirement['integration_id']]
+        require(matches, 'DEV_IMAGE_REPAIR_REQUIRED_CHECK_MISSING')
+        row = max(matches, key=lambda r: environment_github.positive_int(r.get('id'), 'CHECK_ID'))
+        require(row.get('status') == 'completed' and row.get('conclusion') == 'success'
+                and environment_github.check_provenance(api, row, candidate), 'DEV_IMAGE_REPAIR_REQUIRED_CHECK_UNVERIFIED')
+        job = api.request(f"{prefix}/actions/jobs/{row['id']}")
+        run_id = job.get('run_id')
+        require(ci_evidence.positive(run_id) and job.get('run_attempt') == 1 and job.get('id') == row['id']
+                and row['details_url'] == f"https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}/job/{row['id']}",
+                'DEV_IMAGE_REPAIR_FIRST_PUSH_REQUIRED')
+        workflow = environment_github.CHECK_WORKFLOWS[name]
+        if workflow not in workflow_runs:
+            run = api.request(f'{prefix}/actions/runs/{run_id}')
+            require(run.get('id') == run_id and run.get('event') == 'push' and run.get('head_branch') == 'main'
+                    and run.get('run_attempt') == 1 and environment_github._valid_run(run, candidate, workflow),
+                    'DEV_IMAGE_REPAIR_FIRST_PUSH_REQUIRED')
+            workflow_runs[workflow] = run_id
+        require(workflow_runs[workflow] == run_id, 'DEV_IMAGE_REPAIR_CHECK_RUN_MISMATCH')
+    require(workflow_runs.get(ci_evidence.WORKFLOW) == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
+    require(verify_update_candidate(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
+    return proof
+
+
+def qualify_image_source(request, api=None):
+    kind = verify_update_candidate(request, api)
+    if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
+        repaired_ci(request, api or environment_github.GitHub())
     return kind
 
 
@@ -290,7 +365,7 @@ def verify_retry_predecessor(cloud, manifest, retry, root):
     return {'buildId': app['buildId'], 'receiptGeneration': generation, 'images': app['images']}
 
 
-def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_current, clock=protected.utc_now):
+def submit(cloud, proposal, request, *, root=ROOT, verify_source=qualify_image_source, clock=protected.utc_now):
     cloud.verify_target()
     manifest = {**proposal['target'], 'sourceSha': proposal['candidate']}
     pending = {}
@@ -357,7 +432,7 @@ def main():
         with planner.plan_stage('protected_image_source'):
             request = context(os.environ, args.phase)
             target = planner.target(os.environ.get('DEV_PROJECT_NUMBER'))
-            verify_current(request)
+            qualify_image_source(request)
             if request.get('servicesRetry'):
                 verify_original_run(request)
             if args.phase != 'plan':

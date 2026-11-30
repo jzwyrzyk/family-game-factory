@@ -1,0 +1,148 @@
+"""The fixed repair needs push evidence before paid builds, renewal and runtime updates."""
+import copy
+import unittest
+from unittest.mock import MagicMock, patch
+
+import dev_runtime_images as images
+import dev_runtime_update as update
+import dev_image_access_renewal as renewal
+
+SOURCE = 'b' * 40
+REPAIR = 'a' * 40
+LEGACY = images.environment_github.DEV_ONLY_MERGED_SOURCE
+REQUEST = {'source':SOURCE, 'candidate':REPAIR}
+PREFIX = images.environment_github.PREFIX
+POLICY = images.environment_github.CHECK_WORKFLOWS
+REPO = {'id':1458033181, 'full_name':images.planner.REPOSITORY}
+
+
+def original_pr():
+    return {'number':226, 'state':'closed', 'draft':False, 'merged':True, 'merge_commit_sha':LEGACY,
+            'base':{'ref':'main','repo':dict(REPO),'sha':'c'*40},
+            'head':{'ref':'execution/coordinated-activation','repo':dict(REPO),'sha':'d'*40}}
+
+
+class RepairQualificationTests(unittest.TestCase):
+    def setUp(self):
+        self.api = MagicMock()
+        self.hashes = {'sourceHeadSha':REPAIR, 'testedSha':REPAIR, 'runAttempt':1, 'runId':200}
+        self.full = patch.object(images.ci_evidence, 'verify_full_ci', return_value=self.hashes).start()
+        self.current = patch.object(images.protected, 'current_main').start()
+        self.legacy = patch.object(images, 'github', return_value=original_pr()).start()
+        self.identity = patch.object(images.environment_github, 'reviewed_dev_repair', return_value=True, create=True).start()
+        self.hold = patch.object(images.environment_github,'_dev_only_followup',return_value=True).start()
+        self.addCleanup(patch.stopall)
+        runs = {images.ci_evidence.WORKFLOW:200,'.github/workflows/documentation.yml':201,
+                '.github/workflows/jems-operations-contracts.yml':202}
+        self.records = {f'{PREFIX}/compare/{REPAIR}...{SOURCE}': {'status':'ahead','merge_base_commit':{'sha':REPAIR}}}
+        self.rows = []
+        for job_id, (name, workflow) in enumerate(POLICY.items(), 500):
+            run_id = runs[workflow]
+            self.records[f'{PREFIX}/actions/runs/{run_id}'] = {
+                'id':run_id,'head_branch':'main','event':'push','path':workflow,'run_attempt':1,'head_sha':REPAIR,
+                'status':'completed','conclusion':'success','repository':dict(REPO),'head_repository':dict(REPO)}
+            job = {'id':job_id,'name':name,'run_id':run_id,'run_attempt':1,'head_sha':REPAIR,
+                   'status':'completed','conclusion':'success','check_run_url':f'https://api.github.com/{PREFIX}/check-runs/{job_id}'}
+            self.records[f'{PREFIX}/actions/jobs/{job_id}'] = job
+            self.rows.append({'id':job_id, 'name':name,'app':{'id':15368},'head_sha':REPAIR,
+                              'status':'completed','conclusion':'success',
+                              'details_url':f'https://github.com/{REPO["full_name"]}/actions/runs/{run_id}/job/{job_id}'})
+        self.api.request.side_effect = lambda path: copy.deepcopy(self.records[path])
+        self.api.pages.return_value = self.rows
+
+    def test_merged_repair_and_later_ops_use_exact_held_identity(self):
+        self.assertEqual(images.qualify_image_source(REQUEST,self.api),'release')
+        self.assertEqual(self.current.call_count,4)
+        self.assertEqual(self.identity.call_count,2)
+        self.assertEqual(self.hold.call_count,2)
+        self.full.assert_called_once_with(self.api,REPAIR,'release',None,review_profile_path=images.ci_evidence.RUNTIME_REVIEW_PROFILE)
+        self.assertEqual(update.qualify_source({**REQUEST,'operation':'prepare'},self.api),self.hashes)
+        self.hold.side_effect=AssertionError('unexpected descendant check for the repair itself')
+        self.assertEqual(images.qualify_image_source({**REQUEST,'source':REPAIR},self.api),'release')
+
+    def test_creator_keeps_original_contract_and_unreviewed_merge_is_rejected(self):
+        with self.assertRaisesRegex(images.planner.DevError,'REVIEW_CANDIDATE_CHANGED'):
+            images.verify_current(REQUEST)
+        self.identity.assert_not_called()
+        self.identity.return_value=False
+        with self.assertRaisesRegex(images.planner.DevError,'REVIEWED_REPAIR_REQUIRED'):
+            images.qualify_image_source(REQUEST,self.api)
+        self.full.assert_not_called()
+
+    def test_later_main_must_be_held_and_descend_from_the_repair(self):
+        self.hold.return_value=False
+        with self.assertRaisesRegex(images.planner.DevError,'NOT_IN_HELD_MAIN'):
+            images.qualify_image_source(REQUEST,self.api)
+        self.full.assert_not_called()
+        self.hold.return_value=True
+        self.records[f'{PREFIX}/compare/{REPAIR}...{SOURCE}']['merge_base_commit']['sha']=LEGACY
+        with self.assertRaisesRegex(images.planner.DevError,'NOT_IN_HELD_MAIN'):
+            images.qualify_image_source(REQUEST,self.api)
+
+    def test_original_release_preserves_its_installed_checks(self):
+        with patch.object(images,'verify_current',return_value='release') as original:
+            self.assertEqual(images.qualify_image_source({**REQUEST,'candidate':LEGACY},self.api),'release')
+        original.assert_called_once()
+        self.identity.assert_not_called()
+        self.full.assert_not_called()
+
+    def test_candidate_and_push_receipt_must_stay_bound(self):
+        for field,bad in [('sourceHeadSha',SOURCE),('testedSha',SOURCE),('runAttempt',2),('runId',201)]:
+            with self.subTest(field=field), patch.dict(self.hashes,{field:bad}), self.assertRaises(images.planner.DevError):
+                images.qualify_image_source(REQUEST,self.api)
+        self.identity.side_effect=[True,False]
+        with self.assertRaisesRegex(images.planner.DevError,'REVIEWED_REPAIR_REQUIRED'):
+            images.qualify_image_source(REQUEST,self.api)
+
+    def test_latest_documentation_check_and_each_parent_job_and_run_require_exact_first_push(self):
+        row=next(r for r in self.rows if r['name']=='Documentation references')
+        job=self.records[f'{PREFIX}/actions/jobs/{row["id"]}']
+        run=self.records[f'{PREFIX}/actions/runs/{job["run_id"]}']
+        for target, mutations in [(row,{'details_url':'https://example.invalid/','conclusion':'failure','status':'waiting'}),
+                (job,{'run_attempt':2,'name':'forged','head_sha':SOURCE}),
+                (run,{'event':'schedule','head_branch':'other','run_attempt':2,'head_repository':{'id':1},
+                      'path':images.ci_evidence.WORKFLOW,'head_sha':SOURCE})]:
+            for field,bad in mutations.items():
+                with self.subTest(field=field,bad=bad), patch.dict(target,{field:bad}), self.assertRaises(images.planner.DevError):
+                    images.qualify_image_source(REQUEST,self.api)
+        self.rows.append({**row,'id':999,'conclusion':'failure'})
+        with self.assertRaisesRegex(images.planner.DevError,'CHECK_UNVERIFIED'):
+            images.qualify_image_source(REQUEST,self.api)
+        self.rows[:]=[r for r in self.rows if r['name']!='Documentation references']
+        with self.assertRaisesRegex(images.planner.DevError,'CHECK_MISSING'):
+            images.qualify_image_source(REQUEST,self.api)
+
+    def test_newer_manual_arcade_receipt_cannot_stand_in_for_the_push(self):
+        self.hashes['runId']=310
+        with self.assertRaisesRegex(images.planner.DevError,'CI_PUSH_MISMATCH'):
+            images.qualify_image_source(REQUEST,self.api)
+
+    def test_paid_image_group_rechecks_ci_before_its_create_only_intent(self):
+        from test_dev_runtime_images import NOW, TARGET
+        req={**REQUEST,'planRun':'105','run':'106','planSha256':'a'*64}
+        proposal={'target':TARGET,'candidate':REPAIR,'planRunId':'105',
+                  'builds':{'app':{'components':['app'],'operationId':'op','sourceArchiveSha256':'b'*64}}}
+        cloud=MagicMock()
+        def reach_intent(_manifest,_cloud,_root,_components,_operation,reserve,_record):
+            reserve({'sourceArchiveSha256':'b'*64})
+        with patch.object(images.images,'submit_build',side_effect=reach_intent), \
+             patch.object(images.environment_github,'GitHub',return_value=self.api):
+            self.full.side_effect=images.ci_evidence.EvidenceError('CI_FULL_RUN_NOT_SUCCESSFUL')
+            with self.assertRaisesRegex(images.planner.DevError,'CI_FULL_RUN_NOT_SUCCESSFUL'):
+                images.submit(cloud,proposal,req,clock=lambda:NOW)
+        cloud.append.assert_not_called()
+        cloud.run.assert_not_called()
+
+    def test_renewal_reproves_the_repair_before_any_policy_write(self):
+        from test_dev_image_access_renewal import Cloud, CONDITION, NEW, NOW, installed
+        cloud=Cloud()
+        with patch.object(renewal.setup,'read_setup',side_effect=installed), \
+             patch.object(renewal.setup,'github_gate',return_value=CONDITION), \
+             patch.object(images,'qualify_image_source',side_effect=images.planner.DevError('REPAIR_NOT_VERIFIED')) as verify:
+            plan=renewal.renew(cloud,SOURCE,REPAIR,NEW,CONDITION,now=NOW)
+            with self.assertRaisesRegex(images.planner.DevError,'REPAIR_NOT_VERIFIED'):
+                renewal.renew(cloud,SOURCE,REPAIR,NEW,CONDITION,plan['planSha256'],now=NOW)
+        verify.assert_called_once_with(REQUEST)
+        self.assertEqual(cloud.writes,[])
+
+if __name__=='__main__': unittest.main()
