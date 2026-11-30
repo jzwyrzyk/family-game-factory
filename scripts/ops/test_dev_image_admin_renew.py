@@ -1,11 +1,12 @@
 from copy import deepcopy
+from datetime import datetime, timedelta
 import unittest
 from unittest.mock import patch
 
 import dev_image_admin_renew as renewal
 
 
-SOURCE, CONDITION, EXPIRY = 'a' * 40, 'existing exact provider condition', '2026-11-30T00:49:49Z'
+SOURCE, CONDITION, EXPIRY = 'a' * 40, 'existing exact provider condition', '2026-11-30T02:19:49Z'
 OTHER = 'serviceAccount:other@jems-jzw-dev.iam.gserviceaccount.com'
 OLD = renewal.setup.scope(renewal.PREVIOUS_EXPIRY)
 NEW = renewal.setup.scope(EXPIRY)
@@ -47,6 +48,18 @@ def execute(cloud, approved=None, gate=lambda _: CONDITION):
 
 
 class DevImageRenewalTests(unittest.TestCase):
+    def test_only_the_reviewed_90_minute_extension_can_be_applied_after_prior_expiry(self):
+        old = datetime.fromisoformat(renewal.PREVIOUS_EXPIRY)
+        end = datetime.fromisoformat(EXPIRY)
+        self.assertEqual(end - old, timedelta(minutes=90))
+        for now in (old, old + timedelta(seconds=1), end - timedelta(hours=1, seconds=1)):
+            renewal.require_window(EXPIRY, now)
+        for expiry, now in ((renewal.PREVIOUS_EXPIRY, old), ('2026-11-30T02:19:50Z', old),
+                            (EXPIRY, old - timedelta(seconds=1)), (EXPIRY, end - timedelta(hours=1)),
+                            (EXPIRY, end), (EXPIRY, end - timedelta(hours=5))):
+            with self.assertRaisesRegex(renewal.planner.DevError, 'EXPIRY_OUT_OF_RANGE'):
+                renewal.require_window(expiry, now)
+
     def test_five_exact_policies_and_unrelated_shared_entry(self):
         cloud = Cloud()
         first = next(iter(OLD))

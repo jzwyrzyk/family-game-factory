@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renew only the expired conditions from the installed DEV image setup."""
+"""Renew only the reviewed conditions from the installed DEV image setup."""
 
 import argparse
 from copy import deepcopy
@@ -15,7 +15,8 @@ import dev_foundation_plan as planner
 import dev_image_admin_setup as setup
 
 
-PREVIOUS_EXPIRY = '2026-11-29T21:49:49Z'
+PREVIOUS_EXPIRY = '2026-11-30T00:49:49Z'
+RENEWED_EXPIRY = '2026-11-30T02:19:49Z'
 TIMESTAMP = re.compile(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ')
 require = planner.require
 
@@ -108,6 +109,13 @@ def renew(cloud, source, condition, expiry, approved_sha, *, verify_gate=setup.g
             'expiresAt': expiry, 'policiesUpdated': len(changes), 'buildSubmitted': False}
 
 
+def require_window(expiry, now):
+    end = datetime.fromisoformat(RENEWED_EXPIRY)
+    require(expiry == RENEWED_EXPIRY and datetime.fromisoformat(PREVIOUS_EXPIRY) <= now
+            and now + timedelta(hours=1) < end <= now + timedelta(hours=4),
+            'DEV_IMAGE_RENEW_EXPIRY_OUT_OF_RANGE')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--account', required=True)
@@ -124,10 +132,7 @@ def main():
         require(re.fullmatch(r'[a-f0-9]{40}', args.source) and TIMESTAMP.fullmatch(args.expires_at)
                 and (args.approve_plan_sha256 is None or re.fullmatch(r'[a-f0-9]{64}', args.approve_plan_sha256)),
                 'DEV_IMAGE_RENEW_EXACT_INPUTS_REQUIRED')
-        now = datetime.now(timezone.utc)
-        require(datetime.fromisoformat(PREVIOUS_EXPIRY) <= now
-                and now + timedelta(hours=1) < datetime.fromisoformat(args.expires_at) <= now + timedelta(hours=4),
-                'DEV_IMAGE_RENEW_EXPIRY_OUT_OF_RANGE')
+        require_window(args.expires_at, datetime.now(timezone.utc))
         condition = setup.github_gate(args.source)
         result = renew(Cloud(args.account), args.source, condition, args.expires_at, args.approve_plan_sha256)
         print(json.dumps(result, sort_keys=True))
