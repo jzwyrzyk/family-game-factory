@@ -85,6 +85,24 @@ DEV_INTEGRATED_VALIDATION = {
     "reviewOutcome": "unchanged",
     "reviewReason": "The stored-scene fixture now verifies keyboard pagination with the protected concurrent-request preview tests present. The existing evidence contract already records both verification scopes."
 }
+# The final #267 review starts with the actual H3 sync onto protected #269.
+DEV_NATIVE_BASE = "a25f93d8ae204aacf7cd4c77337c5ec75aba0730"
+DEV_SCENE_SYNC = "1af44a63c0f3be13f617934c4b6fc45b12437341"
+DEV_NATIVE_HEAD = "cadf3cc7554552c764dddc38267b6a4774d459e1"
+DEV_NATIVE_BLOBS = {
+    "docs/evidence/README.md": ("167a6d8ba416d9a024d3fbcaaba0779ee485a4e4", "220deff122c7382b685feb8c068056f15779aed3"),
+    "docs/homepage/README.md": ("6f2b50a9d89f2c54cd6b22dce79d2c260d82b0c8", "95463bbadfbda82a680418c41cf83a0b23d76e12"),
+    "src/factory/ui.ts": ("020c8f3b0bbf08de82faf87bd09454fe6c836e56", "93a57312ea30bad839d93ef41cfbae6b1b6cdb21"),
+    "tests/storage-native-ui.cjs": ("a23e77ade46d89876188fbd5db86df93136470e0", "c0e8b2beecad932de4a3845a8403fa007558791f"),
+}
+DEV_NATIVE_REGISTRY = "d7f5fa12c2245d68da11049b19dc09bce472d9bb"
+DEV_NATIVE_AREAS = ("creation", "experience", "validation")
+# This unchanged workflow counts failures of both reviewed UI scripts in its named WebKit step.
+DEV_NATIVE_WEBKIT = {
+    ".github/workflows/trusted-device-security.yml": "c3b9013378b25864bcc7af0930f8f06337b150cd",
+    "tests/storage-native-ui.cjs": "c0e8b2beecad932de4a3845a8403fa007558791f",
+    "tests/storage-creation-ui.cjs": "cc787fdc8b2e7a71bfb18bd07571754ee0bcde96",
+}
 DOC_REGISTRY = "docs/context/registry.json"
 DEV_ONLY_OPERATION_FILES = frozenset({
     "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
@@ -348,13 +366,13 @@ def _repair_pr(api: GitHub) -> dict:
 
 
 def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protected_base: dict,
-                       preview: bool) -> str:
+                       preview: bool, area_ids: tuple = ("creation", "validation")) -> str:
     # Compose the protected registry with the already reviewed evidence fields in
     # the app-only head. The ordinary docs checker also verifies their digests.
     try:
         before, app, protected = (ci_evidence.policy_json(api, tree, DOC_REGISTRY)[0]
                                   for tree in (original_base, original, protected_base))
-        for area_id in ("creation", "validation"):
+        for area_id in area_ids:
             old_area, app_area, target_area = (
                 [row for row in registry["areas"] if row["id"] == area_id]
                 for registry in (before, app, protected))
@@ -375,39 +393,62 @@ def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protect
         raise GitHubError("DEV_REPAIR_REGISTRY_UNVERIFIED") from None
 
 
+def _app_commit_delta(before: dict, blobs: dict, registry: str) -> dict:
+    expected = _reviewed_file_delta(blobs)
+    old_registry = before.get(DOC_REGISTRY)
+    if not old_registry or old_registry[:2] != ("100644", "blob"):
+        raise GitHubError("DEV_REPAIR_REGISTRY_UNVERIFIED")
+    expected[DOC_REGISTRY] = (old_registry, ("100644", "blob", registry))
+    return expected
+
+
+def _final_application_delta() -> dict:
+    if DEV_REPAIR_BLOBS.keys() & DEV_NATIVE_BLOBS.keys():
+        raise GitHubError("DEV_REPAIR_OVERLAP_UNVERIFIED")
+    return _reviewed_file_delta({**DEV_REPAIR_BLOBS, **DEV_NATIVE_BLOBS})
+
+
 def _verify_repair_merge(api: GitHub, pr: dict, held: dict) -> None:
     merged, base, head = pr["merge_commit_sha"], pr["base"]["sha"], pr["head"]["sha"]
-    if (_commit_parents(api, merged) != [base, head]
+    if (_commit_parents(api, merged) != [base, head] or _commit_parents(api, head) != [DEV_NATIVE_HEAD, base]
+            or _commit_parents(api, DEV_NATIVE_HEAD) != [DEV_SCENE_SYNC]
+            or _commit_parents(api, DEV_SCENE_SYNC) != [DEV_REPAIR_ORIGINAL_HEAD, DEV_NATIVE_BASE]
             or any(_commit_parents(api, child) != [parent]
                    for parent, child in pairwise((DEV_REPAIR_BASE, *DEV_REPAIR_CHECKPOINTS)))
-            or (head != DEV_REPAIR_ORIGINAL_HEAD and _commit_parents(api, head) != [DEV_REPAIR_ORIGINAL_HEAD, base])
-            or not _descends_from(api, base, DEV_REPAIR_BASE)
+            or base == DEV_NATIVE_BASE or not _descends_from(api, base, DEV_NATIVE_BASE)
+            or not _descends_from(api, DEV_NATIVE_BASE, DEV_REPAIR_BASE)
             or not _descends_from(api, DEV_REPAIR_BASE, DEV_ONLY_MERGED_SOURCE)):
         raise GitHubError("DEV_REPAIR_PARENTS_UNVERIFIED")
 
-    expected = _reviewed_file_delta(DEV_REPAIR_BLOBS)
-    original_base = _files(api, DEV_REPAIR_BASE)
-    original = _files(api, DEV_REPAIR_ORIGINAL_HEAD)
-    original_delta = _file_delta(original_base, original)
-    original_registry = original_delta.pop(DOC_REGISTRY, None)
-    if (original_delta != expected or not original_registry
-            or original_registry[0] is None or original_registry[0][:2] != ("100644", "blob")
-            or original_registry[1] != ("100644", "blob", DEV_REPAIR_REGISTRY)):
+    historical_base, original = _files(api, DEV_REPAIR_BASE), _files(api, DEV_REPAIR_ORIGINAL_HEAD)
+    if _file_delta(historical_base, original) != _app_commit_delta(historical_base, DEV_REPAIR_BLOBS, DEV_REPAIR_REGISTRY):
         raise GitHubError("DEV_REPAIR_ORIGINAL_TREE_UNVERIFIED")
+    preview_base = _files(api, DEV_NATIVE_BASE)
+    if (not _inherits_reviewed_preview(api, DEV_NATIVE_BASE)
+            or _application_delta(held, preview_base) != _reviewed_file_delta(DEV_PREVIEW_BLOBS)):
+        raise GitHubError("DEV_REPAIR_MERGE_BASE_UNVERIFIED")
+    scene_sync = _files(api, DEV_SCENE_SYNC)
+    scene_registry = _reviewed_registry(api, historical_base, original, preview_base, True)
+    if _file_delta(preview_base, scene_sync) != _app_commit_delta(preview_base, DEV_REPAIR_BLOBS, scene_registry):
+        raise GitHubError("DEV_REPAIR_SCENE_SYNC_UNVERIFIED")
+    native = _files(api, DEV_NATIVE_HEAD)
+    if _file_delta(scene_sync, native) != _app_commit_delta(scene_sync, DEV_NATIVE_BLOBS, DEV_NATIVE_REGISTRY):
+        raise GitHubError("DEV_REPAIR_NATIVE_TREE_UNVERIFIED")
 
     base_tree = _files(api, base)
-    preview = _inherits_reviewed_preview(api, base)
-    expected_base = _reviewed_file_delta(DEV_PREVIEW_BLOBS) if preview else {}
-    if _application_delta(held, base_tree) != expected_base:
+    if _application_delta(preview_base, base_tree):
         raise GitHubError("DEV_REPAIR_MERGE_BASE_UNVERIFIED")
     try:
         if ci_evidence.commit(api, head)["tree"]["sha"] != ci_evidence.commit(api, merged)["tree"]["sha"]:
             raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
     except (ci_evidence.EvidenceError, KeyError, TypeError, AttributeError):
         raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED") from None
-    expected[DOC_REGISTRY] = (base_tree.get(DOC_REGISTRY),
-                              ("100644", "blob", _reviewed_registry(api, original_base, original, base_tree, preview)))
-    if _file_delta(base_tree, _files(api, merged)) != expected:
+    registry = _reviewed_registry(api, preview_base, native, base_tree, False, DEV_NATIVE_AREAS)
+    expected = _final_application_delta()
+    expected[DOC_REGISTRY] = (base_tree.get(DOC_REGISTRY), ("100644", "blob", registry))
+    result = _files(api, merged)
+    if (_file_delta(base_tree, result) != expected
+            or any(result.get(path) != ("100644", "blob", blob) for path, blob in DEV_NATIVE_WEBKIT.items())):
         raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
     after = _repair_pr(api)
     if (after["merge_commit_sha"], after["base"]["sha"], after["head"]["sha"]) != (merged, base, head):
@@ -428,12 +469,13 @@ def _has_repair_parents(api: GitHub, source: str) -> bool:
     if len(parents) != 2:
         return False
     base, head = parents
-    if head in DEV_REPAIR_CHECKPOINTS:
+    checkpoints = (*DEV_REPAIR_CHECKPOINTS, DEV_SCENE_SYNC, DEV_NATIVE_HEAD)
+    if head in checkpoints:
         return True
     if base == DEV_ONLY_MERGED_SOURCE:
         return False
     synced = _commit_parents(api, head)
-    return len(synced) == 2 and synced[0] in DEV_REPAIR_CHECKPOINTS and synced[1] == base
+    return len(synced) == 2 and synced[0] in checkpoints and synced[1] == base
 
 
 def _dev_only_followup(api: GitHub, source: str) -> bool:
@@ -443,16 +485,20 @@ def _dev_only_followup(api: GitHub, source: str) -> bool:
         return False
     held, current = _files(api, DEV_ONLY_MERGED_SOURCE), _files(api, source)
     application = _application_delta(held, current)
+    final = {path: change for path, change in _final_application_delta().items() if not _dev_only_operation_path(path)}
     preview_delta = _reviewed_file_delta(DEV_PREVIEW_BLOBS)
     if preview_delta.items() <= application.items():
         other = {path: change for path, change in application.items() if path not in preview_delta}
         if _inherits_reviewed_preview(api, source):
             application = other
-        elif not other or other == _reviewed_file_delta(DEV_REPAIR_BLOBS):
+        elif not other or other in (_reviewed_file_delta(DEV_REPAIR_BLOBS), final):
             raise GitHubError("DEV_PREVIEW_HARNESS_ANCESTRY_UNVERIFIED")
     if not application:
         return True
-    if application != _reviewed_file_delta(DEV_REPAIR_BLOBS):
+    if application == _reviewed_file_delta(DEV_REPAIR_BLOBS):
+        # The previous failing scene-only version stays outside TEST; it cannot qualify for release.
+        return True
+    if application != final:
         # A sync of the exact app branch onto the installed operations base
         # must never send unexpected sources to TEST, even before PR readback.
         parents = _commit_parents(api, source)
@@ -461,6 +507,9 @@ def _dev_only_followup(api: GitHub, source: str) -> bool:
             raise GitHubError("DEV_PREVIEW_HARNESS_TREE_UNVERIFIED")
         if _has_repair_parents(api, source):
             raise GitHubError("DEV_REPAIR_MERGE_TREE_UNVERIFIED")
+        if application.keys() == DEV_REPAIR_BLOBS.keys():
+            return any(application == _application_delta(held, _files(api, checkpoint))
+                       for checkpoint in DEV_REPAIR_CHECKPOINTS[:-1])
         return False
     # Exact repair bytes are never routed to TEST during a GitHub metadata lag.
     pr = _repair_pr(api)
