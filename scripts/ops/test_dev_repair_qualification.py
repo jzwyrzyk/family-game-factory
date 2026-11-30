@@ -12,7 +12,7 @@ REPAIR = 'a' * 40
 LEGACY = images.environment_github.DEV_ONLY_MERGED_SOURCE
 REQUEST = {'source':SOURCE, 'candidate':REPAIR}
 PREFIX = images.environment_github.PREFIX
-POLICY = images.environment_github.CHECK_WORKFLOWS
+POLICY = {**images.environment_github.CHECK_WORKFLOWS, 'auth-contract':images.NATIVE_WORKFLOW}
 REPO = {'id':1458033181, 'full_name':images.planner.REPOSITORY}
 
 
@@ -33,7 +33,7 @@ class RepairQualificationTests(unittest.TestCase):
         self.files = patch.object(images.environment_github, '_files', return_value={}).start()
         self.addCleanup(patch.stopall)
         runs = {images.ci_evidence.WORKFLOW:200,'.github/workflows/documentation.yml':201,
-                '.github/workflows/jems-operations-contracts.yml':202}
+                '.github/workflows/jems-operations-contracts.yml':202,images.NATIVE_WORKFLOW:203}
         self.records = {f'{PREFIX}/compare/{REPAIR}...{SOURCE}': {'status':'ahead','merge_base_commit':{'sha':REPAIR}}}
         self.rows = []
         for job_id, (name, workflow) in enumerate(POLICY.items(), 500):
@@ -43,10 +43,21 @@ class RepairQualificationTests(unittest.TestCase):
                 'status':'completed','conclusion':'success','repository':dict(REPO),'head_repository':dict(REPO)}
             job = {'id':job_id,'name':name,'run_id':run_id,'run_attempt':1,'head_sha':REPAIR,
                    'status':'completed','conclusion':'success','check_run_url':f'https://api.github.com/{PREFIX}/check-runs/{job_id}'}
+            run_url = f'https://api.github.com/{PREFIX}/actions/runs/{run_id}'
+            run_page = f'https://github.com/{REPO["full_name"]}/actions/runs/{run_id}'
+            job_page = f'{run_page}/job/{job_id}'
+            if name == 'auth-contract':
+                self.records[f'{PREFIX}/actions/runs/{run_id}'].update(
+                    workflow_id=images.NATIVE_WORKFLOW_ID,url=run_url,html_url=run_page)
+                job.update(run_url=run_url,url=f'https://api.github.com/{PREFIX}/actions/jobs/{job_id}',html_url=job_page,
+                           started_at='2026-11-30T20:00:00Z',completed_at='2026-11-30T20:10:00Z',
+                           steps=[{'name':images.NATIVE_STORAGE_STEP,'number':20,'status':'completed','conclusion':'success',
+                                   'started_at':'2026-11-30T20:05:00Z','completed_at':'2026-11-30T20:09:00Z'}])
             self.records[f'{PREFIX}/actions/jobs/{job_id}'] = job
             self.rows.append({'id':job_id, 'name':name,'app':{'id':15368},'head_sha':REPAIR,
                               'status':'completed','conclusion':'success',
-                              'details_url':f'https://github.com/{REPO["full_name"]}/actions/runs/{run_id}/job/{job_id}'})
+                              'url':f'https://api.github.com/{PREFIX}/check-runs/{job_id}', 'html_url':job_page,
+                              'details_url':job_page})
         self.api.request.side_effect = lambda path: copy.deepcopy(self.records[path])
         self.api.pages.return_value = self.rows
 
@@ -56,7 +67,10 @@ class RepairQualificationTests(unittest.TestCase):
         self.assertEqual(self.identity.call_count,2)
         self.assertEqual(self.files.call_count,4)
         self.full.assert_called_once_with(self.api,REPAIR,'release',None,review_profile_path=images.ci_evidence.RUNTIME_REVIEW_PROFILE)
-        self.assertEqual(update.qualify_source({**REQUEST,'operation':'prepare'},self.api),self.hashes)
+        evidence=update.qualify_source({**REQUEST,'operation':'prepare'},self.api)
+        self.assertEqual(evidence.pop('nativeWebKitStorage'),{'workflowId':images.NATIVE_WORKFLOW_ID,'runId':203,
+                         'jobId':506,'stepNumber':20,'stepName':images.NATIVE_STORAGE_STEP})
+        self.assertEqual(evidence,self.hashes)
         self.files.side_effect=AssertionError('unexpected descendant check for the repair itself')
         self.assertEqual(images.qualify_image_source({**REQUEST,'source':REPAIR},self.api),'release')
 
@@ -106,6 +120,32 @@ class RepairQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(images.planner.DevError,'CHECK_UNVERIFIED'):
             images.qualify_image_source(REQUEST,self.api)
         self.rows[:]=[r for r in self.rows if r['name']!='Documentation references']
+        with self.assertRaisesRegex(images.planner.DevError,'CHECK_MISSING'):
+            images.qualify_image_source(REQUEST,self.api)
+
+    def test_native_storage_step_must_run_exactly_once_and_succeed_on_the_exact_push(self):
+        row=next(r for r in self.rows if r['name']=='auth-contract')
+        job=self.records[f'{PREFIX}/actions/jobs/{row["id"]}']
+        run=self.records[f'{PREFIX}/actions/runs/{job["run_id"]}']
+        step=job['steps'][0]
+        for steps in ([], [step,dict(step)], [{**step,'name':step['name']+' changed'}],
+                      [{**step,'conclusion':'skipped'}], [{**step,'conclusion':'failure'}],
+                      [{**step,'status':'in_progress'}], [{**step,'started_at':'2026-11-30T20:10:01Z'}]):
+            with self.subTest(steps=steps), patch.dict(job,steps=steps), self.assertRaises(images.planner.DevError):
+                images.qualify_image_source(REQUEST,self.api)
+        for target,mods in [(run,{'path':images.ci_evidence.WORKFLOW,'workflow_id':1,'event':'pull_request',
+                                  'head_sha':SOURCE,'head_branch':'other','run_attempt':2,'repository':{'id':1},
+                                  'head_repository':{'id':1},'html_url':'wrong','url':'wrong'}),
+                            (job,{'run_attempt':2,'check_run_url':'wrong','html_url':'wrong','run_url':'wrong','url':'wrong',
+                                  'head_sha':SOURCE}),
+                            (row,{'app':{'id':1},'details_url':'wrong','html_url':'wrong','url':'wrong','head_sha':SOURCE})]:
+            for field,bad in mods.items():
+                with self.subTest(field=field,bad=bad), patch.dict(target,{field:bad}), self.assertRaises(images.planner.DevError):
+                    images.qualify_image_source(REQUEST,self.api)
+        self.rows.append({**row,'id':999,'conclusion':'failure'})
+        with self.assertRaisesRegex(images.planner.DevError,'CHECK_UNVERIFIED'):
+            images.qualify_image_source(REQUEST,self.api)
+        self.rows[:]=[r for r in self.rows if r['name']!='auth-contract']
         with self.assertRaisesRegex(images.planner.DevError,'CHECK_MISSING'):
             images.qualify_image_source(REQUEST,self.api)
 
