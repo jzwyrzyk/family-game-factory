@@ -974,10 +974,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T02:34:05.288Z",
-      "sourceDigest": "335463737332f1422e75c571676e5ca477946a688f3b8ec06d5a70d541a28bcd",
+      "reviewedAt": "2026-11-30T03:39:49.036Z",
+      "sourceDigest": "122db7a9059899e46d91f93068ef4e355c5928d61dc79168e06678ad56eedfb3",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded complete local browser/storage/art prefix receipts and the retained first failure, corrected fixture, creation rerun and environment-limited native browser zoom. Direct-file drawing and full offline integration passed. No uninterrupted full-monolith, live-provider, physical-device or gVisor container acceptance is claimed.",
+      "reviewReason": "Reviewed the standalone picker and creative review destination fixtures after the More choices redesign. The picker opens the real disclosure before Picture Hunt; original/revision presets wait for the focused drawing pane, while animation/parts disclose controls and preserve exact rig IDs across rerender. Existing assertions and the four-script offline sequence are retained; preset and fresh hosted qualification remain separately recorded.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1230,10 +1230,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T03:20:51.461Z",
-      "sourceDigest": "d1761db33a1eb3a80f65808d40c618cb944cf696ddb8753d029cc84e4fc69dfa",
+      "reviewedAt": "2026-11-30T03:39:49.469Z",
+      "sourceDigest": "e17ced764fc8e21388b105e3eca532c03f0bf93f05475fa385d569d19c1da258",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded PR259 publication, the owner-authorized feature-branch integration scope, observed main and rollout refs, the shared hosted missing-module failure and its five-file packaging correction. Local closure/archive checks passed; hosted container qualification and merge receipt remain explicitly pending.",
+      "reviewReason": "Recorded successful hosted ordinary/family image imports and trusted-family validation for69c559b, the later standalone fixture failure, full local four-script sequence success, and the related creative-destination correction. The DEV source/ref boundary remains unchanged; final corrected-source CI and merge evidence remain pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

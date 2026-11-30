@@ -76,9 +76,23 @@ which was absent from the service archive and final gateway COPY lists. The
 narrow correction includes that pure module in `.dockerignore`, `SERVICE_SCOPE`,
 the ordinary and family gateway images, and the existing archive fixture.
 The two existing dependency/runtime-import checks and all 12 archive contracts
-pass locally. Docker is unavailable locally; the corrected source still needs
-the hosted image build and isolated import checks before merge. No drawing
-behavior, workflow, release control or live source pin changes in this repair.
+pass locally. Docker is unavailable locally. The published correction
+`69c559b4b8588a021cb68ba1ccda7707d97fbc20` subsequently passed
+[hosted image packaging](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46346578680),
+including both gateway images and non-root, network-isolated runtime imports,
+and [trusted-family validation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46346578708).
+No drawing behavior, workflow, release control or live source pin changes in this repair.
+
+The standalone review on that source then exposed an older picker fixture
+clicking Picture Hunt before opening More choices. Its two-line correction
+retains every substantive assertion. The full picker, notebook-game, world and
+connected-learning sequence passed locally through actual `file://` navigation
+on the freshly built full review. A related review-destination audit found that
+the original/revision presets awaited a hidden version field, and movement
+presets needed to open the same disclosure. Those review helpers retain the
+exact selected artwork and rig IDs while following the new visible controls.
+The four preset destinations and final hosted qualification remain checks for
+the corrected source before merge; these helpers do not change the product's drawing UI.
 
 Private DEV publication, physical iPad/Android testing, the next child trial and
 owner visual acceptance are not yet observed for this candidate. Its matching
