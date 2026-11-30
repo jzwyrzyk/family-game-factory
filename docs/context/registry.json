@@ -484,10 +484,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "2c6751138b9ee290294eb62605858d2c6bb931bdc2899ee2738820e35f643e8c",
-      "reviewedAt": "2026-11-30T19:42:04.213Z",
+      "sourceDigest": "60d4f263d75a1ab69170556c4e9cc22d880cfe578ff4e62ccd6da9c8b4010777",
+      "reviewedAt": "2026-11-30T19:47:00.478Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Document current-profile shelf publication and the desktop and tablet delayed-read pagination regression.",
+      "reviewReason": "Document current-profile shelf publication, keyboard navigation into the newly added scenes, and the desktop and tablet delayed-read and keyboard regressions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T19:41:49.133Z",
-      "sourceDigest": "dcb7d88fcab546cc9ae13981225257ac84c6536c38f4859eab164e6d0c181be4",
-      "reviewOutcome": "updated",
-      "reviewReason": "The existing prepared-scene browser test now exercises one held first-page read and a single pagination action. Its feature contract records the new checks and retained recovery coverage.",
+      "reviewedAt": "2026-11-30T19:47:00.778Z",
+      "sourceDigest": "41a9854bf96be8de1b15c8053be9c053d53cfe0442f708314081afbed446a270",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The prepare and aggregate evidence schema, command selection, source provenance and browser-storage command are identical. The existing browser test adds shelf timing and keyboard assertions recorded in the Creation Studio contract.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

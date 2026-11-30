@@ -643,9 +643,10 @@ export function installCreationStudio(host: Host) {
         if (!currentView()) return;
         const cards = await makeCards(next.items);
         if (!cards || !currentView()) return;
-        more.before(cards);
+        // Forward Tab from the removed control should enter the newly published cards.
+        more.replaceWith(cards);
         after = next.next;
-        if (!after) more.remove();
+        if (after) saved.append(more);
       } finally {
         more.disabled = false;
       }
