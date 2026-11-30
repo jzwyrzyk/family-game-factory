@@ -103,6 +103,19 @@ DEV_NATIVE_WEBKIT = {
     "tests/storage-native-ui.cjs": "c0e8b2beecad932de4a3845a8403fa007558791f",
     "tests/storage-creation-ui.cjs": "cc787fdc8b2e7a71bfb18bd07571754ee0bcde96",
 }
+# Independent successor to the actual #267 merge. Only its reviewed regular files may change.
+DEV_ARTWORK_BASE = "d3d889bbbb742ef493b34ecf3ca7203c9da3de32"
+DEV_ARTWORK_PR = 271
+DEV_ARTWORK_BRANCH = "fix/dev-artwork-status-navigation"
+DEV_ARTWORK_HEAD = "f9c0cfd466d656f4706e5b4c4ebe5df22254f03e"
+DEV_ARTWORK_BLOBS = {
+    "docs/storage/ARTWORK-CONTINUITY.md": ("122b985e419fb9b58cc5df49dbac00af8d02eeff", "89791b6d74dcbee61d9cd9f57c92945205e3c076"),
+    "src/family-beta/artwork-continuity.ts": ("0b558d968fb0742b17fdb6c002af25b4ab6759dd", "b49b01009d3af92f748ef22eadbc2db2b6ef70b8"),
+    "tests/artwork-continuity-browser.cjs": ("216d10787fc082422c3650c80983a3bc5df1e7e0", "1fca772b9843fcaea9f661a61821aaa56fda0790"),
+    "tests/beta-early-browser.ts": ("14b2a4577d7aec0263986e7d0ee208d2baf59bf8", "45fb167c37c3a2b65e255a0c7ff1aac4caae45a0"),
+}
+DEV_ARTWORK_REGISTRY = "75ba4fa699e3d9a5cb0e89a20b6d7b25875141a9"
+DEV_ARTWORK_AREAS = ("experience", "validation", "storage")
 DOC_REGISTRY = "docs/context/registry.json"
 DEV_ONLY_OPERATION_FILES = frozenset({
     "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
@@ -345,11 +358,11 @@ def _inherits_reviewed_preview(api: GitHub, source: str) -> bool:
     return True
 
 
-def _repair_pr(api: GitHub) -> dict:
-    pr = api.request(f"{PREFIX}/pulls/{positive_int(DEV_REPAIR_PR, 'PR_NUMBER')}")
-    if not isinstance(pr, dict) or pr.get("number") != DEV_REPAIR_PR:
+def _repair_pr(api: GitHub, number: int = DEV_REPAIR_PR, head_ref: str = DEV_REPAIR_BRANCH) -> dict:
+    pr = api.request(f"{PREFIX}/pulls/{positive_int(number, 'PR_NUMBER')}")
+    if not isinstance(pr, dict) or pr.get("number") != number:
         raise GitHubError("DEV_REPAIR_PR_UNVERIFIED")
-    for side, ref in (("base", "main"), ("head", DEV_REPAIR_BRANCH)):
+    for side, ref in (("base", "main"), ("head", head_ref)):
         branch = pr.get(side)
         if not isinstance(branch, dict) or branch.get("ref") != ref or not _same_repository(branch.get("repo")):
             raise GitHubError("DEV_REPAIR_PR_UNVERIFIED")
@@ -455,12 +468,44 @@ def _verify_repair_merge(api: GitHub, pr: dict, held: dict) -> None:
         raise GitHubError("DEV_REPAIR_PR_CHANGED")
 
 
+def _verify_artwork_merge(api: GitHub, pr: dict) -> None:
+    merged, base, head = pr["merge_commit_sha"], pr["base"]["sha"], pr["head"]["sha"]
+    controls = _commit_parents(api, base)
+    if (_commit_parents(api, merged) != [base, head] or _commit_parents(api, head) != [DEV_ARTWORK_HEAD, base]
+            or _commit_parents(api, DEV_ARTWORK_HEAD) != [DEV_ARTWORK_BASE] or len(controls) != 2
+            or controls[0] != DEV_ARTWORK_BASE or not _descends_from(api, controls[1], DEV_ARTWORK_BASE)):
+        raise GitHubError("DEV_ARTWORK_PARENTS_UNVERIFIED")
+    if ci_evidence.commit(api, controls[1])["tree"]["sha"] != ci_evidence.commit(api, base)["tree"]["sha"]:
+        raise GitHubError("DEV_ARTWORK_PROTECTED_BASE_CHANGED")
+    previous, checkpoint, protected = (_files(api, commit) for commit in (DEV_ARTWORK_BASE, DEV_ARTWORK_HEAD, base))
+    if _file_delta(previous, checkpoint) != _app_commit_delta(previous, DEV_ARTWORK_BLOBS, DEV_ARTWORK_REGISTRY):
+        raise GitHubError("DEV_ARTWORK_CHECKPOINT_CHANGED")
+    owned = DEV_REPAIR_BLOBS.keys() | DEV_NATIVE_BLOBS.keys() | DEV_ARTWORK_BLOBS.keys()
+    if any(not _dev_only_operation_path(path) or path in owned for path in _file_delta(previous, protected)):
+        raise GitHubError("DEV_ARTWORK_PROTECTED_BASE_CHANGED")
+    registry = _reviewed_registry(api, previous, checkpoint, protected, False, DEV_ARTWORK_AREAS)
+    expected = _app_commit_delta(protected, DEV_ARTWORK_BLOBS, registry)
+    if (ci_evidence.commit(api, head)["tree"]["sha"] != ci_evidence.commit(api, merged)["tree"]["sha"]
+            or _file_delta(protected, _files(api, merged)) != expected):
+        raise GitHubError("DEV_ARTWORK_MERGE_TREE_UNVERIFIED")
+    after = _repair_pr(api, DEV_ARTWORK_PR, DEV_ARTWORK_BRANCH)
+    if (after["merge_commit_sha"], after["base"]["sha"], after["head"]["sha"]) != (merged, base, head):
+        raise GitHubError("DEV_ARTWORK_PR_CHANGED")
+
+
 def reviewed_dev_repair(api: GitHub, candidate: str) -> bool:
-    """Verify the exact repaired app merge. The caller separately verifies release CI and current main."""
-    pr = _repair_pr(api)
-    if pr["merge_commit_sha"] != sha(candidate):
+    """Verify the merged native repair or its one reviewed artwork successor, before independent release CI."""
+    previous = _repair_pr(api)
+    if previous["merge_commit_sha"] == sha(candidate):
+        _verify_repair_merge(api, previous, _files(api, DEV_ONLY_MERGED_SOURCE))
+        return True
+    if previous["merge_commit_sha"] != DEV_ARTWORK_BASE:
         return False
-    _verify_repair_merge(api, pr, _files(api, DEV_ONLY_MERGED_SOURCE))
+    artwork = _repair_pr(api, DEV_ARTWORK_PR, DEV_ARTWORK_BRANCH)
+    if artwork["merge_commit_sha"] != candidate:
+        return False
+    _verify_repair_merge(api, previous, _files(api, DEV_ONLY_MERGED_SOURCE))
+    _verify_artwork_merge(api, artwork)
     return True
 
 
@@ -469,7 +514,7 @@ def _has_repair_parents(api: GitHub, source: str) -> bool:
     if len(parents) != 2:
         return False
     base, head = parents
-    checkpoints = (*DEV_REPAIR_CHECKPOINTS, DEV_SCENE_SYNC, DEV_NATIVE_HEAD)
+    checkpoints = (*DEV_REPAIR_CHECKPOINTS, DEV_SCENE_SYNC, DEV_NATIVE_HEAD, DEV_ARTWORK_HEAD)
     if head in checkpoints:
         return True
     if base == DEV_ONLY_MERGED_SOURCE:
@@ -498,6 +543,18 @@ def _dev_only_followup(api: GitHub, source: str) -> bool:
     if application == _reviewed_file_delta(DEV_REPAIR_BLOBS):
         # The previous failing scene-only version stays outside TEST; it cannot qualify for release.
         return True
+    artwork = _reviewed_file_delta(DEV_ARTWORK_BLOBS)
+    if artwork.keys() & application.keys():
+        previous = _files(api, DEV_ARTWORK_BASE)
+        reviewed = {p: change for p, change in artwork.items() if not _dev_only_operation_path(p)}
+        if _application_delta(previous, current) == reviewed:
+            if not _descends_from(api, source, DEV_ARTWORK_BASE):
+                raise GitHubError("DEV_ARTWORK_DESCENT_UNVERIFIED")
+            record = _repair_pr(api, DEV_ARTWORK_PR, DEV_ARTWORK_BRANCH)
+            merged = record["merge_commit_sha"]
+            if not reviewed_dev_repair(api, merged) or not _descends_from(api, source, merged):
+                raise GitHubError("DEV_ARTWORK_DESCENT_UNVERIFIED")
+            return True
     if application != final:
         # A sync of the exact app branch onto the installed operations base
         # must never send unexpected sources to TEST, even before PR readback.

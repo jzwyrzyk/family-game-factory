@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T21:13:04.803Z",
-      "sourceDigest": "4fc97d02d0c0222b645fe31e86fa3cba527ed7ebd859a62d725e0500d49b90ff",
+      "reviewedAt": "2026-11-30T22:17:41.205Z",
+      "sourceDigest": "81ffa09c095ba98cbe6dff30885b712e1c953f6d290296cd939aaee4f5e85193",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV update runbook and delivery ledger now record the verified private preview, the subsequent native shelf repair, the two protected synchronizations, and the distinct WebKit and TEST hold evidence required before build access.",
+      "reviewReason": "The release ledger and runtime update procedure document the held main-push WebKit failure and the exact protected artwork successor, its source graph, applicable records and named browser steps.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
