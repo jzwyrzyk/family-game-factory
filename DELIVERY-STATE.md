@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## November 30 · Private DEV preview verified and native library qualification extended
+
+The protected preview repair merged as `a25f93d8ae204aacf7cd4c77337c5ec75aba0730`. Its TEST controller recorded the DEV-only hold and skipped all nine downstream jobs. The private preview of application source `1af44a63` then passed 42 checks across three device layouts. Its nine screenshots and report are in artifact `15423568581`, SHA-256 `6621efeda8f9a63ba0ab3b6d0c9101f5fe0fa1e9e49665e20cf0b922679dea07`. [Protected merge](https://github.com/jzwyrzyk/family-game-factory/pull/269) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46510346941/job/142171663073) · [Private preview smoke](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46512772861/job/142182615653)
+
+The same application's hosted tablet WebKit test stopped during startup after reload. The test had yet to open My Creations. Independent testing also reproduced a late library read that hid six games after “Show more games” expanded a shelf of 30. The next application commit repairs the shelf interaction, exercises the existing safe retry when an old writer has already released its lock, and reports a privacy-preserving startup classification on failure. At this checkpoint the four-service DEV runtime still serves the previously verified `799b5ac`. [WebKit failure](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46510526488/job/142172296576) · [Application repair](https://github.com/jzwyrzyk/family-game-factory/pull/267)
+
 ## November 30 · DEV release controls installed and private preview smoke held
 
 [PR #268](https://github.com/jzwyrzyk/family-game-factory/pull/268) merged through protected main as `9749d9389ade157e85b9cc1f241e5ce1ca9e110b`, tree `08a143086e0d6ae699f07b297a390137495bc5c5`. All nine PR workflows passed on the first attempt, including [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46504454850). The [environment controller](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46506860644/job/142159453278) identified that merged source as held for DEV and skipped TEST deployment.

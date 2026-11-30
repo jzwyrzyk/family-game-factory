@@ -188,10 +188,10 @@ class RepairOperatorTests(unittest.TestCase):
         api=RepairRepository()
         request={'candidate':MERGE,'source':LATER}
         g=images.environment_github
-        with patch.object(g,'DEV_REPAIR_REGISTRY',api.app_registry), \
+        with patch.object(g,'DEV_REPAIR_REGISTRY',api.app_registry), patch.object(g,'DEV_NATIVE_REGISTRY',api.native_registry), \
              patch.object(images,'github',return_value=original_pr()), patch.object(images.protected,'current_main'):
             self.assertEqual(images.verify_update_candidate(request,api),'release')
-            for path in g.DEV_REPAIR_BLOBS:
+            for path in g._final_application_delta():
                 api.tree(LATER)[path]=api.tree(LEGACY)[path]
             self.assertTrue(g._dev_only_followup(api,LATER))
             with self.assertRaisesRegex(images.planner.DevError,'OPERATOR_CHANGED_APPLICATION'):
