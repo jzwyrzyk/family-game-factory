@@ -143,8 +143,8 @@ def require_fresh(proposal, now):
 
 
 class Cloud(protected.Cloud):
-    def __init__(self, target):
-        super().__init__(target, planner.account_token(ACCOUNT), account=ACCOUNT, receipts=RECEIPTS)
+    def __init__(self, target, *, account=ACCOUNT, receipts=RECEIPTS):
+        super().__init__(target, planner.account_token(account), account=account, receipts=receipts)
 
     def run(self, *args):
         return self.gcloud(*args)
@@ -152,7 +152,7 @@ class Cloud(protected.Cloud):
     def append(self, name, value):
         # Cloud Build can outlast the first token. Use the same verified
         # credential source for each create-only receipt and its readback.
-        self.headers['Authorization'] = 'Bearer ' + planner.account_token(ACCOUNT)
+        self.headers['Authorization'] = 'Bearer ' + planner.account_token(self.identity)
         return super().append(name, value)
 
     def receipt_generation(self, name):

@@ -8,7 +8,7 @@ on:
       operation:
         description: Plan by default; provisioning requires the separately installed executor for that phase
         type: choice
-        options: [plan, enable-dev-apis, apply-dev-foundation, build-dev-images]
+        options: [plan, enable-dev-apis, apply-dev-foundation, build-dev-images, create-dev-runtime]
         default: plan
       source:
         description: Exact current protected public main SHA
@@ -19,15 +19,23 @@ on:
         required: false
         type: string
       plan_generation:
-        description: Required for apply. Reviewed storage generation.
+        description: Reviewed plan generation for apply, or manifest generation for runtime creation.
         required: false
         type: string
       plan_sha256:
-        description: Required for apply or image build. Reviewed plan SHA-256.
+        description: Reviewed plan hash for apply or build, or manifest hash for runtime creation.
         required: false
         type: string
       candidate:
-        description: Required for build-dev-images. Exact reviewed draft PR 226 head.
+        description: Exact reviewed draft PR 226 head for image build or runtime creation.
+        required: false
+        type: string
+      app_image_generation:
+        description: Verified private app image receipt generation for runtime creation.
+        required: false
+        type: string
+      service_image_generation:
+        description: Verified private services image receipt generation for runtime creation.
         required: false
         type: string
       services_retry:
@@ -49,12 +57,15 @@ jobs:
       DEV_API_DISPATCH_APPROVED_SHA: ${{ vars.DEV_API_DISPATCH_APPROVED_SHA }}
       DEV_FOUNDATION_DISPATCH_APPROVED_SHA: ${{ vars.DEV_FOUNDATION_DISPATCH_APPROVED_SHA }}
       DEV_IMAGE_DISPATCH_APPROVED_SHA: ${{ vars.DEV_IMAGE_DISPATCH_APPROVED_SHA }}
+      DEV_CREATE_DISPATCH_APPROVED_SHA: ${{ vars.DEV_CREATE_DISPATCH_APPROVED_SHA }}
       RELEASE_OPERATION: ${{ inputs.operation }}
       RELEASE_SOURCE: ${{ inputs.source }}
       RELEASE_PLAN_RUN_ID: ${{ inputs.plan_run_id }}
       RELEASE_PLAN_GENERATION: ${{ inputs.plan_generation }}
       RELEASE_PLAN_SHA256: ${{ inputs.plan_sha256 }}
       RELEASE_IMAGE_CANDIDATE: ${{ inputs.candidate }}
+      RELEASE_APP_IMAGE_GENERATION: ${{ inputs.app_image_generation }}
+      RELEASE_SERVICE_IMAGE_GENERATION: ${{ inputs.service_image_generation }}
       RELEASE_IMAGE_SERVICES_RETRY: ${{ inputs.services_retry }}
       RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
       RELEASE_INSTALLATION_ID: ${{ vars.RELEASE_INSTALLATION_ID }}
@@ -77,9 +88,9 @@ jobs:
               raise SystemExit('Source checksum mismatch; stopped.')
           (pathlib.Path(os.environ['RUNNER_TEMP']) / 'jems-release-initiator.py').write_bytes(data)
           PY
-      - name: Verify source and human approval controls before loading App key
+      - name: Validate private workflow context and release inputs before loading App key
         run: python3 "$RUNNER_TEMP/jems-release-initiator.py" --preflight
-      - name: Initiate one protected workflow and revoke installation token
+      - name: Verify live approval controls, initiate once and revoke the token
         env:
           RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
         run: python3 "$RUNNER_TEMP/jems-release-initiator.py"

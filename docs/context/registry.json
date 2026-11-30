@@ -898,10 +898,10 @@
         "scripts/environments/ci_evidence.py"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T18:22:19.601Z",
-      "sourceDigest": "f2794cbed80e81a1cb27ffd035cd421a4c50dbf855a4e60248648b94d689f10c",
+      "reviewedAt": "2026-11-30T00:33:08.464Z",
+      "sourceDigest": "20a285e03d7606d7ca596dc92e3b8ee88d3103e1419ca0e55a2fe235ad63eaa0",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The construction browser fixtures now wait for saved-progress recovery to unlock source writes before changing a profile or reopening a game. Gameplay, persistence and recovery assertions remain in place.",
+      "reviewReason": "The integrated browser assertion waits for the expected Grown Navi portrait to report ready before independently decoding the current source. Existing visibility, source and node identity assertions still apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1143,10 +1143,10 @@
         "scripts/beta/**"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T00:39:46.849Z",
-      "sourceDigest": "12773423e2254cd48ce6700e284fc3e71583cd12f82e2d6746ace2cfb11e704b",
+      "reviewedAt": "2026-11-30T00:42:15.474Z",
+      "sourceDigest": "5dad1ce3a18b7391780d19a2fddff607cdf0999b3dbb4b5e453800e50e2640fa",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the observed exact Cloud Build image-list mirror and strict rejection of any additional artifact destinations.",
+      "reviewReason": "Reviewed exact Cloud Build artifact metadata and sanitized diagnostics alongside the scoped first runtime configuration, worker App verification, and authenticated dispatcher gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1670,10 +1670,10 @@
         "public/jems-pals-extra/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "08d6c2637ec033c45775d4d86c087d3767314bff224eae63cee81a079beeb84f",
-      "reviewedAt": "2026-11-26T05:28:44.940Z",
+      "sourceDigest": "740d47336567ee363f978397627b91738e4b0e8786006228e187c5eb7ca3c679",
+      "reviewedAt": "2026-11-30T00:33:08.825Z",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The browser test selects and measures live rendered labels in one browser task. Required selectors, all-match 4.5 contrast threshold, approved art, interaction and persistence assertions are preserved.",
+      "reviewReason": "The production portrait still uses its own guarded load, native decode and mask before display. The browser test now consumes that ready state after equip, preserving the independent native decode assertion.",
       "reviewHistory": [
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",

@@ -211,7 +211,8 @@ def verify_build_metadata(m: dict, receipt: dict, result: dict) -> dict[str, str
     return output
 
 
-def verify_existing_build(m: dict, cloud: Cloud, receipt: dict, root: Path | None = None) -> dict:
+def verify_existing_build(m: dict, cloud: Cloud, receipt: dict, root: Path | None = None, *,
+                          verify_operator: Callable[[dict, Cloud], None] | None = None) -> dict:
     selected = validate_receipt(m, receipt)
     root = root or Path(__file__).resolve().parents[2]
     # For the public sandbox in particular, a caller-written JSON receipt must
@@ -219,7 +220,7 @@ def verify_existing_build(m: dict, cloud: Cloud, receipt: dict, root: Path | Non
     with tempfile.TemporaryDirectory(prefix="jems-dev-source-verify-") as directory:
         _, expected = reviewed_archive(root, Path(directory), m["sourceSha"], selected)
     require(expected == receipt["sourceArchiveSha256"], "DEV receipt does not bind the selected Git source")
-    verify_project(m, cloud)
+    (verify_operator or verify_project)(m, cloud)
     result = cloud.run("builds", "describe", receipt["buildId"], "--region", m["region"])
     require(isinstance(result, dict), "DEV build metadata missing")
     images = verify_build_metadata(m, receipt, result)
@@ -234,7 +235,8 @@ def verify_existing_build(m: dict, cloud: Cloud, receipt: dict, root: Path | Non
     return {**receipt, "images": images, "verified": True, "status": "build-verified", "deployed": False}
 
 
-def verify_release_images(m: dict, cloud: Cloud, receipts: list[dict], root: Path | None = None) -> dict:
+def verify_release_images(m: dict, cloud: Cloud, receipts: list[dict], root: Path | None = None, *,
+                          verify_operator: Callable[[dict, Cloud], None] | None = None) -> dict:
     """Verify every selected image, reusing older backend bytes only when the
     exact source inputs are identical to those in the selected app commit.
     UI-only iteration can therefore retain the previously verified backend.
@@ -253,7 +255,8 @@ def verify_release_images(m: dict, cloud: Cloud, receipts: list[dict], root: Pat
             with tempfile.TemporaryDirectory(prefix="jems-dev-compatible-source-") as directory:
                 _, expected = reviewed_archive(root, Path(directory), m["sourceSha"], selected)
             require(expected == receipt["sourceArchiveSha256"], "DEV backend source changed; build new images")
-        result = verify_existing_build(historical, cloud, receipt, root)
+        identity_check = {} if verify_operator is None else {"verify_operator": verify_operator}
+        result = verify_existing_build(historical, cloud, receipt, root, **identity_check)
         for component, image in result["images"].items():
             require(component not in verified and image == m["images"][component], "DEV selected image lacks unique verified provenance")
             verified[component] = image
