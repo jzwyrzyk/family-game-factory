@@ -65,6 +65,26 @@ class ImageProvenanceTests(unittest.TestCase):
         b = result();b["steps"][0].update(status="SUCCESS", timing={"startTime": "observed"}, exitCode=0)
         images.verify_build_metadata(manifest(), receipt(), b)
 
+    def test_metadata_failures_identify_the_property_without_returning_supplied_values(self):
+        changes = [
+            ({"serviceAccount": "private"}, "DEV_IMAGE_RECIPE_SERVICEACCOUNT"),
+            ({"availableSecrets": {"private": "private"}}, "DEV_IMAGE_UNEXPECTED_AVAILABLESECRETS"),
+            ({"substitutions": {"private": "private"}}, "DEV_IMAGE_UNEXPECTED_SUBSTITUTIONS"),
+            ({"artifacts": {"private": "private"}}, "DEV_IMAGE_UNEXPECTED_ARTIFACTS"),
+        ]
+        for change, check in changes:
+            with self.subTest(check=check), self.assertRaises(DevError) as caught:
+                images.verify_build_metadata(manifest(), receipt(), {**result(), **change})
+            self.assertEqual(images.PUBLIC_VERIFICATION_CHECKS[str(caught.exception)], check)
+        for key, check in (("logging", "DEV_IMAGE_OPTION_LOGGING"),
+                           ("env", "DEV_IMAGE_OPTION_OVERRIDE_ENV")):
+            build = result()
+            build["options"][key] = "private"
+            with self.subTest(check=check), self.assertRaises(DevError) as caught:
+                images.verify_build_metadata(manifest(), receipt(), build)
+            self.assertEqual(images.PUBLIC_VERIFICATION_CHECKS[str(caught.exception)], check)
+        self.assertNotIn("unexpected private value", images.PUBLIC_VERIFICATION_CHECKS)
+
     def test_sandbox_buildkit_is_explicit_in_new_recipe_and_receipt(self):
         m, old_receipt = manifest(), receipt()
         new_receipt = {**old_receipt, "sandboxBuildKit": True}

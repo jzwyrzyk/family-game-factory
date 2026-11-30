@@ -1,5 +1,8 @@
 from datetime import datetime, timedelta, timezone
 import base64
+import contextlib
+import io
+import sys
 import json
 from pathlib import Path
 import unittest
@@ -263,6 +266,22 @@ class ImageExecutionTests(unittest.TestCase):
             verified = runtime.verify(cloud, manifest, pending, timer=lambda: 1)
         self.assertEqual(set(verified), {'app', 'services'})
         self.assertEqual(len(cloud.records), 6)
+
+    def test_shared_verifier_reports_only_static_failure_labels(self):
+        for stage in ('verify_services_retry_predecessor', 'verify_services'):
+            for message, check in (
+                    ('DEV registry digest mismatch', 'DEV_IMAGE_REGISTRY_DIGEST'),
+                    ('DEV registry fully qualified digest mismatch', 'DEV_IMAGE_REGISTRY_REFERENCE'),
+                    ('unreviewed private workflow value', None)):
+                failure = runtime.planner.PlanStageFailure(stage, runtime.planner.DevError(message))
+                stderr = io.StringIO()
+                with self.subTest(stage=stage, check=check), patch.object(sys, 'argv', ['images', 'build']), \
+                     patch.object(runtime, 'context', side_effect=failure), contextlib.redirect_stderr(stderr):
+                    self.assertEqual(runtime.main(), 2)
+                public = json.loads(stderr.getvalue())
+                self.assertEqual(public.get('check'), check)
+                self.assertEqual(public['stage'], stage)
+                self.assertNotIn(message, stderr.getvalue())
 
     def test_terminal_build_failures_report_only_allowlisted_status_and_category(self):
         cloud = self.Evidence()

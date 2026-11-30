@@ -28,6 +28,47 @@ from dev_contract import DevError, account, fingerprint, read_manifest, require,
 COMPONENTS = ("gateway", "preview", "coach", "sandbox", "app")
 UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 HASH = re.compile(r"[a-f0-9]{64}")
+BUILD_FIELDS = ("serviceAccount", "images", "tags", "timeout")
+BUILD_FORBIDDEN_FIELDS = ("availableSecrets", "secrets", "substitutions", "artifacts", "gitConfig")
+OPTION_FIELDS = ("logging", "machineType", "sourceProvenanceHash")
+OPTION_FORBIDDEN_FIELDS = ("env", "secretEnv", "volumes", "pool", "workerPool", "dynamicSubstitutions", "automapSubstitutions")
+
+
+# Only fixed check labels can be emitted by the public image workflow.
+PUBLIC_VERIFICATION_CHECKS = {
+    "Known DEV image component and operation ID required": "DEV_IMAGE_COMPONENT_OR_OPERATION",
+    "Finite unique DEV image components required": "DEV_IMAGE_COMPONENTS",
+    "App packaging uses its own verified image context": "DEV_IMAGE_APP_COMPONENTS",
+    "Exact DEV build operation ID required": "DEV_IMAGE_OPERATION_ID",
+    "DEV source public configuration must be disconnected": "DEV_IMAGE_PUBLIC_CONFIG",
+    "Reviewed DEV app source is incomplete": "DEV_IMAGE_APP_SOURCE_INCOMPLETE",
+    "Reviewed DEV application files missing": "DEV_IMAGE_APP_FILES_MISSING",
+    "DEV build receipt target mismatch": "DEV_IMAGE_RECEIPT_TARGET",
+    "DEV build/source identity required": "DEV_IMAGE_RECEIPT_IDENTITY",
+    "DEV sandbox BuildKit receipt is invalid": "DEV_IMAGE_SANDBOX_RECEIPT",
+    "DEV receipt does not bind the selected Git source": "DEV_IMAGE_RECEIPT_ARCHIVE",
+    "DEV build metadata missing": "DEV_IMAGE_BUILD_METADATA",
+    "DEV Cloud Build identity mismatch": "DEV_IMAGE_BUILD_IDENTITY",
+    "DEV_BUILD_NOT_SUCCESSFUL: inspect the existing build; do not resubmit": "DEV_IMAGE_BUILD_STATUS",
+    "DEV build steps were substituted": "DEV_IMAGE_BUILD_STEPS",
+    "DEV immutable source object not verified": "DEV_IMAGE_RESOLVED_SOURCE",
+    "DEV declared and resolved source differ": "DEV_IMAGE_DECLARED_SOURCE",
+    "DEV archive source provenance required": "DEV_IMAGE_SOURCE_HASH_LIST",
+    "DEV uploaded source archive digest mismatch": "DEV_IMAGE_SOURCE_HASH_VALUE",
+    "DEV image result set mismatch": "DEV_IMAGE_RESULT_NAMES",
+    "DEV immutable image result invalid": "DEV_IMAGE_RESULT_DIGEST",
+    "DEV registry digest mismatch": "DEV_IMAGE_REGISTRY_DIGEST",
+    "DEV registry fully qualified digest mismatch": "DEV_IMAGE_REGISTRY_REFERENCE",
+    "Previously verified DEV image receipt changed": "DEV_IMAGE_VERIFIED_RECEIPT_CHANGED",
+    **{f"DEV build {key} differs from the reviewed recipe": "DEV_IMAGE_RECIPE_" + key.upper()
+       for key in BUILD_FIELDS},
+    **{f"DEV build has unexpected {key}": "DEV_IMAGE_UNEXPECTED_" + key.upper()
+       for key in BUILD_FORBIDDEN_FIELDS},
+    **{f"DEV build option {key} differs from the reviewed recipe": "DEV_IMAGE_OPTION_" + key.upper()
+       for key in OPTION_FIELDS},
+    **{f"DEV build has unexpected option {key}": "DEV_IMAGE_OPTION_OVERRIDE_" + key.upper()
+       for key in OPTION_FORBIDDEN_FIELDS},
+}
 
 
 def matches_archive_sha256(value, archive_sha256: str) -> bool:
@@ -130,13 +171,15 @@ def verify_build_metadata(m: dict, receipt: dict, result: dict) -> dict[str, str
     expected = recipe(m, selected, receipt["operationId"], sandbox_buildkit=receipt.get("sandboxBuildKit", False))
     require(result.get("id") == receipt["buildId"] and result.get("projectId") == m["projectId"], "DEV Cloud Build identity mismatch")
     require(result.get("status") == "SUCCESS", "DEV_BUILD_NOT_SUCCESSFUL: inspect the existing build; do not resubmit")
-    for key in ("serviceAccount", "images", "tags", "timeout"):
-        require(result.get(key) == expected[key], "DEV executable build configuration differs from the reviewed recipe")
-    require(not any(result.get(k) for k in ("availableSecrets", "secrets", "substitutions", "artifacts", "gitConfig")), "DEV build has unexpected executable inputs")
+    for key in BUILD_FIELDS:
+        require(result.get(key) == expected[key], f"DEV build {key} differs from the reviewed recipe")
+    for key in BUILD_FORBIDDEN_FIELDS:
+        require(not result.get(key), f"DEV build has unexpected {key}")
     actual_options = result.get("options", {})
-    for key, value in expected["options"].items():
-        require(actual_options.get(key) == value, "DEV build options differ from reviewed recipe")
-    require(not any(actual_options.get(k) for k in ("env", "secretEnv", "volumes", "pool", "workerPool", "dynamicSubstitutions", "automapSubstitutions")), "DEV build has unreviewed runtime overrides")
+    for key in OPTION_FIELDS:
+        require(actual_options.get(key) == expected["options"][key], f"DEV build option {key} differs from the reviewed recipe")
+    for key in OPTION_FORBIDDEN_FIELDS:
+        require(not actual_options.get(key), f"DEV build has unexpected option {key}")
     runtime_fields = {"status", "pullTiming", "timing", "exitCode"}
     actual = result.get("steps", [])
     require(len(actual) == len(expected["steps"]) and all({k: v for k, v in a.items() if k not in runtime_fields} == e
@@ -180,8 +223,9 @@ def verify_existing_build(m: dict, cloud: Cloud, receipt: dict, root: Path | Non
     for image in images.values():
         metadata = cloud.run("artifacts", "docker", "images", "describe", image)
         summary = metadata.get("image_summary", metadata.get("imageSummary", {})) if isinstance(metadata, dict) else {}
-        require(summary.get("digest") == image.rsplit("@", 1)[1] and
-                summary.get("fully_qualified_digest", summary.get("fullyQualifiedDigest")) == image, "DEV registry digest verification failed")
+        require(summary.get("digest") == image.rsplit("@", 1)[1], "DEV registry digest mismatch")
+        require(summary.get("fully_qualified_digest", summary.get("fullyQualifiedDigest")) == image,
+                "DEV registry fully qualified digest mismatch")
     if receipt.get("verified"):
         require(receipt.get("images") == images, "Previously verified DEV image receipt changed")
     return {**receipt, "images": images, "verified": True, "status": "build-verified", "deployed": False}
