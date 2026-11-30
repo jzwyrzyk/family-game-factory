@@ -1,6 +1,6 @@
 # Protected private DEV image updates
 
-**Merged application and approved setup, November 30, 2026.** The combined application is merged, and this operations follow-up prepares its qualification through the installed merged-release verifier. The owner approved the exact DEV setup packet; the new GitHub environment has passed readback. Cloud trust, fresh build access, image publication and runtime promotion remain unobserved. The first runtime remains the separately recorded [protected readback](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46367965488). The stable DEV address is `https://jems-dev-app-300049441641.us-east5.run.app`.
+**DEV updater installed, November 30, 2026.** The administrator verified the persistent updater and all six dispatcher pins. The last runtime readback identified `799b5ac`. The integrated Arcade run stopped the first build window at a storage-preview scene pagination failure. The owner authorized an exact application repair with regression coverage and a DEV-only release. Build access, image publication, traffic promotion and signed-in acceptance remain separate operations. The stable DEV address is `https://jems-dev-app-300049441641.us-east5.run.app`. [Baseline runtime readback](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46367965488) · [Integrated CI failure](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46494758394/job/142117229275)
 
 The [workflow](../../.github/workflows/jems-dev-runtime-update.yml) executes only protected-main operations code. It uses the existing `jems-dev-release@jems-jzw-dev.iam.gserviceaccount.com` account to stage images without traffic, then promote the recorded revisions in a separately approved run. It constructs a new private manifest by changing only `sourceSha` and the five image digests in the exact previous private manifest. The sandbox digest is verified alongside the four service images; this workflow does not create a sandbox worker.
 
@@ -8,9 +8,9 @@ Runtime configuration, numeric secret versions, adult access, worker identity, b
 
 ## Source and CI gates
 
-The delivery source is the merged [PR #226](https://github.com/jzwyrzyk/family-game-factory/pull/226) commit `66daca7047b84ec1815d64519f85c922751087b9`, tree `618f8df34f95f05e87750a74603d839d5b1e3e89`. Its parents are protected base `3da283d718b851e18cbc1dc661c76140d0e8617c` and reviewed head `80bed548da9d92b6df5747685c2e96afe9488b79`; the head and merge trees are identical. This includes the [DEV sign-in repair #260](https://github.com/jzwyrzyk/family-game-factory/pull/260) alongside the drawing, parent, family-readiness and artwork-preservation source. It preserves the approved artwork and the earlier tablet-fixture correction. The earlier `e5e8b99` [Arcade failure](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46375146737) remains a failed fixture run on its original source.
+The original delivery source is the merged [PR #226](https://github.com/jzwyrzyk/family-game-factory/pull/226) commit `66daca7047b84ec1815d64519f85c922751087b9`, tree `618f8df34f95f05e87750a74603d839d5b1e3e89`. Its parents are protected base `3da283d718b851e18cbc1dc661c76140d0e8617c` and reviewed head `80bed548da9d92b6df5747685c2e96afe9488b79`; the head and merge trees are identical. This includes the [DEV sign-in repair #260](https://github.com/jzwyrzyk/family-game-factory/pull/260) alongside the drawing, parent, family-readiness and artwork-preservation source. It preserves the approved artwork and the earlier tablet-fixture correction. The earlier `e5e8b99` [Arcade failure](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46375146737) remains a failed fixture run on its original source.
 
-The candidate gate accepts either the exact open draft #226 head or its verified merged-release commit. Both routes bind the fixed PR number, repository identities and branches, then reread the PR and current protected operations source. The merged route additionally requires closed/merged status, exact `[recorded base, head]` merge parents, identical head/merge trees, and ancestry under current protected main. The old feature head or any unrelated main ancestor cannot substitute for the recorded merge. Candidate bytes are fetched by their full immutable SHA, without executing their code or workflows on the privileged Actions runner.
+For #226 the candidate gate accepts its exact open draft head or its verified merged-release commit. Both routes bind the fixed PR number, repository identities and branches, then reread the PR and current protected operations source. The merged route additionally requires closed/merged status, exact `[recorded base, head]` merge parents, identical head/merge trees, and ancestry under current protected main. The old feature head or any unrelated main ancestor cannot substitute for the recorded merge. Candidate bytes are fetched by their full immutable SHA, without executing their code or workflows on the privileged Actions runner.
 
 Merged qualification uses the existing shared [full CI verifier](../../scripts/environments/ci_evidence.py) with `kind=release`: the candidate must be current main or its ancestor, its CI-policy projection must equal current protected main, and a complete first-attempt main-branch push or manual receipt must bind that exact candidate. Required checks retain authenticated provenance; every required job, suite, expanded command and artifact digest remains mandatory. PR-only, reused, selected-job, earlier-source or rerun evidence cannot qualify the merge. The verifier rechecks live main, and the updater repeats the candidate identity check after CI. The fixed-repository API transport admits only a comparison of two full SHA values for this ancestry check.
 
@@ -30,13 +30,17 @@ For `docs/context/registry.json`, preserve the protected document and copy only 
 
 The static controller holds the verified #267 merge and later descendants with the same application bytes and only the existing allowed operational changes. Matching application bytes with stale or incomplete GitHub merge evidence stop the controller before artifacts or traffic. An unrelated source or build-input change remains subject to ordinary TEST policy. Only the exact repaired merge can qualify as the repaired DEV image source.
 
+The reviewed application head for #267 is `2e997fab9a5af779356cacb8f9db423f66daee1c`. It descends from the first repair `24cc6e1d9fb6ca5a1d8d74ddf9221ce96e1f12d2` and its protected base `eb1e917b9421434b923caefc89ca7961cdc4e6cf`. Set `APP_SOURCE` to the verified protected merge of #267 and `OPS_SOURCE` to the current protected main. The original repair branch head is evidence for verifying the merge. Only the verified application merge is eligible for the repaired release.
+
+For #267 the image plan, image build, bounded permission renewal and runtime update require first-attempt protected main-push evidence. Each of the six required latest checks must belong to its expected Actions workflow on the merged application. The Arcade push must produce the complete, unexpired, digest-verified full regression receipt for that commit and tree. Each billable image group rechecks eligibility before reserving its build. Prepare, stage and promote repeat the source and full-CI checks. The release account rechecks source identity before each revision or traffic change. Initial-runtime creation remains tied to #226.
+
 Every phase requires current protected main, the first workflow attempt, the fixed workflow path, the fixed repository/owner identity, the allocated DEV App bot as both actor and triggering actor, and the owner's approval of environment `jems-dev-runtime-update`. `inspect` and pre-promotion `rollback` retain the main/actor/owner gates but can observe or retire already sealed evidence after the candidate PR head moves. They cannot update a runtime image or send traffic to an old revision.
 
 ## Approved authority and observed installation
 
 On November 30 the owner explicitly approved the exact updater environment, DEV trust/evidence additions, private dispatcher source and six pins, and a build-access renewal of no more than four hours followed by reader cleanup. At about 16:42 UTC, environment `jems-dev-runtime-update` (ID `28989906079`) passed a fresh readback: sole reviewer `jzwyrzyk` (`356692244`), `prevent_self_review=true`, `can_admins_bypass=false`, selected branch `main` only (one branch, zero tags), and the two exact bot variables below. No environment secret was added.
 
-Cloud installation remains blocked by unavailable administrator access: no managed GCP administrator connector or CLI is available in this session, and the previously observed Console 403 remains an access limitation. It is not a missing owner approval. No new cloud trust, image, runtime or provider activation is claimed. Do not retry denied authentication endpoints or substitute another identity. Obtain the existing approved administrator session, then inspect and apply only a matching live delta with its exact plan digest.
+The administrator received `DEV_UPDATE_SETUP_VERIFIED` from the exact remaining plan `100dfae96f54f8255ef77e8e3f9e8a312b358ffb3f7015a16867b110aea166b4`. The protected installer verified its cloud readback with zero runtime mutations. Afterward the private `DEV_UPDATE_DISPATCH_APPROVED_SHA` passed readback at `f10ea86163dc8418ed4ddc1bcc57eb33894bd30f`, the same reviewed private commit as the existing five pins. Routine release operations use those installed controls. The bounded image-build renewal and removal of the two temporary registry readers still use the reviewed administrator helpers until a separately reviewed durable build mechanism is installed.
 
 The [setup helper](../../scripts/ops/dev_runtime_update_setup.py) defaults to a read-only live delta plan. The approved persistent scope is:
 
@@ -56,7 +60,7 @@ Because subjects belong to a workload identity **pool**, a strict new provider a
 
 The runtime additionally performs read-only effective-permission probes for each named service and runtime identity, existing configuration secrets, the DEV project and evidence bucket. It requires update/read/`actAs`/metadata access and rejects returned delete, IAM-write, token-minting, secret-payload and build-create privileges. These APIs are diagnostic; they are not a replacement for exact policy review and real metadata/readback verification. The public Storage permission test has bucket context only, so it does not prove the absence of inherited permissions conditional on a particular object prefix. Evidence protection is supported by the reviewed policy/roles, generation-pinned reads and create-if-absent writes; an absolute effective exclusion of every inherited conditional object grant is not claimed. [Secret Manager permission-test limitation](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets/testIamPermissions) · [Storage bucket permission-test API](https://docs.cloud.google.com/storage/docs/json_api/v1/buckets/testIamPermissions)
 
-### Review and apply the runtime setup
+### One-time installation record
 
 Use an existing trusted DEV administrator session after protected source integration and GitHub environment creation. This is one-time authority installation, not routine service deployment. Start from a clean checkout of that exact protected source. The helper rejects Actions execution, credential/endpoint overrides, a dirty tracked checkout, or a mismatching main SHA.
 
@@ -93,7 +97,7 @@ The [bounded renewal helper](../../scripts/ops/dev_image_access_renewal.py) requ
 ```sh
 python3 scripts/ops/dev_image_access_renewal.py \
   --source "$OPS_SOURCE" \
-  --candidate 66daca7047b84ec1815d64519f85c922751087b9 \
+  --candidate "$APP_SOURCE" \
   --expires-at "$BUILD_WINDOW_UTC"
 ```
 
@@ -105,13 +109,13 @@ After both verified image receipts exist, run the existing [image-reader cleanup
 
 ## Routine prepare, stage and promote
 
-Every private dispatcher request uses `operation=update-dev-runtime`, `source=$OPS_SOURCE`, and a `runtime_update` JSON envelope. Leave the older operation-specific inputs empty. For the first `prepare`, the envelope has this exact shape, replacing only the two observed image generations:
+Every private dispatcher request uses `operation=update-dev-runtime`, `source=$OPS_SOURCE`, and a `runtime_update` JSON envelope. Leave the older operation-specific inputs empty. For the first `prepare`, the envelope has this exact shape, inserting the verified application merge and two observed image generations:
 
 ```json
 {
   "operation": "prepare",
   "request": {
-    "candidate": "66daca7047b84ec1815d64519f85c922751087b9",
+    "candidate": "REPLACE_WITH_VERIFIED_APPLICATION_MERGE_SHA",
     "previousCandidate": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
     "previousManifestKind": "initial",
     "previousManifestGeneration": "1796018854836929",
@@ -146,6 +150,6 @@ A lost or interrupted stage may leave mixed latest templates at zero candidate t
 
 Use `inspect` to compare the saved pre-mutation baseline, fixed intent generations, candidate revisions and live traffic. Preserve the failed workflow/run identity and reconcile provider operations privately. Completing or restoring templates in these states requires a separately reviewed, bounded operation bound to the exact observed intents/live state. After possible new writes, any recovery image must preserve the new readers and parent-session revocation behavior. No automatic retry, latch deletion, generic rollback to `799b5ac`, or already-implemented roll-forward transport is claimed by this package.
 
-## Verification before installation
+## Verification coverage
 
 The fixture tests cover real shared stage/promotion logic, the next baseline after a complete promotion, lost stage/traffic responses, immutable intents, exact staged-run provenance, pre-promotion retirement, post-promotion rollback denial, draft and merged CI separation, immutable merge identity/ancestry and final rereads, strict compare transport, and the bounded static TEST continuation before artifacts or traffic. Existing dispatcher, permission, provider-isolation and renewal regressions remain required. These tests do not prove live IAM installation, image publication, authenticated browser journeys or deployment acceptance. Source review, the installed GitHub environment, cloud readback and application acceptance remain separate evidence.

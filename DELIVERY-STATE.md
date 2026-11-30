@@ -1,5 +1,46 @@
 # Jems delivery state
 
+## November 30 · DEV updater verified and build held before renewal
+
+The DEV administrator verified the three conditional evidence-bucket bindings
+for the reviewed plan `100dfae96f54f8255ef77e8e3f9e8a312b358ffb3f7015a16867b110aea166b4`.
+Provider, custom roles, existing release-account scope, and the final cloud
+readback passed. The installer reported zero runtime mutations. The sixth
+private dispatcher pin passed readback at
+`f10ea86163dc8418ed4ddc1bcc57eb33894bd30f`.
+
+[PR #266](https://github.com/jzwyrzyk/family-game-factory/pull/266) merged
+through protected main as `eb1e917b9421434b923caefc89ca7961cdc4e6cf`,
+tree `a776ceed5ea19cda36a05bb457c5fa51e10565e3`. Its installed DEV source
+verifier accepted the original application `66daca7047b84ec1815d64519f85c922751087b9`,
+both documentation checks and the original 14-suite, 153-command
+[Arcade receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994572).
+The environment controller [recorded the TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46494848174/job/142116866192).
+
+The integrated [main Arcade run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46494758394)
+passed 152 of 153 commands. The
+[browser storage shard](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46494758394/job/142117229275)
+timed out waiting for the first **More scenes** click to show 30 saved scenes.
+In a local desktop and tablet reproduction on the exact candidate, delaying
+an IndexedDB read in the storage preview let the previous shelf accept a
+click during refresh. A second click showed all 30 scenes. The hosted job
+did not retain a trace of that click. The integrated run issued no full
+validation receipt. The administrator launcher's build-window gate was
+upstream of renewal. At this checkpoint, image planning, build, traffic
+promotion and signed-in acceptance remained pending. The last protected
+DEV runtime readback was `799b5ac`.
+
+The owner subsequently authorized repairing the lost click, adding a regression
+test and qualifying the exact repaired application for DEV. The repair must
+retain the existing image, CI, owner approval and traffic controls. TEST
+remains held. Material changes to security, architecture or release scope
+require separate review. The [application repair](https://github.com/jzwyrzyk/family-game-factory/pull/267)
+at `2e997fab9a5af779356cacb8f9db423f66daee1c` passed local desktop and
+tablet regression checks with a delayed storage read. Enter loads the next
+page and the following Tab reaches the first new scene. Separate Chromium
+checks preserved the original bytes and isolated two synthetic child
+profiles. Live family artwork and authenticated DEV acceptance are pending.
+
 ## November 30 · DEV update stopped at documentation check provenance
 
 A read-only replay of the DEV update source gate at protected main
