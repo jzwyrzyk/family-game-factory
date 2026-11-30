@@ -1230,10 +1230,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T03:39:49.469Z",
-      "sourceDigest": "e17ced764fc8e21388b105e3eca532c03f0bf93f05475fa385d569d19c1da258",
+      "reviewedAt": "2026-11-30T04:01:35.150Z",
+      "sourceDigest": "e821a5b00d4421681b5a7730ac561de2257083dc287bb41b413264acc6e0009d",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded successful hosted ordinary/family image imports and trusted-family validation for69c559b, the later standalone fixture failure, full local four-script sequence success, and the related creative-destination correction. The DEV source/ref boundary remains unchanged; final corrected-source CI and merge evidence remain pending.",
+      "reviewReason": "Recorded the observed PR259 feature-branch merge ec9d5f0, exact equality to qualified head414ef25/tree f4e69cae, all15 first-attempt hosted workflows, and unchanged authoritative main/rollout/parent refs before and after merge. Preserved earlier failed checkpoints and separate deployment/device/native-copy gates. This receipt changes documentation only.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

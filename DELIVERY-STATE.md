@@ -1,5 +1,41 @@
 # Jems delivery state
 
+## November 29 · Drawing merged into family-readiness
+
+The owner authorized this integration provided it did not affect the active
+DEV rollout. [Drawing PR #259](https://github.com/jzwyrzyk/family-game-factory/pull/259)
+merged into `feature/family-production-readiness` (#247) on November 29 at
+11:00 p.m. Eastern, merge `ec9d5f09b0221dc89a0661083bbadc318c0b2693`.
+The merge retains qualified head `414ef2529bdd7b95ac86852fd8c258c57b54d6e7`
+and exactly its tree `f4e69cae5f0de977a4e7fc0649ca8fe4c843f0f9`; both merge
+parents were independently verified against the reviewed base and head.
+
+All 15 latest applicable PR workflows passed on their first attempts. The
+inventory contains 40 successful jobs and the intentionally disabled Arcade
+legacy-creative-shadow job; conditional skipped steps remain separate from
+successful checks. [Arcade: all 14 shards, aggregates and evidence](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705409)
+· [Ordinary/family image builds and isolated imports](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705561)
+· [Trusted-family and WebKit recovery](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705488)
+· [Complete standalone review, corrected journeys and captures](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705475)
+· [Documentation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46348705526).
+The local four-destination review also preserved exact picture hashes, revision
+lineage and complete saved rigs, with no external requests or stored-art changes.
+
+Authoritative Git refs matched immediately before and after merge: protected
+main remains `63eb6e975b700871ccb8dede3527e968c374b1c7`; the DEV rollout branch
+`execution/coordinated-activation` remains `799b5ac031d8f5a19ffd881d8662ea8052e7e348`;
+the parent-experience branch remains `c9a0bd32c055b004c26dc4c7a776a829e0faeecf`.
+No operational controller/runtime/image/foundation/release job was active or
+pending in the final pre-merge inventory. This integration did not merge #247,
+#245 or #226, change a rollout pin or release control, dispatch a deployment,
+or activate a provider. A documentation-only receipt follows on the same
+family-readiness candidate without changing the qualified application files.
+
+The drawing overhaul is now part of that family candidate. Its later DEV/TEST
+promotion, physical tablet and child acceptance, matching reader integration
+and inherited cross-browser native-copy release gate remain separate. The
+earlier local and hosted failures below retain their original source and scope.
+
 ## November 29 · Tablet drawing overhaul candidate
 
 The owner's tablet-trial feedback authorizes the isolated
