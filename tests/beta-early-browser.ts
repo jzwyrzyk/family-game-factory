@@ -25,8 +25,9 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
  const fixture=(await build({stdin:{contents:"export {familyFetch} from './src/builder/session'; export {selectItem} from './src/learning/engine'; export {selectLanguageItem} from './src/language/engine';",resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',write:false})).outputFiles[0].text;
  const surface=betaHosting('test-results/early-family-build',d.config,'https://preview.example');
  let pendingConfig:Promise<void>|undefined,heldConfigRequests=0,fixtureRequests=0,releaseConfig=()=>{};
- let pendingStatus:Promise<void>|undefined,releaseStatus=()=>{},statusPairSeen=()=>{};
- const heldStatusPaths=new Set<string>(),statusPaths=['/v1/builder/status','/v1/coach/status'];
+ let pendingStatus:Promise<void>|undefined,releaseStatus=()=>{},statusReadsSeen=()=>{};
+ const artworkStatus='/v1/artwork/status',serviceStatus=['/v1/builder/status','/v1/coach/status'];
+ const heldStatusPaths:string[]=[],statusPaths=[...serviceStatus,artworkStatus].sort();
  const handler=betaRouter(d,fixtureKey,{runtime:async id=>trustedDeviceHandler(d.repository(id),{familyId:id,sessionKey:fixtureKey,appOrigin:origin,firstParty:true}),
   // Keep the actual router's protected-play admission and HTTPS transport.
   // Playwright WebKit interception is page-wide even for a narrow route; changing
@@ -41,7 +42,7 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
   }});
  const server=createServer(tls,(req,res)=>{void (async()=>{
   const path=new URL(req.url||'/',origin).pathname,gate=statusPaths.includes(path)?pendingStatus:undefined;
-  if(gate){heldStatusPaths.add(path);if(heldStatusPaths.size===2)statusPairSeen();await gate;if(res.destroyed)return;}
+  if(gate){heldStatusPaths.push(path);if(statusPaths.every(expected=>heldStatusPaths.includes(expected)))statusReadsSeen();await gate;if(res.destroyed)return;}
   await handler(req,res);
  })();});
  await new Promise<void>(ok=>server.listen(0,'127.0.0.1',ok));
@@ -59,13 +60,18 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
     const key=${JSON.stringify(readinessProbeKey)},documentId=crypto.randomUUID();
     window.__nativeReadinessDocument=documentId;window.__nativeReadinessArmed=false;
     const record=event=>{const entries=JSON.parse(sessionStorage.getItem(key)||'[]');entries.push({document:documentId,...event});sessionStorage.setItem(key,JSON.stringify(entries.slice(-40)));};
+    // Preserve only failure categories across navigation. Leave browser error
+    // reporting untouched so the hosted zero-pageerror assertion still applies.
+    const category=value=>['AbortError','TypeError','Error','SecurityError','NetworkError'].includes(value?.name)?value.name:'other';
+    addEventListener('error',event=>{if(event instanceof ErrorEvent)record({event:'window-error',kind:category(event.error)});});
+    addEventListener('unhandledrejection',event=>record({event:'unhandled-rejection',kind:category(event.reason)}));
     addEventListener('pagehide',event=>{if(window.__nativeReadinessArmed)record({event:'pagehide',trusted:event.isTrusted});});
     window.__armNativeReadiness=()=>{
      if(window.__nativeReadinessArmed)throw Error('Readiness probe already armed');
      window.__nativeReadinessArmed=true;const nativeFetch=window.fetch;let sequence=0;
      window.fetch=function(input,init){
       const path=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href).pathname;
-      if(path==='/v1/coach/status'||path==='/v1/builder/status'){
+      if(path==='/v1/coach/status'||path==='/v1/builder/status'||path==='/v1/artwork/status'){
        const id=++sequence,signal=init?.signal;
        record({event:'start',id,path,hasSignal:!!signal,aborted:signal?.aborted});
        signal?.addEventListener('abort',()=>record({event:'abort',id,path}),{once:true});
@@ -76,22 +82,41 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    })();`});
    page.on('pageerror',error=>{browserErrors.push(error.message);networkEvents.push({event:'pageerror',url:page.url(),message:error.message});});
    page.on('framenavigated',frame=>{if(frame===page.mainFrame())networkEvents.push({event:'navigation',url:frame.url()});});
-   const readinessRequest=(url:string)=>/\/v1\/(?:coach|builder)\/status$/.test(url);
-   page.on('request',request=>{if(readinessRequest(request.url()))networkEvents.push({event:'request',url:request.url(),page:page.url()});});
+   const readinessRequest=(url:string)=>statusPaths.some(path=>url===origin+path);
+   let otherArtworkRequests=0;
+   page.on('request',request=>{const endpoint=new URL(request.url());if(endpoint.origin===origin&&endpoint.pathname.startsWith('/v1/artwork/')&&endpoint.pathname!==artworkStatus)otherArtworkRequests++;if(readinessRequest(request.url()))networkEvents.push({event:'request',url:request.url(),page:page.url()});});
    page.on('requestfailed',request=>{if(readinessRequest(request.url()))networkEvents.push({event:'requestfailed',url:request.url(),page:page.url(),failure:request.failure()});});
    page.on('response',response=>{if(readinessRequest(response.url()))networkEvents.push({event:'response',url:response.url(),status:response.status()});});
    const holdReadiness=async()=>{
-    heldStatusPaths.clear();pendingStatus=new Promise<void>(resolve=>{releaseStatus=resolve;});
-    const reachedServer=new Promise<void>(resolve=>{statusPairSeen=resolve;});
+    // Startup can already have sent its single automatic artwork status read.
+    // Let that real response finish before holding the next one; otherwise a
+    // server-side hold could capture a Request whose signal predates our probe.
+    const warm=page.waitForResponse(response=>response.url()===origin+artworkStatus);
+    await page.evaluate(()=>{(window as any).__armNativeReadiness();window.dispatchEvent(new Event('online'));});
+    const firstStatus=await warm;assert.equal(firstStatus.status(),200);assert.equal(await firstStatus.finished(),null);
+    const since=await page.evaluate(key=>{
+      const doc=(window as any).__nativeReadinessDocument;
+      const starts=JSON.parse(sessionStorage.getItem(key)||'[]').filter((e:any)=>e.document===doc&&e.event==='start');
+      return starts.at(-1)?.id??0;
+    },readinessProbeKey);
+    heldStatusPaths.length=0;pendingStatus=new Promise<void>(resolve=>{releaseStatus=resolve;});
+    const reachedServer=new Promise<void>(resolve=>{statusReadsSeen=resolve;});
     const nativeRequests=Promise.all(statusPaths.map(path=>page.waitForRequest(request=>request.url()===origin+path)));
-    await page.evaluate(()=>{(window as any).__armNativeReadiness();window.dispatchEvent(new Event('factory-session-restored'));});
+    await page.evaluate(()=>{window.dispatchEvent(new Event('factory-session-restored'));window.dispatchEvent(new Event('online'));});
     let timeout:ReturnType<typeof setTimeout>|undefined;
-    try{await Promise.race([Promise.all([reachedServer,nativeRequests]),new Promise<never>((_resolve,reject)=>{timeout=setTimeout(()=>reject(Error('Both real HTTPS readiness requests must reach the held server.')),10000);})]);}
+    try{await Promise.race([Promise.all([reachedServer,nativeRequests]),new Promise<never>((_resolve,reject)=>{timeout=setTimeout(()=>reject(Error('All three real HTTPS status requests must reach the held server.')),10000);})]);}
     finally{clearTimeout(timeout);}
-    const outgoing=await page.evaluate(key=>{const document=(window as any).__nativeReadinessDocument,events=JSON.parse(sessionStorage.getItem(key)||'[]').filter((event:any)=>event.document===document);return {document,requests:events.filter((event:any)=>event.event==='start')};},readinessProbeKey);
-    assert.deepEqual(outgoing.requests.map((request:any)=>request.path).sort(),statusPaths,'Both availability reads are genuinely pending over HTTPS before navigation.');
-    assert.ok(outgoing.requests.every((request:any)=>request.hasSignal&&!request.aborted),'Both pending reads carry a live native abort signal.');
-    return {...outgoing,nativeRequests:await nativeRequests};
+    assert.deepEqual([...heldStatusPaths].sort(),statusPaths,'The actual HTTPS server holds exactly one new request per endpoint.');
+    const outgoing=await page.evaluate(({key,since})=>{
+      const document=(window as any).__nativeReadinessDocument;
+      const requests=JSON.parse(sessionStorage.getItem(key)||'[]').filter((e:any)=>e.document===document&&e.event==='start'&&e.id>since);
+      return {document,requests};
+    },{key:readinessProbeKey,since});
+    assert.deepEqual(outgoing.requests.map((request:any)=>request.path).sort(),statusPaths,'The two service probes and one artwork status read are pending over HTTPS before navigation.');
+    assert.ok(outgoing.requests.every((request:any)=>request.hasSignal&&!request.aborted),'Every pending read carries a live native abort signal.');
+    const held=await nativeRequests;
+    assert.deepEqual(held.map(request=>request.method()),statusPaths.map(path=>path===artworkStatus?'POST':'GET'));
+    return {...outgoing,nativeRequests:held};
    };
    const readinessEvents=(document:string)=>page.evaluate(({key,document})=>JSON.parse(sessionStorage.getItem(key)||'[]').filter((event:any)=>event.document===document),{key:readinessProbeKey,document});
    const releaseReadiness=()=>{releaseStatus();pendingStatus=undefined;};
@@ -129,17 +154,23 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    // without assuming that the document's abort controller runs first.
    const cancelled=outgoing.nativeRequests.map(held=>page.waitForEvent('requestfailed',{predicate:request=>request===held}));
    const [cancelledRequests]=await Promise.all([Promise.all(cancelled),page.reload()]);
-   assert.ok(cancelledRequests.every(request=>request.failure()),'Both held requests are cancelled by the real navigation.');
+   assert.ok(cancelledRequests.every(request=>request.failure()),'Every deliberately held status request is cancelled by the real navigation.');
    await page.waitForURL('**/acknowledge');
    const outgoingEvents=await readinessEvents(outgoing.document);
    assert.ok(outgoingEvents.some((event:any)=>event.event==='pagehide'&&event.trusted),'The actual navigation dispatched a trusted pagehide.');
    releaseReadiness();
    await page.getByLabel('Parent passphrase').fill(parent);for(const checkbox of await page.getByRole('checkbox').all())await checkbox.check();
-   await Promise.all([...statusPaths.map(path=>page.waitForResponse(response=>response.url()===origin+path&&response.status()===404)),page.getByRole('button',{name:'Enter Jems'}).click()]);
+   const freshArtwork=page.waitForResponse(response=>response.url()===origin+artworkStatus);
+   await Promise.all([...serviceStatus.map(path=>page.waitForResponse(response=>response.url()===origin+path&&response.status()===404)),freshArtwork,page.getByRole('button',{name:'Enter Jems'}).click()]);
+   const fresh=await freshArtwork;
+   assert.equal(fresh.status(),200,'The replacement document obtains fresh authorized same-origin artwork status.');
+   const art=await fresh.json();
+   assert.equal(art.consented,false,'This family never authorized artwork copies.');
+   assert.equal(art.latest,null);
    await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
    assert.equal(await page.evaluate(()=>(window as any).__nativeReadinessArmed),false,'The replacement document uses untouched native fetch for fresh status responses.');
    assert.notEqual(await page.evaluate(()=>(window as any).__nativeReadinessDocument),outgoing.document,'Fresh readiness belongs to the replacement document.');
-   console.log(JSON.stringify({engine,nativeReadinessNavigation:{heldNativeRequests:outgoing.requests.length,cancelledNetworkRequests:2,explicitAbortsObserved:outgoingEvents.filter((event:any)=>event.event==='abort').length,freshDocumentResponses:2}}));
+   console.log(JSON.stringify({engine,nativeReadinessNavigation:{heldNativeRequests:outgoing.requests.length,cancelledNetworkRequests:cancelledRequests.length,explicitAbortsObserved:outgoingEvents.filter((event:any)=>event.event==='abort'&&outgoing.requests.some((held:any)=>held.id===event.id)).length,freshDocumentResponses:statusPaths.length,artworkStatus:fresh.status()}}));
    assert.deepEqual(await page.evaluate(()=>(window as any).FG.store.familyProfiles().map((p:any)=>p.grade)),[-1,0,1,2,3,4]);
    // Supervised creation is a distinct, default-off source contract. Only synthetic
    // owner evidence enables it here; no provider/worker is installed in this server.
@@ -156,9 +187,9 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false})));
    const controlledEvents=await readinessEvents(controlled.document),hiddenAt=controlledEvents.findIndex((event:any)=>event.event==='pagehide'&&!event.trusted);
    assert.ok(hiddenAt>=0,'The handler probe is explicitly an untrusted simulated pagehide.');
-   assert.deepEqual(controlledEvents.slice(hiddenAt+1).filter((event:any)=>event.event==='abort').map((event:any)=>event.id).sort(),controlled.requests.map((request:any)=>request.id).sort(),'The pagehide handler explicitly aborts both live native signals.');
+   assert.deepEqual(controlledEvents.slice(hiddenAt+1).filter((event:any)=>event.event==='abort').map((event:any)=>event.id).sort(),controlled.requests.map((request:any)=>request.id).sort(),'The pagehide handlers explicitly abort the two service probes and the read-only artwork status signal.');
    releaseReadiness();
-   console.log(JSON.stringify({engine,simulatedPagehideHandler:{heldNativeRequests:2,explicitNativeSignalAborts:2,simulatedNotification:true}}));
+   console.log(JSON.stringify({engine,simulatedPagehideHandler:{heldNativeRequests:controlled.requests.length,explicitNativeSignalAborts:controlledEvents.slice(hiddenAt+1).filter((event:any)=>event.event==='abort').length,simulatedNotification:true}}));
    // Configuration is deliberately unresolved while the local Parent controls
    // mount and supervise this learner. Neither guidance nor its navigation may
    // depend on the asynchronous builder connection panel being installed.
@@ -195,11 +226,15 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    await page.getByLabel('Parent passphrase').fill(parent);await page.getByRole('checkbox').check();await page.getByRole('button',{name:'Accept updated notices'}).click();await page.waitForURL('**/grown-ups');
    const renewed=await d.repository(family.id).snapshot();assert.equal(renewed.parentPrivacyChoices?.filter(choice=>choice.revokedAt===undefined).length??0,0);
    assert.equal((await d.withFamily(family.id,async(_tx,f)=>f)).plays.length,0);
+   assert.equal(otherArtworkRequests,0,'The status probe cannot initiate an artwork transfer or recovery.');
    assert.deepEqual(browserErrors,[]);
    console.log(engine+' private early-preview preserved all six profile grades across reload and blocked unapproved early creation, served its protected module and held configuration over real HTTPS without browser interception, opened the separately supervised composer and renewed notices without retaining prior scopes');
    }catch(error){
     const state=await page.evaluate(()=>{const w=window as any,profile=w.FG?.store?.current?.();return {url:location.href,readyState:document.readyState,privateBeta:document.documentElement.dataset.privateBeta,parentGuidance:document.documentElement.dataset.parentGuidance,studioReady:Boolean(w.FG?.studio),profile:profile?{id:profile.id,grade:profile.grade}:null,parentNavigation:w.parentNavigation,visiblePages:[...document.querySelectorAll('main > .page:not(.hidden)')].map(node=>node.id),parentSettings:Boolean(document.getElementById('parentPanel-settings')),builderConnection:Boolean(document.getElementById('builderConnection')),guidance:document.getElementById('parentGuidance')?.outerHTML,startupRecovery:document.getElementById('jemsStartupRecovery')?.textContent,globalStatus:document.getElementById('studioGlobalStatus')?.textContent};}).catch(()=>({url:page.url()}));
-    const diagnostics={engine,error:String(error),browserErrors,networkEvents,state};
+    const documentErrors=await page.evaluate(key=>JSON.parse(sessionStorage.getItem(key)||'[]')
+      .filter((item:any)=>item.event==='window-error'||item.event==='unhandled-rejection')
+      .map((item:any)=>({event:item.event,kind:item.kind})),readinessProbeKey).catch(()=>null);
+    const diagnostics={engine,error:String(error),browserErrors,documentErrors,networkEvents,state};
     console.error('Private early-preview failure '+JSON.stringify(diagnostics));
     await writeFile('test-results/family-beta/'+engine+'-beta-early-failure.json',JSON.stringify(diagnostics,null,2));
     await page.screenshot({path:'test-results/family-beta/'+engine+'-beta-early-failure.png',fullPage:true}).catch(()=>{});
