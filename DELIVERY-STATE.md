@@ -53,8 +53,32 @@ saved parts and zero external requests. Application source has not changed since
 application checkpoint; the follow-up reconciles fixture and delivery records.
 Automatic approval review rejected publishing the feature branch to GitHub
 because external source publication was not explicit in this task. Read-only
-branch lookup confirmed it was absent. The code and interactive review are
-preserved for owner review; a draft PR and hosted qualification remain pending.
+branch lookup confirmed it was absent. The code and interactive review were
+preserved for owner review. Subsequent explicit publication approval produced
+[drawing PR #259](https://github.com/jzwyrzyk/family-game-factory/pull/259) at
+`cd2df9aad3a26172c23a801493bf87900d882fb4`; its tree exactly matches local
+review `33af4b097a1fd5515d7c7067d00ba83c4b4038d6`. The initial publication hold
+is resolved; hosted qualification remains separate.
+
+The owner then authorized merging this drawing PR if it does not affect the
+active DEV rollout. The selected scope is #259 into #247's family-readiness
+branch. Live Git refs before integration are main `63eb6e975b700871ccb8dede3527e968c374b1c7`
+and rollout `execution/coordinated-activation` at
+`799b5ac031d8f5a19ffd881d8662ea8052e7e348`. This feature integration does not
+move those refs, merge its predecessors, change release pins or dispatch a
+deployment. The controller requires a protected exact source or a main-based
+eligible PR; #247 remains a separate candidate. Recheck live controller status
+and these refs immediately before and after the authorized feature merge.
+
+Hosted image packaging and trusted-family validation on `cd2df9a` both caught
+the same omitted runtime dependency: `model.ts` imports `part-selection.ts`,
+which was absent from the service archive and final gateway COPY lists. The
+narrow correction includes that pure module in `.dockerignore`, `SERVICE_SCOPE`,
+the ordinary and family gateway images, and the existing archive fixture.
+The two existing dependency/runtime-import checks and all 12 archive contracts
+pass locally. Docker is unavailable locally; the corrected source still needs
+the hosted image build and isolated import checks before merge. No drawing
+behavior, workflow, release control or live source pin changes in this repair.
 
 Private DEV publication, physical iPad/Android testing, the next child trial and
 owner visual acceptance are not yet observed for this candidate. Its matching

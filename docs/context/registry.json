@@ -742,10 +742,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T01:57:32.690Z",
-      "sourceDigest": "95f5807f0a9d0691c83e481835fa36829ca82dd39e2a3cba01c04a1dee355427",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed native-art admission using shared maxSheetBytes (2.5 MiB) instead of a separate 1 MiB cap, retaining the 5 MiB image bound and exact independent pixel replay. Architecture routes to tablet/artwork-continuity contracts; access, consent, providers and cloud activation are unchanged.",
+      "reviewedAt": "2026-11-30T03:20:51.187Z",
+      "sourceDigest": "54623d82b91e64960298d26b356bc97b5f176af4ec7e17a8f1060d5b79337d4c",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the explicit part-selection.ts additions to ordinary and family gateway packaging. Existing service, artwork admission and architecture contracts already require the shared bounded reader; this closes its transitive runtime file set without changing APIs, access, worker/model boundaries, configuration or rollout controls.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -1230,10 +1230,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T02:42:18.426Z",
-      "sourceDigest": "5c0835b3e8459166199171ccd2e553c201e1f245da5472822a3be34f471546eb",
+      "reviewedAt": "2026-11-30T03:20:51.461Z",
+      "sourceDigest": "d1761db33a1eb3a80f65808d40c618cb944cf696ddb8753d029cc84e4fc69dfa",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded completion of the remaining unchanged local validation groups, while retaining the native-browser-zoom failure and explicit gVisor and funded-agent skips.",
+      "reviewReason": "Recorded PR259 publication, the owner-authorized feature-branch integration scope, observed main and rollout refs, the shared hosted missing-module failure and its five-file packaging correction. Local closure/archive checks passed; hosted container qualification and merge receipt remain explicitly pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

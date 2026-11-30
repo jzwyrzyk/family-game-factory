@@ -27,7 +27,7 @@ COPY --chown=node:node src/drawing/animation-path.ts ./src/drawing/
 # Match the ordinary gateway's bounded artwork parsers. Builder-only src/ files
 # do not survive this stage; Chromium, the replay entry and stamp sources remain
 # exclusive to the separately selected artwork-validation image.
-COPY --chown=node:node src/drawing/model.ts src/drawing/motion.ts src/drawing/relative-stops.ts src/drawing/workspace-engine.ts src/drawing/pointer-input.ts src/drawing/png-crc.ts src/drawing/crayon-source.ts src/drawing/png-replay.ts src/drawing/picture-transform.ts ./src/drawing/
+COPY --chown=node:node src/drawing/model.ts src/drawing/part-selection.ts src/drawing/motion.ts src/drawing/relative-stops.ts src/drawing/workspace-engine.ts src/drawing/pointer-input.ts src/drawing/png-crc.ts src/drawing/crayon-source.ts src/drawing/png-replay.ts src/drawing/picture-transform.ts ./src/drawing/
 COPY --chown=node:node src/quality/parts.ts ./src/quality/
 COPY --chown=node:node src/family-beta/artwork-contract.ts ./src/family-beta/
 COPY --chown=node:node src/pals/catalog.ts src/pals/catalog-artwork.generated.ts src/pals/historical-scene-art.json ./src/pals/
