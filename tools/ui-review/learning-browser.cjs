@@ -172,6 +172,9 @@ async function main() {
         }
       }
       const activity=await open('g1-make-ten');
+      assert.equal(await activity.locator('.model-counter').count(),0,'Optional frame tool starts unmounted');
+      await activity.locator('.math-model-tools > summary').click();
+      await activity.locator('.model-counter').first().waitFor({state:'visible'});
       const sizes=await activity.locator('.model-counter').evaluateAll(tokens=>tokens.map(t=>t.getBoundingClientRect().width));
       assert(sizes.length>0 && sizes.every(w=>w>=18),'Frame counters are visibly sized: '+sizes);
     }

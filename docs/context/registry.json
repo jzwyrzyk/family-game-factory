@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T20:20:57.481Z",
-      "sourceDigest": "7fb271687b7a137d1bf7aa6b382528952699ad4053417d45b7129422eef32eda",
+      "reviewedAt": "2026-12-01T20:39:29.941Z",
+      "sourceDigest": "e5c9f70575892156253505905ea697c829ba8c3e1bc88969457c565110959c78",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed expanded existing browser assertions, the actual DEV recipe qualification and PR-only build selection. Early-learning evidence documents synthetic six-grade review and remaining device/provider limits. CI writer/package policy, required full receipt, exact artifact provenance and trusted publisher are unchanged; local full-run limitations are reported separately.",
+      "reviewReason": "Reviewed the hosted standalone failure and corrected its existing frame-readability journey to assert lazy default, open Math tools, then retain the minimum counter-size check. The early-learning evidence contract and same-PR validation scope remain accurate; no runtime default, CI policy, required assertion or release evidence is weakened.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
