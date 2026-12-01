@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T18:46:47.260Z",
-      "sourceDigest": "93d8989f2954818e5b4943d4fa03e1d27f9c10491e9427b84d3b4f47ee58e447",
+      "reviewedAt": "2026-12-01T23:22:22.255Z",
+      "sourceDigest": "89ae2301dc332e1acd0a0a56ae551ad8cfa90671a8bd2d1769791e54e7d68827",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV runbook binds PR 279 to its corrected source and serving predecessor. The integration preserves the ledger and review provenance, requires verified CI and image receipts, holds TEST and retains the owner deployment gates.",
+      "reviewReason": "Recorded the owner-approved drawing repair promotion, timed traffic readback for all four DEV revisions, the next release manifest, registry-reader cleanup and pending household acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
