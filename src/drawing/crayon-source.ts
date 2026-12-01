@@ -132,5 +132,5 @@ export async function verifiedCrayonSource(bytes: ArrayBuffer): Promise<CrayonSo
       if (source && await pixelsMatchPng(bytes,paperWidth,paperHeight,ctx=>renderStrokes(ctx,source.strokes,source.transparent))) return source;
     }
   } catch { /* The original PNG remains usable even if its source cannot be replayed. */ }
-  throw Error('These strokes could not reopen exactly. Your saved picture is safe. You can still use Picture tools.');
+  throw Error('These strokes could not reopen exactly. You can still download your picture.');
 }

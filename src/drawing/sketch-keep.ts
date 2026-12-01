@@ -4,7 +4,7 @@ import {captureSketchPng, readSketch, verifySketchPixels} from './sketch';
 import {putSketchTombstoneRecord, readSketchDraftRecord} from './sketch-draft-record';
 import {readSketchDraft} from './sketch-drafts';
 import {artChanged} from './art-events';
-import {parseSheet, sheetSize, type Sheet} from './workspace-engine';
+import {parseSheet, sheetSize, type PaperRenderMode, type Sheet} from './workspace-engine';
 import {
   pendingSketchRecord, clearSketchRecord, artFootprint, checkReservedArtRoom, invalidSketchKeep,
   sketchKeepKey, sketchSizeKey, sketchSizeRange, sketchUuid, type KeepRecord,
@@ -39,12 +39,12 @@ export async function readSketchKeep(owner: string): Promise<SketchKeep | null> 
   return record ? editableKeep(record) : null;
 }
 
-export async function verifySketchKeep(owner:string, token:string):Promise<SketchKeep> {
+export async function verifySketchKeep(owner:string, token:string):Promise<SketchKeep & {renderMode:PaperRenderMode}> {
   const record = await currentSketchRecord(owner);
   if (!record || record.token !== token) throw invalidSketchKeep();
   const keep = await editableKeep(record);
-  await verifySketchPixels(record.image.bytes,keep.sheet);
-  return keep;
+  const renderMode=await verifySketchPixels(record.image.bytes,keep.sheet);
+  return {...keep,renderMode};
 }
 
 export async function stageSketchKeep(owner: string, keep: SketchKeep, guard: ArtGuard, canvas: HTMLCanvasElement, revision?: number): Promise<Blob> {

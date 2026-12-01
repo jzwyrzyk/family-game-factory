@@ -125,6 +125,9 @@ export function installArtStudio(host:Host){
     const original=node('option','','Original picture');original.value='';choice.append(original);
     for(const [i,rig]of versions.entries()){const count=rig.assembly.pieces.length,option=node('option','',rig.assembly.motion ? `Version ${rig.assembly.revision} · animation path` : `${versions.length-i} · ${rig.assembly.kind} · ${count} ${count===1?'part':'parts'}`);option.value=rig.id;choice.append(option);}if(versions.length)choice.value=versions[0].id;versionLabel.append(choice);more.append(versionLabel);
     const actions=node('div','art-detail-actions');
+    const reopenError=node('p','art-status is-error');
+    reopenError.tabIndex=-1;
+    reopenError.setAttribute('role','alert');
     const sketch=item.mime==='image/png'?readSketch(item.bytes):null;
     if(sketch || (item.mime==='image/png' && hasCrayonSource(item.bytes)))actions.append(button('Keep drawing','edit',async()=>{
       const active=()=>current(captured,run) && selected===id && !pane.hidden;
@@ -132,10 +135,20 @@ export function installArtStudio(host:Host){
       const saved=(result:Drawing)=>{kept=true;return showKeptDrawing(result,captured,run);};
       let editor:HTMLDialogElement|undefined;
       if(!active())return;
-      if(sketch){
-        await verifySketchPixels(item.bytes,sketch);
-        if(active())editor=await drawOnTablet(captured,saved,()=>current(captured,run),{item,sketch});
-      }else editor=await editLegacyCrayons(captured,item,saved,active);
+      reopenError.remove();
+      try{
+        if(sketch){
+          const renderMode=await verifySketchPixels(item.bytes,sketch);
+          if(active())editor=await drawOnTablet(captured,saved,()=>current(captured,run),{item,sketch,renderMode});
+        }else editor=await editLegacyCrayons(captured,item,saved,active);
+      }catch(error){
+        if(!valid() || pane.hidden)return;
+        reopenError.textContent=error instanceof Error?error.message:'This drawing could not reopen.';
+        tools.before(reopenError);
+        tools.open=true;
+        reopenError.focus();
+        return;
+      }
       editor?.addEventListener('close',()=>{if(!kept&&current(captured,run))void refresh();},{once:true});
     }));
     const movementSaved=async()=>{if(current(captured,run)){await showKeptDrawing(item,captured,run,false);status('Picture and movement saved in My Art.');}};
