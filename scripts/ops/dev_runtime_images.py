@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
+from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -20,7 +22,18 @@ import dev_foundation_plan as planner
 import dev_images as images
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts/environments'))
+import ci_evidence
+import github as environment_github
+
 PR = 226
+NATIVE_CHECK = {'context': 'auth-contract', 'integration_id': 15368}
+NATIVE_WORKFLOW = '.github/workflows/trusted-device-security.yml'
+NATIVE_WORKFLOW_ID = 422646577
+NATIVE_STORAGE_STEP = 'WebKit transactional storage and complete recovery'
+PRIVATE_ENTRY_STEP = 'Chromium and WebKit private entry and responsive acceptance'
+ARTWORK_STEP = 'WebKit automatic artwork copies and interrupted outbox'
+PARENT_RECOVERY_STEP = 'Parent journeys, guarded backups and privacy request recovery'
 ENVIRONMENT = 'jems-dev-runtime-images'
 WORKFLOW_PATH = f'.github/workflows/{ENVIRONMENT}.yml'
 WORKFLOW = f'{planner.REPOSITORY}/{WORKFLOW_PATH}@refs/heads/main'
@@ -85,14 +98,195 @@ def github(path):
     return json.loads(planner.command(['gh', 'api', f'repos/{planner.REPOSITORY}/{path}']))
 
 
-def verify_current(request):
-    protected.current_main(request['source'])
-    pr = github(f'pulls/{PR}')
+def candidate_record(pr):
+    require(isinstance(pr, dict), 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
     head, base = pr.get('head', {}), pr.get('base', {})
-    require(pr.get('number') == PR and pr.get('state') == 'open' and pr.get('draft') is True
-            and head.get('sha') == request['candidate'] and head.get('ref') == 'execution/coordinated-activation'
-            and base.get('ref') == 'main' and head.get('repo', {}).get('id') == base.get('repo', {}).get('id') == 1458033181,
+    require(type(pr.get('number')) is int and pr['number'] == PR
+            and isinstance(head, dict) and isinstance(base, dict)
+            and head.get('ref') == 'execution/coordinated-activation' and base.get('ref') == 'main'
+            and all(isinstance(value.get('sha'), str) and re.fullmatch(r'[a-f0-9]{40}', value['sha'])
+                    and isinstance(value.get('repo'), dict) and value['repo'].get('id') == 1458033181
+                    and value['repo'].get('full_name') == planner.REPOSITORY for value in (head, base)),
             'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    return {'state': pr.get('state'), 'draft': pr.get('draft'), 'merged': pr.get('merged'),
+            'head': head['sha'], 'base': base['sha'],
+            'merge': pr.get('merge_commit_sha') if pr.get('state') == 'closed' else None}
+
+
+def verify_current(request):
+    require(all(isinstance(request.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', request[key])
+                for key in ('source', 'candidate')), 'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
+    protected.current_main(request['source'])
+    current = candidate_record(github(f'pulls/{PR}'))
+    if current['state'] == 'open' and current['draft'] is True and current['merged'] is False:
+        require(current['head'] == request['candidate'], 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+        kind = 'dev'
+    else:
+        require(current['state'] == 'closed' and current['draft'] is False and current['merged'] is True
+                and current['merge'] == request['candidate'], 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+        merged = github(f"git/commits/{request['candidate']}")
+        head = github(f"git/commits/{current['head']}")
+        require(isinstance(merged, dict) and isinstance(head, dict)
+                and merged.get('sha') == request['candidate'] and head.get('sha') == current['head']
+                and isinstance(merged.get('parents'), list) and all(isinstance(p, dict) for p in merged['parents'])
+                and [p.get('sha') for p in merged['parents']] == [current['base'], current['head']]
+                and isinstance(merged.get('tree'), dict) and isinstance(head.get('tree'), dict)
+                and isinstance(head['tree'].get('sha'), str)
+                and re.fullmatch(r'[a-f0-9]{40}', head['tree']['sha'])
+                and merged.get('tree', {}).get('sha') == head['tree']['sha'], 'DEV_IMAGE_MERGED_CANDIDATE_MISMATCH')
+        comparison = github(f"compare/{request['candidate']}...{request['source']}")
+        require(isinstance(comparison, dict) and comparison.get('status') in ('ahead', 'identical')
+                and comparison.get('merge_base_commit', {}).get('sha') == request['candidate'],
+                'DEV_IMAGE_CANDIDATE_NOT_IN_CURRENT_MAIN')
+        kind = 'release'
+    require(candidate_record(github(f'pulls/{PR}')) == current, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    protected.current_main(request['source'])
+    return kind
+
+
+
+class DrawingSourceReads(environment_github.GitHub):
+    """Reuse content-addressed Git objects between the repeated source gates of one process."""
+
+    @lru_cache(maxsize=96)
+    def _object(self, endpoint):
+        return super().request(endpoint)
+
+    def request(self, endpoint, method='GET', data=None):
+        route = re.escape(environment_github.PREFIX) + r'/git/(?:(?:commits|blobs)/[a-f0-9]{40}|trees/[a-f0-9]{40}\?recursive=1)'
+        if method == 'GET' and data is None and re.fullmatch(route, endpoint):
+            return deepcopy(self._object(endpoint))
+        return super().request(endpoint, method, data)
+
+
+_drawing_reads = DrawingSourceReads()
+
+
+def source_api(candidate):
+    if candidate in (environment_github.DEV_ONLY_MERGED_SOURCE, environment_github.DEV_ARTWORK_BASE,
+                     environment_github.DEV_OFFLINE_CANDIDATE):
+        return environment_github.GitHub()
+    return _drawing_reads
+
+def verify_update_candidate(request, api=None):
+    """Allow the existing #226 inputs and the explicitly reviewed DEV repair merges."""
+    candidate, source = request.get('candidate'), request.get('source')
+    require(all(isinstance(s, str) and re.fullmatch(r'[a-f0-9]{40}', s) for s in (candidate, source)),
+            'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
+    if candidate == environment_github.DEV_ONLY_MERGED_SOURCE:
+        return verify_current(request)
+    # The historical draft lane still verifies its original live PR and exact head.
+    original = candidate_record(github(f'pulls/{PR}'))
+    if original['state'] == 'open':
+        return verify_current(request)
+    require(original['state'] == 'closed' and original['merged'] is True and original['draft'] is False
+            and original['merge'] == environment_github.DEV_ONLY_MERGED_SOURCE, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
+    protected.current_main(source)
+    api = api or source_api(candidate)
+    require(environment_github.reviewed_dev_repair(api, candidate), 'DEV_IMAGE_REVIEWED_REPAIR_REQUIRED')
+    if source != candidate:
+        require(environment_github._descends_from(api, source, candidate), 'DEV_IMAGE_REPAIR_NOT_IN_HELD_MAIN')
+        # Both the old and repaired applications are intentionally held out of TEST.
+        # The operator must specifically retain the repaired application, including file modes.
+        candidate_files, current = (environment_github._files(api, item) for item in (candidate, source))
+        delta = environment_github._file_delta(candidate_files, current)
+        # An application repair can own a previously operational document.
+        # The later operator must retain every reviewed repair path as well.
+        reviewed = environment_github.DEV_REPAIR_BLOBS.keys() | environment_github.DEV_NATIVE_BLOBS.keys()
+        if candidate != environment_github.DEV_ARTWORK_BASE:
+            reviewed |= environment_github.DEV_ARTWORK_BLOBS.keys()
+        reviewed |= environment_github._drawing_product_blobs().keys() | environment_github.DEV_OFFLINE_BLOBS.keys()
+        if candidate == environment_github.DEV_OFFLINE_CANDIDATE and (
+                environment_github.DEV_OFFLINE_BLOBS.keys() & delta.keys()
+                or environment_github._offline_merge_attempt(api, environment_github._commit_parents(api, source))):
+            require(environment_github.reviewed_offline_operator(api, candidate, source, candidate_files, current),
+                    'DEV_IMAGE_OFFLINE_OPERATOR_UNVERIFIED')
+        else:
+            require(all(environment_github._dev_only_operation_path(path) and path not in reviewed for path in delta),
+                    'DEV_IMAGE_REPAIR_OPERATOR_CHANGED_APPLICATION')
+    protected.current_main(source)
+    return 'release'
+
+
+def repaired_webkit_step(row, job, run, step_name):
+    run_id, job_id = run['id'], row['id']
+    api_base = f'https://api.github.com/{environment_github.PREFIX}'
+    run_url = f'{api_base}/actions/runs/{run_id}'
+    run_page = f'https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}'
+    job_page = f'{run_page}/job/{job_id}'
+    require(run.get('workflow_id') == NATIVE_WORKFLOW_ID and run.get('url') == run_url
+            and run.get('html_url') == run_page and job.get('run_url') == run_url
+            and job.get('url') == f'{api_base}/actions/jobs/{job_id}' and job.get('html_url') == job_page
+            and row.get('html_url') == job_page and row.get('url') == f'{api_base}/check-runs/{job_id}',
+            'DEV_IMAGE_REPAIR_NATIVE_WORKFLOW_CHANGED')
+    error = 'DEV_IMAGE_REPAIR_WEBKIT_STORAGE' if step_name == NATIVE_STORAGE_STEP else 'DEV_IMAGE_REPAIR_WEBKIT_STEP'
+    steps = [step for step in job.get('steps', []) if step.get('name') == step_name]
+    require(len(steps) == 1 and steps[0].get('status') == 'completed' and steps[0].get('conclusion') == 'success'
+            and ci_evidence.positive(steps[0].get('number')), error + '_NOT_VERIFIED')
+    step = steps[0]
+    require(ci_evidence.timestamp(job.get('started_at')) <= ci_evidence.timestamp(step.get('started_at'))
+            <= ci_evidence.timestamp(step.get('completed_at')) <= ci_evidence.timestamp(job.get('completed_at')),
+            error + '_TIME_INVALID')
+    return {'workflowId': NATIVE_WORKFLOW_ID, 'runId': run_id, 'jobId': job_id,
+            'stepNumber': step['number'], 'stepName': step_name}
+
+
+def repaired_ci(request, api):
+    """Tie every required check, release-specific WebKit step and full receipt to first-attempt main pushes."""
+    candidate = request['candidate']
+    proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
+                                      review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
+    require(isinstance(proof, dict) and proof.get('sourceHeadSha') == proof.get('testedSha') == candidate
+            and proof.get('runAttempt') == 1 and ci_evidence.positive(proof.get('runId')),
+            'DEV_IMAGE_REPAIR_FULL_CI_NOT_VERIFIED')
+    policy = environment_github.required_checks(json.loads((ROOT / 'ops/github-main-ruleset.json').read_text()))
+    require({p['context'] for p in policy} == set(environment_github.CHECK_WORKFLOWS),
+            'DEV_IMAGE_REPAIR_CHECK_POLICY_CHANGED')
+    prefix = environment_github.PREFIX
+    rows = api.pages(f'{prefix}/commits/{candidate}/check-runs?filter=all', 'check_runs')
+    workflow_runs = {}
+    for requirement in [*policy, NATIVE_CHECK]:
+        name = requirement['context']
+        matches = [r for r in rows if r.get('name') == name and r.get('head_sha') == candidate
+                   and r.get('app', {}).get('id') == requirement['integration_id']]
+        require(matches, 'DEV_IMAGE_REPAIR_REQUIRED_CHECK_MISSING')
+        row = max(matches, key=lambda r: environment_github.positive_int(r.get('id'), 'CHECK_ID'))
+        require(row.get('status') == 'completed' and row.get('conclusion') == 'success'
+                and environment_github.check_provenance(api, row, candidate), 'DEV_IMAGE_REPAIR_REQUIRED_CHECK_UNVERIFIED')
+        job = api.request(f"{prefix}/actions/jobs/{row['id']}")
+        run_id = job.get('run_id')
+        require(ci_evidence.positive(run_id) and job.get('run_attempt') == 1 and job.get('id') == row['id']
+                and row['details_url'] == f"https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}/job/{row['id']}",
+                'DEV_IMAGE_REPAIR_FIRST_PUSH_REQUIRED')
+        workflow = NATIVE_WORKFLOW if requirement == NATIVE_CHECK else environment_github.CHECK_WORKFLOWS[name]
+        if workflow not in workflow_runs:
+            run = api.request(f'{prefix}/actions/runs/{run_id}')
+            require(run.get('id') == run_id and run.get('event') == 'push' and run.get('head_branch') == 'main'
+                    and run.get('run_attempt') == 1 and environment_github._valid_run(run, candidate, workflow),
+                    'DEV_IMAGE_REPAIR_FIRST_PUSH_REQUIRED')
+            workflow_runs[workflow] = run
+        current = workflow_runs[workflow]
+        require(current['id'] == run_id, 'DEV_IMAGE_REPAIR_CHECK_RUN_MISMATCH')
+        if requirement == NATIVE_CHECK:
+            proof = {**proof, 'nativeWebKitStorage': repaired_webkit_step(row, job, current, NATIVE_STORAGE_STEP)}
+            if candidate != environment_github.DEV_ARTWORK_BASE:
+                proof['privateEntryWebKit'] = repaired_webkit_step(row, job, current, PRIVATE_ENTRY_STEP)
+                proof['artworkContinuityWebKit'] = repaired_webkit_step(row, job, current, ARTWORK_STEP)
+                if candidate != environment_github.DEV_OFFLINE_CANDIDATE:
+                    proof['drawingParentJourneys'] = repaired_webkit_step(row, job, current, PARENT_RECOVERY_STEP)
+    require(workflow_runs[ci_evidence.WORKFLOW]['id'] == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
+    require(verify_update_candidate(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
+    if candidate not in (environment_github.DEV_ARTWORK_BASE, environment_github.DEV_OFFLINE_CANDIDATE):
+        require(environment_github.is_drawing_save_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+        proof['drawingSaveRelease'] = candidate
+    return proof
+
+
+def qualify_image_source(request, api=None):
+    kind = verify_update_candidate(request, api)
+    if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
+        repaired_ci(request, api or source_api(request['candidate']))
+    return kind
 
 
 def plan_creation_time(request, phase):
@@ -114,7 +308,8 @@ def plan_creation_time(request, phase):
 def fetch_candidate(candidate):
     # Only protected scripts execute on the GitHub runner. Candidate bytes are
     # read directly from Git, without checking out their code or workflows.
-    planner.command(['git', 'fetch', '--no-tags', '--depth=1', 'origin', f'refs/pull/{PR}/head'], timeout=180)
+    require(isinstance(candidate, str) and re.fullmatch(r'[a-f0-9]{40}', candidate), 'DEV_IMAGE_CANDIDATE_REQUIRED')
+    planner.command(['git', 'fetch', '--no-tags', '--depth=1', 'origin', candidate], timeout=180)
     require(planner.command(['git', 'rev-parse', 'FETCH_HEAD']).decode().strip() == candidate,
             'DEV_IMAGE_FETCHED_CANDIDATE_MISMATCH')
 
@@ -253,7 +448,7 @@ def verify_retry_predecessor(cloud, manifest, retry, root):
     return {'buildId': app['buildId'], 'receiptGeneration': generation, 'images': app['images']}
 
 
-def submit(cloud, proposal, request, *, root=ROOT, verify_source=verify_current, clock=protected.utc_now):
+def submit(cloud, proposal, request, *, root=ROOT, verify_source=qualify_image_source, clock=protected.utc_now):
     cloud.verify_target()
     manifest = {**proposal['target'], 'sourceSha': proposal['candidate']}
     pending = {}
@@ -320,7 +515,7 @@ def main():
         with planner.plan_stage('protected_image_source'):
             request = context(os.environ, args.phase)
             target = planner.target(os.environ.get('DEV_PROJECT_NUMBER'))
-            verify_current(request)
+            qualify_image_source(request)
             if request.get('servicesRetry'):
                 verify_original_run(request)
             if args.phase != 'plan':

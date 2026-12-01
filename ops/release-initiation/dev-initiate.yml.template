@@ -27,7 +27,7 @@ on:
         required: false
         type: string
       candidate:
-        description: Exact reviewed draft PR 226 head for image build or runtime creation.
+        description: Exact reviewed PR 226 draft head or merged-release SHA for image build or runtime creation.
         required: false
         type: string
       app_image_generation:

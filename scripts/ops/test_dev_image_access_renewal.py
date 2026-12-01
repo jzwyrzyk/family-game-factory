@@ -58,7 +58,7 @@ class RenewalTests(unittest.TestCase):
         self.cloud = Cloud()
         patch.object(setup, 'read_setup', side_effect=installed).start()
         patch.object(setup, 'github_gate', return_value=CONDITION).start()
-        patch.object(setup.runtime, 'verify_current').start()
+        patch.object(setup.runtime, 'qualify_image_source').start()
         self.addCleanup(patch.stopall)
 
     def execute(self, digest=None):

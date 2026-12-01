@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       candidate:
-        description: Exact reviewed draft PR 226 head SHA
+        description: Exact reviewed PR 226 draft head or verified merged-release SHA
         type: string
         required: true
       manifest_generation:

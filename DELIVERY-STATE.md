@@ -1,27 +1,265 @@
 # Jems delivery state
 
-## November 30 · Protected integration and observed release hold (current)
+## December 1 · Protected control merge and current acceptance boundary
 
-At 13:23:58 UTC [#226](https://github.com/jzwyrzyk/family-game-factory/pull/226) merged to protected main `66daca7047b84ec1815d64519f85c922751087b9` (tree `618f8df34f95f05e87750a74603d839d5b1e3e89`). The actual first parent is `3da283d718b851e18cbc1dc661c76140d0e8617c` and second parent `80bed548da9d92b6df5747685c2e96afe9488b79`. GitHub also records #223, #222, #221, #220, #218, #198, #197, #196 and #191 as merged. #245, #244, #259 and #260 merged into their respective integration branches; #247 was closed unmerged as its complete source was incorporated into #226 (not independently merged). The combined drawing, parent/family, artwork preservation and DEV sign-in changes are now merged application source, not a deployed release. Older dated candidate/hold statements below describe their original observation, not current PR status.
+At the inspected checkpoint, protected main is `30ca2520ead78759362ac8d48fa4c4123d8dfa3b` ([#277](https://github.com/jzwyrzyk/family-game-factory/pull/277)); it installs the exact drawing/parent repair qualification and guarded stage/promotion controls, not the application repair itself. [#276](https://github.com/jzwyrzyk/family-game-factory/pull/276) is open draft at `171b59719d826d7093bfa57eea00666e46a58150`. Its [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46657276436) and [documentation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46657276410) runs passed; standalone UI review was still running. Source diff confirms that Save uses the acknowledged PNG with revision and lineage checks; workshop connection explicitly distinguishes trusted, unconnected and unknown without granting parent authority. This is branch implementation and synthetic evidence, not a new serving release or proof that the household issue is resolved.
 
-The exact main [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994572), [environment contracts](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994587), [operations contracts](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994722), [trusted-family security](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994562), [image packaging](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994666) and [documentation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994490) workflows succeeded. Documentation logs record 18 checker tests, zero errors and zero reminders on the merged tree. These are source/fixture checks.
+The last verified stable DEV source remains `05ca43500795fb185ecda9a401574a11deb96ace`. The [promotion job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46638101334/job/142609836526) emitted `DEV_UPDATE_PROMOTED`, generation `1796125923141968`, and `authenticatedJourneysVerified: false`. The [#277 Arcade push](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46656812567) passed all 14 shards and required aggregates; the [controller](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46658933488/job/142682859442) emitted `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE`, with all nine downstream jobs skipped. The owner-authorized exact DEV repair needs fresh merge qualification, images and independently approved staging/promotion; no TEST/PROD approval is implied.
 
-The one-release static TEST hold is observed, not merely intended: [controller run 46429871607](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46429871607) and [46428171744](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46428171744) prepare logs explicitly emit `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE`. Deploy, deployed-browser and all integrated TEST jobs were skipped in those runs. The earlier static TEST deployment 8161068106 at `3da283d7` remains the preceding recorded baseline, not a fresh serving readback. A later eligible source follows ordinary TEST policy.
+Private worker main `dddf53dbc76796be19782c1bb5bbb99b86e99909` still hard-pins public source `b472c224f7e8ef8ab0986ce6f755728d7cc63d46` in [factory-private](https://github.com/family-game-factory-lab/family-game-factory-worker/blob/dddf53dbc76796be19782c1bb5bbb99b86e99909/.github/workflows/factory-private.yml) and [factory-smoke](https://github.com/family-game-factory-lab/family-game-factory-worker/blob/dddf53dbc76796be19782c1bb5bbb99b86e99909/.github/workflows/factory-smoke.yml); [private #22](https://github.com/family-game-factory-lab/family-game-factory-worker/pull/22) remains open at `38bd36a6f705b8f2006fe80aa38c68e28bc5370e` and selects frozen `bc602f1e`. Effective worker settings, actual rotation, live paid chat/voice, guardian consent, current production revisions/Pages marker, native copy portability and physical-device/child acceptance remain unknown from these receipts. The [prior maintenance snapshot](https://github.com/jzwyrzyk/family-game-factory/blob/3896fc2227898b2b148be1fa34b7aede9ff2be26/DELIVERY-STATE.md) is historical, not current serving state.
 
-The last independently observed persistent DEV runtime remains `799b5ac031d8f5a19ffd881d8662ea8052e7e348`: [create readback 46367965488](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46367965488/job/141677981775) returned `DEV_CREATE_READBACK_VERIFIED` for app, coach, gateway and preview, receipt generation `1796020954726279`. This confirms the November 30 UTC readback only. #261 and #263 are merged update/verification source, but the current updater's candidate verification route requires an open reviewed PR; #226 is now closed merged. #262 remains open at `31169c0c285cb907e63b15e07dadec7823802195`; #258 and #253 remain open. No subsequent successful four-service image update for `66daca7047b84ec1815d64519f85c922751087b9` or signed-in live chat/audio acceptance was found in the inspected evidence. The merged #260 proxy independently verifies the relayed signed IAP assertion and rejects conflicting native/relayed values; provider-off fixture readiness is not audible narration, a model reply or guardian consent.
+## December 1 · Drawing Save and parent access during DEV acceptance
 
-Private worker main `dddf53dbc76796be19782c1bb5bbb99b86e99909` still hard-pins public source `b472c224f7e8ef8ab0986ce6f755728d7cc63d46` in both factory-private and factory-smoke workflows. [Private #22](https://github.com/family-game-factory-lab/family-game-factory-worker/pull/22) remains open at `38bd36a6f705b8f2006fe80aa38c68e28bc5370e`, pins frozen `bc602f1e`, and has [offline qualification](https://github.com/family-game-factory-lab/family-game-factory-worker/actions/runs/45737173473); no rotation, effective Actions approval, runner permission or current paid provider state is established. The November 30 [production diagnostics run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46433340703) skipped its evidence job, so it establishes no fresh production serving state. Current Pages marker, live Cloud Run revisions, actual device/child acceptance, external invitations, artwork native-renderer copy/recovery, public DNS/certificate and integrated TEST/PROD remain unverified here.
+The owner opened the drawing workspace on the stable `05ca435` deployment. One drawing saved to My Art. Later Save attempts left two drawings in the unfinished list while the editor showed both “still saving” and “Saved on this device.” For parents displayed a connection-check failure. The live drawing and parent acceptance checks are open. The status message alone does not distinguish a missing workshop session from a failed gateway read. [Stable DEV promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46638101334)
 
-Earlier November 26–28 maintenance evidence is retained in [#224's prior review head](https://github.com/jzwyrzyk/family-game-factory/tree/182cdb9a6c737b597cd46196d841acfb00d895e2) and dated sections below; it does not supersede this integration or confer new release authority.
+A disposable Chromium profile reproduced the drawing failure when the same pixels had two valid PNG encodings. The repaired editor uses the exact acknowledged draft bytes after validating the owner, revision, editable source and metadata. The regression keeps a first picture, reloads a second drawing, then verifies its saved original against the acknowledged bytes. Earlier art and another profile’s unfinished drawing survive. [Draft protection](docs/drawings/DRAFT_PROTECTION.md)
 
-## November 30 · Static TEST hold for the #226 merge
+The Parent Center repair distinguishes a confirmed unconnected device from a failed gateway read and directs the grown-up to the existing trust or retry action. Both the Jems trusted-device session and family parent passphrase remain required for online family controls. [Parent experience](docs/family-beta/PARENT-EXPERIENCE.md)
+
+## December 1 · DEV runtime release evidence for PR #271
+
+Application `05ca43500795fb185ecda9a401574a11deb96ace`, including the drawing and parent experience updates, served 100% of traffic on all four DEV services at the final promotion readback. Owner-approved promotion `46638101334` returned `DEV_UPDATE_PROMOTED`, receipt generation `1796125923141968`. [Stable DEV site](https://jems-dev-app-300049441641.us-east5.run.app) · [Protected promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46638101334)
+
+The recovery operator was the protected #274 merge `423f0d47da36113f2e17cc4deb3bd350e4b70794`. On its first protected main push, all six required checks passed and Arcade verified 14 suites and 153 commands. The TEST controller recorded the DEV-only hold and skipped all nine downstream jobs. [Operator merge](https://github.com/jzwyrzyk/family-game-factory/pull/274) · [Arcade receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46625761071) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46625836265/job/142567190347)
+
+The updater passed cloud readback, and all six private dispatcher pins were verified before staging. The protected build verified five image digests during the 225-minute build-access window. Both temporary registry-reader grants were removed. Recovery used the original prepared manifest, generation `1796099212986783`, and the original app and services image receipts. [Updater setup](docs/operations/DEV-RUNTIME-UPDATES.md#approved-authority-and-observed-installation) · [Build receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46562093661/job/142351863769) · [Prepare](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46575190475)
+
+Owner-approved recovery stage `46628886934` returned `DEV_UPDATE_STAGED`. It verified the four named app, gateway, preview and coach candidate revisions and preserved 100% of traffic on their saved `799b5ac` baseline revisions. The verified stage receipt has generation `1796124666145799` and SHA-256 `6ec7b1e047d3c2c4f202ddf06d339f74a60fdf31a2271a0a7fb5cb668b3364fb`. [Protected stage](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46628886934)
+
+The promotion receipt records `authenticatedJourneysVerified: false`. Adult sign-in, child profile isolation, drawing, work recovery and parent controls await signed-in DEV acceptance. The owner could not locate the historical drawing before promotion, so a byte comparison with its pre-update original is unavailable. [Authenticated acceptance procedure](docs/operations/DEV-RUNTIME-UPDATES.md#authenticated-acceptance-on-the-stable-dev-origin)
+
+## December 1 · Offline portrait check blocked the recovery operator
+
+PR #273 merged the interrupted-stage recovery operator as `6ea91eebba9971aef6a745dcab83e9a3e5f3da6c`. On its first protected main push, 13 of 14 Arcade shards passed. The browser-storage shard failed in `tests/offline-shell.cjs`. Required checks `browser`, `creative` and `learning` reported failure. Documentation, operations policy and `private-coach-image` passed. Arcade did not publish a full push receipt. The TEST controller recorded `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` and skipped all nine downstream jobs. [Recovery merge](https://github.com/jzwyrzyk/family-game-factory/pull/273) · [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46580670735) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46580746064/job/142414365795)
+
+The hosted test verified the cached Navi portrait's byte count and SHA-256. It then waited 30 seconds for the offline collection card's image and timed out. A local delayed-cache test showed that the asynchronous pixel check could resolve to false and let a source-attribute assertion pass before the browser decoded the image. The reason the hosted card remained absent is unknown. The fixture repair must prove that the displayed card decodes the reviewed portrait while offline. [Failed browser-storage job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46580670735/job/142414543310) · [Original fixture, lines 139–149](https://github.com/jzwyrzyk/family-game-factory/blob/6ea91eebba9971aef6a745dcab83e9a3e5f3da6c/tests/offline-shell.cjs#L139-L149)
+
+The failed qualification stopped before recovery stage. It made zero additional stage writes. The last protected inspection still shows all four services serving the `799b5ac` baseline. The following image digests belong to the frozen application `05ca43500795fb185ecda9a401574a11deb96ace` and its prepared manifest. [Build receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46562093661/job/142351863769) · [Prepared manifest](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46575190475) · [Runtime inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46577271853)
+
+| DEV image | SHA-256 |
+| --- | --- |
+| App | `6b00e27f25cf34c57c573190b8938d9531115cb3bfbe6e76194ed02761557f7e` |
+| Gateway | `c2c5cc97ffd86bd43106a359bcfdc98e3f311208b049e900e0943b0dde75ecfe` |
+| Preview | `7b07bb881f534b5e130dc44538af1e0bcf2e6dd4a171f73d5cc83b0e72639cef` |
+| Coach | `785565b3d0bb876114ebef13734c3eb8c60f08984b1cc4317639790d98581c58` |
+| Sandbox | `aaa0e6aad2ce84983df86e843eabc35660fe0f74efc37f347b66e7a1c2ccddd5` |
+
+Recovery waits for protected qualification of the repaired test and a fresh owner-approved stage. Promotion and signed-in household acceptance are pending. The owner could not locate the historical drawing before promotion, so its byte comparison is unavailable. [Recovery and qualification procedure](docs/operations/DEV-RUNTIME-UPDATES.md#offline-portrait-qualification-after-pr-273)
+
+## December 1 · Five DEV images verified and staging interrupted at zero candidate traffic
+
+PR #271 merged as `05ca43500795fb185ecda9a401574a11deb96ace`. Its first protected main push passed all 14 Arcade suites and 153 commands. The trusted-device job passed the required WebKit artwork, private entry and storage recovery steps. The TEST controller recorded the DEV-only hold and skipped all nine downstream jobs. [Application merge](https://github.com/jzwyrzyk/family-game-factory/pull/271) · [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46531479156) · [WebKit](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46531478912/job/142246240511) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46531546683/job/142246476943)
+
+Under the verified 225-minute DEV build window, the protected build verified the app, gateway, preview, coach and sandbox digests. It recorded app receipt generation `1796093221235443` and services generation `1796093374928706`. The administrator verified removal of both temporary registry-reader grants under cleanup digest `13e25df6eeca9c79971ac922e1809d20104cb94ac2c9282f5f447bce8f8085d5`. Owner-approved prepare sealed manifest generation `1796099212986783`, SHA-256 `46ecab49c4bf356fff8740ca9ff9318a4a7b1b9fde490cb2c1164ad10a8aebcf`, with zero runtime mutations. [Image plan](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46560564570) · [Build](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46562093661/job/142351863769) · [Prepare](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46575190475)
+
+Stage stopped after recording its intent. The approved inspection found all four services still sending 100% of traffic to the `799b5ac` baseline, three unchanged templates, the candidate coach template, and no stage verification receipt or promotion intent. A separate Cloud Run read confirmed the exact coach revision was ready at the reviewed digest. Recovery stage and promotion each require a fresh GitHub environment approval. Signed-in household acceptance remains pending. The owner could not locate the earlier child drawing before promotion, so the historical byte comparison is unavailable. [Failed stage](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46576239416) · [Protected inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46577271853) · [Recovery procedure](docs/operations/DEV-RUNTIME-UPDATES.md#december-1-interrupted-stage)
+
+## November 30 · Private-entry WebKit failure held the DEV rollout
+
+The protected merge of PR #267 is `d3d889bbbb742ef493b34ecf3ca7203c9da3de32`. Its first main-push Arcade run passed. The separate trusted-device job failed in the WebKit private-entry journey at the artwork-status assertion. That job failure blocks the DEV image and runtime gates. The environment controller recorded `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` for the protected push and skipped all nine downstream jobs. The last verified four-service DEV runtime remains `799b5ac`. [Protected merge](https://github.com/jzwyrzyk/family-game-factory/pull/267) · [Arcade push](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46520706765) · [Trusted-device failure](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46520706833/job/142208380859) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46520800724/job/142208719856)
+
+PR #271 contains the reviewed successor for DEV, `f9c0cfd466d656f4706e5b4c4ebe5df22254f03e`, based on the #267 merge. The release verifier requires the exact artwork repair, a protected synchronization, complete first-attempt CI, and successful private-entry, artwork outbox and storage-recovery WebKit steps on the resulting protected main push. Image verification, promotion and authenticated acceptance remain pending. [Application review](https://github.com/jzwyrzyk/family-game-factory/pull/271) · [DEV update procedure](docs/operations/DEV-RUNTIME-UPDATES.md#artwork-status-successor)
+
+## November 30 · Private DEV preview verified and native library qualification extended
+
+The protected preview repair merged as `a25f93d8ae204aacf7cd4c77337c5ec75aba0730`. Its TEST controller recorded the DEV-only hold and skipped all nine downstream jobs. The private preview of application source `1af44a63` then passed 42 checks across three device layouts. Its nine screenshots and report are in artifact `15423568581`, SHA-256 `6621efeda8f9a63ba0ab3b6d0c9101f5fe0fa1e9e49665e20cf0b922679dea07`. [Protected merge](https://github.com/jzwyrzyk/family-game-factory/pull/269) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46510346941/job/142171663073) · [Private preview smoke](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46512772861/job/142182615653)
+
+The same application's hosted tablet WebKit test stopped during startup after reload. The test had yet to open My Creations. Independent testing also reproduced a late library read that hid six games after “Show more games” expanded a shelf of 30. The next application commit repairs the shelf interaction, exercises the existing safe retry when an old writer has already released its lock, and reports a privacy-preserving startup classification on failure. At this checkpoint the four-service DEV runtime still serves the previously verified `799b5ac`. [WebKit failure](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46510526488/job/142172296576) · [Application repair](https://github.com/jzwyrzyk/family-game-factory/pull/267)
+
+## November 30 · DEV release controls installed and private preview smoke held
+
+[PR #268](https://github.com/jzwyrzyk/family-game-factory/pull/268) merged through protected main as `9749d9389ade157e85b9cc1f241e5ce1ca9e110b`, tree `08a143086e0d6ae699f07b297a390137495bc5c5`. All nine PR workflows passed on the first attempt, including [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46504454850). The [environment controller](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46506860644/job/142159453278) identified that merged source as held for DEV and skipped TEST deployment.
+
+The [private preview receipt](https://github.com/jzwyrzyk/family-game-factory/pull/267#issuecomment-7290361746) identifies `8030b6960404666a410acf68f2bb07bcc025a287` and deployment `8177334912`. Its [deployed-browser smoke](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46504658022/job/142154380174) failed with `route.fulfill: Route is already handled!`. The preceding preview's smoke reported the same error. Desktop and tablet screenshots were present, but the run produced no completed report. Its deployment receipt and hosted storage regressions each retain their own scope.
+
+A local Chromium reproduction used two concurrent synthetic requests. Normal reload completed both requests. In the old close sequence, one response could complete after Playwright began removing its route handler and raise the observed error. The owner approved a DEV-preview-only test repair and an exact two-file extension of the DEV-only hold. The four-service DEV release, build window and signed-in household acceptance are still pending at this checkpoint.
+
+## November 30 · DEV updater verified and build held before renewal
+
+The DEV administrator verified the three conditional evidence-bucket bindings
+for the reviewed plan `100dfae96f54f8255ef77e8e3f9e8a312b358ffb3f7015a16867b110aea166b4`.
+Provider, custom roles, existing release-account scope, and the final cloud
+readback passed. The installer reported zero runtime mutations. The sixth
+private dispatcher pin passed readback at
+`f10ea86163dc8418ed4ddc1bcc57eb33894bd30f`.
+
+[PR #266](https://github.com/jzwyrzyk/family-game-factory/pull/266) merged
+through protected main as `eb1e917b9421434b923caefc89ca7961cdc4e6cf`,
+tree `a776ceed5ea19cda36a05bb457c5fa51e10565e3`. Its installed DEV source
+verifier accepted the original application `66daca7047b84ec1815d64519f85c922751087b9`,
+both documentation checks and the original 14-suite, 153-command
+[Arcade receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994572).
+The environment controller [recorded the TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46494848174/job/142116866192).
+
+The integrated [main Arcade run](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46494758394)
+passed 152 of 153 commands. The
+[browser storage shard](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46494758394/job/142117229275)
+timed out waiting for the first **More scenes** click to show 30 saved scenes.
+In a local desktop and tablet reproduction on the exact candidate, delaying
+an IndexedDB read in the storage preview let the previous shelf accept a
+click during refresh. A second click showed all 30 scenes. The hosted job
+did not retain a trace of that click. The integrated run issued no full
+validation receipt. The administrator launcher's build-window gate was
+upstream of renewal. At this checkpoint, image planning, build, traffic
+promotion and signed-in acceptance remained pending. The last protected
+DEV runtime readback was `799b5ac`.
+
+The owner subsequently authorized repairing the lost click, adding a regression
+test and qualifying the exact repaired application for DEV. The repair must
+retain the existing image, CI, owner approval and traffic controls. TEST
+remains held. Material changes to security, architecture or release scope
+require separate review. The [application repair](https://github.com/jzwyrzyk/family-game-factory/pull/267)
+at `2e997fab9a5af779356cacb8f9db423f66daee1c` passed local desktop and
+tablet regression checks with a delayed storage read. Enter loads the next
+page and the following Tab reaches the first new scene. Separate Chromium
+checks preserved the original bytes and isolated two synthetic child
+profiles. The [WebKit storage job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46499452511/job/142133182300)
+then found that forward keyboard navigation could miss the first new
+scene after pagination. The following reviewed head,
+`8030b6960404666a410acf68f2bb07bcc025a287`, explicitly focuses the
+first newly loaded scene for a keyboard user who is still on the trigger.
+Leaving the trigger during the read preserves the user's focus choice.
+Touch and pointer activation preserve their ordinary behavior.
+The exact head passed the
+[hosted WebKit storage and recovery step](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46502364687/job/142143471314)
+on its first PR attempt at 20:15:58 UTC. The synced PR, actual protected
+merge and authenticated DEV application still require their own evidence.
+
+A cross-version Chromium fixture upgraded the same local browser origin from
+`799b5ac` to `8030b69`. Its synthetic 22,055-byte original downloaded
+identically before and after the upgrade. The child retained the saved scene,
+its two revisions and its artwork reference. A sibling's shelves did not show
+the drawing or scene. A fresh drawing resumed with pixel-identical marks after
+a reload and survived a second reload after saving. This fixture used offline
+builds and synthetic profiles. Private DEV sign-in, real-device storage and
+owner product acceptance require observations on the deployed origin.
+
+## November 30 · DEV update stopped at documentation check provenance
+
+A read-only replay of the DEV update source gate at protected main
+`1b16647f3b26a9d4433a33146ebe6a0f9640a755` rejected application
+`66daca7047b84ec1815d64519f85c922751087b9` with
+`DEV_UPDATE_REQUIRED_CHECKS_NOT_VERIFIED`. Five required contexts passed.
+The documentation [main push](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994490/job/141879893449)
+and later [weekly review](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46441156654/job/141926224627)
+both succeeded on the exact merge. The newer check has event `schedule`,
+which the standard provenance gate rejects. The original full Arcade receipt
+remains recorded below.
+
+The owner approved a protected DEV-only repair requiring both documentation
+checks. The [runtime procedure](docs/operations/DEV-RUNTIME-UPDATES.md#source-and-ci-gates)
+records their identities and verification. At the stop, GitHub listed zero
+runtime-update workflow runs. The last verified DEV runtime was `799b5ac`.
+Cloud setup readback, image renewal, build, promotion and signed-in acceptance
+remain pending.
+
+## November 30 · DEV operations and dispatcher installed; runtime pending
+
+[PR #264](https://github.com/jzwyrzyk/family-game-factory/pull/264) merged at
+17:15:44 UTC as protected operations source
+`e301ae4ac0423ccdefcca1b8124c36eb0f0b890e`, tree
+`8c9175f60bc17846ff30f66b7cce86fb9d62344a`. All nine first-attempt PR workflows
+passed, including the full [Arcade run 46468915003](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46468915003).
+The application candidate remains exact `66daca7`; all 974 application, public
+asset and server paths are unchanged by the operations integration.
+
+The automatic main [Arcade run 46471323688](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46471323688)
+completed successfully at 17:27:01 UTC on attempt one. The actual shared verifier
+accepted its digest-verified receipt for exact source `e301ae4`, tree `8c9175f`,
+all 14 suites and all 153 commands. Receipt artifact `15404641874` has archive
+SHA-256 `721135db2a3f69d35305fc946dab9eb76a8c1f788e1680f88b330cd92002342b`.
+Build artifact `15403991045` was independently read back as source-bound and
+unexpired, with archive digest
+`9471200d702f89b71df994006c274a2ec04caf9743ec5d285cd6d749af1ca910`;
+its archive was not downloaded in that read-only replay. Any later CI reuse
+must still authenticate and verify the receipt and build bytes itself.
+
+The existing private [DEV dispatcher PR #1](https://github.com/family-game-factory-lab/jems-release-dispatch-dev/pull/1)
+merged at 17:18:38 UTC as `f10ea86163dc8418ed4ddc1bcc57eb33894bd30f`, tree
+`c3343c3b1e4becad6012f592f8b902340c8eed3e`. Its independently reviewed workflow
+blob is `c10a183eea4924cc1890950f054a4736f0e98d7a`, rendered at public
+`e301ae4ac0423ccdefcca1b8124c36eb0f0b890e` with initiator SHA-256
+`fba0de062ba406f10b910c8876aac931f925954401a15bea232f9a4d89fdfe12`.
+
+The four existing phase pins were updated before the global pin. By 17:39:31
+UTC, a full GitHub settings reload and table readback verified all five at
+private commit `f10ea86163dc8418ed4ddc1bcc57eb33894bd30f`:
+
+- `DEV_API_DISPATCH_APPROVED_SHA`
+- `DEV_FOUNDATION_DISPATCH_APPROVED_SHA`
+- `DEV_IMAGE_DISPATCH_APPROVED_SHA`
+- `DEV_CREATE_DISPATCH_APPROVED_SHA`
+- `DISPATCHER_APPROVED_SHA` (saved last)
+
+`DEV_UPDATE_DISPATCH_APPROVED_SHA` was absent. Public protected main and private
+main were reread at the exact commits above. The private run inventory remained
+23 runs, latest `46367946840`, with no active run; no operation was dispatched.
+The runbook's public source integration and private source/pin migration steps
+are complete. Cloud updater installation, the bounded build-access renewal,
+new images and runtime promotion remain pending; the last verified DEV runtime
+is still application `799b5ac`. The environment observation below remains the
+earlier 16:42 UTC readback and is not presented as a new settings check.
+
+## November 30 · Merged DEV source and approved updater setup
+
+[PR #226](https://github.com/jzwyrzyk/family-game-factory/pull/226) merged at
+13:23:58 UTC as `66daca7047b84ec1815d64519f85c922751087b9`, with parents
+`3da283d718b851e18cbc1dc661c76140d0e8617c` and
+`80bed548da9d92b6df5747685c2e96afe9488b79`. The merge and reviewed head share
+tree `618f8df34f95f05e87750a74603d839d5b1e3e89`, retaining the drawing, parent,
+family-readiness and artwork changes plus the DEV sign-in repair. All 16
+first-attempt head workflows passed. Exact merged-source
+[Arcade run 46427994572](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46427994572)
+also passed on its first attempt with all 14 suites / 153 commands. Its
+digest-verified artifact `15385146895` passed an independent read-only replay of
+the installed merged-release verifier. [Exact receipt identity](docs/operations/DEV-RUNTIME-UPDATES.md#source-and-ci-gates).
+
+The operations follow-up installed by #264 accepts that verified merged source through the
+existing full release-CI gate, while preserving the draft profile and its
+separate evidence rules. It fetches exact immutable candidate bytes, verifies
+the PR merge parents/tree and current-main ancestry, and repeats identity checks
+after CI. Local validation passes 572 operations, 171 environment, 122 CI-contract
+and 18 documentation-contract tests. These are source checks, not a new runtime
+or signed-in acceptance receipt.
+
+The owner explicitly approved the DEV updater setup packet on November 30.
+At about 16:42 UTC, GitHub environment `jems-dev-runtime-update`, ID
+`28989906079`, passed a fresh readback: sole reviewer `jzwyrzyk` (user
+`356692244`), self-review prevention enabled, administrator bypass disabled,
+selected branch `main` only (one branch, zero tags), and variables
+`DEV_UPDATE_DISPATCHER_LOGIN=jems-dev-plan-initiator[bot]` and
+`DEV_UPDATE_DISPATCHER_ID=362406375`. No environment secret was added.
+
+The approved cloud setup and at-most-four-hour image access renewal still need
+their live plan/readback. A managed GCP administrator connector/CLI is unavailable,
+and the earlier Console 403 remains the access limitation; owner authorization
+is already recorded. No new cloud trust, images, runtime or provider activation
+is claimed. The public/private source integration and five-pin migration are
+recorded above. The new update pin stays absent until cloud readbacks pass.
+[Setup and release procedure](docs/operations/DEV-RUNTIME-UPDATES.md).
+
+## November 30 · Static TEST hold retained through DEV operations
 
 The owner approved merging the combined DEV source while holding static TEST
-for this release. The most recent successful static TEST deployment before the
+for this release, and retained that DEV-only scope for its operations follow-up.
+The most recent successful static TEST deployment before the
 merge was [8161068106](https://github.com/jzwyrzyk/family-game-factory/deployments/activity_log?environments_filter=test)
 at `3da283d7`. The [environment contract](docs/development/DEV-TEST-PROD.md)
-records the exact merge shape and how to verify the hold. The new source must
-still pass a separate release and signed-in acceptance on the four-service DEV site.
+records the exact merge shape and bounded continuation: complete immutable tree
+and ancestry checks keep operations-only descendants of `66daca7` held before
+artifacts or traffic. Application and build-input changes retain ordinary TEST
+policy. The new application still needs a separate image release and signed-in
+acceptance on the four-service DEV site.
+
+After #264 merged, [controller run 46471502029](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46471502029/job/142034407198)
+logged `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` at 17:17:09 UTC; deployment and
+deployed-browser jobs were skipped. [Run 46471457606](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46471457606)
+independently reported the same hold at 17:16:55 UTC. A full nine-deployment TEST
+UI reload by 17:39:31 UTC still showed active source
+`3da283d718b851e18cbc1dc661c76140d0e8617c`, deployed November 30 at 03:49 EST
+(08:49 UTC), with no `66daca7` or `e301ae4` TEST deployment. The controller logs
+and deployment-history observation establish this hold; CI success alone does
+not establish it.
 
 ## November 30 · DEV sign-in repair joined the drawing and family release
 
@@ -35,10 +273,10 @@ changes. A signed adult on a trusted synthetic device can query both chat and
 narration readiness in the DEV contract tests while hosted providers are off.
 Live acceptance requires the new images and a signed-in test on the DEV site.
 
-The four-service DEV updater verifies an open candidate and exact source
-evidence. Releasing from merged source requires a reviewed successor to that
-verification route. The existing main-branch controller can independently
-publish to the static TEST environment after its own checks succeed.
+The previous four-service DEV updater required an open candidate. The operations
+follow-up above adds exact merged-release qualification using the already
+installed full CI verifier, and carries the approved static TEST hold across
+operations-only updates. It does not change the sign-in repair or application.
 
 ## November 30 · Approved combined private DEV review
 
@@ -57,13 +295,13 @@ coach, with receipt generation `1796020954726279`. Creative Studio #244 is in
 that application; #259 is not. These are the observed baseline and control
 source, not a deployment receipt for the combined candidate.
 
-The selected integration retains #226 as the DEV application route, combines
-#247 head `4b0f25713ddb36a4d845bd3a7bbb2a3b81957562`, and reconciles current
-protected operations source. Earlier exact-head hosted results remain scoped to
-their original branches; the newly combined source needs its own qualification.
-Existing first-runtime automation verifies installed services but does not update
-them. A protected routine image-update path and its exact setup are being prepared.
-No new runtime, cloud trust or provider activation is claimed here.
+The selected integration retained #226 as the DEV application route, combined
+#247 head `4b0f25713ddb36a4d845bd3a7bbb2a3b81957562`, and reconciled protected
+operations source. Earlier exact-head hosted results remain scoped to their
+original branches; the merged-source qualification is recorded above. The
+protected routine image-update source and its merged-candidate follow-up are
+installed. Existing first-runtime automation verifies installed
+services but does not update them. Cloud setup and fresh images remain pending.
 
 The stable DEV manifest uses the connected household route. It can exercise
 local drawing/draft protection, reports, backups, About and connected parent
@@ -106,9 +344,10 @@ This follow-up preserves the approved product CSS and every drawing assertion.
 The isolated fixture now serves real public assets through the shared browser
 server and decodes the approved scene illustration before its artwork checks.
 The production build, exact tablet-art browser test, 122 CI-contract tests and
-18 documentation-contract tests pass locally. Fresh hosted qualification of the
-corrected source remains pending; no uninterrupted broad local pass or new DEV
-runtime is claimed here.
+18 documentation-contract tests passed locally. At that earlier observation,
+fresh hosted qualification of the corrected source was pending; the later
+merged-source receipts are recorded above. No uninterrupted broad local pass
+or new DEV runtime is attributed to that earlier checkpoint.
 
 
 ## November 29 · Drawing merged into family-readiness

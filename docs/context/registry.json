@@ -366,10 +366,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:29:05.171Z",
-      "sourceDigest": "afa366f95f325ee129bdc9d8789e141aac3e32404d53e53b6b5d642f38c072dd",
+      "reviewedAt": "2026-11-30T22:11:17.876Z",
+      "sourceDigest": "844da1ae2e0b96cd29dd4f65baa85d0d601e72ceb0185e94366fb4d283e50172",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated the brand placement map for Creative Studio Practice links, open-scene starter, design gallery and gem-gate thumbnail. Removed superseded detached cards and dormant Home CSS fallback images; rendered Home continues using its approved Journey workshop. Existing functional scene imagery and exact logo stay intact.",
+      "reviewReason": "Documented visible private workshop lifecycle for automatic artwork status and the authorized checks when returning to the same family page.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -484,10 +484,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "01ab6445c7c6a48f7bd66195dc5dd2186def6f8c4ecb30f04f7f2b631d5eb7c1",
-      "reviewedAt": "2026-11-30T07:24:00.461Z",
+      "sourceDigest": "3c1efa7a785bec3bc072be8f14b5ae8eb8a840e3cdb4b4d15ef68858de15af71",
+      "reviewedAt": "2026-11-30T20:03:54.551Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated Creation Studio entrances to identify approved illustrations on the blank starter and Practice links. Interpreter, scene/world assets, control semantics, saved versions and checkpoints are unchanged.",
+      "reviewReason": "Document explicit focus on the first new scene after keyboard pagination and forward and backward travel among the saved scene controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T13:08:54.347Z",
-      "sourceDigest": "13fb11d25b64824ddde1e100b9a12dc9f82796bd04886ce64acee2032a9530bc",
+      "reviewedAt": "2026-12-01T10:06:05.877Z",
+      "sourceDigest": "7ca8db63aafefa1a64c5666320276ca48c00715676ff33cbdf4ca30faf94a882",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the regression criteria for repeated static TEST preparation, staged traffic rechecks, other main merges and ordinary DEV previews.",
+      "reviewReason": "The DEV runtime runbook and delivery ledger record the offline portrait fixture, its bounded synchronous check of the current decoded image and starter, and the first-attempt hosted evidence required for qualification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T14:11:44.642Z",
-      "sourceDigest": "26ac4b7c6624ec832ea43a75fdf8e6c4130d3f064c2a47afaf35bd1985b55c9a",
+      "reviewedAt": "2026-12-01T13:44:10Z",
+      "sourceDigest": "edb10b6b3e5066fdd15675719972f04e66071c236ef66c162398e3abb875b790",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected protected #226 merge parents and exact source/CI, actual static TEST hold prepare logs and skipped deploy/acceptance jobs, prior four-service DEV create readback, merged #260 signed adult relay and #261/#263 update controls, #259 drawing and family/parent contracts, both private main workflow pins and frozen candidate #22. Updated dated delivery, architecture, decision/index and environment evidence without changing source, authorization or acceptance gates. Hosted documentation job 141908677152 passed 18 checker tests and printed this exact delivery digest as its only error; prior review history preserved.",
+      "reviewReason": "Reconciled protected #277 source and explicit TEST hold, verified #271 promotion log and authenticated-acceptance limitation, inspected #276 drawing checkpoint and parent session changes and confirmed both private worker workflow pins. No new release or policy change.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1675,6 +1675,20 @@
           "sourceDigest": "891835aa7b998460eaee9c1bfa723916cab0af90767dcdfca17800e149a7cdde",
           "reviewOutcome": "updated",
           "reviewReason": "Recorded the authorized single-release static TEST hold, its exact parent selection and the preceding TEST deployment."
+        },
+        {
+          "sourceCommit": "3896fc2227898b2b148be1fa34b7aede9ff2be26",
+          "reviewedAt": "2026-11-30T14:11:44.642Z",
+          "sourceDigest": "26ac4b7c6624ec832ea43a75fdf8e6c4130d3f064c2a47afaf35bd1985b55c9a",
+          "reviewOutcome": "updated",
+          "reviewReason": "Inspected protected #226 merge parents and exact source/CI, actual static TEST hold prepare logs and skipped deploy/acceptance jobs, prior four-service DEV create readback, merged #260 signed adult relay and #261/#263 update controls, #259 drawing and family/parent contracts, both private main workflow pins and frozen candidate #22. Updated dated delivery, architecture, decision/index and environment evidence without changing source, authorization or acceptance gates. Hosted documentation job 141908677152 passed 18 checker tests and printed this exact delivery digest as its only error; prior review history preserved."
+        },
+        {
+          "sourceCommit": "30ca2520ead78759362ac8d48fa4c4123d8dfa3b",
+          "reviewedAt": "2026-12-01T13:09:46.757Z",
+          "sourceDigest": "edb10b6b3e5066fdd15675719972f04e66071c236ef66c162398e3abb875b790",
+          "reviewOutcome": "updated",
+          "reviewReason": "Documented the three drawing and parent repair checkpoints, protected TEST hold and prior four-service manifest. The DEV stage and promotion verify named revisions and their saved serving baseline around each image or traffic change."
         }
       ]
     },
@@ -2117,10 +2131,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "6b063a15007593421c1a90c37d9ea0d9ce859315a5b1cd2b07fa2bf84a054c69",
-      "reviewedAt": "2026-11-30T01:57:33.448Z",
+      "sourceDigest": "e394148910efb55b7e9d91748f9c55c5348f47712b6e2ed3592276aed9ba7f0c",
+      "reviewedAt": "2026-11-30T22:11:18.952Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented shared editable capacity and bounded optional alpha masks/polygon outlines in family-copy and portable recovery. Exact original bytes, replay, immutable IDs/hashes, consent and family quotas remain; older readers can reject new fields and require integration before deployment.",
+      "reviewReason": "Documented the distinction between cancelling a pending read-only artwork status request and allowing an admitted outbox transaction to finish its existing durable recovery path.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

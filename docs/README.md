@@ -23,7 +23,7 @@ Private family operating procedures are in the [owner guide](family-beta/OWNER.m
 
 [Focused editing, workflow inventory and session handoff](evidence/DEVELOPMENT-VELOCITY.md). CI and validation: [architecture, complete workflow audit, coverage, benchmarks and evidence reuse](evidence/README.md#ci-architecture-and-performance).
 
-The November 30 [combined #226 integration](https://github.com/jzwyrzyk/family-game-factory/pull/226) is merged to protected main. The drawing, family, parent and artwork contracts above describe merged source. The [delivery state](../DELIVERY-STATE.md) distinguishes the prior four-service DEV readback, observed static TEST hold, unresolved live acceptance and separate production authorization. Earlier [#223 rehearsal](https://github.com/jzwyrzyk/family-game-factory/pull/223) and feature branches retain their scoped evidence.
+The [combined #226 integration](https://github.com/jzwyrzyk/family-game-factory/pull/226) is merged. The [December 1 delivery state](../DELIVERY-STATE.md) distinguishes its deployed DEV successor, branch-only Save and parent recovery repairs, observed TEST hold and separate production/worker authorization.
 
 Start with the canonical references below. Feature documents remain the detailed contracts; this index keeps them discoverable without copying all of their content into an engineering handbook.
 

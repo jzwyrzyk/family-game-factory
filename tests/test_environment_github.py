@@ -46,6 +46,9 @@ class FakeGitHub:
                     "check_run_url": f"https://api.github.com/{github.PREFIX}/check-runs/1"}
         self.main = OLD
         self.commit_parents = {SOURCE: [OLD]}
+        self.commit_trees = {}
+        self.trees = {}
+        self.comparison = {'status': 'behind', 'merge_base_commit': {'sha': SOURCE}}
         self.pr = {"number": 12, "state": "open", "head": {"sha": SOURCE, "repo": copy.deepcopy(REPO)},
                    "base": {"ref": "main", "repo": copy.deepcopy(REPO)}}
         buffer = io.BytesIO()
@@ -79,7 +82,12 @@ class FakeGitHub:
             return {"object": {"sha": self.main}}
         if endpoint.startswith(f"{github.PREFIX}/git/commits/"):
             source = endpoint.rsplit("/", 1)[1]
-            return {"sha": source, "parents": [{"sha": p} for p in self.commit_parents[source]]}
+            return {"sha": source, "parents": [{"sha": p} for p in self.commit_parents[source]],
+                    "tree": {"sha": self.commit_trees.get(source)}}
+        if endpoint.startswith(f"{github.PREFIX}/compare/"):
+            return copy.deepcopy(self.comparison)
+        if endpoint.startswith(f"{github.PREFIX}/git/trees/"):
+            return copy.deepcopy(self.trees[endpoint.rsplit('/', 1)[1].split('?')[0]])
         if endpoint.endswith("/issues/8"):
             return {"body": github.DIRECTORY_MARKER + "\nDirectory"}
         raise AssertionError(endpoint)
@@ -156,7 +164,7 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(api.downloads, [])
         self.assertEqual(api.mutations, [])
 
-    def test_static_test_hold_does_not_carry_to_a_following_merge(self):
+    def test_unrelated_following_merge_retains_ordinary_test_policy(self):
         api = FakeGitHub()
         prior_merge = "d" * 40
         api.main = SOURCE
@@ -167,6 +175,88 @@ class CandidateTests(unittest.TestCase):
         self.assertTrue(candidate["eligible"])
         self.assertEqual(candidate["environment"], "test")
         self.assertTrue(github.current_target(api, candidate))
+
+    def operation_followup(self):
+        api = FakeGitHub()
+        held = github.DEV_ONLY_MERGED_SOURCE
+        api.main = SOURCE
+        api.commit_parents = {SOURCE: [held, OLD], held: [PRE_MERGE_MAIN, HOLD_HEAD], HOLD_HEAD: [REVIEWED_RELEASE_HEAD]}
+        api.commit_trees = {SOURCE: 'd' * 40, held: 'e' * 40}
+        api.comparison = {'status': 'ahead', 'merge_base_commit': {'sha': held}, 'files': []}
+        application = [
+            {'path': path, 'mode': '100644', 'type': 'blob', 'sha': '1' * 40}
+            for path in ('src/main.ts', 'public/art.webp', 'server/gateway.ts', 'package.json', 'package-lock.json',
+                         'index.html', 'vite.config.ts', 'Dockerfile', 'scripts/environments/build-preview.mjs')]
+        api.trees['e' * 40] = {'truncated': False, 'tree': copy.deepcopy(application)}
+        api.trees['d' * 40] = {'truncated': False, 'tree': copy.deepcopy(application) + [
+            {'path': 'scripts/ops/dev_runtime_images.py', 'mode': '100644', 'type': 'blob', 'sha': '2' * 40},
+            {'path': 'docs/operations/DEV-RUNTIME-UPDATES.md', 'mode': '100644', 'type': 'blob', 'sha': '3' * 40},
+            {'path': 'scripts', 'mode': '040000', 'type': 'tree', 'sha': '4' * 40}]}
+        api.bundle_run.update(event='push', head_branch='main', pull_requests=[])
+        return api
+
+    def test_same_application_operations_descendants_are_held_before_artifacts_and_traffic(self):
+        for parent in (github.DEV_ONLY_MERGED_SOURCE, 'f' * 40):
+            api = self.operation_followup()
+            api.commit_parents[SOURCE][0] = parent
+            with patch.object(github, 'check_source') as check:
+                for attempt in (1, 2):
+                    api.trigger['run_attempt'] = attempt
+                    self.assertEqual(github.choose_candidate(api, 99, POLICY),
+                                     {'eligible': False, 'reason': 'STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE'})
+                self.assertFalse(github.current_target(api, {'environment': 'test', 'sourceSha': SOURCE}))
+                check.assert_not_called()
+            self.assertEqual((api.artifact_reads, api.downloads, api.mutations), (0, [], []))
+
+    def test_application_and_build_input_changes_follow_ordinary_test_policy(self):
+        for path in ('src/main.ts', 'public/art.webp', 'server/gateway.ts', 'package.json', 'package-lock.json',
+                     'index.html', 'vite.config.ts', 'Dockerfile', 'scripts/environments/build-preview.mjs'):
+            api = self.operation_followup()
+            next(row for row in api.trees['d' * 40]['tree'] if row['path'] == path)['sha'] = '9' * 40
+            with self.subTest(path=path):
+                candidate = github.choose_candidate(api, 99, POLICY)
+                self.assertTrue(candidate['eligible'])
+                self.assertTrue(github.current_target(api, candidate))
+
+    def test_full_trees_preserve_modes_deletions_and_changes_beyond_compare_file_limit(self):
+        for change in ('mode', 'delete', 'after-limit'):
+            api = self.operation_followup()
+            rows = api.trees['d' * 40]['tree']
+            if change == 'mode':
+                rows[0]['mode'] = '100755'
+            elif change == 'delete':
+                rows.pop(0)
+            else:
+                rows.extend({'path': f'scripts/ops/fixture-{i}.py', 'mode': '100644', 'type': 'blob', 'sha': '2' * 40}
+                            for i in range(301))
+                api.comparison['files'] = [{'filename': row['path']} for row in rows if row['path'].startswith('scripts/ops/')][:300]
+                next(row for row in rows if row['path'] == 'package.json')['sha'] = '9' * 40
+            with self.subTest(change=change):
+                self.assertTrue(github.choose_candidate(api, 99, POLICY)['eligible'])
+
+    def test_unverifiable_continuation_ancestry_or_trees_stops_before_artifacts(self):
+        mutations = [lambda a: a.comparison.update(status='unknown'),
+            lambda a: a.comparison.update(merge_base_commit={'sha': OLD}),
+            lambda a: a.comparison.update(status='diverged'),
+            lambda a: a.trees['d' * 40].update(truncated=True),
+            lambda a: a.trees['e' * 40].update(truncated=True),
+            lambda a: a.trees['d' * 40]['tree'].append(a.trees['d' * 40]['tree'][0]),
+            lambda a: a.trees['d' * 40]['tree'][0].update(sha='invalid')]
+        for index, mutate in enumerate(mutations):
+            api = self.operation_followup()
+            mutate(api)
+            with self.subTest(mutation=index), patch.object(github, 'check_source') as check:
+                self.assertFalse(github.choose_candidate(api, 99, POLICY)['eligible'])
+                self.assertFalse(github.current_target(api, {'environment': 'test', 'sourceSha': SOURCE}))
+                check.assert_not_called()
+            self.assertEqual((api.artifact_reads, api.downloads, api.mutations), (0, [], []))
+
+    def test_unchanged_application_empty_followup_and_exact_held_sha_stay_held(self):
+        api = self.operation_followup()
+        api.trees['d' * 40] = copy.deepcopy(api.trees['e' * 40])
+        self.assertEqual(github.choose_candidate(api, 99, POLICY)['reason'], 'STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE')
+        api.main = github.DEV_ONLY_MERGED_SOURCE
+        self.assertFalse(github.current_target(api, {'environment': 'test', 'sourceSha': api.main}))
 
     def test_other_merges_on_the_same_main_base_remain_eligible(self):
         for other_parents in ([OLD], [REVIEWED_RELEASE_HEAD, OLD]):
@@ -408,6 +498,15 @@ class ReportingTests(unittest.TestCase):
         for endpoint in ("https://example.com", "repos/attacker/repo/actions", github.PREFIX + "/../secrets"):
             with self.assertRaises(github.GitHubError):
                 github.GitHub._endpoint(endpoint)
+
+    def test_transport_allows_only_the_exact_fixed_repository_sha_compare(self):
+        endpoint = f'{github.PREFIX}/compare/{SOURCE}...{OLD}'
+        self.assertEqual(github.GitHub._endpoint(endpoint), endpoint)
+        for suffix in (f'{SOURCE}..{OLD}', f'main...{OLD}', f'{SOURCE}...HEAD',
+                       f'{SOURCE}...{OLD}/../secrets', f'{SOURCE}...{OLD}?page=1',
+                       f'{SOURCE}...{OLD}#fragment'):
+            with self.subTest(suffix=suffix), self.assertRaises(github.GitHubError):
+                github.GitHub._endpoint(github.PREFIX + '/compare/' + suffix)
 
 
 if __name__ == "__main__":

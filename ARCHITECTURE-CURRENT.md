@@ -4,7 +4,7 @@ The browser owns play, local creation and the learning host. The family gateway 
 
 ## Merged family production development source
 
-The combined drawing, parent, family-readiness and DEV sign-in source entered protected main in [#226](https://github.com/jzwyrzyk/family-game-factory/pull/226) on November 30. This section describes the implemented source boundary, not current serving configuration, external invitations or domain activation. See [delivery evidence](DELIVERY-STATE.md) for exact merge, last observed DEV runtime and the one-release static TEST hold.
+The combined drawing, parent, family-readiness and DEV sign-in source merged in [#226](https://github.com/jzwyrzyk/family-game-factory/pull/226) on November 30. The December 1 DEV promotion of successor `05ca435` is observed; the separate drawing Save and parent-access repair [#276](https://github.com/jzwyrzyk/family-game-factory/pull/276) is branch-only at the recorded checkpoint. These source contracts are not evidence of signed-in acceptance, external-family activation or production deployment. See [delivery state](DELIVERY-STATE.md).
 
 The approved [family production contract](docs/family-beta/PRODUCTION-READINESS.md)
 extends the existing authorities. Automatic drawing checkpoints use the same

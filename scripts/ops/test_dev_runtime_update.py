@@ -83,11 +83,82 @@ class EvidenceCloud(FakeCloud):
         return super().run(*args)
 
 
+class DocumentationPairTests(unittest.TestCase):
+    def setUp(self):
+        self.api = MagicMock()
+        self.source = update.environment_github.DEV_ONLY_MERGED_SOURCE
+        self.rows = []
+        self.records = {}
+        prefix = update.environment_github.PREFIX
+        repo = {'id': 1458033181, 'full_name': update.planner.REPOSITORY}
+        for run_id, job_id, event in update.DOCUMENTATION_RUNS:
+            identity = {'name': 'Documentation references', 'head_sha': self.source,
+                        'status': 'completed', 'conclusion': 'success'}
+            self.rows.append({**identity, 'id': job_id, 'app': {'id': 15368},
+                              'details_url': f'https://github.com/{repo["full_name"]}/actions/runs/{run_id}/job/{job_id}'})
+            self.records[f'{prefix}/actions/jobs/{job_id}'] = {
+                **identity, 'id': job_id, 'run_id': run_id, 'run_attempt': 1,
+                'check_run_url': f'https://api.github.com/{prefix}/check-runs/{job_id}'}
+            self.records[f'{prefix}/actions/runs/{run_id}'] = {
+                **identity, 'id': run_id, 'run_attempt': 1, 'head_branch': 'main', 'event': event,
+                'path': '.github/workflows/documentation.yml', 'repository': repo, 'head_repository': repo}
+        self.api.pages.return_value = self.rows
+        self.api.request.side_effect = self.records.__getitem__
+
+    def passes(self):
+        return update.merged_documentation_checks_pass(self.api, self.source)
+
+    def test_both_exact_checks_required_and_unknown_or_missing_history_stops(self):
+        self.assertTrue(self.passes())
+        for rows in ([], self.rows[:1], self.rows[1:], [self.rows[0]] * 2,
+                     self.rows + [{**self.rows[-1], 'id': 999, 'status': 'in_progress'}]):
+            with self.subTest(ids=[row['id'] for row in rows]):
+                self.api.pages.return_value = rows
+                self.assertFalse(self.passes())
+
+    def test_each_check_job_and_workflow_must_independently_authenticate(self):
+        for row, (run_id, job_id, _) in zip(self.rows, update.DOCUMENTATION_RUNS):
+            prefix = update.environment_github.PREFIX
+            job = self.records[f'{prefix}/actions/jobs/{job_id}']
+            run = self.records[f'{prefix}/actions/runs/{run_id}']
+            for record, changes in (
+                    (row, {'app': {'id': 1}, 'name': 'another', 'head_sha': SOURCE, 'details_url': 'other',
+                           'status': 'in_progress', 'conclusion': 'failure'}),
+                    (job, {'id': 1, 'run_id': 1, 'run_attempt': 2, 'check_run_url': 'other', 'name': 'another',
+                           'head_sha': SOURCE, 'conclusion': 'skipped'}),
+                    (run, {'id': 1, 'event': 'workflow_dispatch', 'head_branch': 'other', 'run_attempt': 2,
+                           'repository': {}, 'head_repository': {}, 'path': '.github/workflows/test.yml',
+                           'head_sha': SOURCE, 'status': 'in_progress', 'conclusion': 'failure'})):
+                for field, invalid in changes.items():
+                    with self.subTest(run=run_id, field=field), patch.dict(record, {field: invalid}):
+                        self.assertFalse(self.passes())
+
+    def test_merged_candidate_still_requires_every_other_check_and_full_ci(self):
+        with patch.object(update.protected, 'current_main'), \
+             patch.object(update.image_ops, 'verify_update_candidate', return_value='release'), \
+             patch.object(update.environment_github, 'required_checks_pass', return_value=True) as others, \
+             patch.object(update.ci_evidence, 'verify_full_ci', return_value={'full': True}) as full:
+            r = request(candidate=self.source)
+            self.assertEqual(update.qualify_source(r, self.api), {'full': True})
+            rules = json.loads((update.image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
+            remaining = [p for p in update.environment_github.required_checks(rules) if p != update.DOCUMENTATION_CHECK]
+            others.assert_called_once_with(self.api, self.source, remaining)
+            full.assert_called_once_with(self.api, self.source, 'release', None,
+                                         review_profile_path=update.ci_evidence.RUNTIME_REVIEW_PROFILE)
+            others.return_value = False
+            with self.assertRaisesRegex(update.planner.DevError, 'REQUIRED_CHECKS_NOT_VERIFIED'):
+                update.qualify_source(r, self.api)
+            self.api.pages.return_value = self.rows[:1]
+            with self.assertRaisesRegex(update.planner.DevError, 'DOCUMENTATION_PAIR_NOT_VERIFIED'):
+                update.qualify_source(r, self.api)
+            self.assertEqual(full.call_count, 1)
+
+
 class UpdateTests(unittest.TestCase):
     def setUp(self):
         self.cloud = EvidenceCloud()
         self.provenance = patch.object(update.release, 'verify_build_receipts').start()
-        self.current = patch.object(update.image_ops, 'verify_current').start()
+        self.current = patch.object(update.image_ops, 'verify_update_candidate', return_value='dev').start()
         self.review = patch.object(update.protected, 'verify_owner_review').start()
         self.addCleanup(patch.stopall)
 
@@ -135,6 +206,30 @@ class UpdateTests(unittest.TestCase):
              patch.object(update.environment_github, 'required_checks_pass', return_value=False), \
              patch.object(update.ci_evidence, 'verify_full_ci') as verify, self.assertRaises(update.planner.DevError):
             update.qualify_source(request(), api)
+        verify.assert_not_called()
+
+    def test_merged_release_uses_complete_exact_source_ci_and_rechecks_identity(self):
+        api = object()
+        candidate = update.environment_github.DEV_ONLY_MERGED_SOURCE
+        self.addCleanup(patch.stopall)
+        patch.object(update, 'merged_documentation_checks_pass', return_value=True).start()
+        self.current.return_value = 'release'
+        with patch.object(update.protected, 'current_main'), \
+             patch.object(update.environment_github, 'required_checks_pass', return_value=True), \
+             patch.object(update.ci_evidence, 'verify_full_ci', return_value={'full': True}) as verify:
+            self.assertEqual(update.qualify_source(request(candidate=candidate), api), {'full': True})
+            verify.assert_called_once_with(api, candidate, 'release', None,
+                                          review_profile_path=update.ci_evidence.RUNTIME_REVIEW_PROFILE)
+            self.assertEqual(self.current.call_count, 2)
+            self.current.side_effect = ['release', 'dev']
+            with self.assertRaisesRegex(update.planner.DevError, 'SOURCE_CHANGED_DURING_CI'):
+                update.qualify_source(request(candidate=candidate), api)
+        self.current.side_effect = None
+        self.current.return_value = 'release'
+        with patch.object(update.protected, 'current_main'), \
+             patch.object(update.environment_github, 'required_checks_pass', return_value=False), \
+             patch.object(update.ci_evidence, 'verify_full_ci') as verify, self.assertRaises(update.planner.DevError):
+            update.qualify_source(request(candidate=candidate), api)
         verify.assert_not_called()
 
     def test_config_provider_or_exact_receipt_changes_stop_before_writes(self):
@@ -238,7 +333,7 @@ class AuthorityTests(unittest.TestCase):
         cloud = self.cloud()
         allowed = ('run', 'services', 'update', 'jems-dev-app', '--region', TARGET['region'], '--image',
                    PREVIOUS['images']['app'], '--no-traffic', '--revision-suffix', 'fixture')
-        with patch.object(update.image_ops.Cloud, 'run') as run, patch.object(update.image_ops, 'verify_current') as current:
+        with patch.object(update.image_ops.Cloud, 'run') as run, patch.object(update.image_ops, 'verify_update_candidate') as current:
             for args in (('secrets', 'versions', 'access', '1'), ('run', 'deploy', 'jems-dev-app'),
                          (*allowed, '--set-env-vars', 'DANGEROUS=true'),
                          (*allowed[:3], 'other-service', *allowed[4:]),

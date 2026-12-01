@@ -74,6 +74,10 @@ function applyCurrentTombstones(snapshot:ArtworkSnapshot,current:ArtworkSketchTo
 export function createArtworkContinuity(options:ArtworkContinuityOptions){
   const remote=options.transport??transport;let disposed=false,running=false,again=false,generation=0,edits=0,retries=0,timer:ReturnType<typeof setTimeout>|undefined,abort:AbortController|undefined;
   const requests=new Set<AbortController>();
+  let shown=true,backgroundStatus:AbortController|undefined;
+  const statusPaused=Error('ARTWORK_STATUS_PAUSED');
+  const canCheckStatus=()=>shown&&(typeof document==='undefined'||document.visibilityState!=='hidden');
+
   async function request<T>(name:string,input:unknown,signal?:AbortSignal):Promise<T>{
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(Error('ARTWORK_REQUEST_TIMEOUT')),Math.max(50,Math.min(60000,options.requestTimeoutMs??30000))),cancel=()=>controller.abort(signal?.reason);
     requests.add(controller);signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();
@@ -84,11 +88,20 @@ export function createArtworkContinuity(options:ArtworkContinuityOptions){
   const emit=(next:Partial<ArtworkContinuityStatus>)=>{if(disposed)return;view={...view,...next};options.onStatus?.({...view});if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('jems-artwork-copy-status',{detail:{...view}}));};
   function captureLifetime(){const owner=options.owner(),version=generation;if(!owner)throw Error('ARTWORK_PROFILE_REQUIRED');const check=()=>{if(disposed||generation!==version||options.owner()!==owner)throw Error('ARTWORK_PROFILE_CHANGED');};return {owner,check};}
   async function sync(){
-    if(disposed||options.autoSync===false)return;if(running){again=true;return;}const owner=options.owner();if(!owner)return;
+    if(disposed||options.autoSync===false||!canCheckStatus())return;if(running){again=true;return;}const owner=options.owner();if(!owner)return;
     running=true;again=false;const {check}=captureLifetime(),observedEdits=edits;abort=new AbortController();
     try{
       let state=await local(owner);check();emit({pendingCount:state.pending?1:0,oldestPendingAt:state.pending?.queuedAt??null});
-      const access=await request<ArtworkCopyStatus>('status',{profile:owner},abort.signal);check();
+      if(!canCheckStatus())return;
+      // Only the background status read belongs to the visible document. Once
+      // this read finishes, the existing authority and outbox own any transfer.
+      const status=abort;
+      let access:ArtworkCopyStatus;
+      backgroundStatus=status;
+      try{access=await request<ArtworkCopyStatus>('status',{profile:owner},status.signal);}
+      finally{backgroundStatus=undefined;}
+      check();
+      if(status.signal.aborted||!canCheckStatus())return;
       emit({profile:owner,bytes:access.bytes,capacityBytes:access.capacityBytes,branched:access.heads.length>1});
       if(!access.enabled||!access.consented||!access.epoch){
         // Consent withdrawal cancels only an unfinished transfer, not an already
@@ -131,6 +144,7 @@ export function createArtworkContinuity(options:ArtworkContinuityOptions){
       if(edits!==observedEdits||fingerprint!==pending.fingerprint){again=true;emit({state:'saved-device',pendingCount:0,oldestPendingAt:null,lastVerifiedAt:state.receipt.verifiedAt,branched:state.receipt.branched});}
       else emit({state:'saved-family',pendingCount:0,oldestPendingAt:null,lastVerifiedAt:state.receipt.verifiedAt,branched:state.receipt.branched,errorCode:undefined});
     }catch(error){
+      if(abort?.signal.reason===statusPaused)return;
       try{check();}catch{return;}
       const code=error instanceof Error?error.message:'ARTWORK_COPY_UNAVAILABLE';
       const offline=typeof navigator!=='undefined'&&!navigator.onLine||error instanceof TypeError;
@@ -138,7 +152,7 @@ export function createArtworkContinuity(options:ArtworkContinuityOptions){
       if((offline||['SERVICE_UNAVAILABLE','ARTWORK_REQUEST_TIMEOUT','ARTWORK_VALIDATOR_BUSY','ARTWORK_VALIDATOR_TIMEOUT','ARTWORK_RATE_LIMIT','ARTWORK_VALIDATION_RATE_LIMIT','ARTWORK_VALIDATION_BUSY'].includes(code))&&retries<5){retries++;schedule(Math.min(60000,2000*2**retries));}
     }finally{running=false;abort=undefined;if(again&&!disposed)schedule(1500);}
   }
-  function schedule(delay=1500){if(disposed||options.autoSync===false)return;if(timer)clearTimeout(timer);timer=setTimeout(()=>{timer=undefined;void sync();},delay);}
+  function schedule(delay=1500){if(disposed||options.autoSync===false||!canCheckStatus())return;if(timer)clearTimeout(timer);timer=setTimeout(()=>{timer=undefined;void sync();},delay);}
   async function listCopies(after=''){const {owner,check}=captureLifetime();const result=await request<{copies:ArtworkCopyReceipt[];next:string|null}>('list',{profile:owner,after});check();return result;}
   async function fetchCopy(snapshotId:string,guard?:()=>void):Promise<ArtworkSnapshot>{
     const scope=captureLifetime(),owner=scope.owner,check=()=>{scope.check();guard?.();};check();const source=await request<{manifest:ArtworkManifest;receipt:ArtworkCopyReceipt;currentTombstones:ArtworkSketchTombstone[]}>('read',{profile:owner,snapshot:snapshotId});check();
@@ -180,13 +194,19 @@ export function createArtworkContinuity(options:ArtworkContinuityOptions){
   }
   const changed=(event:Event)=>{if((event as CustomEvent).detail?.owner!==options.owner())return;edits++;retries=0;emit({state:'saved-device',profile:options.owner(),errorCode:undefined});schedule();};
   const profile=()=>{generation++;abort?.abort();for(const request of requests)request.abort(Error('ARTWORK_PROFILE_CHANGED'));if(timer)clearTimeout(timer);edits++;emit({state:'saved-device',profile:options.owner(),lastVerifiedAt:null,pendingCount:0,oldestPendingAt:null,branched:false,errorCode:undefined});schedule(100);};
-  const foreground=()=>{if(typeof document==='undefined'||document.visibilityState==='visible')schedule(100);};
+  const pauseStatus=()=>{
+    if(timer){clearTimeout(timer);timer=undefined;}
+    backgroundStatus?.abort(statusPaused);
+  };
+  const foreground=()=>{if(canCheckStatus())schedule(100);else pauseStatus();};
+  const hide=()=>{shown=false;pauseStatus();};
+  const show=()=>{shown=true;foreground();};
   const choices=()=>{profile();if(options.autoSync===false&&options.owner())void refreshStatus().catch(error=>emit({state:'needs-help',errorCode:error instanceof Error?error.message:'ARTWORK_COPY_UNAVAILABLE'}));};
-  if(typeof window!=='undefined'){window.addEventListener('jems-art-changed',changed);window.addEventListener('jems-artwork-choices',choices);window.addEventListener('factory-profile-changing',profile);window.addEventListener('factory-profile',profile);window.addEventListener('online',foreground);window.addEventListener('pageshow',foreground);document.addEventListener('visibilitychange',foreground);}
+  if(typeof window!=='undefined'){window.addEventListener('jems-art-changed',changed);window.addEventListener('jems-artwork-choices',choices);window.addEventListener('factory-profile-changing',profile);window.addEventListener('factory-profile',profile);window.addEventListener('online',foreground);window.addEventListener('pagehide',hide);window.addEventListener('pageshow',show);document.addEventListener('visibilitychange',foreground);}
   schedule(0);
   async function refreshStatus(){const {owner,check}=captureLifetime();const result=await request<ArtworkCopyStatus>('status',{profile:owner});check();emit({profile:owner,state:result.enabled&&result.consented?'saved-device':'device-only',lastVerifiedAt:result.latest?.verifiedAt??null,bytes:result.bytes,capacityBytes:result.capacityBytes,branched:result.heads.length>1,errorCode:undefined});return {...view};}
   return {status:()=>({...view}),invalidate:profile,retry:()=>options.autoSync===false?refreshStatus():sync(),refreshStatus,listCopies,downloadCopy,downloadBeforeRestore,restoreCopy,fetchCopy,
-    dispose(){disposed=true;generation++;abort?.abort();for(const request of requests)request.abort(Error('ARTWORK_PROFILE_CHANGED'));if(timer)clearTimeout(timer);if(typeof window!=='undefined'){window.removeEventListener('jems-art-changed',changed);window.removeEventListener('jems-artwork-choices',choices);window.removeEventListener('factory-profile-changing',profile);window.removeEventListener('factory-profile',profile);window.removeEventListener('online',foreground);window.removeEventListener('pageshow',foreground);document.removeEventListener('visibilitychange',foreground);}}};
+    dispose(){disposed=true;generation++;abort?.abort();for(const request of requests)request.abort(Error('ARTWORK_PROFILE_CHANGED'));if(timer)clearTimeout(timer);if(typeof window!=='undefined'){window.removeEventListener('jems-art-changed',changed);window.removeEventListener('jems-artwork-choices',choices);window.removeEventListener('factory-profile-changing',profile);window.removeEventListener('factory-profile',profile);window.removeEventListener('online',foreground);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',show);document.removeEventListener('visibilitychange',foreground);}}};
 }
 export type ArtworkContinuityController=ReturnType<typeof createArtworkContinuity>;
 const registry=Symbol.for('jems.artwork-continuity.controllers.v1');

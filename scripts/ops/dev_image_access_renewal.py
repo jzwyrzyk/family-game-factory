@@ -102,7 +102,7 @@ def renew(cloud, source, candidate, expires_at, condition, approved_sha=None, *,
         return {'status': 'DEV_IMAGE_RENEWAL_PLAN', 'planSha256': digest, **plan}
     require(approved_sha == digest, 'DEV_IMAGE_RENEWAL_PLAN_CHANGED')
     require(setup.github_gate(source) == condition, 'DEV_IMAGE_RENEWAL_GITHUB_SCOPE_CHANGED')
-    setup.runtime.verify_current({'source': source, 'candidate': candidate})
+    setup.runtime.qualify_image_source({'source': source, 'candidate': candidate})
     for key in changes:
         fresh = cloud.get_policy(key)
         require(policy_digest(fresh) == policy_digest(current[key]), 'DEV_IMAGE_RENEWAL_POLICY_CHANGED')
@@ -138,7 +138,7 @@ def main():
                 and not planner.command(['git', 'status', '--porcelain', '--untracked-files=no']),
                 'DEV_IMAGE_RENEWAL_CHECKOUT_MISMATCH')
         condition = setup.github_gate(args.source)
-        setup.runtime.verify_current({'source': args.source, 'candidate': args.candidate})
+        setup.runtime.qualify_image_source({'source': args.source, 'candidate': args.candidate})
         token = planner.command(['gcloud', 'auth', 'print-access-token', '--quiet']).decode().strip()
         require(bool(token) and len(token.split()) == 1, 'DEV_IMAGE_RENEWAL_ADMIN_LOGIN_REQUIRED')
         print(json.dumps(renew(setup.AdminCloud(token), args.source, args.candidate, args.expires_at, condition,

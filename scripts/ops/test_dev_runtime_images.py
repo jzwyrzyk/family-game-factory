@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta, timezone
 import base64
+import copy
 import contextlib
 import io
 import sys
 import json
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 from uuid import NAMESPACE_URL, uuid5
 
 import dev_runtime_images as runtime
@@ -34,6 +35,107 @@ def context_variables():
 def proposal(request=REQUEST):
     with patch.object(runtime.images, 'reviewed_archive', return_value=(Path('source.tgz'), 'd' * 64)):
         return runtime.plan(TARGET, request, NOW)
+
+
+class CandidateSourceTests(unittest.TestCase):
+    def setUp(self):
+        repo = {'id': 1458033181, 'full_name': runtime.planner.REPOSITORY}
+        self.pr = {'number': 226, 'state': 'open', 'draft': True, 'merged': False, 'merge_commit_sha': None,
+                   'head': {'sha': CANDIDATE, 'ref': 'execution/coordinated-activation', 'repo': copy.deepcopy(repo)},
+                   'base': {'sha': 'c' * 40, 'ref': 'main', 'repo': copy.deepcopy(repo)}}
+        self.values = dict(REQUEST)
+        self.records = {}
+        self.final_pr = None
+        self.pr_reads = 0
+        self.main = patch.object(runtime.protected, 'current_main').start()
+        self.api = patch.object(runtime, 'github', side_effect=self.read).start()
+        self.addCleanup(patch.stopall)
+
+    def read(self, endpoint):
+        if endpoint == 'pulls/226':
+            self.pr_reads += 1
+            return copy.deepcopy(self.final_pr if self.pr_reads > 1 and self.final_pr is not None else self.pr)
+        return copy.deepcopy(self.records[endpoint])
+
+    def merged(self):
+        candidate, tree = 'd' * 40, 'e' * 40
+        self.values['candidate'] = candidate
+        self.pr.update(state='closed', draft=False, merged=True, merge_commit_sha=candidate)
+        self.records = {
+            f'git/commits/{candidate}': {'sha': candidate, 'parents': [{'sha': self.pr['base']['sha']}, {'sha': CANDIDATE}], 'tree': {'sha': tree}},
+            f'git/commits/{CANDIDATE}': {'sha': CANDIDATE, 'parents': [], 'tree': {'sha': tree}},
+            f'compare/{candidate}...{SOURCE}': {'status': 'ahead', 'merge_base_commit': {'sha': candidate}},
+        }
+
+    def test_current_draft_remains_exact_and_rechecked(self):
+        self.assertEqual(runtime.verify_current(self.values), 'dev')
+        self.assertEqual(self.api.call_args_list, [call('pulls/226'), call('pulls/226')])
+        self.assertEqual(self.main.call_args_list, [call(SOURCE), call(SOURCE)])
+
+    def test_exact_merged_candidate_can_be_current_main_or_its_ancestor(self):
+        self.merged()
+        self.assertEqual(runtime.verify_current(self.values), 'release')
+        candidate = self.values['candidate']
+        self.values['source'] = candidate
+        self.records[f'compare/{candidate}...{candidate}'] = {'status': 'identical', 'merge_base_commit': {'sha': candidate}}
+        self.assertEqual(runtime.verify_current(self.values), 'release')
+
+    def test_closed_unmerged_old_head_fork_and_changed_pr_identity_fail(self):
+        self.merged()
+        original = copy.deepcopy(self.pr)
+        mutations = [lambda p: p.update(merged=False), lambda p: p.update(draft=True), lambda p: p.update(number=226.0),
+                     lambda p: p.update(merge_commit_sha=CANDIDATE), lambda p: p['head'].update(ref='other'),
+                     lambda p: p['base'].update(ref='release'), lambda p: p['head']['repo'].update(id=1),
+                     lambda p: p['base']['repo'].update(full_name='fork/repo')]
+        for index, mutate in enumerate(mutations):
+            self.pr = copy.deepcopy(original)
+            mutate(self.pr)
+            with self.subTest(mutation=index), self.assertRaises(runtime.planner.DevError):
+                runtime.verify_current(self.values)
+        self.pr = original
+        with self.assertRaisesRegex(runtime.planner.DevError, 'REVIEW_CANDIDATE_CHANGED'):
+            runtime.verify_current({**self.values, 'candidate': CANDIDATE})
+
+    def test_merge_parent_tree_and_ancestry_evidence_must_all_match(self):
+        self.merged()
+        original = copy.deepcopy(self.records)
+        candidate = self.values['candidate']
+        mutations = [lambda r: r[f'git/commits/{candidate}']['parents'].reverse(),
+            lambda r: r[f'git/commits/{candidate}'].update(sha=SOURCE),
+            lambda r: r[f'git/commits/{candidate}'].update(tree={'sha': SOURCE}),
+            lambda r: r[f'git/commits/{CANDIDATE}'].update(tree=None),
+            lambda r: r[f'git/commits/{candidate}'].update(parents=[None]),
+            lambda r: r[f'compare/{candidate}...{SOURCE}'].update(status='diverged'),
+            lambda r: r[f'compare/{candidate}...{SOURCE}'].update(merge_base_commit={'sha': CANDIDATE})]
+        for index, mutate in enumerate(mutations):
+            self.records = copy.deepcopy(original)
+            mutate(self.records)
+            with self.subTest(mutation=index), self.assertRaises(runtime.planner.DevError):
+                runtime.verify_current(self.values)
+
+    def test_pr_and_current_main_changes_abort_the_final_source_readback(self):
+        self.merged()
+        for field, value in (('merged', False), ('merge_commit_sha', SOURCE), ('draft', True)):
+            self.pr_reads = 0
+            self.final_pr = {**self.pr, field: value}
+            with self.subTest(field=field), self.assertRaises(runtime.planner.DevError):
+                runtime.verify_current(self.values)
+        self.final_pr = None
+        self.main.side_effect = [None, runtime.planner.DevError('CURRENT_PROTECTED_MAIN_REQUIRED')]
+        with self.assertRaisesRegex(runtime.planner.DevError, 'CURRENT_PROTECTED_MAIN_REQUIRED'):
+            runtime.verify_current(self.values)
+
+    def test_fetches_only_the_validated_immutable_sha_and_rejects_wrong_readback(self):
+        with patch.object(runtime.planner, 'command', side_effect=[b'', (CANDIDATE + '\n').encode()]) as command:
+            runtime.fetch_candidate(CANDIDATE)
+        self.assertEqual(command.call_args_list, [
+            call(['git', 'fetch', '--no-tags', '--depth=1', 'origin', CANDIDATE], timeout=180),
+            call(['git', 'rev-parse', 'FETCH_HEAD'])])
+        with patch.object(runtime.planner, 'command', side_effect=[b'', SOURCE.encode()]), self.assertRaises(runtime.planner.DevError):
+            runtime.fetch_candidate(CANDIDATE)
+        with patch.object(runtime.planner, 'command') as command, self.assertRaises(runtime.planner.DevError):
+            runtime.fetch_candidate('refs/heads/main')
+        command.assert_not_called()
 
 
 class RuntimeImagePlanTests(unittest.TestCase):

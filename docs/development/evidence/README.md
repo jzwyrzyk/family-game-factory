@@ -52,3 +52,7 @@ On protected main `4aec7aa67129ca074671c3cc9e1ae7e23f679fd0`, [static TEST deplo
 ## November 30 — one-release static TEST hold observed
 
 The protected-main merge `66daca7047b84ec1815d64519f85c922751087b9` is source integration only. [Controller run 46429871607](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46429871607) prepare returned `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE`; deploy, deployed-browser and all integrated TEST jobs skipped. [Delivery state](../../../DELIVERY-STATE.md) records the preceding static TEST deployment and persistent DEV readback separately. No new deployment or integrated TEST acceptance is inferred from a successful prepare job.
+
+## December 1 — DEV promotion and next qualification
+
+[Promotion 46638101334](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46638101334/job/142609836526) emitted `DEV_UPDATE_PROMOTED` for `05ca43500795fb185ecda9a401574a11deb96ace` with receipt generation `1796125923141968` and `authenticatedJourneysVerified: false`. [Controller 46658933488](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46658933488/job/142682859442) emitted `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` on control merge `30ca2520`; all nine downstream jobs skipped. The #276 repair is not established as deployed. [Prior November 30 maintenance snapshot](https://github.com/jzwyrzyk/family-game-factory/blob/3896fc2227898b2b148be1fa34b7aede9ff2be26/DELIVERY-STATE.md) retains the earlier readback, integration and worker evidence at its original observation time.
