@@ -13,6 +13,7 @@ import {createArtworkRecovery} from './artwork-recovery';
 import '../design-system/tokens.css';
 import './center.css';
 
+export type WorkshopConnection = 'trusted' | 'unconnected' | 'unknown';
 export type ParentSection = 'family' | 'learning' | 'privacy' | 'account' | 'help' | 'about';
 const sectionNames: Record<ParentSection, string> = {family: 'Family', learning: 'Learning & play', privacy: 'Privacy & data', account: 'Account & devices', help: 'Help', about: 'About jems'};
 const node = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') => { const el = document.createElement(tag); el.textContent = text; el.className = cls; if (el instanceof HTMLFormElement) el.method = 'post'; return el; };
@@ -52,10 +53,15 @@ export function installParentCenter(options: ParentCenterOptions) {
   const passwordLabel = field('Parent passphrase', password);
   const submit = createAction({label: 'Unlock family controls', variant: 'primary'}); submit.type = 'submit';
   const localContinue = createAction({label: 'Open this device’s parent area', variant: 'primary', onPress: () => { confirmLocalParentAccess(); void activate(); }}); localContinue.id = 'parentLocalContinue'; localContinue.hidden = true;
-  const retry = createAction({label: 'Check connection again', onPress: () => void activate()}); retry.hidden = true;
+  let workshop: WorkshopConnection | undefined;
+  let recheckWorkshop: (() => void) | undefined;
+  const retry = createAction({label: 'Check connection again', onPress: () => {
+    if (!family && state?.mode === 'remote' && recheckWorkshop) recheckWorkshop();
+    else void activate();
+  }}); retry.hidden = true;
   form.append(passwordLabel, submit); gate.append(gateText, form, localContinue, retry);
   const connectionRecovery = node('details'); connectionRecovery.id = 'parentConnectionRecovery'; connectionRecovery.hidden = family;
-  connectionRecovery.append(node('summary', 'Connect or recover this device'), node('p', 'Use the private invitation from your family’s grown-up. Connecting a device does not unlock learning records or family management.'));
+  connectionRecovery.append(node('summary', 'Connect or recover this device'), node('p', 'A grown-up can issue a one-use invitation from a trusted family browser. For the family’s first device, ask the workshop owner for an invitation.'));
   const connectionRecoverySlot = node('div'); connectionRecoverySlot.id = 'parentConnectionRecoverySlot'; connectionRecovery.append(connectionRecoverySlot); gate.append(connectionRecovery);
   if (family) { const links = node('div', '', 'pc-links'); links.append(link('Help with access', '/contact'), link('Privacy requests without restarting play', '/privacy-requests'), link('About jems', '/about')); gate.append(links); }
   const content = node('div', '', 'pc-content'); content.id = 'familyControls'; content.hidden = true; content.inert = true;
@@ -298,13 +304,33 @@ export function installParentCenter(options: ParentCenterOptions) {
     try {await clearParentAccess();} catch (error) {errorMessage(error); return;}
     await options.onReturn();
   }
+  function renderGate(access: ParentAccessState) {
+    const local = access.mode === 'local';
+    const remoteWorkshop = !family && access.mode === 'remote';
+    const needsConnection = remoteWorkshop && workshop === 'unconnected';
+    form.hidden = access.mode !== 'remote' || needsConnection;
+    localContinue.hidden = !local;
+    retry.hidden = !(access.mode === 'loading' || access.mode === 'unavailable' ||
+      (remoteWorkshop && (needsConnection || workshop === 'unknown')));
+    connectionRecovery.hidden = family || local;
+    if (needsConnection) {
+      connectionRecovery.open = true;
+      gateText.textContent = 'This browser needs an active family workshop session. If you have used it here before, check the connection again. To trust a new browser, use a private invitation and the family’s parent passphrase below.';
+    } else {
+      gateText.textContent = local ? 'This is a local-device view, not verified parent access. Anyone with access to this browser can confirm it. Online family permissions are separate.' : access.mode === 'remote' ? 'Parent Mode lasts up to 15 minutes. Lock it when you are finished on a shared device.' : 'The family connection is not ready. You can retry without changing saved work.';
+    }
+  }
+  function setWorkshopConnection(value: WorkshopConnection, recheck: () => void) {
+    if (family) return;
+    if (value === 'trusted' && workshop === 'unconnected') connectionRecovery.open = false;
+    workshop = value; recheckWorkshop = recheck;
+    if (state && !state.unlocked && visible()) renderGate(state);
+  }
   async function activate() {
     if (!visible()) return; const at = ++epoch; state = await checkParentAccess(); if (at !== epoch || !visible()) return;
     if (!state.unlocked) {
       active = false; gate.hidden = false; content.hidden = true; content.inert = true; lockButton.hidden = true;
-      const local = state.mode === 'local'; form.hidden = state.mode !== 'remote'; localContinue.hidden = !local; retry.hidden = !['loading', 'unavailable'].includes(state.mode);
-      connectionRecovery.hidden = family || local;
-      gateText.textContent = local ? 'This is a local-device view, not verified parent access. Anyone with access to this browser can confirm it. Online family permissions are separate.' : state.mode === 'remote' ? 'Parent Mode lasts up to 15 minutes. Lock it when you are finished on a shared device.' : 'The family connection is not ready. You can retry without changing saved work.';
+      renderGate(state);
       return;
     }
     active = true; gate.hidden = true; content.hidden = false; content.inert = false; lockButton.hidden = false;
@@ -324,5 +350,5 @@ export function installParentCenter(options: ParentCenterOptions) {
     if (!current() && !family) {connectionRecovery.hidden = false; connectionRecovery.open = true; connectionRecovery.scrollIntoView({block: 'start'}); connectionRecovery.querySelector('summary')?.focus();}
     else {const target = connectionSlot.querySelector<HTMLElement>('#builderConnection'); target?.focus(); target?.scrollIntoView({block: 'start'});}
   }
-  return {element: root, open, activate, lock, canRead: current, backupSlot, connectionSlot, connectionRecoverySlot, openConnection, privacyPanel, startRequest, refreshFamily: loadFamily};
+  return {element: root, open, activate, lock, setWorkshopConnection, canRead: current, backupSlot, connectionSlot, connectionRecoverySlot, openConnection, privacyPanel, startRequest, refreshFamily: loadFamily};
 }

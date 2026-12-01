@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:53:23.599Z",
-      "sourceDigest": "1e93d7e78870a60aad75db9b7303159d4085da0173bb82fa492ec704035ed375",
+      "reviewedAt": "2026-12-01T12:37:39.219Z",
+      "sourceDigest": "543059889319f49b4bcb6c192cd305f4b38dc8fa116368be91211fbfe7e22125",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Reviewed the isolated tablet fixture asset handling and drawing evidence documentation against doctrine. Approved product artwork, exact original storage, deterministic cleanup, child choices and release authority remain unchanged; the new decode assertion verifies real local public assets.",
+      "reviewReason": "The drawing draft and parent connection repairs implement the existing product commitments to explicit Save, private per-profile work and verified adult controls. The product doctrine requires no substantive change.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -366,10 +366,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T22:11:17.876Z",
-      "sourceDigest": "844da1ae2e0b96cd29dd4f65baa85d0d601e72ceb0185e94366fb4d283e50172",
+      "reviewedAt": "2026-12-01T12:35:32.623Z",
+      "sourceDigest": "e7cd3d4683f3094d936beff1302c74b563a33b8b1bfd4d0a401c6f2fa9a7da64",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented visible private workshop lifecycle for automatic artwork status and the authorized checks when returning to the same family page.",
+      "reviewReason": "The parent screen now distinguishes a confirmed inactive device session from an unavailable connection and gives the corresponding recovery or retry action.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1000,10 +1000,10 @@
         "docs/privacy/*.md"
       ],
       "reviewAfterDays": 14,
-      "sourceDigest": "c3eea26194d5c2382ff92791f64b4333044b81eac52224f590e3f2e8c8525dd2",
-      "reviewedAt": "2026-11-29T03:40:10.127Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed device-bound parent revocation, live consent mutations and Adult/browser compatibility. Updated privacy and parent contracts distinguish current Parent Mode, independently verified processing choices, narrow disconnected-device enrollment and separate Adult Private authority.",
+      "sourceDigest": "0e8548b7f3a340e83be4c1085a2f872ff33d9317b3d273a01fb16d66a49a7b63",
+      "reviewedAt": "2026-12-01T12:49:24.456Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The adult profile fixture now uses the displayed connection recheck after its simulated gateway reconnects. The separately authorized parent and adult sessions and their documented permissions are preserved.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T10:06:05.877Z",
-      "sourceDigest": "7ca8db63aafefa1a64c5666320276ca48c00715676ff33cbdf4ca30faf94a882",
-      "reviewOutcome": "updated",
-      "reviewReason": "The DEV runtime runbook and delivery ledger record the offline portrait fixture, its bounded synchronous check of the current decoded image and starter, and the first-attempt hosted evidence required for qualification.",
+      "reviewedAt": "2026-12-01T13:06:50.334Z",
+      "sourceDigest": "158a8f59bea13d087b4cefa2b1918683af4a90aa38a3da0286759733351ba6bc",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The existing private browser assertions now receive session and enrollment responses over loopback HTTP while the application service worker remains active. The parent and draft release criteria still apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1784,10 +1784,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "aa1c65ef3565c725e8e5592842a84aff420780666f7031aab1d59504bfd252eb",
-      "reviewedAt": "2026-11-29T05:46:42.386Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the single Parent Center, canonical About story, explicit child selection, copy health and guarded recovery. Parent and architecture documents preserve existing learning-report evidence, scoped rights requests and the separately verified manual child-only fulfillment limit.",
+      "sourceDigest": "0f661d1c55ced88c3aa406881aff6447765ea3504779e4bb4a67d2fd7396c544",
+      "reviewedAt": "2026-12-01T13:06:50.577Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The standalone workshop fixture supplies real HTTP 401, 503 and trusted session responses. The parent experience already describes the separate live device check and passphrase and needs no behavioral update.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",
@@ -1957,10 +1957,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "714f96f5d012af93f79477bb18d7c130b53dc11c27c7c2ebb181da1fb077f22f",
-      "reviewedAt": "2026-11-30T01:59:43.429Z",
+      "sourceDigest": "54f72003edd97ff230b1a129ca963ad542a736e78b836c11d6f846308d314532",
+      "reviewedAt": "2026-12-01T12:35:34.908Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the complete tablet drawing implementation and its retained source/rig/mask readers, no-op and long-stroke capacity, native touch cancellation, focused Save result and exact original recovery. Updated Art Studio, tablet contract and supersession notes. Offline and retained browser fixtures follow the actual disclosures without forced clicks or reduced assertions; physical device and destination-physics limits remain explicit.",
+      "reviewReason": "Documented how Save validates the acknowledged sheet and keeps its exact stored PNG across reloads and encoder changes.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",

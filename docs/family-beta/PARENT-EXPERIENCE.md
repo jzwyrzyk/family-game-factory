@@ -36,6 +36,8 @@ This is the contract for the owner-authorized parent/account/privacy/support dra
 
 The initial scope is the private U.S. web family beta, Pre-K through Grade 4, with one independently verified guardian and that guardian's trusted devices. Pre-K and Kindergarten creation remains explicitly parent-guided. Additional guardians, paid subscriptions, school administration, native-store distribution and public/social sharing retain their separate release scopes.
 
+On the standalone app with a remote family workshop, **For parents** checks the browser’s existing workshop session. If the gateway confirms that the session is inactive or that the device is untrusted, the page opens **Connect or recover this device**. A grown-up can recheck a previously connected browser or use a trusted family browser to issue a private invitation for another one. The workshop owner can issue the first invitation. The first device establishes the family’s parent passphrase. A failed connection check leaves the device’s status unknown and offers a retry. A trusted browser uses the usual parent unlock. The DEV Google sign-in controls access to the site. Family controls require the separate trusted-device session and parent unlock. [Trusted family devices](../auth/TRUSTED_FAMILY_DEVICES.md)
+
 Preserve the [product doctrine](../../PRODUCT-DOCTRINE.md), [family trust boundaries](ARCHITECTURE.md), [parent evidence contract](../parent-progress/README.md), [original artwork rules](../creative-universe/STANDARD.md), [storage contract](../storage/README.md) and [read-aloud behavior](../speech/READ_ALOUD.md). A new page does not replace the controllers that authorize, save, grade, restore or erase work.
 
 | Audience | Ordinary experience | Authority boundary |
