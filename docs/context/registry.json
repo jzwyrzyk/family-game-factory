@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T10:06:06.505Z",
-      "sourceDigest": "1cfda169c89c9454338d48c7c2883d8838428bad63e839d3b37c5595ea2455a4",
+      "reviewedAt": "2026-12-01T11:54:18.352Z",
+      "sourceDigest": "68c04fcfe02350c6dcd42e9006825e91c4bdc8c9de20fdb566c3b772b67bbf6e",
       "reviewOutcome": "updated",
-      "reviewReason": "The ledger identifies the failed first push of the recovery operator, the five frozen images and zero additional stage writes. The DEV runbook binds the exact fixture checkpoint and protected PR lineage to TEST containment and the next separately approved runtime stages.",
+      "reviewReason": "Recorded the four-service DEV promotion and protected stage receipt, with signed-in household acceptance still pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
