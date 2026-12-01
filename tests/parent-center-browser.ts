@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import type {AddressInfo} from 'node:net';
+import type {IncomingMessage, ServerResponse} from 'node:http';
 import {chromium, webkit, type Browser, type BrowserContext, type Page} from 'playwright';
 import {start} from './browser-server.cjs';
 import {exploreWelcome, navigate} from './studio-entry.cjs';
@@ -246,41 +247,84 @@ async function localJourney(browser: Browser, base: string, name: string, viewpo
   } finally {await context.close();}
 }
 
-async function standaloneWorkshopJourney(browser: Browser, base: string) {
-  const context = await browser.newContext();
-  const page = await context.newPage(), observed = watch(page), origin = new URL(base).origin;
+async function standaloneWorkshopJourney(browser: Browser) {
   let workshop: 'missing' | 'unavailable' | 'untrusted' | 'trusted' = 'missing';
-  let expiresAt = 0, enrollments = 0, unlockAttempts = 0, verifiedReads = 0;
-  await context.route('**/factory-config.json', route => route.fulfill({json: {version: 1, mode: 'remote', apiBaseUrl: origin, previewOrigin: 'https://preview.test'}}));
-  await context.route(origin + '/v1/**', async route => {
-    const req = route.request(), path = new URL(req.url()).pathname;
-    if (path === '/v1/sessions/status') {
-      if (workshop === 'unavailable') return route.fulfill({status: 503, json: {errorCode: 'SERVICE_UNAVAILABLE'}});
-      if (workshop !== 'missing') return route.fulfill({json: {connected: true, trusted: workshop === 'trusted', expiresAt: Date.now() + 60000}});
+  let origin = '', expiresAt = 0, enrollments = 0, unlockAttempts = 0, verifiedReads = 0;
+  const reads = {config: 0, status: 0, renew: 0};
+  let fixtureFailed = false;
+  let context: BrowserContext | undefined;
+
+  async function body(req: IncomingMessage) {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req) {
+      const part = Buffer.from(chunk);
+      size += part.length;
+      if (size > 4096) throw Error('Fixture request is too large.');
+      chunks.push(part);
     }
-    if (path === '/v1/sessions/status' || path === '/v1/sessions/renew') return route.fulfill({status: 401, json: {errorCode: 'UNAUTHENTICATED'}});
-    if (path === '/v1/sessions/enroll' && req.method() === 'POST') {
-      assert.equal(req.postDataJSON().invitation, 'fixture-invitation');
-      assert.equal(req.postDataJSON().parentPassphrase, parent);
-      enrollments++; workshop = 'trusted';
-      return route.fulfill({json: {connected: true, trusted: true, expiresAt: Date.now() + 60000}});
-    }
-    if (path === '/v1/devices/unlock' && req.method() === 'POST') {
-      unlockAttempts++;
-      if (workshop !== 'trusted') return route.fulfill({status: 401, json: {errorCode: 'UNAUTHENTICATED'}});
-      if (req.postDataJSON().parentPassphrase !== parent) return route.fulfill({status: 403, json: {errorCode: 'INVALID_PARENT_ACCESS'}});
-      expiresAt = Date.now() + 900000; return route.fulfill({json: {unlocked: true, expiresAt}});
-    }
-    if (path === '/v1/devices' && req.method() === 'GET' && expiresAt > Date.now()) {
-      verifiedReads++; return route.fulfill({json: {devices: [], parentExpiresAt: expiresAt}});
-    }
-    return route.fulfill({status: 404, json: {errorCode: 'NOT_FOUND'}});
+    const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid fixture request.');
+    return value as Record<string, unknown>;
+  }
+  // Keep the built app and its service worker active while exercising native same-origin HTTP.
+  const server = start('dist', (req: IncomingMessage, res: ServerResponse) => {
+    const path = (req.url ?? '').split('?')[0];
+    if (path !== '/arcade/factory-config.json' && !path.startsWith('/v1/')) return false;
+    const send = (status: number, data: object) => {
+      if (res.destroyed || res.writableEnded) return;
+      res.writeHead(status, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'});
+      res.end(JSON.stringify(data));
+    };
+    void (async () => {
+      if (path === '/arcade/factory-config.json' && req.method === 'GET') {
+        reads.config++;
+        return send(200, {version: 1, mode: 'remote', apiBaseUrl: origin, previewOrigin: 'https://preview.test'});
+      }
+      if (path === '/v1/sessions/status' && req.method === 'GET') {
+        reads.status++;
+        if (workshop === 'unavailable') return send(503, {errorCode: 'SERVICE_UNAVAILABLE'});
+        if (workshop !== 'missing') return send(200, {connected: true, trusted: workshop === 'trusted', expiresAt: Date.now() + 60000});
+        return send(401, {errorCode: 'UNAUTHENTICATED'});
+      }
+      if (path === '/v1/sessions/renew' && req.method === 'POST') {
+        reads.renew++;
+        return send(401, {errorCode: 'UNAUTHENTICATED'});
+      }
+      if (path === '/v1/sessions/enroll' && req.method === 'POST') {
+        const input = await body(req);
+        if (input.invitation !== 'fixture-invitation' || input.parentPassphrase !== parent) throw Error('Invalid fixture enrollment.');
+        enrollments++; workshop = 'trusted';
+        return send(200, {connected: true, trusted: true, expiresAt: Date.now() + 60000});
+      }
+      if (path === '/v1/devices/unlock' && req.method === 'POST') {
+        unlockAttempts++;
+        if (workshop !== 'trusted') return send(401, {errorCode: 'UNAUTHENTICATED'});
+        if ((await body(req)).parentPassphrase !== parent) return send(403, {errorCode: 'INVALID_PARENT_ACCESS'});
+        expiresAt = Date.now() + 900000;
+        return send(200, {unlocked: true, expiresAt});
+      }
+      if (path === '/v1/devices' && req.method === 'GET' && expiresAt > Date.now()) {
+        verifiedReads++; return send(200, {devices: [], parentExpiresAt: expiresAt});
+      }
+      return send(404, {errorCode: 'NOT_FOUND'});
+    })().catch(() => {
+      fixtureFailed = true;
+      if (!res.headersSent) send(500, {errorCode: 'FIXTURE_ERROR'});
+      else if (!res.destroyed) res.destroy();
+    });
+    return true;
   });
-  const form = page.locator('#parentUnlock'), gate = page.locator('#parentAccessScope');
-  const recovery = page.locator('#parentConnectionRecovery'), controls = page.locator('#familyControls');
-  const connection = page.locator('#connectionStatus');
-  const retry = page.getByRole('button', {name: 'Check connection again'});
   try {
+    if (!server.listening) await once(server, 'listening');
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const base = origin + '/arcade/';
+    context = await browser.newContext();
+    const page = await context.newPage(), observed = watch(page);
+    const form = page.locator('#parentUnlock'), gate = page.locator('#parentAccessScope');
+    const recovery = page.locator('#parentConnectionRecovery'), controls = page.locator('#familyControls');
+    const connection = page.locator('#connectionStatus');
+    const retry = page.getByRole('button', {name: 'Check connection again'});
     await page.goto(base); await exploreWelcome(page); await enterFromPlay(page);
     await connection.filter({hasText: 'No active trusted family workshop session on this browser.'}).waitFor({state: 'attached'});
     await gate.filter({hasText: 'This browser needs an active family workshop session.'}).waitFor();
@@ -288,6 +332,7 @@ async function standaloneWorkshopJourney(browser: Browser, base: string) {
     assert.equal(await form.isVisible(), false);
     assert.deepEqual([await recovery.getAttribute('open'), await controls.isVisible()], ['', false]);
     assert.match(await gate.innerText(), /private invitation and the family’s parent passphrase/i);
+    assert.ok(reads.config > 0 && reads.status > 0 && reads.renew > 0, 'the app reached the real configuration, missing-session and renewal endpoints');
     assert.equal(unlockAttempts, 0, 'opening For parents never submits a parent passphrase');
 
     workshop = 'unavailable'; await retry.click();
@@ -318,10 +363,28 @@ async function standaloneWorkshopJourney(browser: Browser, base: string) {
     await controls.waitFor({state: 'visible'});
     assert.equal(unlockAttempts, 2); assert.ok(verifiedReads > 0, 'unlock requires a live parent-authorized device read');
     assert.deepEqual(observed.paid, []); assert.deepEqual(observed.errors, []);
+    assert.equal(fixtureFailed, false, 'the synthetic HTTP service handled every request');
     results.push({journey: 'standalone-workshop', status: 'passed'});
   } catch (error) {
+    const browserState = await context?.pages()[0]?.evaluate(() => ({
+      secureContext: isSecureContext, workerControlled: Boolean(navigator.serviceWorker?.controller),
+      abortAny: typeof AbortSignal.any, abortTimeout: typeof AbortSignal.timeout,
+      throwIfAborted: typeof AbortSignal.prototype.throwIfAborted,
+      gateVisible: document.getElementById('parentAccessGate')?.hidden === false,
+      unlockFormHidden: document.getElementById('parentUnlock')?.hidden,
+      recoveryOpen: document.querySelector<HTMLDetailsElement>('#parentConnectionRecovery')?.open,
+    })).catch(() => undefined);
+    console.error('Standalone workshop fixture state', {workshop, reads, enrollments, unlockAttempts, verifiedReads, fixtureFailed, browserState});
     results.push({journey: 'standalone-workshop', status: 'failed', details: String(error)}); throw error;
-  } finally {await context.close();}
+  } finally {
+    try {await context?.close();}
+    finally {
+      if (server.listening) {
+        server.closeAllConnections();
+        await new Promise<void>(resolve => server.close(() => resolve()));
+      }
+    }
+  }
 }
 
 async function familyJourney(browser: Browser) {
@@ -605,7 +668,7 @@ async function main() {
       try {await localJourney(browser, base, name, viewport);}
       catch (error) {failures.push(error); console.error('FAIL parent center local-' + name, error);}
     }
-    try {await standaloneWorkshopJourney(browser, base);}
+    try {await standaloneWorkshopJourney(browser);}
     catch (error) {failures.push(error); console.error('FAIL parent center standalone-workshop', error);}
     try {await familyJourney(browser);}
     catch (error) {failures.push(error); console.error('FAIL parent center verified-family', error);}

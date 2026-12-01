@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T12:49:24.589Z",
-      "sourceDigest": "995f9301f24d0847202230a3fb58c46eebf1bdeb4ea9e182c839e73f817a990f",
+      "reviewedAt": "2026-12-01T13:06:50.334Z",
+      "sourceDigest": "158a8f59bea13d087b4cefa2b1918683af4a90aa38a3da0286759733351ba6bc",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The real browser journeys now wait for the completed session read and exercise the explicit reconnect action. The existing parent and drawing acceptance contracts cover these observations.",
+      "reviewReason": "The existing private browser assertions now receive session and enrollment responses over loopback HTTP while the application service worker remains active. The parent and draft release criteria still apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1784,10 +1784,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "0c73e033cbcffa1bb9130da7ca5a8ed99c8dd2c5b66b2cfabfa18dda4a743fe2",
-      "reviewedAt": "2026-12-01T12:49:24.802Z",
+      "sourceDigest": "0f661d1c55ced88c3aa406881aff6447765ea3504779e4bb4a67d2fd7396c544",
+      "reviewedAt": "2026-12-01T13:06:50.577Z",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The two browser tests observe the published trust result before checking the passphrase form. The parent experience contract already documents connection recovery and independently authorized Parent Mode.",
+      "reviewReason": "The standalone workshop fixture supplies real HTTP 401, 503 and trusted session responses. The parent experience already describes the separate live device check and passphrase and needs no behavioral update.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",
