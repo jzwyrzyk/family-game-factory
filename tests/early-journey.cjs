@@ -20,6 +20,8 @@ async function editGrade(page,value,permitted=true){
  await page.click('#learningProfileEdit');
  const offered=await page.locator('#learningProfileGrade option').evaluateAll(nodes=>nodes.map(n=>n.value));
  assert.deepEqual(offered,['-1','0','1','2','3','4']);
+ const parentOffered=await page.locator('#parentGrade option').evaluateAll(nodes=>nodes.map(n=>n.value));
+ assert.deepEqual(parentOffered,offered,'Parent Controls and compact setup offer the same early-preview grades');
  await page.selectOption('#learningProfileGrade',String(value));
  await page.click('#learningProfileSave');
  if(permitted){

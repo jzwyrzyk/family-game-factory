@@ -15,6 +15,7 @@ import {parent} from './beta-fixture';
 import {parentFamilyFixture, seedParentRecords} from './parent-center-fixture';
 import {CREATION_KEY} from '../src/creation/storage';
 import {ABOUT_JEMS} from '../src/brand/about-jems';
+import {parentSection} from './parent-mode-fixture.cjs';
 
 const browserName = process.env.PARENT_CENTER_BROWSER ?? 'chromium';
 if (browserName !== 'chromium' && browserName !== 'webkit') throw new Error('PARENT_CENTER_BROWSER must be chromium or webkit.');
@@ -80,6 +81,85 @@ async function unlockFamily(page: Page) {
 async function screenshot(page: Page, label: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({path: `${out}/${label}.png`, fullPage: true});
+}
+
+async function voiceSettingsJourney(browser: Browser, base: string) {
+  const context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true});
+  const page=await context.newPage(),observed=watch(page);
+  await page.addInitScript({content:`
+    const state={voices:[],spoken:[],fail:false,cancelled:0};
+    window.__voiceSettings=state;
+    class TestUtterance {constructor(text){this.text=text;}}
+    class TestSpeech extends EventTarget {
+      getVoices(){return state.voices;}
+      speak(utterance){state.spoken.push(utterance.voice.voiceURI);if(state.fail)utterance.onerror?.({error:'audio-busy'});else utterance.onstart?.();}
+      cancel(){state.cancelled++;}
+    }
+    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:new TestSpeech()});
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:TestUtterance});
+  `});
+  await page.route('**/factory-config.json',route=>route.fulfill({contentType:'application/json',body:'{"version":1,"mode":"unavailable"}'}));
+  try{
+    await page.goto(base);await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
+    await exploreWelcome(page);await parentSection(page,'learning',{settings:true});
+    const choice=page.locator('#parentReadingVoiceChoice'),device=page.locator('#parentReadingVoicePreview'),natural=page.locator('#parentNaturalVoicePreview'),notice=page.locator('#parentReadingVoice .jems-reading-notice');
+    assert.equal(await choice.isDisabled(),true);
+    assert.equal(await device.isDisabled(),true,'an empty voice inventory does not advertise a working default');
+    assert.match(await choice.innerText(),/No on-device English voice reported/);
+    await natural.tap();
+    await notice.filter({hasText:'Jems natural narration is unavailable for this request'}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>(window as any).__voiceSettings.spoken),[]);
+    await page.locator('#parentReadingVoice').screenshot({path:`${out}/reading-voice-unavailable.png`});
+
+    await page.evaluate(voices=>{
+      (window as any).__voiceSettings.voices=voices;
+      speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    },[
+      {name:'English United States',voiceURI:'generic-local',localService:true,lang:'en-US',default:false},
+      {name:'Microsoft Zira',voiceURI:'zira-local',localService:true,lang:'en-US',default:false},
+      {name:'Jenny Online',voiceURI:'remote',localService:false,lang:'en-US',default:false},
+      {name:'English voice',voiceURI:'unknown-locality',lang:'en-US',default:false},
+    ]);
+    assert.equal(await choice.isDisabled(),false);
+    assert.match(await choice.innerText(),/Choose a device voice/);
+    assert.doesNotMatch(await choice.innerText(),/Jenny Online|English voice/);
+    assert.equal(await device.isDisabled(),true,'generic and legacy voices still require an explicit grown-up choice');
+    await choice.selectOption('generic-local');
+    assert.equal(await device.isEnabled(),true);
+    await device.tap();
+    await notice.filter({hasText:'Now playing your on-device voice.'}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>(window as any).__voiceSettings.spoken),['generic-local']);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('jems.reading-voice.v1')),'generic-local');
+    await page.locator('#parentReadingVoice').screenshot({path:`${out}/reading-voice-explicit-local.png`});
+    await device.tap();
+    await natural.tap();
+    await notice.filter({hasText:'This preview uses the device voice. Natural narration is not available for this request.'}).waitFor();
+    await natural.tap();
+    await choice.selectOption('zira-local');await device.tap();await device.tap();
+    assert.deepEqual(await page.evaluate(()=>(window as any).__voiceSettings.spoken),['generic-local','generic-local','zira-local']);
+
+    await page.evaluate(()=>{
+      (window as any).__voiceSettings.voices=[{name:'Samantha (Enhanced)',voiceURI:'samantha-local',lang:'en-US',localService:true,default:false}];
+      speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    });
+    assert.equal(await choice.inputValue(),'');
+    assert.match(await choice.locator('option').first().innerText(),/Automatic · Samantha/);
+    assert.equal(await device.isEnabled(),true,'a delayed known voice restores the automatic preview');
+    assert.match(await notice.innerText(),/chosen voice is not reported/);
+    assert.equal(await page.evaluate(()=>(window as any).__voiceSettings.spoken.length),3,'refreshing voice choices never starts audio');
+    await page.evaluate(()=>{(window as any).__voiceSettings.fail=true;});
+    await natural.tap();
+    await notice.filter({hasText:'Jems natural narration is unavailable for this request. The selected device voice could not play'}).waitFor();
+    await device.tap();
+    await notice.filter({hasText:'The selected device voice could not play. Try another voice'}).waitFor();
+    assert.equal(await natural.getAttribute('aria-pressed'),'false');
+    assert.equal(await device.getAttribute('aria-pressed'),'false');
+    assert.deepEqual(observed.errors,[]);assert.deepEqual(observed.paid,[],'no hosted narration or provider request is made');
+    results.push({journey:'reading-voice-settings',status:'passed',details:'real Parent Center with synthetic voice inventory/playback events: empty and late voices, truthful automatic selection, explicit generic/legacy local choices, remote/unknown-locality exclusion, natural fallback labels and distinct playback failures; no audible device acceptance claimed'});
+  }catch(error){
+    await page.screenshot({path:`${out}/failure-reading-voice.png`,fullPage:true}).catch(()=>{});
+    results.push({journey:'reading-voice-settings',status:'failed',details:String(error)});throw error;
+  }finally{await context.close();}
 }
 
 async function childConcernJourney(page: Page) {
@@ -664,6 +744,12 @@ async function main() {
   try {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/arcade/`;
     const failures: unknown[] = [];
+    try {await voiceSettingsJourney(browser,base);}
+    catch(error){failures.push(error);console.error('FAIL parent center reading-voice-settings',error);}
+    if(process.env.PARENT_CENTER_VOICE_ONLY==='1'){
+      if(failures.length)throw failures[0];
+      console.log('PASS Parent Center reading voice settings (synthetic voices, no audible-device claim)');return;
+    }
     for (const [name, viewport] of viewports) {
       try {await localJourney(browser, base, name, viewport);}
       catch (error) {failures.push(error); console.error('FAIL parent center local-' + name, error);}
@@ -675,7 +761,7 @@ async function main() {
     if (failures.length) throw new AggregateError(failures, failures.length + ' independent Parent Center journeys failed.');
     console.log('PASS parent center browser (' + browserName + '):', results.map(result => result.journey).join(', '));
   } finally {
-    writeFileSync(out + '/results.json', JSON.stringify({schema: 'jems.parent-center-browser.v1', browser: browserName, browserVersion: browser.version(), source: process.env.GITHUB_SHA ?? null, scope: 'production builds with synthetic browser records and real fixture beta backend; selected network failure/delay and real-save completion-delay injection', limitations: ['No live provider or external message delivery', 'No legal/guardian/provider operating acceptance', 'No physical-device audio/touch or assistive-technology conformance claim'], results}, null, 2));
+    writeFileSync(out + '/results.json', JSON.stringify({schema: 'jems.parent-center-browser.v1', browser: browserName, browserVersion: browser.version(), source: process.env.GITHUB_SHA ?? null, scope: process.env.PARENT_CENTER_VOICE_ONLY==='1'?'production Parent Center with synthetic device voice inventory/playback and unavailable narration configuration':'production builds with synthetic browser records and real fixture beta backend; selected network failure/delay and real-save completion-delay injection', limitations: ['No live provider or external message delivery', 'No legal/guardian/provider operating acceptance', 'No physical-device audio/touch or assistive-technology conformance claim'], results}, null, 2));
     await browser.close(); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve()));
   }
 }

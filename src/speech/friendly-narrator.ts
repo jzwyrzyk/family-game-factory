@@ -15,6 +15,11 @@ export const FRIENDLY_READING_PITCH = 1;
 export const VOICE_LOADING_TIMEOUT_MS = 1500;
 export const VOICE_START_TIMEOUT_MS = 4000;
 
+/** A grown-up can deliberately preview a locally installed English voice even
+ * when its device-specific name does not identify a known female voice. */
+export function localReadingVoices<T extends VoiceDescription>(voices: readonly T[]): T[] {
+  return voices.filter(voice => voice.localService === true && /^en(?:[-_]|$)/i.test(voice.lang));
+}
 export function friendlyLocalVoices<T extends VoiceDescription>(voices: readonly T[]): T[] {
   const score = (voice: T) => {
     if (voice.localService !== true || !/^en(?:[-_]|$)/i.test(voice.lang)) return -1;
@@ -28,9 +33,9 @@ export function friendlyLocalVoices<T extends VoiceDescription>(voices: readonly
 }
 export function chooseFriendlyVoice<T extends VoiceDescription>(voices: readonly T[], preferred = ''): T | null {
   const candidates = friendlyLocalVoices(voices);
-  // A grown-up can deliberately preview and choose a basic local voice. The
-  // automatic policy does not silently substitute a known robotic legacy voice.
-  return candidates.find(voice => !!preferred && (voice.voiceURI || voice.name) === preferred)
+  // A deliberate local choice can use a basic or generically named voice. The
+  // automatic policy still requires a known female voice and excludes robots.
+  return localReadingVoices(voices).find(voice => !!preferred && (voice.voiceURI || voice.name) === preferred)
     || candidates.find(voice => !basicName.test(voice.name + ' ' + voice.voiceURI)) || null;
 }
 export function preferredReadingVoice(): string {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {afterEach, test} from 'node:test';
 import {chooseFriendlyVoice, createFriendlyNarrator, stopReadAloud,
-  configureNaturalNarration, FRIENDLY_READING_PITCH, FRIENDLY_READING_RATE, VOICE_LOADING_TIMEOUT_MS} from '../src/speech/friendly-narrator';
+  configureNaturalNarration, localReadingVoices, FRIENDLY_READING_PITCH, FRIENDLY_READING_RATE, VOICE_LOADING_TIMEOUT_MS} from '../src/speech/friendly-narrator';
 
 const voice = (name: string, lang = 'en-US', localService = true): SpeechSynthesisVoice =>
   ({name, lang, localService, voiceURI: name, default: false});
@@ -46,6 +46,19 @@ test('enhanced female voices rank ahead of basic voices consistently across brow
   assert.equal(chooseFriendlyVoice(voices), natural);
   assert.equal(chooseFriendlyVoice([...voices].reverse()), natural);
   assert.equal(chooseFriendlyVoice(voices.slice(0, -1)), premium);
+});
+
+test('a grown-up can explicitly choose a generic local English voice without changing the automatic policy', () => {
+  const generic=voice('English United States'),female=voice('Samantha (Enhanced)'),remote=voice('Jenny Online','en-US',false);
+  const unknownLocality={...voice('English UK','en-GB'),localService:undefined} as unknown as SpeechSynthesisVoice;
+  const voices=[generic,remote,voice('Samantha','fr-FR'),unknownLocality];
+  assert.deepEqual(localReadingVoices(voices),[generic]);
+  assert.equal(chooseFriendlyVoice(voices),null,'a generic name is never silently treated as a female voice');
+  assert.equal(chooseFriendlyVoice(voices,generic.voiceURI),generic,'an explicit local choice is usable');
+  assert.equal(chooseFriendlyVoice(voices,remote.voiceURI),null,'a stored preference cannot select a remote service');
+  assert.equal(chooseFriendlyVoice(voices,unknownLocality.voiceURI),null,'unknown locality never qualifies as on-device');
+  assert.equal(chooseFriendlyVoice([...voices,female]),female,'the automatic known-female preference remains');
+  assert.equal(chooseFriendlyVoice([...voices,female],generic.voiceURI),generic,'an explicit grown-up choice wins');
 });
 
 test('speech remains explicit, uses modest natural settings and records only a real start once', () => {

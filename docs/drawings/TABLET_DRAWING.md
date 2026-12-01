@@ -12,7 +12,7 @@ The first-use invitation is short: make an outline, then fill it. Help and read-
 
 Pinch changes magnification; two fingers move the view. Plus, minus and Fit provide a simple alternative. A second touch cancels the pending single-pointer operation before navigating. Releasing one finger does not start a stroke. Drawing, fill, shapes, erase and selection use the inverse view transform. Pointer cancellation and lost capture clear the gesture. Zoom is separate from artwork Undo.
 
-After the image commits, the same My Art page shows a focused preview with **Saved!**, **Done** and **Make it move**. The gallery, welcome banner and optional metadata do not compete with that result. Background controls and More choices start closed. Done returns to the saved picture in the collection; More choices can resume drawing or place the picture in a scene.
+After the image commits, the same My Art page shows a focused preview with **Saved!** and **Done**. Editable pictures offer **Keep drawing** beside Done, directly below the picture; **Make it move** is the next optional action. This incorporates the owner's December 1 correction that continuing a drawing was too far down the page. The gallery, welcome banner and optional metadata do not compete with that result. Background controls and More choices start closed. Done returns to the saved picture in the collection; More choices can place the picture in a scene. Reopening preserves the exact saved marks and creates a linked new version when kept. If exact replay fails, the focused explanation appears beside Keep drawing and the original remains downloadable.
 
 ## The premature full-page failure
 

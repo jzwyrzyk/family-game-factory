@@ -6,6 +6,10 @@ These records explain durable choices without turning chat history into another 
 
 ## Index
 
+- [December 1: early grades in DEV review](2026-12-01-dev-early-learning-preview.md) — select the existing early-learning build mode for private PR and DEV app review while retaining ordinary-build and creation restrictions.
+
+- [December 1: optional Practice choices and minimal Math tools](2026-12-01-practice-choice-and-minimal-tools.md) — both subjects in Practice, an unconditional optional exit, and answer-first Math without changing game settings or evidence authority.
+
 The [November 28 family production decision](2026-11-28-family-production-readiness.md)
 authorizes comprehensive development of artwork protection, recovery, About,
 owner operations, measurement and the isolated myjems.com public front door,

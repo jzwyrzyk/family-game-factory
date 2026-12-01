@@ -82,7 +82,7 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
     // A real Math Lab item, including a first error, help request, and abandoned activity.
     await nav(page,'Practice');
     assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'Math opens at the Start button');
-    assert.equal(await page.locator('#labSubjectLanguage').isVisible(),false,'a math-only profile sees Math as its practice subject');
+    assert.equal(await page.locator('#labSubjectLanguage').isVisible(),true,'optional Practice shows English without changing a math-only game preference');
     await page.click('#lab-next');await activity(page).waitFor({state:'visible'});
     await assertQuestionEntry(activity(page));
     const first=await activeItem(page),firstId=await page.evaluate(()=>window.FG.learning.activeAttemptId),owner=(await profile(page)).id;
@@ -176,6 +176,8 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
       const w=window as any;w.fractionResult=null;
       window.FG.learning.mount(document.getElementById('lab-question'),{item,mode:'both',context:{gameId:'math-lab',projectId:'math-lab',mode:'both'},onComplete(result:any){w.fractionResult=result;}});
     },fraction);
+    await activity(page).locator('.math-model-tools > summary').click();
+    await activity(page).locator('.math-model').waitFor({state:'visible'});
     assert.equal(await activity(page).locator('.math-built-number').textContent(),'0/2');
     await activity(page).locator('[data-fraction-part="denominator"][data-delta="1"]').click();
     await activity(page).locator('[data-fraction-part="denominator"][data-delta="1"]').click();
@@ -189,6 +191,8 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
       await page.evaluate(item=>{
         window.FG.learning.mount(document.getElementById('lab-question'),{item,mode:'both',context:{gameId:'math-lab',projectId:'math-lab',mode:'both'},onComplete(){}});
       },line);
+      await activity(page).locator('.math-model-tools > summary').click();
+      await activity(page).locator('.math-model').waitFor({state:'visible'});
       const endpoint=activity(page).locator('.math-model .model-line-labels span').last();
       assert.equal(await endpoint.textContent(),'20');
       const label=await endpoint.evaluate(async node=>{

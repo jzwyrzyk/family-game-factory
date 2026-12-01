@@ -47,6 +47,12 @@ A local merge-tree rehearsal against family beta and storage rehearsal #181 at `
 | [Coding workspace](short-landscape-coding.png) | Short landscape |
 | [Game before the checkpoint](game-before.png) and [game after the answer](game-after.png) | Tablet portrait |
 
+## Authorized DEV preview scope — December 1, 2026
+
+The [DEV preview decision](../../decisions/2026-12-01-dev-early-learning-preview.md) authorizes adult-operated synthetic review through the existing `early-preview` build mode. The persistent DEV site's dedicated image recipe now selects that mode; its normal parent selectors and store can admit Pre-K and Kindergarten together. The ordinary application/TEST/production build and private-family server flags retain their existing gates. Early selection does not enable paid or parent-guided creation.
+
+For local qualification of that recipe, point `EARLY_BUILD_DIR` at its generated `site` directory and `EARLY_EVIDENCE_DIR` at a separate result directory, then run `node --import tsx tests/early-journey.cjs`. This exercises the compiled DEV application, not just the grade table. The same-repository PR preview and standalone review remain separate review artifacts. A persistent DEV rollout still requires the exact-source image, protected release receipts and deployed verification; the source change alone does not establish a live early-learning link. See [Persistent private DEV](../../development/DEV-WORKBENCH.md).
+
 ## Release conditions
 
 1. The layout repair #175 and early-learning PRs #176, #177, #178, #179 and #183 have merged. See the [delivery record](../../../DELIVERY-STATE.md) for the merge commits.

@@ -58,6 +58,7 @@ export function openLearningSample(sample:LearningSample, theme:string, grade:nu
       const changeEntry=target.querySelector<HTMLButtonElement>('.math-mode-tabs:not([hidden]) button');
       changeEntry?.click();
       action('.learning-scratchpad summary');
+      action('.learning-keypad summary');
       break;
     }
     case 'selected': action('[data-tile]');break;

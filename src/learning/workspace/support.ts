@@ -12,9 +12,7 @@ function disclosure(name: string, icon: 'grid' | 'edit', className: string) {
 
 export function createNumericKeypad(input: HTMLInputElement, kind: 'number' | 'fraction', signal: AbortSignal) {
   const details = disclosure('Number pad', 'grid', 'learning-keypad');
-  details.open = true;
   const nativeMode = input.inputMode;
-  input.inputMode = 'none';
   const keys = document.createElement('div');
   keys.className = 'learning-keypad-keys';
   const status = document.createElement('span');

@@ -252,6 +252,16 @@ export function beginAttempt(profile: LearnerProfile, item: MathItem, context: L
   prune(state);
   return attempt;
 }
+/** A disclosed model changes the representation of this attempt, not its answer,
+ * assistance or completion. Collapsed tools cannot imply that a model was used. */
+export function useVisualModel(profile: LearnerProfile, attemptId: string): Attempt {
+  const attempt = currentAttempt(profile, attemptId);
+  if (attempt.outcome !== 'open' || attempt.item.representation === 'visual') return attempt;
+  // Keep the admitted item/fact identity: its presentation and any earlier
+  // responses must stay in the same evidence summary after opening a model.
+  attempt.item = {...attempt.item, representation: 'visual'};
+  return attempt;
+}
 function observeError(summary: EvidenceSummary, item: MathItem, raw: string, now: number) {
   const match = /^mul:(\d+)x(\d+)$/.exec(item.factId || '');
   const normalizedFraction = /^([+-]?\d+)\/(\d+)$/.exec(raw);

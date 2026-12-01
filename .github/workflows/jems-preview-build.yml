@@ -43,8 +43,14 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
         if: steps.plan.outputs.needed == 'true'
-      - run: npm run build
-        if: steps.plan.outputs.needed == 'true'
+      - name: Build private PR learning preview
+        if: steps.plan.outputs.needed == 'true' && github.event_name == 'pull_request'
+        run: |
+          npm run typecheck
+          node node_modules/vite/bin/vite.js build --mode early-preview
+      - name: Build integrated application
+        if: steps.plan.outputs.needed == 'true' && github.event_name == 'push'
+        run: npm run build
       - name: Package disconnected application bytes
         if: steps.plan.outputs.needed == 'true'
         env:

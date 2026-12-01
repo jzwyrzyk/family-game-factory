@@ -8,6 +8,7 @@ import {createIcon,iconMarkup,setIconLabel} from '../brand/icons';
 const FG=window.FG;
 const $=id=>document.getElementById(id);
 let activeGame=null,activeGameId=null,gameSession=0,learningContext={},checkpointTimer=null,checkpointCount=0;
+let practiceOwner='',practiceSubject='math';
 function escapeHtml(str){return String(str).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function page(which){closeGameDirections();if(isEarlyGrade(FG.store.current().grade)&&['create','feedback'].includes(which)){
  const handled=!window.dispatchEvent(new CustomEvent('factory-early-handoff',{cancelable:true}));if(handled)return;which='parent';
@@ -68,31 +69,34 @@ function showResult(result,mathFirstTry){if(!activeGame)return;const p=FG.store.
  $('resultNext').addEventListener('click',()=>{dismiss();if(won)activeGame.next();else if(typeof activeGame.retry==='function')activeGame.retry();else activeGame.restart()});$('resultHome').addEventListener('click',()=>page('home'));$('native-result-title').focus();
 }
 function renderLabSubjectPicker(){
- const p=FG.store.current(),both=!!p.allowSubjectSwitch,active=!!FG.learning.active,subject=FG.learning.subject;
+ const subject=practiceSubject;
  for(const [id,value] of [['labSubjectMath','math'],['labSubjectLanguage','language']]){
    const button=$(id);button.setAttribute('aria-pressed',String(subject===value));
-   button.hidden=!both&&subject!==value;
-   button.disabled=!both||active||!!FG.store.loadError;
+   button.hidden=false;
+   button.disabled=!!FG.store.loadError;
  }
- $('labAdventureTitle').textContent=both?'Choose what to practice':'Your practice subject';
- $('labSubjectNote').textContent=both&&active?'Finish this activity before changing subjects.':'';
+ $('labAdventureTitle').textContent='Choose what to practice';
+ $('labSubjectNote').textContent='';
 }
 function selectLabSubject(subject){
- if(FG.learning.subject===subject)return;
- try{FG.learning.setSubject(subject);}
- catch(error){$('labSubjectNote').textContent=error.message;}
+ if(!['math','language'].includes(subject)||FG.store.loadError||practiceSubject===subject)return;
+ // Practice is optional: changing subject interrupts the current attempt;
+ // it never submits an empty answer or changes the saved in-game subject.
+ if(FG.learning.active&&!FG.learning.optionalPractice)return;
+ FG.learning.dispose();practiceSubject=subject;loadLab();
 }
 function loadLab(){
+ if(practiceOwner!==FG.store.current().id){practiceOwner=FG.store.current().id;practiceSubject=FG.learning.subject;}
  renderLabReport();renderLabSubjectPicker();
  if(FG.store.loadError){$('lab-question').textContent=FG.store.loadError;$('lab-controls').replaceChildren();return}
  $('lab-question').replaceChildren();
  const button=document.createElement('button');button.id='lab-next';button.className='btn primary';setIconLabel(button,'play','Start practicing');button.onclick=nextLab;
  $('lab-controls').replaceChildren(button);
 }
-function renderLabReport(){FG.learning.renderReport($('skill-report'),FG.store.current(),FG.learning.subject);}
+function renderLabReport(){FG.learning.renderReport($('skill-report'),FG.store.current(),practiceSubject);}
 function nextLab(){
  $('lab-controls').replaceChildren();
- FG.learning.mount($('lab-question'),{profile:FG.store.current(),context:{gameId:FG.learning.subject==='language'?'language-lab':'math-lab',projectId:FG.learning.subject==='language'?'language-lab':'math-lab',mode:'both',opportunity:'practice'},mode:'both',legacyIds:false,onLeave:()=>$('homeBtn').click(),onSave:renderLabReport,onComplete:()=>{
+ FG.learning.mount($('lab-question'),{profile:FG.store.current(),practiceSubject,context:{gameId:practiceSubject==='language'?'language-lab':'math-lab',projectId:practiceSubject==='language'?'language-lab':'math-lab',mode:'both',opportunity:'practice'},mode:'both',legacyIds:false,onLeave:()=>$('homeBtn').click(),onSave:renderLabReport,onComplete:()=>{
    renderLabReport();renderLabSubjectPicker();const b=document.createElement('button');b.id='lab-next';b.className='btn primary';setIconLabel(b,'retry','Try another');b.onclick=nextLab;$('lab-controls').replaceChildren(b);b.focus();
  }});renderLabSubjectPicker();
 }
@@ -168,7 +172,7 @@ function bind(){
  // startup recovery checks. It owns all source replacement and rollback.
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bind();profiles();page('home')});else{bind();profiles();page('home')}
-FG.app={page,openGame:gameOpen,refreshProfiles:profiles};
+FG.app={page,openGame:gameOpen,refreshProfiles:profiles,choosePracticeSubject:selectLabSubject};
 // Adult entry/expiry uses the profile event without the family chooser's callback.
 // Refresh original controls as well as reports so no prior learner's values remain.
 window.addEventListener('factory-profile',loadParent);

@@ -129,28 +129,31 @@ export function installArtStudio(host:Host){
     reopenError.tabIndex=-1;
     reopenError.setAttribute('role','alert');
     const sketch=item.mime==='image/png'?readSketch(item.bytes):null;
-    if(sketch || (item.mime==='image/png' && hasCrayonSource(item.bytes)))actions.append(button('Keep drawing','edit',async()=>{
-      const active=()=>current(captured,run) && selected===id && !pane.hidden;
-      let kept=false;
-      const saved=(result:Drawing)=>{kept=true;return showKeptDrawing(result,captured,run);};
-      let editor:HTMLDialogElement|undefined;
-      if(!active())return;
-      reopenError.remove();
-      try{
-        if(sketch){
-          const renderMode=await verifySketchPixels(item.bytes,sketch);
-          if(active())editor=await drawOnTablet(captured,saved,()=>current(captured,run),{item,sketch,renderMode});
-        }else editor=await editLegacyCrayons(captured,item,saved,active);
-      }catch(error){
-        if(!valid() || pane.hidden)return;
-        reopenError.textContent=error instanceof Error?error.message:'This drawing could not reopen.';
-        tools.before(reopenError);
-        tools.open=true;
-        reopenError.focus();
-        return;
-      }
-      editor?.addEventListener('close',()=>{if(!kept&&current(captured,run))void refresh();},{once:true});
-    }));
+    if(sketch || (item.mime==='image/png' && hasCrayonSource(item.bytes))){
+      const keepDrawing=button('Keep drawing','edit',async()=>{
+        const active=()=>current(captured,run) && selected===id && !pane.hidden;
+        let kept=false;
+        const saved=(result:Drawing)=>{kept=true;return showKeptDrawing(result,captured,run);};
+        let editor:HTMLDialogElement|undefined;
+        if(!active())return;
+        reopenError.remove();
+        try{
+          if(sketch){
+            const renderMode=await verifySketchPixels(item.bytes,sketch);
+            if(active())editor=await drawOnTablet(captured,saved,()=>current(captured,run),{item,sketch,renderMode});
+          }else editor=await editLegacyCrayons(captured,item,saved,active);
+        }catch(error){
+          if(!valid() || pane.hidden)return;
+          reopenError.textContent=error instanceof Error?error.message:'This drawing could not reopen.';
+          (keepDrawing.closest('.art-kept-main')??actions).after(reopenError);
+          tools.open=true;
+          reopenError.focus();
+          return;
+        }
+        editor?.addEventListener('close',()=>{if(!kept&&current(captured,run))void refresh();},{once:true});
+      });
+      keepDrawing.id='artKeepDrawing';actions.append(keepDrawing);
+    }
     const movementSaved=async()=>{if(current(captured,run)){await showKeptDrawing(item,captured,run,false);status('Picture and movement saved in My Art.');}};
     const advancedMovement=async(rigId?:string)=>{const editor=await openDrawingLab(captured,item,savedId=>host.openCar(savedId,()=>current(captured,run)),{startWithParts:true,...(rigId && !usesOriginalSprite(versions.find(r=>r.id===rigId)?.assembly.motion)?{rigId}:{}),isCurrent:()=>current(captured,run),onSaved:movementSaved});editor?.addEventListener('close',()=>{if(current(captured,run))void refresh();},{once:true});};
     const editMovement=async(rigId?:string)=>{
@@ -255,7 +258,10 @@ export function installArtStudio(host:Host){
       card?.scrollIntoView({behavior:'auto',block:'center'});card?.focus({preventScroll:true});
     },true);done.dataset.artDone='';
     move.classList.remove('art-primary');
-    const main=node('div','art-kept-main');main.append(done,move);
+    const main=node('div','art-kept-main'),keepDrawing=pane.querySelector<HTMLButtonElement>('#artKeepDrawing');
+    main.append(done);
+    if(keepDrawing)main.append(keepDrawing);
+    else main.append(move);
     const background=node('details','art-kept-background');background.append(node('summary','','Background'));
     if(saved.pictureTransform && saved.sourceId){
       const parentId=saved.sourceId,parentHash=saved.sourceSha256;
@@ -268,10 +274,12 @@ export function installArtStudio(host:Host){
     }
     const fix=button('Fix background','edit',async()=>{await editBackground(captured,saved,result=>showKeptDrawing(result,captured,run,false),()=>current(captured,run));});
     fix.dataset.fixBackground='';background.append(fix);
-    options.append(node('h3','','Saved!'),main,background);
+    options.append(node('h3','','Saved!'),main);
+    if(keepDrawing)options.append(move);
+    options.append(background);
     pane.classList.add('is-kept');
     page.classList.add('art-saved-view');
-    // Returning to the canvas and placing this picture are secondary choices.
+    // Continuing the drawing stays beside Done; other destinations stay optional.
     const more=pane.querySelector('.art-more-choices'),remaining=pane.querySelector('.art-detail-actions');
     if(more&&remaining)for(const child of Array.from(remaining.children))more.append(child);
     preview.after(options);

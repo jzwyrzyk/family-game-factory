@@ -466,7 +466,7 @@ async function installReceiptFixture(page) {
     await page.click('#creationCloseActor');
     mark('Add your Pal preserves existing scene actors/scripts and background refresh preserves the art picker');
 
-    phase = 'real learning, delegated Pal hint and collection navigation guard';
+    phase = 'optional Practice navigation, real learning and delegated Pal hint';
     await pacingFixture(page); await page.click('#creationRun'); await page.click('#creationTapActor');
     await page.waitForFunction(() => FG.creation.snapshot()?.status === 'running');
     await navigate(page,'#studioNavPowers');
@@ -475,11 +475,23 @@ async function installReceiptFixture(page) {
     const paused = await snapshot(page);
     assert.equal(paused.status, 'paused', 'Leaving the running scene for learning pauses its engine');
     await page.waitForTimeout(150); assert.equal((await snapshot(page)).timeMs, paused.timeMs);
-    const helpedId = await page.evaluate(() => FG.learning.activeAttemptId);
+    const practiceGems = await gems(page);
+    const journeyInterruptedId = await page.evaluate(() => FG.learning.activeAttemptId);
     await navigate(page,'#studioNavJourney');
-    assert.equal(await page.locator('#page-jems-journey').isVisible(), false, 'My Journey keeps the open learning activity');
+    await page.locator('#page-jems-journey').waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => FG.learning.active), false, 'My Journey leaves optional Practice without requiring an answer');
+    const journeyInterrupted = await page.evaluate(id => FG.store.current().learning.attempts.find(attempt => attempt.id === id), journeyInterruptedId);
+    assert.equal(journeyInterrupted.outcome, 'interrupted'); assert.equal(journeyInterrupted.answers.length, 0);
+    await navigate(page,'#studioNavPowers'); await page.click('#lab-next'); await activeMath(page).waitFor({ state: 'visible' });
+    const palsInterruptedId = await page.evaluate(() => FG.learning.activeAttemptId);
     await page.evaluate(() => FG.pals.open());
-    assert.equal(await page.locator('#page-jems-pals').isVisible(), false, 'The open learning activity cannot be escaped through the collection');
+    await page.locator('#page-jems-pals').waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => FG.learning.active), false, 'My Pals also leaves optional Practice');
+    const palsInterrupted = await page.evaluate(id => FG.store.current().learning.attempts.find(attempt => attempt.id === id), palsInterruptedId);
+    assert.equal(palsInterrupted.outcome, 'interrupted'); assert.equal(palsInterrupted.answers.length, 0);
+    await page.evaluate(() => FG.rewards.refresh()); assert.equal(await gems(page), practiceGems, 'Unanswered optional attempts cannot award gems');
+    await navigate(page,'#studioNavPowers'); await page.click('#lab-next'); await activeMath(page).waitFor({ state: 'visible' });
+    const helpedId = await page.evaluate(() => FG.learning.activeAttemptId);
     assert.equal(await activeMath(page).isVisible(), true);
     assert.equal(await page.evaluate(() => FG.learning.activeAttemptId), helpedId);
     assert.equal(await page.locator('#studioPalCameo').isVisible(), false);

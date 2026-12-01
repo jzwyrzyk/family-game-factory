@@ -25,7 +25,7 @@ const subjectFor = (profile:LearnerProfile):'math'|'language' => profile.learnin
 export function installLearningHost() {
   const FG=(window as any).FG;
   const sessionId=crypto.randomUUID();
-  let active:Activity|null=null, activeOwner='', generation=0;
+  let active:Activity|null=null, activeOwner='', generation=0, activePractice=false;
   // A fully unanswered checkpoint remains a learning obligation. Returning to
   // another game must not turn the old budget receipt into a ten-minute bypass.
   type BudgetReceipt={profile:LearnerProfile;attemptId:string;at:number;subject:'math'|'language'};
@@ -57,7 +57,7 @@ export function installLearningHost() {
   function dispose(){
     generation++;
     const previous=active,receipt=activeBudget;
-    active=null;activeOwner='';activeBudget=null;
+    active=null;activeOwner='';activeBudget=null;activePractice=false;
     previous?.dispose('interrupted');
     if(previous&&receipt)refundUnanswered(receipt);
     window.dispatchEvent(new CustomEvent('factory-learning-active',{detail:false}));
@@ -65,9 +65,15 @@ export function installLearningHost() {
   function mount(target:HTMLElement, options:any) {
     assertRewardSourceWritable();
     if(FG.store.loadError)throw Error(FG.store.loadError);
-    dispose();const own=++generation,profile=options.profile||FG.store.current(),subject=subjectFor(profile);activeOwner=profile.id||'';
+    dispose();const own=++generation,profile=options.profile||FG.store.current();
+    // Optional Practice owns its local subject choice. It never changes the
+    // parent's saved subject or grants a compulsory game checkpoint an override.
+    activePractice=options.context?.opportunity==='practice';
+    const practiceSubject=activePractice?options.practiceSubject:undefined;
+    if(practiceSubject!==undefined&&practiceSubject!=='math'&&practiceSubject!=='language')throw Error('Choose Math or English.');
+    const subject=practiceSubject??subjectFor(profile);activeOwner=profile.id||'';
     window.dispatchEvent(new CustomEvent('factory-learning-active',{detail:true}));
-    try{active=(subjectFor(profile)==='language'?mountLanguageActivity:mountMathActivity)(target,{
+    try{active=(subject==='language'?mountLanguageActivity:mountMathActivity)(target,{
       ...options,profile,context:{sessionId,...options.context},
       onSave:(attempt:Attempt|LanguageAttempt)=>{
         if(profile.id!==FG.store.current().id)return;
@@ -94,11 +100,11 @@ export function installLearningHost() {
       },
       onComplete:(result:any)=>{
         if(own!==generation||activeOwner!==FG.store.current().id)return;
-        active=null;activeOwner='';activeBudget=null;
+        active=null;activeOwner='';activeBudget=null;activePractice=false;
         window.dispatchEvent(new CustomEvent('factory-learning-active',{detail:false}));
         options.onComplete(result);
       },
-    });}catch(error){active=null;activeOwner='';generation++;window.dispatchEvent(new CustomEvent('factory-learning-active',{detail:false}));throw error;}
+    });}catch(error){active=null;activeOwner='';activePractice=false;generation++;window.dispatchEvent(new CustomEvent('factory-learning-active',{detail:false}));throw error;}
     return active;
   }
   function checkpoint(target:HTMLElement,context:LearningContext,onComplete:(result:any)=>void,options:{roundId?:string;legacyIds?:boolean;challenge?:boolean;onLeave?:()=>void;leaveLabel?:string}={}) {
@@ -152,5 +158,5 @@ export function installLearningHost() {
     mathReport:()=>report(FG.store.current()),selectItem,
     get subject(){return subjectFor(FG.store.current());},get skills(){return subjectFor(FG.store.current())==='language'?LANGUAGE_SKILLS:SKILLS;},mathSkills:SKILLS,languageSkills:LANGUAGE_SKILLS,selectLanguageItem,reportLanguage,
     setSubject:(subject:'math'|'language')=>{if(active)throw Error('Finish this activity before switching subjects.');return FG.store.choosePracticeSubject(subject);},
-     get active(){return !!active;},get activeAttemptId(){return active?.attemptId||null;},get activeItem(){return active?.item||null;}};
+     get active(){return !!active;},get optionalPractice(){return !!active&&activePractice;},get activeAttemptId(){return active?.attemptId||null;},get activeItem(){return active?.item||null;}};
 }

@@ -43,7 +43,8 @@ async function mismatch(page,complete,format){
   const warning=page.locator('#artDetails').getByRole('alert');
   await warning.waitFor({state:'visible'});
   assert.match(await warning.textContent(),/could not reopen exactly\. You can still download your picture\./);
-  assert.ok(await warning.evaluate(node=>node===document.activeElement),'a rejected reopen is visible at the picture tools');
+  assert.ok(await warning.evaluate(node=>node===document.activeElement),'a rejected reopen receives focus');
+  assert.ok(await warning.evaluate(node=>Boolean(node.previousElementSibling?.querySelector('#artKeepDrawing'))),'the explanation is beside Keep drawing, before optional tools');
   assert.ok(await page.locator('#artDetails .art-detail-tools').evaluate(node=>node.open));
   const downloadEvent=page.waitForEvent('download');
   await page.getByRole('button',{name:'Download original picture',exact:true}).click();

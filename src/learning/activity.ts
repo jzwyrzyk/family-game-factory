@@ -4,7 +4,7 @@ import {createLearningWorkspace} from './workspace/shell';
 import {earlyInstruction} from './early/audio';
 import {mountEarlyMath} from './early/render';
 import {isEarlyGrade} from './grades';
-import { profileGrade, beginAttempt, finishAttempt, selectItem, submitAnswer, useHint, type Attempt } from './engine';
+import { profileGrade, beginAttempt, finishAttempt, selectItem, submitAnswer, useHint, useVisualModel, type Attempt } from './engine';
 import type { LearnerProfile, LearningContext, LearningMode, MathItem } from './types';
 import { interactionKind, renderMathVisual } from './visuals';
 import {createReadAloudControl} from '../speech/read-aloud-control';
@@ -38,6 +38,21 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
 function button(text: string, className?: string): HTMLButtonElement {
   const node = el('button', className, text); node.type = 'button'; return node;
 }
+const textArithmeticSkills: Record<string, readonly string[]> = {
+  add: ['g1-add-10','g1-add-20','g1-add-tens','g2-add-100','g2-add-1000','g3-add-subtract','g4-add-subtract'],
+  subtract: ['g1-subtract-10','g1-subtract-20','g1-subtract-tens','g2-subtract-100','g2-subtract-1000','g3-add-subtract','g4-add-subtract'],
+  multiply: ['g3-multiply','g3-multiply-tens','g4-multiply','g3-mass-volume'],
+  divide: ['g3-divide'],
+};
+/** These authored templates state every operand in the question. Their picture
+ * is optional support, unlike counting, fraction, clock, chart or shape givens. */
+function supplementalArithmeticForm(item: MathItem): 'symbolic'|'story'|undefined {
+  if(isEarlyGrade(item.grade) || item.answerKind!=='number' || !item.visual
+    || !['ten-frame','number-line','array','groups','place-value'].includes(item.visual.kind)
+    || !textArithmeticSkills[String(item.parameters.operation)]?.includes(item.skillId)
+    || !Number.isFinite(item.parameters.a) || !Number.isFinite(item.parameters.b))return;
+  return item.skillId==='g3-mass-volume' ? 'story' : 'symbolic';
+}
 /**
  * One host-owned learning opportunity. Both input paths submit the same item and
  * attempt, so changing representation cannot create duplicate learning credit.
@@ -49,8 +64,8 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   const initial = options.item || selectItem(options.profile, options.context);
   const kind = interactionKind(initial);
   const availableModel = planMathModel(initial);
-  // A checkpoint keeps its authored representation. A symbolic checkpoint can
-  // offer a model after a recorded hint, without relabeling symbolic evidence.
+  // A symbolic checkpoint offers a model after a recorded hint. An authored
+  // visual item can offer its own model, tracking optional arithmetic below.
   const quantityFallback = mode !== 'checkpoint' && !isEarlyGrade(initial.grade) && kind==='quantity'
     ? {kind:'blocks', role:'answer'} as const : undefined;
   const plan = mode !== 'checkpoint' || initial.representation==='visual' ? availableModel ?? quantityFallback : undefined;
@@ -58,10 +73,11 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   const optionalBlocks = !!plan && plan.kind !== 'blocks' && kind === 'quantity'
     && !isEarlyGrade(initial.grade) && mode !== 'checkpoint' && !options.challenge;
   const explorationWithBlocks = optionalBlocks && plan.role === 'explore';
-  // A quantity/fraction construction is an actual mathematical representation,
-  // not evidence of unaided symbolic recall. Choice tiles retain the item form.
-  const item: MathItem = !isEarlyGrade(initial.grade) && mode !== 'checkpoint' && plan
-    ? {...initial, id: `${initial.id}:constructed`, representation: 'visual'} : initial;
+  const supplementalVisual = supplementalArithmeticForm(initial);
+  const item: MathItem = supplementalVisual ? {...initial,representation:supplementalVisual} : initial;
+  // Charts, assessed shapes and early composition are the question itself.
+  // Other models are optional tools; ordinary entry starts with the answer.
+  const requiredModel = !!plan && (isEarlyGrade(item.grade) || plan.kind==='chart' || plan.kind==='shapes');
   const attempt = beginAttempt(options.profile, item, {...options.context, mode});
   let disposed = false, done = false, locked = false, errors = 0, hintDepth = 0;
   let completionTimer: ReturnType<typeof setTimeout> | undefined;
@@ -94,12 +110,20 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   tabs.append(typeTab,buildTab);
   if (optionalBlocks && constructsAnswer) tabs.append(alternativeBlocks);
   tabs.hidden=!optionalBlocks && (!constructsAnswer || !(mode==='both'||(mode==='checkpoint'&&plan)));
-  shell.work.append(tabs);
   const answerArea=el('div','math-answer-area'),interactionArea=el('div','math-interaction-area');
   const blockAnswer = el('div','math-block-answer');
   blockAnswer.hidden = true;
-  shell.work.append(interactionArea,answerArea);
-  if (optionalBlocks) shell.work.append(blockAnswer);
+  const modelTools = supplementalVisual || plan && !requiredModel ? el('details','learning-tool math-model-tools') : null;
+  if(modelTools){
+    modelTools.append(el('summary',undefined,'Math tools'));
+    if(supplementalVisual)modelTools.append(shell.stimulus);
+    modelTools.append(tabs,interactionArea);
+    if(optionalBlocks)modelTools.append(blockAnswer);
+    shell.work.append(answerArea,modelTools);
+  }else{
+    shell.work.append(tabs,interactionArea,answerArea);
+    if(optionalBlocks)shell.work.append(blockAnswer);
+  }
   feedback.id=options.legacyIds?'math-feedback':`${prefix}-feedback`;
   const support=el('div','math-support-actions'),hintButton=button('Give me a hint'),showButton=button('Show me how');
   hintButton.dataset.action='hint';showButton.dataset.action='show-solution';
@@ -161,7 +185,7 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
     if(completionTimer)clearTimeout(completionTimer);
     finishAttempt(options.profile,attempt.id,outcome==='shown'?'shown':'completed');save();
     root.querySelectorAll<HTMLButtonElement|HTMLInputElement>('button,input').forEach(node=>node.disabled=true);
-    options.onComplete({independent,outcome,attemptId:attempt.id,item,mode});
+    options.onComplete({independent,outcome,attemptId:attempt.id,item:attempt.item,mode});
   }
   function showWorked() {
     if(disposed||done||locked)return;
@@ -232,11 +256,16 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   if(!early && !options.challenge) shell.tools.append(createScratchpad(listeners.signal));
   on(form,'submit',event=>{event.preventDefault();submit(input.value);});answerArea.append(form);
 
-  if(plan) {
+  function mountModel() {
+    if((supplementalVisual || plan && !early && mode!=='checkpoint') && attempt.item.representation!=='visual'){
+      useVisualModel(options.profile,attempt.id);save();
+    }
+    if(!plan || interactionArea.childElementCount)return;
     mountMathModel(interactionArea,item,plan,{submit,isLocked:()=>locked||disposed||done,signal:listeners.signal});
   }
   function setPath(interactive:boolean, useBlocks = explorationWithBlocks && interactive) {
-    interactionArea.hidden = explorationWithBlocks ? false : !interactive || !plan || useBlocks;
+    const toolsVisible = !modelTools || modelTools.open;
+    interactionArea.hidden = !toolsVisible || (explorationWithBlocks ? false : !interactive || !plan || useBlocks);
     answerArea.hidden = useBlocks || interactive && constructsAnswer;
     blockAnswer.hidden = !useBlocks;
     if (useBlocks && !blockAnswer.childElementCount) {
@@ -254,15 +283,22 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   }
   on(alternativeBlocks,'click',()=>{setPath(true,true);returnToAnswer();});
   on(typeTab,'click',()=>{setPath(false);returnToAnswer();});on(buildTab,'click',()=>{setPath(true);returnToAnswer();});
-  // Showing the model first makes visual-form evidence truthful in both mode,
-  // even when the child later chooses the written response for the same item.
-  setPath(!explorationWithBlocks && (mode!=='checkpoint'||plan?.role==='explore'));
+  if(modelTools){
+    on(modelTools,'toggle',()=>{
+      if(disposed||done||locked)return;
+      if(modelTools.open){mountModel();setPath(!explorationWithBlocks);}
+      else setPath(false);
+    });
+    setPath(false);
+  }else{
+    mountModel();setPath(!explorationWithBlocks && (mode!=='checkpoint'||plan?.role==='explore'));
+  }
   // A question is the entry point, including on touch devices. Focusing a text
   // input here would open the software keyboard before the child can read it.
   focusQuestion();
 
   return {
-    item, attemptId:attempt.id, focus:focusQuestion,
+    get item(){return attempt.item;}, attemptId:attempt.id, focus:focusQuestion,
     dispose(reason:'interrupted'='interrupted') {
       if(disposed)return;disposed=true;if(completionTimer)clearTimeout(completionTimer);listeners.abort();questionReading.dispose();hintReading.dispose();
       if(!done){finishAttempt(options.profile,attempt.id,reason);save();}

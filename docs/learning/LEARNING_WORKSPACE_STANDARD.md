@@ -1,6 +1,6 @@
 # Jems learning workspace
 
-A child should be able to try an idea, change it, check their work and get back to the game. The trusted host presents one activity from the family's selected subject. The largest element should be what the child reads, studies or changes. The question, controls, feedback and return action belong to that activity for its entire lifetime.
+A child should be able to try an idea, change it, check their work and get back to the game. The trusted host presents one activity from the family's selected game subject or the child's local choice in optional Practice. The largest element should be what the child reads, studies or changes. The question, controls, feedback and return action belong to that activity for its entire lifetime.
 
 ## Design references
 
@@ -25,6 +25,14 @@ Allow one natural scroll direction through long tasks. In fullscreen the trusted
 ## Shared implementation
 
 Both subject controllers call [createLearningWorkspace](../../src/learning/workspace/shell.ts). Its inputs are the subject, profile grade, question heading, captured owner, trusted game identity, optional return action and activity abort signal. It owns heading, navigation and narration slots, task, optional tools, live feedback, help and Pal presentation. Each controller binds its existing narrator and assistance lifecycle to those slots. [Math activity](../../src/learning/activity.ts) · [English activity](../../src/language/activity.ts)
+
+### Minimal defaults and optional Practice
+
+The [December 1 owner feedback](../decisions/2026-12-01-practice-choice-and-minimal-tools.md) makes ordinary Math start with its question, required givens, answer entry and Check. Math tools, the optional number pad and scratchpad start collapsed. A positive skill/operation allowlist also folds supplemental arithmetic pictures when the question already states every operand; it does not use prompt-text matching. Opening Math tools reveals that picture and mounts the relevant model once; closing and reopening preserves the current answer and model edits. Visual counting, fractions, clocks, assessed charts, shape inspection and early tasks retain necessary givens immediately. Help, narration and exit remain available.
+
+A symbolic answer entered without opening a model keeps symbolic evidence. An allowlisted arithmetic item with a hidden supplemental picture starts with its actual symbolic or story form. Revealing the picture or optional model records visual representation on the same open attempt, preserving its admitted item/fact identity, earlier responses and hints. Reclosing the tool cannot restore a claim of unaided symbolic work. A disclosure itself earns no response, completion or reward. Originally symbolic compulsory checkpoints retain their recorded-hint pathway; an authored-visual arithmetic checkpoint tracks disclosure of its own picture.
+
+Practice always displays usable Math and English choices before Start practicing, including profiles whose game setting selects one subject. This choice is local to Practice and never rewrites `learningSubject`, `allowSubjectSwitch`, grade or learning difficulty. A subject change or actual navigation may interrupt optional Practice without submitting an answer or inventing correct/incorrect credit. Opening a help overlay retains the same active attempt. Required game checkpoints retain their existing guards, exits and unanswered-budget policy.
 
 ## Attempt and assistance contract
 
@@ -103,4 +111,4 @@ Run `npm run review:build` and open `dist-review/jems-ui-review.html`. The Page 
 5. Include clickable synthetic review cases, before/after renders and the specific evidence limits. Check phone 320×667 and 390×844, tablet 768×1024 and 1024×768, short landscape 844×390, desktop 1366×768 and a larger desktop. Check zoom, touch, focus, fullscreen and reduced motion. Inspect palette, art, diagram labels, clipping and how the primary action is reached.
 6. Record the candidate source, build and results in the PR. Physical devices, supervised observations, owner acceptance, hosted TEST, merge and production verification each require their own evidence. The offline HTML is available for review under the existing preview workflow. [UI review](../ui-review/README.md) · [Delivery process](../development/DEV-TEST-PROD.md)
 
-Practice opens from My Games and Menu and waits for **Start practicing** even if the grown-up allows only one subject. The newly focused question must remain fully in view and receive pointer hit testing at its center. When an English question would open below the fold, its passage or construction area begins on the same screen. Both subject journeys exercise this through the real application navigation, including a phone viewport.
+Practice opens from My Games and Menu, offers **Math** and **English**, and waits for **Start practicing**. The newly focused question must remain fully in view and receive pointer hit testing at its center. When an English question would open below the fold, its passage or construction area begins on the same screen. Both subject journeys exercise this through the real application navigation, including a phone viewport.

@@ -617,7 +617,7 @@ export async function installStudio(){
  }
  updateProfile();
  function focusView(target:HTMLElement){if(!target.isConnected||target.closest('[hidden],.hidden,[inert]'))return;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'});}
- function guardMath(){if(!FG.learning.active)return false;status('Your learning activity is still here. Finish it, or choose My Games to leave.');FG.learning.focus?.();return true;}
+ function guardMath(){if(!FG.learning.active||FG.learning.optionalPractice)return false;status('Your learning activity is still here. Finish it, or choose My Games to leave.');FG.learning.focus?.();return true;}
  function readyExperiment(s:StudioSession){return readyGuidedExperiment(s);}
  function refreshStudioGuide(){
   if(notebookOwner!==owner()){studioGuideHost.hidden=true;return;}
@@ -924,9 +924,10 @@ export async function installStudio(){
  }
  async function openPractice(subject?:'math'|'language'){
   if(guardMath())return;stopSpeech();(await flushDraft());(await FG.creation?.flush());
-  // The existing learning host enforces the grown-up's allowed subject choices.
-  if(subject&&FG.learning.subject!==subject)FG.learning.setSubject(subject);
-  refreshLearningChoice();hideJourney();disposeGame();FG.app.page('lab');route='other';if(!FG.learning.active)focusView($('jemsPowersTitle'));
+  refreshLearningChoice();hideJourney();disposeGame();FG.app.page('lab');
+  // Optional Practice uses a local choice at the parent's existing grade.
+  if(subject)FG.app.choosePracticeSubject(subject);
+  route='other';if(!FG.learning.active)focusView($('jemsPowersTitle'));
  }
  async function openRewardActivity(activity:RewardsActivity){
   if(activity==='making'){(await newIdea());return;}

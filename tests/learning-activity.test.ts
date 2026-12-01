@@ -130,6 +130,10 @@ test('a multiplication array and a child-built base-ten answer share the same at
   try {
     const root=page.locator('.math-activity');
     const id=await root.getAttribute('data-attempt-id');
+    assert.equal(await page.locator('.math-model').count(),0,'the optional model is lazy');
+    assert.ok(await page.locator('#math-answer').isVisible());
+    await page.getByText('Math tools',{exact:true}).click();
+    await page.locator('.math-model').first().waitFor({state:'visible'});
     assert.ok(await page.locator('[data-model="arrays"]').isVisible());
     assert.ok(await page.locator('#math-answer').isVisible());
     await page.getByRole('button',{name:'Build an answer',exact:true}).click();
@@ -154,6 +158,8 @@ test('a multiplication array and a child-built base-ten answer share the same at
 test('interaction mode constructs a quantity without pre-filling the answer',async()=>{
   const item=generateItem('g2-hundreds',{random:()=>0});
   const page=await mount(item,'interaction');try{
+    await page.getByText('Math tools',{exact:true}).click();
+    await page.locator('.math-model').first().waitFor({state:'visible'});
     assert.equal(await page.locator('.math-built-number').textContent(),'0');
     assert.equal(await page.locator('#math-answer').isVisible(),false);
     await page.locator('button[data-place="100"][data-delta="1"]').click();
@@ -166,6 +172,8 @@ test('interaction mode constructs a quantity without pre-filling the answer',asy
 
 test('fraction construction is checked mathematically and keeps a single attempt across views',async()=>{
   const item=generateItem('g3-unit-fraction',{random:()=>0,representation:'symbolic'}),page=await mount(item,'both');try{
+    await page.getByText('Math tools',{exact:true}).click();
+    await page.locator('.math-model').first().waitFor({state:'visible'});
     await page.getByRole('button',{name:'Build an answer',exact:true}).click();
     assert.equal(await page.locator('.math-built-number').textContent(),'0/2');
     await page.locator('[data-fraction-part=numerator][data-delta="1"]').click();
@@ -270,6 +278,8 @@ test('Math question and help share explicit read-aloud without reading the answe
 test('given counters retain a visible painted area inside the composed ten-frame',async()=>{
   const item=generateItem('g1-make-ten',{random:()=>.41}),page=await mount(item,'both');
   try{
+    await page.getByText('Math tools',{exact:true}).click();
+    await page.locator('.math-model').first().waitFor({state:'visible'});
     const counters=await page.locator('.model-counter.given').evaluateAll(nodes=>nodes.map(node=>{
       const bounds=node.getBoundingClientRect();
       return {width:bounds.width,height:bounds.height,image:getComputedStyle(node).backgroundImage};
@@ -280,4 +290,100 @@ test('given counters retain a visible painted area inside the composed ten-frame
       assert.match(counter.image,/learning-counters/);
     }
   }finally{await page.close();}
+});
+
+test('ordinary Math starts with entry; disclosed tools preserve work and actual representation',async()=>{
+  const page=await mount(multiply(),'both');
+  try{
+    const first=(await evidence(page)).profile.learning.attempts[0];
+    assert.equal(first.item.representation,'symbolic');
+    assert.equal(await page.locator('.math-model').count(),0);
+    assert.equal(await page.locator('.learning-keypad').evaluate((node:HTMLDetailsElement)=>node.open),false);
+    assert.equal(await page.locator('#math-answer').getAttribute('inputmode'),'decimal');
+    await page.fill('#math-answer','5');
+    const toggle=page.locator('.math-model-tools > summary');
+    await toggle.click();
+    await page.locator('.math-model').first().waitFor({state:'visible'});
+    assert.equal((await evidence(page)).profile.learning.attempts[0].item.representation,'visual');
+    await page.getByRole('button',{name:'Build an answer',exact:true}).click();
+    await page.locator('button[data-place="10"][data-delta="1"]').click();
+    await toggle.click();
+    await page.locator('#math-answer').waitFor({state:'visible'});
+    assert.equal(await page.locator('#math-answer').inputValue(),'5');
+    assert.equal(await page.locator('#math-answer').isVisible(),true);
+    await toggle.click();
+    await page.getByRole('button',{name:'Build an answer',exact:true}).click();
+    assert.equal(await page.locator('.math-built-number').textContent(),'10');
+    const current=(await evidence(page)).profile.learning.attempts;
+    assert.equal(current.length,1);assert.equal(current[0].id,first.id);
+    assert.equal(current[0].answers.length,0);assert.equal(current[0].hintLevel,0);
+  }finally{await page.close();}
+});
+
+test('answering with closed tools keeps symbolic evidence and necessary charts remain visible',async()=>{
+  const page=await mount(multiply(),'both');
+  try{
+    await page.fill('#math-answer','56');await page.click('#math-submit');
+    await page.waitForFunction(()=>(window as any).results.length===1);
+    const attempt=(await evidence(page)).profile.learning.attempts[0];
+    assert.equal(attempt.item.representation,'symbolic');assert.equal(attempt.independent,true);
+  }finally{await page.close();}
+  const item=generateItem('g2-data',{random:()=>.3,representation:'visual'});
+  const chartPage=await mount(item,'both');
+  try{assert.equal(await chartPage.locator('[data-model="chart"]').isVisible(),true);}
+  finally{await chartPage.close();}
+});
+
+test('redundant arithmetic pictures begin collapsed and disclosure records the same visual attempt',async()=>{
+  const cases: {item:MathItem;mode:LearningMode;form:'symbolic'|'story'}[] = [
+    {item:generateItem('g1-add-20',{factId:'add:16:1',representation:'visual',random:()=>0}),mode:'both',form:'symbolic'},
+    {item:generateItem('g1-add-tens',{representation:'visual',random:()=>0}),mode:'checkpoint',form:'symbolic'},
+    {item:generateItem('g3-mass-volume',{representation:'visual',random:()=>0}),mode:'both',form:'story'},
+  ];
+  for(const {item,mode,form} of cases){
+    const page=await mount(item,mode);
+    try{
+      const first=(await evidence(page)).profile.learning.attempts[0];
+      assert.equal(first.item.id,item.id);assert.equal(first.item.representation,form);
+      assert.equal(item.representation,'visual','presentation does not mutate the authored item');
+      const picture=page.locator('.math-model-tools .math-visual');
+      assert.equal(await picture.count(),1);assert.equal(await picture.isVisible(),false);
+      assert.equal(await page.locator('.math-model').count(),0);
+      assert.equal(await page.locator('#math-answer').isVisible(),true);
+      await page.fill('#math-answer',String(item.answer));
+      const toggle=page.locator('.math-model-tools > summary');
+      await toggle.click();await picture.waitFor({state:'visible'});
+      await page.waitForFunction(()=>(window as any).profile.learning.attempts[0].item.representation==='visual');
+      await toggle.click();await page.locator('#math-answer').waitFor({state:'visible'});
+      const disclosed=(await evidence(page)).profile.learning.attempts[0];
+      assert.equal(disclosed.id,first.id);assert.equal(disclosed.item.id,item.id);
+      assert.equal(disclosed.answers.length,0);assert.equal(disclosed.hintLevel,0);
+      assert.equal(await page.locator('#math-answer').inputValue(),String(item.answer));
+      await page.click('#math-submit');await page.waitForFunction(()=>(window as any).results.length===1);
+      const completed=(await evidence(page)).profile.learning.attempts;
+      assert.equal(completed.length,1);assert.equal(completed[0].item.representation,'visual');
+      assert.equal(completed[0].answers.length,1);assert.equal(completed[0].independent,true);
+    }finally{await page.close();}
+  }
+});
+
+test('closed arithmetic pictures earn only the entry form while essential visual givens remain visible',async()=>{
+  const arithmetic=generateItem('g1-add-20',{factId:'add:16:1',representation:'visual',random:()=>0});
+  const page=await mount(arithmetic,'checkpoint');
+  try{
+    await page.fill('#math-answer','17');await page.click('#math-submit');
+    await page.waitForFunction(()=>(window as any).results.length===1);
+    const profile=(await evidence(page)).profile;
+    assert.equal(profile.learning.attempts[0].item.representation,'symbolic');
+    assert.deepEqual(profile.learning.facts[arithmetic.factId!].independentForms,['symbolic']);
+  }finally{await page.close();}
+  for(const skill of ['g1-time','g1-halves-quarters','g2-arrays']){
+    const item=generateItem(skill,{representation:'visual',random:()=>0});
+    const visualPage=await mount(item,'both');
+    try{
+      assert.equal(await visualPage.locator('.workspace-stimulus .math-visual').isVisible(),true,skill);
+      assert.equal(await visualPage.locator('.math-model-tools .math-visual').count(),0,skill);
+      assert.equal((await evidence(visualPage)).profile.learning.attempts[0].item.representation,'visual',skill);
+    }finally{await visualPage.close();}
+  }
 });
