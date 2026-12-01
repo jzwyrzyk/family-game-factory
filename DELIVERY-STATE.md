@@ -1,5 +1,29 @@
 # Jems delivery state
 
+## December 1 · DEV release evidence for PR #276
+
+The protected application merge is `da181678b59aaa522bf20342a326743db97de724` from PR #276. DEV qualification came from protected PR #277 at `30ca2520ead78759362ac8d48fa4c4123d8dfa3b`. The application’s first main push passed all six required contexts and the full 14 suites and 153 commands. The trusted-device job passed the required parent and WebKit journeys. The TEST controller recorded the hold and skipped nine downstream jobs. [Application](https://github.com/jzwyrzyk/family-game-factory/pull/276) · [Controls](https://github.com/jzwyrzyk/family-game-factory/pull/277) · [Main Arcade receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46660993300) · [Trusted-device job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46660993735/job/142690164278) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46661077539/job/142690528588)
+
+The protected build verified all five DEV images for `da181678` during the 225-minute build window on December 1, 14:24:20–18:09:20 UTC. The reviewed image plan SHA-256 was `b44a171af089889790e396173b5257571d2e06b72ae2070ebbc62f0f525ced40`. The app build `3f037693-aeea-46b5-b4f2-74c3671a85b2` produced receipt generation `1796137159832042`. The services build `258ce1b2-5e09-4a51-b427-a93750e6a076` produced generation `1796137279025792`. [Protected image plan](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46669645391) · [Verified build](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46672242305/job/142730337197)
+
+| DEV image | Immutable digest | Serving revision | DEV traffic |
+| --- | --- | --- | --- |
+| app | `sha256:596345c503f848c232289578cc2cd33886c9579f4d766d73f9017969472d34d9` | `jems-dev-app-dda181678074e67d2` | 100% |
+| gateway | `sha256:207f785158584fc3fb9638a96715cfac3843fa18efc18670a4aebc2381771e1d` | `jems-dev-gateway-dda181678074e67d2` | 100% |
+| preview | `sha256:011faf96f2c1665a778e6cb550ef5be99e750b1ff2f3d07e28c5942175de8027` | `jems-dev-preview-dda181678074e67d2` | 100% |
+| coach | `sha256:21d31d024b427554fbf11f8697fb516be2219a320d4459cb66f7a0bd81e0653b` | `jems-dev-coach-dda181678074e67d2` | 100% |
+| sandbox | `sha256:ecaff23d71f87bd58f1e12c25eb6adada807aeb12252f949e3b13d92d160259a` | Built artifact | — |
+
+The DEV administrator helper verified removal of both temporary registry-reader bindings. Its cleanup receipt matched the two build IDs, both receipt generations and all five image digests. Cleanup plan SHA-256 was `4b718056252f8c60a7fd5025cb35f9b8e6ca4b261463bb8f98d77fcf661bb502`.
+
+The owner-approved prepare run sealed update manifest generation `1796140435626022`, SHA-256 `074e67d24d8be06b02a6301e631cbde6d506d419deccd9cf82fab656e838cf4a`, for `da181678`. It recorded zero runtime mutations. The predecessor was the `05ca435` update manifest, generation `1796099212986783`. [Prepared manifest](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46679533378)
+
+The owner-approved stage verified the four candidate revisions for app, gateway, coach and preview at zero traffic. The saved `05ca435` revisions still served 100% on each service at stage readback. Private dispatcher run `46685618247` started protected stage run `46685684318`, which returned `DEV_UPDATE_STAGED`. The stage receipt has generation `1796141865433228` and SHA-256 `fdc00125eca76bd72373e3e364c55bc657aacd6e6457a4dbce0b56a6293198a4`. [Protected stage](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46685684318)
+
+Private dispatcher run `46690294920` started the owner-approved promotion. The updater checked the named revision after each traffic change, then checked all four services again. Each of the four revisions in the table served 100% of its service’s DEV traffic. Run `46690345621` returned `DEV_UPDATE_PROMOTED` with receipt generation `1796144996344206`. [Protected promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46690345621/job/142795703763)
+
+The promotion receipt reports `authenticatedJourneysVerified: false`. Adult sign-in, child profile isolation, drawing Save, artwork preservation, work recovery and Parent Mode await acceptance on the stable DEV site. The historical drawing could not be located for a pre-promotion byte comparison. [Household acceptance procedure](docs/operations/DEV-RUNTIME-UPDATES.md#authenticated-acceptance-on-the-stable-dev-origin)
+
 ## December 1 · Drawing Save and parent access during DEV acceptance
 
 The owner opened the drawing workspace on the stable `05ca435` deployment. One drawing saved to My Art. Later Save attempts left two drawings in the unfinished list while the editor showed both “still saving” and “Saved on this device.” For parents displayed a connection-check failure. The live drawing and parent acceptance checks are open. The status message alone does not distinguish a missing workshop session from a failed gateway read. [Stable DEV promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46638101334)

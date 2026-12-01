@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T13:09:46.757Z",
-      "sourceDigest": "edb10b6b3e5066fdd15675719972f04e66071c236ef66c162398e3abb875b790",
+      "reviewedAt": "2026-12-01T17:12:02.015Z",
+      "sourceDigest": "89eb7e64f31db6daa6d04a55557406c71f5cdb7a760ef385676f0c06c9c5572f",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the three drawing and parent repair checkpoints, protected TEST hold and prior four-service manifest. The DEV stage and promotion verify named revisions and their saved serving baseline around each image or traffic change.",
+      "reviewReason": "Recorded PR #276 image and cleanup receipts, the prepared manifest, the zero-traffic stage, and each serving revision at 100% after the approved DEV promotion. Identified household acceptance as pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
