@@ -70,6 +70,12 @@ def candidate_revision(cloud, manifest, component, name):
 def candidate_service(cloud, manifest, previous, component, before, *, allow_candidate_traffic=False):
     """Build the stage receipt from the directly observed candidate, including when it serves zero traffic."""
     name = candidate_name(manifest, previous, component)
+    return named_service(cloud, manifest, previous, component, before, name,
+                         allow_candidate_traffic=allow_candidate_traffic)
+
+
+def named_service(cloud, manifest, previous, component, before, name, *, allow_candidate_traffic=False):
+    """Verify a trusted expected revision directly, independently of the serving pointer."""
     raw = release.describe(manifest, cloud, component)
     observed = release.verify_service(manifest, component, raw)
     require(raw['status'].get('latestCreatedRevisionName') == name and observed['revision'] in (before['revision'], name),
@@ -97,10 +103,10 @@ def traffic_preflight(cloud, manifest, previous, receipt, receipts, *, verify_so
     require(all(service(c) in inventory for c in release.ORDER), 'DEV_RECOVERY_SERVICES_REQUIRED')
 
 
-def staged_target(cloud, manifest, previous, receipt, component, *, after_write=False):
+def staged_target(cloud, manifest, previous, receipt, component, *, after_write=False, observe=candidate_service):
     staged = receipt['candidate'][component]
     before = receipt['before'][component]
-    current = candidate_service(cloud, manifest, previous, component, before, allow_candidate_traffic=after_write)
+    current = observe(cloud, manifest, previous, component, before, allow_candidate_traffic=after_write)
     require(current['revision'] == staged['revision'] and current['candidateRevision'] == staged['candidateRevision']
             and current['image'] == staged['image'] and current['runtimeSha256'] == staged['runtimeSha256']
             and current['resourceVersion']['uid'] == staged['resourceVersion']['uid'],
@@ -117,42 +123,57 @@ def traffic_result(manifest, mode, targets, status):
             'limitation': 'Cloud metadata verification is not authenticated browser/provider acceptance'}
 
 
-def promote(cloud, manifest, previous, receipt, receipts):
+def promote(cloud, manifest, previous, receipt, receipts, *, observe=candidate_service, reserve=None, verify_generations=False):
     """Promote the recovered stage with the original build, service, revision, and traffic checks."""
     traffic_preflight(cloud, manifest, previous, receipt, receipts, verify_source=True)
 
     def verify(component, *, after_write=False):
-        return staged_target(cloud, manifest, previous, receipt, component, after_write=after_write)
+        return staged_target(cloud, manifest, previous, receipt, component, after_write=after_write, observe=observe)
 
     # Check every target before the first traffic write, then again immediately before its own write.
     originals = {c: verify(c) for c in release.ORDER}
-    targets = {}
+    if reserve is not None:
+        reserve()
+    targets, generations = {}, {}
     for component in release.ORDER:
         current = verify(component)
         require(current['resourceVersion'] == originals[component]['resourceVersion'],
                 'DEV_RECOVERY_SERVICE_VERSION_CHANGED')
         name = current['revision']
-        cloud.run('run', 'services', 'update-traffic', service(component), '--region', manifest['region'],
-                  '--to-revisions', name + '=100')
         targets[component] = {name: 100}
-        require(verify(component, after_write=True)['traffic'] == targets[component], 'DEV_RECOVERY_PROMOTION_READBACK_CHANGED')
+        changed = current['traffic'] != targets[component]
+        if changed:
+            cloud.run('run', 'services', 'update-traffic', service(component), '--region', manifest['region'],
+                      '--to-revisions', name + '=100')
+        confirmed = verify(component, after_write=True)
+        require(confirmed['traffic'] == targets[component], 'DEV_RECOVERY_PROMOTION_READBACK_CHANGED')
+        if verify_generations:
+            prior = int(current['generation'])
+            generations[component] = int(confirmed['generation'])
+            require(generations[component] > prior if changed else generations[component] == prior,
+                    'DEV_DRAWING_TRAFFIC_GENERATION_UNVERIFIED')
     # A previously verified service may have changed while later components were promoted.
     for component in release.ORDER:
-        require(verify(component, after_write=True)['traffic'] == targets[component], 'DEV_RECOVERY_FINAL_TRAFFIC_CHANGED')
+        final = verify(component, after_write=True)
+        require(final['traffic'] == targets[component], 'DEV_RECOVERY_FINAL_TRAFFIC_CHANGED')
+        if verify_generations:
+            require(int(final['generation']) == generations[component], 'DEV_DRAWING_FINAL_SPEC_GENERATION_CHANGED')
     return traffic_result(manifest, 'promote', targets, 'candidate-serving-awaiting-acceptance')
 
 
-def retire(cloud, manifest, previous, receipt, receipts):
+def retire(cloud, manifest, previous, receipt, receipts, *, observe=candidate_service, reserve=None):
     """Retire a verified zero-traffic stage only while all traffic still serves its saved baseline."""
     def unpromoted():
-        require(all(cloud.receipt_generation(CANDIDATE + '/' + name + '.json') is None
+        require(all(cloud.receipt_generation(manifest['sourceSha'] + '/' + name + '.json') is None
                     for name in ('promote-intent', 'promote-verified')), 'DEV_UPDATE_POST_PROMOTION_ROLLBACK_FORBIDDEN')
 
     unpromoted()
     traffic_preflight(cloud, manifest, previous, receipt, receipts, verify_source=False)
-    observed = {c: staged_target(cloud, manifest, previous, receipt, c) for c in release.ORDER}
+    observed = {c: staged_target(cloud, manifest, previous, receipt, c, observe=observe) for c in release.ORDER}
+    if reserve is not None:
+        reserve()
     for component in release.ORDER:
-        require(staged_target(cloud, manifest, previous, receipt, component) == observed[component],
+        require(staged_target(cloud, manifest, previous, receipt, component, observe=observe) == observed[component],
                 'DEV_RECOVERY_RETIREMENT_READBACK_CHANGED')
     unpromoted()
     targets = {c: observed[c]['traffic'] for c in release.ORDER}

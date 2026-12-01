@@ -25,6 +25,7 @@ import dev_runtime_images as image_ops
 import dev_release as release
 import dev_stage_recovery as recovery
 import dev_stage_revision
+import dev_drawing_stage as drawing
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'environments'))
@@ -121,7 +122,7 @@ def qualify_source(request, api=None):
         return None
     kind = image_ops.verify_update_candidate(request, api)
     require(kind in ('dev', 'release'), 'DEV_UPDATE_SOURCE_KIND_INVALID')
-    api = api or environment_github.GitHub()
+    api = api or image_ops.source_api(request['candidate'])
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
         return image_ops.repaired_ci(request, api)
     rules = json.loads((image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
@@ -194,10 +195,13 @@ def load_inputs(cloud, target, request):
     return previous, manifest, receipts
 
 
-def verify_baseline(previous, cloud):
+def verify_baseline(previous, cloud, *, drawing_release=False):
     existing = release.preflight(previous, cloud, verify_source=False)
     require(all(service(component) in existing for component in release.ORDER), 'DEV_UPDATE_EXISTING_SERVICES_REQUIRED')
     for component in release.ORDER:
+        if drawing_release:
+            drawing.before_stage(cloud, previous, component)
+            continue
         state = release.verify_service(previous, component, release.describe(previous, cloud, component))
         release.verify_access(previous, cloud, component)
         for revision in state['traffic']:
@@ -226,6 +230,12 @@ def bind_stage(cloud, request, manifest, previous, fetch=None):
     if request['candidate'] == recovery.CANDIDATE:
         recovery.bind_recovery(cloud, request, record, read_json=read_json)
     receipt = release.validate_receipt(manifest, record.get('receipt'))
+    drawing_stage = drawing.qualified(record.get('ciEvidence'), request['candidate'])
+    require((drawing.PROOF in receipt) == drawing_stage and
+            (not drawing_stage or receipt[drawing.PROOF] == request['candidate']),
+            'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
+    if drawing_stage:
+        drawing.bind_intent(cloud, request, record, manifest, read_json=read_json)
     require(receipt['previousManifestSha256'] == fingerprint(previous) and receipt['configChange'] is False,
             'DEV_UPDATE_STAGE_BASELINE_MISMATCH')
     return receipt
@@ -283,11 +293,18 @@ def execute(cloud, target, request, proof=None):
                 'savedBaseline': baseline, 'services': observe_services(cloud, target, request), 'retryAuthorized': False,
                 'recovery': RECOVERY_POLICY}
     previous, manifest, receipts = load_inputs(cloud, target, request)
+    drawing_release = drawing.qualified(proof, request['candidate'])
+    if drawing_release:
+        drawing.verify_baseline_input(request, previous)
+    elif phase != 'rollback' and request['previousCandidate'] == dev_stage_revision.CANDIDATE:
+        # An incomplete proof of the new release must never choose the historical stage/traffic behavior.
+        require(not environment_github.is_drawing_save_merge(environment_github.GitHub(), request['candidate']),
+                'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
     evidence = {'source': request['source'], 'run': request['run'], 'inputs': descriptor(request),
                 'ciEvidence': proof, 'rollbackAfterPromotionAllowed': False,
                 'recoveryPolicy': RECOVERY_POLICY, 'paidAIVerified': False}
     if phase == 'prepare':
-        verify_baseline(previous, cloud)
+        verify_baseline(previous, cloud, drawing_release=drawing_release)
         release.verify_build_receipts(manifest, cloud, receipts)
         image_ops.verify_update_candidate(request)
         cloud.append(key + 'prepare-intent.json', {**evidence, 'status': 'DEV_UPDATE_PREPARE_STARTED',
@@ -304,14 +321,24 @@ def execute(cloud, target, request, proof=None):
             return recovery.reconcile_stage(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         def reserve(snapshot):
             image_ops.verify_update_candidate(request)
-            cloud.append(key + 'stage-intent.json', {**evidence, 'status': 'DEV_UPDATE_STAGE_STARTED', **snapshot})
-        receipt = release.stage(manifest, cloud, previous, receipts, reserve=reserve)
+            return cloud.append(key + 'stage-intent.json', {**evidence, 'status': 'DEV_UPDATE_STAGE_STARTED', **snapshot})
+        stage = drawing.stage if drawing_release else release.stage
+        receipt = stage(manifest, cloud, previous, receipts, reserve=reserve)
+        if drawing_release:
+            image_ops.verify_update_candidate(request)
         record = {**evidence, 'status': 'DEV_UPDATE_STAGED', 'receipt': receipt}
         generation = cloud.append(key + 'stage-verified.json', record)
         return {'status': record['status'], 'candidate': request['candidate'], 'stageRunId': request['run'],
                 'stageGeneration': generation, 'stageSha256': planner.digest(record),
                 'rollbackAfterPromotionAllowed': False, 'recoveryPolicy': RECOVERY_POLICY}
     receipt = bind_stage(cloud, request, manifest, previous)
+    if phase == 'rollback' and (drawing.PROOF in receipt or request['previousCandidate'] == dev_stage_revision.CANDIDATE):
+        api = environment_github.GitHub()
+        drawing_release = environment_github.is_drawing_save_merge(api, request['candidate'])
+        if drawing_release:
+            require(environment_github.reviewed_dev_repair(api, request['candidate']), 'DEV_DRAWING_RETIREMENT_UNVERIFIED')
+            drawing.verify_baseline_input(request, previous)
+    require(drawing_release == (drawing.PROOF in receipt), 'DEV_DRAWING_STAGE_SOURCE_CHANGED')
     require(cloud.receipt_generation(key + 'rollback-intent.json') is None, 'DEV_UPDATE_STAGE_ALREADY_RETIRED')
     if phase == 'rollback':
         require(cloud.receipt_generation(key + 'promote-intent.json') is None,
@@ -322,15 +349,25 @@ def execute(cloud, target, request, proof=None):
                     'DEV_UPDATE_TRAFFIC_CHANGED_REQUIRES_FORWARD_RECOVERY')
     else:
         image_ops.verify_update_candidate(request)
-    # This create-only latch also blocks repeating an uncertain partial traffic
-    # transition with a fresh workflow run. Inspect the recorded baseline first.
-    cloud.append(key + phase + '-intent.json', {**evidence, 'status': 'DEV_UPDATE_' + phase.upper() + '_STARTED',
-                                               'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']})
-    if request['candidate'] == recovery.CANDIDATE:
+    # This create-only latch blocks a repeated or uncertain partial traffic transition.
+    def reserve_traffic():
+        cloud.append(key + phase + '-intent.json', {**evidence, 'status': 'DEV_UPDATE_' + phase.upper() + '_STARTED',
+                                                   'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']})
+    if not drawing_release:
+        reserve_traffic()
+    if drawing_release or request['candidate'] == recovery.CANDIDATE:
         operation = dev_stage_revision.promote if phase == 'promote' else dev_stage_revision.retire
-        result = operation(cloud, manifest, previous, receipt, receipts)
+        observer = {'observe': drawing.observed_target, 'reserve': reserve_traffic} if drawing_release else {}
+        if drawing_release and phase == 'promote':
+            observer['verify_generations'] = True
+        result = operation(cloud, manifest, previous, receipt, receipts, **observer)
     else:
         result = release.traffic(manifest, cloud, receipt, phase == 'rollback', receipts=receipts)
+    if drawing_release:
+        if phase == 'promote':
+            image_ops.verify_update_candidate(request)
+        else:
+            protected.current_main(request['source'])
     record = {**evidence, 'status': 'DEV_UPDATE_' + ('PROMOTED' if phase == 'promote' else 'STAGE_RETIRED'),
               'result': result, 'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']}
     generation = cloud.append(key + phase + '-verified.json', record)
