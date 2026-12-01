@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T18:28:13.303Z",
+      "reviewedAt": "2026-12-01T18:46:00.000Z",
       "sourceDigest": "a911953f8a2318e6c4f7a2b7a1fcd884de27cc3537f26e2266d7a354519ade37",
-      "reviewOutcome": "updated",
-      "reviewReason": "The delivery ledger records the failed DEV reopen and missing trusted session. Browser regressions cover exact drafts, kept originals and rejected pixel mismatches.",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The protected control merge already records the DEV acceptance blockers. The synchronized drawing checks preserve that validation contract.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T18:28:13.995Z",
-      "sourceDigest": "a355a056a543c4a2ffefd76e14c998f35ac5432e243af76ef878af9801b4f847",
+      "reviewedAt": "2026-12-01T18:46:47.260Z",
+      "sourceDigest": "93d8989f2954818e5b4943d4fa03e1d27f9c10491e9427b84d3b4f47ee58e447",
       "reviewOutcome": "updated",
-      "reviewReason": "The ledger records household acceptance blockers on serving da181678 and the pending drawing repair.",
+      "reviewReason": "The DEV runbook binds PR 279 to its corrected source and serving predecessor. The integration preserves the ledger and review provenance, requires verified CI and image receipts, holds TEST and retains the owner deployment gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
