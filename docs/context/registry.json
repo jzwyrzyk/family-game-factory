@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-11-30T22:17:41.205Z",
-      "sourceDigest": "81ffa09c095ba98cbe6dff30885b712e1c953f6d290296cd939aaee4f5e85193",
+      "reviewedAt": "2026-12-01T04:52:50.578Z",
+      "sourceDigest": "2848d567814986ebebba47765fe0bb5fd1926c5c5b62c0ce0f449f1b3845b7ac",
       "reviewOutcome": "updated",
-      "reviewReason": "The release ledger and runtime update procedure document the held main-push WebKit failure and the exact protected artwork successor, its source graph, applicable records and named browser steps.",
+      "reviewReason": "The DEV runtime runbook and delivery ledger document the interrupted stage, immutable evidence, direct named revision checks, zero-traffic recovery and separate promotion approval for the frozen application.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

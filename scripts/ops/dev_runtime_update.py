@@ -23,6 +23,8 @@ import dev_foundation_plan as planner
 import dev_foundation_apply as access
 import dev_runtime_images as image_ops
 import dev_release as release
+import dev_stage_recovery as recovery
+import dev_stage_revision
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'environments'))
@@ -221,6 +223,8 @@ def bind_stage(cloud, request, manifest, previous, fetch=None):
             and run.get('display_title') == f"DEV update stage {request['candidate']} on {record['source']}",
             'DEV_UPDATE_SUCCESSFUL_STAGE_RUN_REQUIRED')
     protected.verify_owner_review(request['stageRunId'], environment=ENVIRONMENT)
+    if request['candidate'] == recovery.CANDIDATE:
+        recovery.bind_recovery(cloud, request, record, read_json=read_json)
     receipt = release.validate_receipt(manifest, record.get('receipt'))
     require(receipt['previousManifestSha256'] == fingerprint(previous) and receipt['configChange'] is False,
             'DEV_UPDATE_STAGE_BASELINE_MISMATCH')
@@ -263,8 +267,11 @@ def execute(cloud, target, request, proof=None):
     if phase == 'inspect':
         objects = {}
         baseline = None
-        for name in ('prepare-intent', 'manifest', 'prepared', 'stage-intent', 'stage-verified',
-                     'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified'):
+        names = ('prepare-intent', 'manifest', 'prepared', 'stage-intent', 'stage-verified',
+                 'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
+        if request['candidate'] == recovery.CANDIDATE:
+            names += (recovery.RECOVERY_INTENT,)
+        for name in names:
             generation = cloud.receipt_generation(key + name + '.json')
             if generation is not None:
                 value = read_json(cloud, RECEIPTS + key + name + '.json', generation)
@@ -293,6 +300,8 @@ def execute(cloud, target, request, proof=None):
                 'runtimeMutations': 0}
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
     if phase == 'stage':
+        if request['candidate'] == recovery.CANDIDATE:
+            return recovery.reconcile_stage(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         def reserve(snapshot):
             image_ops.verify_update_candidate(request)
             cloud.append(key + 'stage-intent.json', {**evidence, 'status': 'DEV_UPDATE_STAGE_STARTED', **snapshot})
@@ -317,7 +326,11 @@ def execute(cloud, target, request, proof=None):
     # transition with a fresh workflow run. Inspect the recorded baseline first.
     cloud.append(key + phase + '-intent.json', {**evidence, 'status': 'DEV_UPDATE_' + phase.upper() + '_STARTED',
                                                'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']})
-    result = release.traffic(manifest, cloud, receipt, phase == 'rollback', receipts=receipts)
+    if request['candidate'] == recovery.CANDIDATE:
+        operation = dev_stage_revision.promote if phase == 'promote' else dev_stage_revision.retire
+        result = operation(cloud, manifest, previous, receipt, receipts)
+    else:
+        result = release.traffic(manifest, cloud, receipt, phase == 'rollback', receipts=receipts)
     record = {**evidence, 'status': 'DEV_UPDATE_' + ('PROMOTED' if phase == 'promote' else 'STAGE_RETIRED'),
               'result': result, 'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']}
     generation = cloud.append(key + phase + '-verified.json', record)
