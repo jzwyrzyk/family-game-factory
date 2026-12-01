@@ -130,9 +130,11 @@ class RepairQualificationTests(unittest.TestCase):
         storage = job['steps'][0]
         private = {**storage, 'name': images.PRIVATE_ENTRY_STEP, 'number': 19}
         continuity = {**storage, 'name': images.ARTWORK_STEP, 'number': 17}
-        with patch.object(images.environment_github, 'DEV_ARTWORK_BASE', LEGACY):
+        self.records[f'{PREFIX}/git/commits/{SOURCE}'] = {'sha':SOURCE, 'parents':[{'sha':REPAIR}]}
+        with patch.multiple(images.environment_github, DEV_ARTWORK_BASE=LEGACY, DEV_OFFLINE_CANDIDATE=REPAIR):
             with patch.dict(job, steps=[continuity, private, storage]):
                 proof = update.qualify_source({**REQUEST, 'operation': 'prepare'}, self.api)
+                self.assertNotIn('drawingSaveRelease', proof)
                 self.assertEqual(proof['privateEntryWebKit'], {**proof['nativeWebKitStorage'],
                                  'stepName': images.PRIVATE_ENTRY_STEP, 'stepNumber': 19})
                 self.assertEqual(proof['artworkContinuityWebKit'], {**proof['nativeWebKitStorage'],
@@ -145,6 +147,51 @@ class RepairQualificationTests(unittest.TestCase):
                           [continuity, {**private, 'conclusion': 'failure'}, storage]):
                 with self.subTest(steps=steps), patch.dict(job, steps=steps), self.assertRaises(images.planner.DevError):
                     images.qualify_image_source(REQUEST, self.api)
+
+    def test_drawing_source_reads_cache_only_full_git_objects(self):
+        reader = images.DrawingSourceReads()
+        with patch.object(images.environment_github.GitHub, 'request', side_effect=lambda *args: {'live': []}) as read:
+            for path in ('git/commits/' + REPAIR, 'git/blobs/' + REPAIR, 'git/trees/' + REPAIR + '?recursive=1'):
+                endpoint = PREFIX + '/' + path
+                reader.request(endpoint)['live'].append('caller mutation')
+                self.assertEqual(reader.request(endpoint), {'live': []})
+                self.assertEqual(read.call_count, 1)
+                read.reset_mock()
+            for path in ('git/ref/heads/main', 'git/commits/main', 'pulls/276', 'commits/' + REPAIR + '/pulls',
+                         'rules/branches/main', 'compare/' + REPAIR + '...' + SOURCE, 'actions/runs/200',
+                         'actions/artifacts/100', 'commits/' + REPAIR + '/check-runs?filter=all'):
+                reader.request(PREFIX + '/' + path)
+                reader.request(PREFIX + '/' + path)
+                self.assertEqual(read.call_count, 2)
+                read.reset_mock()
+
+    def test_only_the_verified_drawing_merge_receives_the_stage_marker(self):
+        row = next(row for row in self.rows if row['name'] == 'auth-contract')
+        job = self.records[f'{PREFIX}/actions/jobs/{row["id"]}']
+        storage = job['steps'][0]
+        continuity = {**storage, 'name':images.ARTWORK_STEP, 'number':17}
+        private = {**storage, 'name':images.PRIVATE_ENTRY_STEP, 'number':19}
+        parent = {**storage, 'name':images.PARENT_RECOVERY_STEP, 'number':21}
+        with patch.object(images.environment_github, 'DEV_ARTWORK_BASE', LEGACY), patch.object(
+                images.environment_github, 'is_drawing_save_merge', return_value=False) as bound:
+            with patch.dict(job, steps=[continuity, private, storage, parent]):
+                with self.assertRaisesRegex(images.planner.DevError, 'DRAWING_MERGE_UNVERIFIED'):
+                    update.qualify_source({**REQUEST, 'operation':'stage'}, self.api)
+                bound.assert_called_once_with(self.api, REPAIR)
+                bound.reset_mock()
+                bound.return_value = True
+                proof = update.qualify_source({**REQUEST, 'operation':'stage'}, self.api)
+                self.assertEqual(proof['drawingSaveRelease'], REPAIR)
+                self.assertEqual(proof['drawingParentJourneys'], {**proof['nativeWebKitStorage'],
+                                 'stepName':images.PARENT_RECOVERY_STEP, 'stepNumber':21})
+                bound.assert_called_once_with(self.api, REPAIR)
+            bound.reset_mock()
+            for steps in ([private, storage, parent], [continuity, private, storage],
+                          [continuity, private, storage, {**parent, 'conclusion':'skipped'}]):
+                with self.subTest(steps=[s['name'] for s in steps]), patch.dict(job, steps=steps), self.assertRaises(
+                        images.planner.DevError):
+                    update.qualify_source({**REQUEST, 'operation':'stage'}, self.api)
+                bound.assert_not_called()
 
     def test_native_storage_step_must_run_exactly_once_and_succeed_on_the_exact_push(self):
         row=next(r for r in self.rows if r['name']=='auth-contract')
