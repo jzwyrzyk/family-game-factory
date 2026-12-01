@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T12:35:33.953Z",
-      "sourceDigest": "418699f01123f011e00a908d04c66843880274d9f12037dba0b5d888d18ed161",
+      "reviewedAt": "2026-12-01T13:09:46.757Z",
+      "sourceDigest": "edb10b6b3e5066fdd15675719972f04e66071c236ef66c162398e3abb875b790",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded incomplete live acceptance on the promoted drawing release and separated the synthetic reproduction and repair from live verification.",
+      "reviewReason": "Documented the three drawing and parent repair checkpoints, protected TEST hold and prior four-service manifest. The DEV stage and promotion verify named revisions and their saved serving baseline around each image or traffic change.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

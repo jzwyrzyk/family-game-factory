@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
+from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -31,6 +33,7 @@ NATIVE_WORKFLOW_ID = 422646577
 NATIVE_STORAGE_STEP = 'WebKit transactional storage and complete recovery'
 PRIVATE_ENTRY_STEP = 'Chromium and WebKit private entry and responsive acceptance'
 ARTWORK_STEP = 'WebKit automatic artwork copies and interrupted outbox'
+PARENT_RECOVERY_STEP = 'Parent journeys, guarded backups and privacy request recovery'
 ENVIRONMENT = 'jems-dev-runtime-images'
 WORKFLOW_PATH = f'.github/workflows/{ENVIRONMENT}.yml'
 WORKFLOW = f'{planner.REPOSITORY}/{WORKFLOW_PATH}@refs/heads/main'
@@ -141,8 +144,32 @@ def verify_current(request):
     return kind
 
 
+
+class DrawingSourceReads(environment_github.GitHub):
+    """Reuse content-addressed Git objects between the repeated source gates of one process."""
+
+    @lru_cache(maxsize=96)
+    def _object(self, endpoint):
+        return super().request(endpoint)
+
+    def request(self, endpoint, method='GET', data=None):
+        route = re.escape(environment_github.PREFIX) + r'/git/(?:(?:commits|blobs)/[a-f0-9]{40}|trees/[a-f0-9]{40}\?recursive=1)'
+        if method == 'GET' and data is None and re.fullmatch(route, endpoint):
+            return deepcopy(self._object(endpoint))
+        return super().request(endpoint, method, data)
+
+
+_drawing_reads = DrawingSourceReads()
+
+
+def source_api(candidate):
+    if candidate in (environment_github.DEV_ONLY_MERGED_SOURCE, environment_github.DEV_ARTWORK_BASE,
+                     environment_github.DEV_OFFLINE_CANDIDATE):
+        return environment_github.GitHub()
+    return _drawing_reads
+
 def verify_update_candidate(request, api=None):
-    """Allow the existing #226 inputs and the two exact reviewed DEV repair merges."""
+    """Allow the existing #226 inputs and the explicitly reviewed DEV repair merges."""
     candidate, source = request.get('candidate'), request.get('source')
     require(all(isinstance(s, str) and re.fullmatch(r'[a-f0-9]{40}', s) for s in (candidate, source)),
             'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
@@ -155,7 +182,7 @@ def verify_update_candidate(request, api=None):
     require(original['state'] == 'closed' and original['merged'] is True and original['draft'] is False
             and original['merge'] == environment_github.DEV_ONLY_MERGED_SOURCE, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
     protected.current_main(source)
-    api = api or environment_github.GitHub()
+    api = api or source_api(candidate)
     require(environment_github.reviewed_dev_repair(api, candidate), 'DEV_IMAGE_REVIEWED_REPAIR_REQUIRED')
     if source != candidate:
         require(environment_github._descends_from(api, source, candidate), 'DEV_IMAGE_REPAIR_NOT_IN_HELD_MAIN')
@@ -168,6 +195,7 @@ def verify_update_candidate(request, api=None):
         reviewed = environment_github.DEV_REPAIR_BLOBS.keys() | environment_github.DEV_NATIVE_BLOBS.keys()
         if candidate != environment_github.DEV_ARTWORK_BASE:
             reviewed |= environment_github.DEV_ARTWORK_BLOBS.keys()
+        reviewed |= environment_github._drawing_product_blobs().keys() | environment_github.DEV_OFFLINE_BLOBS.keys()
         if candidate == environment_github.DEV_OFFLINE_CANDIDATE and (
                 environment_github.DEV_OFFLINE_BLOBS.keys() & delta.keys()
                 or environment_github._offline_merge_attempt(api, environment_github._commit_parents(api, source))):
@@ -244,15 +272,20 @@ def repaired_ci(request, api):
             if candidate != environment_github.DEV_ARTWORK_BASE:
                 proof['privateEntryWebKit'] = repaired_webkit_step(row, job, current, PRIVATE_ENTRY_STEP)
                 proof['artworkContinuityWebKit'] = repaired_webkit_step(row, job, current, ARTWORK_STEP)
+                if candidate != environment_github.DEV_OFFLINE_CANDIDATE:
+                    proof['drawingParentJourneys'] = repaired_webkit_step(row, job, current, PARENT_RECOVERY_STEP)
     require(workflow_runs[ci_evidence.WORKFLOW]['id'] == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
     require(verify_update_candidate(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
+    if candidate not in (environment_github.DEV_ARTWORK_BASE, environment_github.DEV_OFFLINE_CANDIDATE):
+        require(environment_github.is_drawing_save_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+        proof['drawingSaveRelease'] = candidate
     return proof
 
 
 def qualify_image_source(request, api=None):
     kind = verify_update_candidate(request, api)
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
-        repaired_ci(request, api or environment_github.GitHub())
+        repaired_ci(request, api or source_api(request['candidate']))
     return kind
 
 
