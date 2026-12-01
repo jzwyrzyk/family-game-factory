@@ -1,5 +1,17 @@
 # Jems delivery state
 
+## December 1 · DEV runtime release evidence for PR #271
+
+Application `05ca43500795fb185ecda9a401574a11deb96ace`, including the drawing and parent experience updates, served 100% of traffic on all four DEV services at the final promotion readback. Owner-approved promotion `46638101334` returned `DEV_UPDATE_PROMOTED`, receipt generation `1796125923141968`. [Stable DEV site](https://jems-dev-app-300049441641.us-east5.run.app) · [Protected promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46638101334)
+
+The recovery operator was the protected #274 merge `423f0d47da36113f2e17cc4deb3bd350e4b70794`. On its first protected main push, all six required checks passed and Arcade verified 14 suites and 153 commands. The TEST controller recorded the DEV-only hold and skipped all nine downstream jobs. [Operator merge](https://github.com/jzwyrzyk/family-game-factory/pull/274) · [Arcade receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46625761071) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46625836265/job/142567190347)
+
+The updater passed cloud readback, and all six private dispatcher pins were verified before staging. The protected build verified five image digests during the 225-minute build-access window. Both temporary registry-reader grants were removed. Recovery used the original prepared manifest, generation `1796099212986783`, and the original app and services image receipts. [Updater setup](docs/operations/DEV-RUNTIME-UPDATES.md#approved-authority-and-observed-installation) · [Build receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46562093661/job/142351863769) · [Prepare](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46575190475)
+
+Owner-approved recovery stage `46628886934` returned `DEV_UPDATE_STAGED`. It verified the four named app, gateway, preview and coach candidate revisions and preserved 100% of traffic on their saved `799b5ac` baseline revisions. The verified stage receipt has generation `1796124666145799` and SHA-256 `6ec7b1e047d3c2c4f202ddf06d339f74a60fdf31a2271a0a7fb5cb668b3364fb`. [Protected stage](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46628886934)
+
+The promotion receipt records `authenticatedJourneysVerified: false`. Adult sign-in, child profile isolation, drawing, work recovery and parent controls await signed-in DEV acceptance. The owner could not locate the historical drawing before promotion, so a byte comparison with its pre-update original is unavailable. [Authenticated acceptance procedure](docs/operations/DEV-RUNTIME-UPDATES.md#authenticated-acceptance-on-the-stable-dev-origin)
+
 ## December 1 · Offline portrait check blocked the recovery operator
 
 PR #273 merged the interrupted-stage recovery operator as `6ea91eebba9971aef6a745dcab83e9a3e5f3da6c`. On its first protected main push, 13 of 14 Arcade shards passed. The browser-storage shard failed in `tests/offline-shell.cjs`. Required checks `browser`, `creative` and `learning` reported failure. Documentation, operations policy and `private-coach-image` passed. Arcade did not publish a full push receipt. The TEST controller recorded `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` and skipped all nine downstream jobs. [Recovery merge](https://github.com/jzwyrzyk/family-game-factory/pull/273) · [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46580670735) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46580746064/job/142414365795)
