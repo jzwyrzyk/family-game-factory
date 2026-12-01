@@ -516,7 +516,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
       if(!await autosave.flush() || !alive())return;
       const keep={token,name:title.value.trim() || 'My drawing',category,sheet:history.sheet,
         ...(source?{sourceId:source.id,sourceSha256:source.sha256}:{})};
-      const file=await stageSketchKeep(owner,keep,alive,committed);
+      const file=await stageSketchKeep(owner,keep,alive,committed,autosave.revision);
       if(!alive())return;
       const saved=await saveDrawing(owner,keep.name,file,source?.id,alive,category,token);
       if(!alive())return;

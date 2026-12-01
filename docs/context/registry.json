@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T07:53:23.599Z",
-      "sourceDigest": "1e93d7e78870a60aad75db9b7303159d4085da0173bb82fa492ec704035ed375",
+      "reviewedAt": "2026-12-01T12:37:39.219Z",
+      "sourceDigest": "543059889319f49b4bcb6c192cd305f4b38dc8fa116368be91211fbfe7e22125",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Reviewed the isolated tablet fixture asset handling and drawing evidence documentation against doctrine. Approved product artwork, exact original storage, deterministic cleanup, child choices and release authority remain unchanged; the new decode assertion verifies real local public assets.",
+      "reviewReason": "The drawing draft and parent connection repairs implement the existing product commitments to explicit Save, private per-profile work and verified adult controls. The product doctrine requires no substantive change.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -366,10 +366,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T22:11:17.876Z",
-      "sourceDigest": "844da1ae2e0b96cd29dd4f65baa85d0d601e72ceb0185e94366fb4d283e50172",
+      "reviewedAt": "2026-12-01T12:35:32.623Z",
+      "sourceDigest": "e7cd3d4683f3094d936beff1302c74b563a33b8b1bfd4d0a401c6f2fa9a7da64",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented visible private workshop lifecycle for automatic artwork status and the authorized checks when returning to the same family page.",
+      "reviewReason": "The parent screen now distinguishes a confirmed inactive device session from an unavailable connection and gives the corresponding recovery or retry action.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T10:06:05.877Z",
-      "sourceDigest": "7ca8db63aafefa1a64c5666320276ca48c00715676ff33cbdf4ca30faf94a882",
+      "reviewedAt": "2026-12-01T12:35:33.364Z",
+      "sourceDigest": "1038df1ec0a2fac2300fa99a8a5178174937aa1011a4ef755bba095d7d12d5dc",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV runtime runbook and delivery ledger record the offline portrait fixture, its bounded synchronous check of the current decoded image and starter, and the first-attempt hosted evidence required for qualification.",
+      "reviewReason": "Covered valid alternate PNG encoding, stale draft revision and title, preserved sibling work, confirmed and unknown device status, enrollment and trusted parent unlock.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T11:54:18.352Z",
-      "sourceDigest": "68c04fcfe02350c6dcd42e9006825e91c4bdc8c9de20fdb566c3b772b67bbf6e",
+      "reviewedAt": "2026-12-01T12:35:33.953Z",
+      "sourceDigest": "418699f01123f011e00a908d04c66843880274d9f12037dba0b5d888d18ed161",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the four-service DEV promotion and protected stage receipt, with signed-in household acceptance still pending.",
+      "reviewReason": "Recorded incomplete live acceptance on the promoted drawing release and separated the synthetic reproduction and repair from live verification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1784,10 +1784,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "aa1c65ef3565c725e8e5592842a84aff420780666f7031aab1d59504bfd252eb",
-      "reviewedAt": "2026-11-29T05:46:42.386Z",
+      "sourceDigest": "54e4b8d186f9fbe89854b4dace392a401de39a00f48bb8b912b7505039e5a320",
+      "reviewedAt": "2026-12-01T12:35:34.515Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the single Parent Center, canonical About story, explicit child selection, copy health and guarded recovery. Parent and architecture documents preserve existing learning-report evidence, scoped rights requests and the separately verified manual child-only fulfillment limit.",
+      "reviewReason": "Updated the parent experience contract for remote connection status and access to the passphrase screen. Report scope and server checks remain as before.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",
@@ -1957,10 +1957,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "714f96f5d012af93f79477bb18d7c130b53dc11c27c7c2ebb181da1fb077f22f",
-      "reviewedAt": "2026-11-30T01:59:43.429Z",
+      "sourceDigest": "54f72003edd97ff230b1a129ca963ad542a736e78b836c11d6f846308d314532",
+      "reviewedAt": "2026-12-01T12:35:34.908Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the complete tablet drawing implementation and its retained source/rig/mask readers, no-op and long-stroke capacity, native touch cancellation, focused Save result and exact original recovery. Updated Art Studio, tablet contract and supersession notes. Offline and retained browser fixtures follow the actual disclosures without forced clicks or reduced assertions; physical device and destination-physics limits remain explicit.",
+      "reviewReason": "Documented how Save validates the acknowledged sheet and keeps its exact stored PNG across reloads and encoder changes.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
