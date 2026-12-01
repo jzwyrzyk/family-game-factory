@@ -161,15 +161,21 @@ def verify_update_candidate(request, api=None):
         require(environment_github._descends_from(api, source, candidate), 'DEV_IMAGE_REPAIR_NOT_IN_HELD_MAIN')
         # Both the old and repaired applications are intentionally held out of TEST.
         # The operator must specifically retain the repaired application, including file modes.
-        delta = environment_github._file_delta(environment_github._files(api, candidate),
-                                               environment_github._files(api, source))
+        candidate_files, current = (environment_github._files(api, item) for item in (candidate, source))
+        delta = environment_github._file_delta(candidate_files, current)
         # An application repair can own a previously operational document.
         # The later operator must retain every reviewed repair path as well.
         reviewed = environment_github.DEV_REPAIR_BLOBS.keys() | environment_github.DEV_NATIVE_BLOBS.keys()
         if candidate != environment_github.DEV_ARTWORK_BASE:
             reviewed |= environment_github.DEV_ARTWORK_BLOBS.keys()
-        require(all(environment_github._dev_only_operation_path(path) and path not in reviewed for path in delta),
-                'DEV_IMAGE_REPAIR_OPERATOR_CHANGED_APPLICATION')
+        if candidate == environment_github.DEV_OFFLINE_CANDIDATE and (
+                environment_github.DEV_OFFLINE_BLOBS.keys() & delta.keys()
+                or environment_github._offline_merge_attempt(api, environment_github._commit_parents(api, source))):
+            require(environment_github.reviewed_offline_operator(api, candidate, source, candidate_files, current),
+                    'DEV_IMAGE_OFFLINE_OPERATOR_UNVERIFIED')
+        else:
+            require(all(environment_github._dev_only_operation_path(path) and path not in reviewed for path in delta),
+                    'DEV_IMAGE_REPAIR_OPERATOR_CHANGED_APPLICATION')
     protected.current_main(source)
     return 'release'
 
