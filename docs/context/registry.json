@@ -805,10 +805,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T18:28:12.718Z",
-      "sourceDigest": "a1d1f70296355ab53aadf160f0452b9ed972132d806b87c0991bf0c730907698",
+      "reviewedAt": "2026-12-01T18:36:10.689Z",
+      "sourceDigest": "d85feeceff9e5dcd12174e06160509c75b5357c45789272df9e965398a200ee9",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The isolated native validator compares exact decoded pixels using the same two historical render paths as the editor. The family backup authorization, format and admission limits still apply.",
+      "reviewReason": "The native artwork validator loads exact sheet replay from the PNG module already present in its private image. Both packaging contracts pass with the existing file allowlists.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -1957,10 +1957,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "69b52db8b857f376262bc6de7be0428932c7563277a2dd3fe7afe94091810ce1",
-      "reviewedAt": "2026-12-01T18:28:14.538Z",
+      "sourceDigest": "585c687d69dc21acc3b703682ba7a90c7e25dcd172ebac43e999e59a6a02cf9f",
+      "reviewedAt": "2026-12-01T18:36:11.041Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The draft guide explains both historical canvas paths, exact RGBA verification and the original download when editable replay fails.",
+      "reviewReason": "The updated draft guide covers per-mark and whole-page replay, strict pixel equality and original downloads. The same PNG module now serves the editor and isolated validator.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",

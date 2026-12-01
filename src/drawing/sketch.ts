@@ -1,5 +1,5 @@
 import {parseSheet, sheetSize, type PaperRenderMode, type Sheet} from './workspace-engine';
-import {matchingPaperRenderMode} from './sheet-replay';
+import {matchingPaperRenderMode} from './png-replay';
 import {crc32} from './png-crc';
 import {ART_LIMITS} from './library';
 

@@ -1,3 +1,5 @@
+import {prepareStamps,renderPaper,sheetSize,type PaperRenderMode,type Sheet} from './workspace-engine';
+
 /** PNG source metadata is editable only if rendering it reproduces the
  * selected PNG's decoded pixels exactly in this browser. */
 export async function pixelsMatchPng(bytes:ArrayBuffer, width:number, height:number,
@@ -32,4 +34,15 @@ export async function pixelsMatchPng(bytes:ArrayBuffer, width:number, height:num
     original?.close(); replay?.close();
     paper.width=paper.height=comparison.width=comparison.height=1;
   }
+}
+
+/** Pages have been captured from both late, whole-page redraws and live
+ * incremental strokes. The returned mode must also paint the reopened page. */
+export async function matchingPaperRenderMode(bytes:ArrayBuffer,sheet:Sheet):Promise<PaperRenderMode | null> {
+  if (sheet.marks.some(mark=>mark.tool==='stamp')) await prepareStamps();
+  const {width,height}=sheetSize(sheet);
+  for (const mode of ['per-mark','whole-page'] as const) {
+    if (await pixelsMatchPng(bytes,width,height,ctx=>renderPaper(ctx,sheet,mode))) return mode;
+  }
+  return null;
 }

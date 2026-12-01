@@ -1,6 +1,5 @@
 import {parseSheet} from './workspace-engine';
-import {pixelsMatchPng} from './png-replay';
-import {matchingPaperRenderMode} from './sheet-replay';
+import {matchingPaperRenderMode,pixelsMatchPng} from './png-replay';
 import {verifiedCrayonSource} from './crayon-source';
 import {parsePictureTransform,createPictureTransformBase,renderPictureTransform} from './picture-transform';
 /** Trusted isolated validator entry. No application, profile, storage or remote
