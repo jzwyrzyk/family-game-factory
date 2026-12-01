@@ -4,7 +4,7 @@ import {createReadAloudControl} from '../speech/read-aloud-control';
 import {assertRewardSourceWritable, rewardSourceWritable} from '../rewards/write-guard';
 import {
   PaperHistory, prepareStamps, renderPaper, renderMark, hitMark, transformMark, pointerPoint,
-  markBounds, fillWouldChange, maxPointsPerMark, maxPoints, maxMarks, maxSheetBytes, sheetSize, type Sheet, type Tool, type Point, type Mark, type Stamp,
+  markBounds, fillWouldChange, maxPointsPerMark, maxPoints, maxMarks, maxSheetBytes, sheetSize, type PaperRenderMode, type Sheet, type Tool, type Point, type Mark, type Stamp,
 } from './workspace-engine';
 import {readSketchKeep, verifySketchKeep, stageSketchKeep, finishSketchKeep, discardSketchKeep, type SketchKeep} from './sketch-keep';
 import {readSketchDraft, verifySketchDraft} from './sketch-drafts';
@@ -68,7 +68,7 @@ async function unfinishedChoice(keep:SketchKeep, isCurrent:()=>boolean, newerDra
 
 /** My Art and the older drawing entry share this editor and private save path. */
 export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Promise<void>|void,
-  isCurrent:()=>boolean=()=>true, previous?:{item:Drawing;sketch:Sheet}, requestedDraftId?:string) {
+  isCurrent:()=>boolean=()=>true, previous?:{item:Drawing;sketch:Sheet;renderMode:PaperRenderMode}, requestedDraftId?:string) {
   const hasEditor=()=>Boolean(document.querySelector('dialog.drawing-paint[open],dialog.dp-recovery[open]'));
   if(hasEditor())return;
   const profile = () => (window as any).FG?.store?.current();
@@ -80,6 +80,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   const originPage = document.querySelector<HTMLElement>('.page:not(.hidden)')?.id.replace(/^page-/,'');
   const openingCurrent = () => checkOwner() && isCurrent() && (!originPage || document.getElementById('page-'+originPage)?.classList.contains('hidden')===false);
   let source=previous?.item, initial=previous?.sketch, token:string=crypto.randomUUID();
+  let renderMode:PaperRenderMode=previous?.renderMode ?? 'per-mark';
   let initialName=source?.name??'', initialCategory:DrawingCategory=source?.category ?? 'other', recovered=false, initialRevision=0;
   const pending=await readSketchKeep(owner);
   if(!openingCurrent() || hasEditor())return;
@@ -100,11 +101,11 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     }else{
       const protectedDraft=latest?await verifySketchDraft(owner,latest.id):null;
       const checked=protectedDraft ? {token:protectedDraft.draft.id,name:protectedDraft.draft.name,category:protectedDraft.draft.category,
-        sheet:protectedDraft.sheet,sourceId:protectedDraft.draft.sourceId,sourceSha256:protectedDraft.draft.sourceSha256} : await verifySketchKeep(owner,pending.token);
+        sheet:protectedDraft.sheet,renderMode:protectedDraft.renderMode,sourceId:protectedDraft.draft.sourceId,sourceSha256:protectedDraft.draft.sourceSha256} : await verifySketchKeep(owner,pending.token);
       if(!openingCurrent())return;
       source=checked.sourceId?await drawing(owner,checked.sourceId):undefined;
       if(checked.sourceId && source?.sha256!==checked.sourceSha256)throw Error('Restore the earlier version to finish this save. Your unfinished page is safe.');
-      token=checked.token;initial=checked.sheet;initialName=checked.name;initialCategory=checked.category;recovered=true;
+      token=checked.token;initial=checked.sheet;renderMode=checked.renderMode;initialName=checked.name;initialCategory=checked.category;recovered=true;
       initialRevision=protectedDraft?.draft.revision ?? 0;
     }
   }
@@ -120,7 +121,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
         if(openingCurrent())return editLegacyCrayons(owner,source,onSaved,isCurrent,choice);
         return;
       }
-      token=draft.id;initial=choice.sheet;initialName=draft.name;initialCategory=draft.category;initialRevision=draft.revision;recovered=true;
+      token=draft.id;initial=choice.sheet;renderMode=choice.renderMode;initialName=draft.name;initialCategory=draft.category;initialRevision=draft.revision;recovered=true;
     }
   }
   if(!openingCurrent() || hasEditor())return;
@@ -215,8 +216,11 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     if(drag && selected>=0)sheet.marks[selected]=structuredClone(drag);
     else {sheet.marks.push(...structuredClone(activeChunks));if(active && active.tool!=='fill')sheet.marks.push(structuredClone(active));}
     checkpointContext.clearRect(0,0,extent.width,extent.height);
-    if(drag && selected>=0)renderPaper(checkpointContext,sheet);
-    else{checkpointContext.drawImage(committed,0,0);for(const chunk of activeChunks)renderMark(checkpointContext,chunk,sheet.transparent);if(active && active.tool!=='fill')renderMark(checkpointContext,active,sheet.transparent);}
+    if(renderMode==='whole-page' || drag && selected>=0 || activeChunks.length)renderPaper(checkpointContext,sheet,renderMode);
+    else{
+      checkpointContext.drawImage(committed,0,0);
+      if(active && active.tool!=='fill')renderMark(checkpointContext,active,sheet.transparent);
+    }
     return {input:{id:token,name:title.value,category,sheet,...(source?{sourceId:source.id,sourceSha256:source.sha256}:{})},canvas:checkpointCanvas};
   }
   const autosave=sketchAutosave({owner,revision:initialRevision,
@@ -269,7 +273,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     const sheet=history.sheet;
     if(drag && selected>=0){
       const marks=sheet.marks.slice();marks[selected]=drag;
-      renderPaper(renderer,{...sheet,marks});
+      renderPaper(renderer,{...sheet,marks},renderMode);
     }else{
       renderer.clearRect(0,0,canvas.width,canvas.height);renderer.drawImage(committed,0,0);
       for(const chunk of activeChunks)renderMark(renderer,chunk,sheet.transparent);
@@ -286,16 +290,16 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   function schedule(){
     if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;if(!disposed)display();});
   }
-  function refresh(){renderPaper(backing,history.sheet);updateControls();display();}
+  function refresh(){renderPaper(backing,history.sheet,renderMode);updateControls();display();}
   function commit(sheet:Sheet){
     const before=history.sheet;
     try{
       history.apply(sheet);dirty=true;status.textContent='';autosave.changed();
       // Appending a stroke or recolor only paints that operation. Replaying all
       // earlier floods on every touch made a small-looking page feel broken.
-      if(sheet.transparent===before.transparent && sheet.orientation===before.orientation && sheet.marks.length>before.marks.length && before.marks.every((mark,i)=>mark===sheet.marks[i]))
-        for(const mark of sheet.marks.slice(before.marks.length))renderMark(backing,mark,sheet.transparent);
-      else renderPaper(backing,sheet);
+      if(renderMode==='per-mark' && sheet.transparent===before.transparent && sheet.orientation===before.orientation && sheet.marks.length===before.marks.length+1 && before.marks.every((mark,i)=>mark===sheet.marks[i]))
+        renderMark(backing,sheet.marks[before.marks.length],sheet.transparent);
+      else renderPaper(backing,sheet,renderMode);
     }catch(error){status.textContent=(error as Error).message;}
     updateControls();display();
   }

@@ -1,9 +1,9 @@
 import {discardSketchDraft, listSketchDrafts, readSketchDraft, verifySketchDraft, verifyCrayonDraft, type SketchDraft} from './sketch-drafts';
 import {iconMarkup} from '../brand/icons';
-import type {Sheet} from './workspace-engine';
+import type {PaperRenderMode,Sheet} from './workspace-engine';
 import type {CrayonSource} from './crayon-source';
 
-export type ChosenSketchDraft = {draft:SketchDraft;sheet:Sheet} | {draft:SketchDraft;crayons:CrayonSource};
+export type ChosenSketchDraft = {draft:SketchDraft;sheet:Sheet;renderMode:PaperRenderMode} | {draft:SketchDraft;crayons:CrayonSource};
 
 export function downloadSketch(bytes: ArrayBuffer | Blob, name: string) {
   const url=URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes],{type:'image/png'}));

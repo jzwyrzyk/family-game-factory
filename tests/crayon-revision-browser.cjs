@@ -40,7 +40,15 @@ async function mismatch(page,complete,format){
   await page.waitForFunction(name=>document.querySelector('#artDetailTitle')?.textContent===name,format+' mismatch');
   await openArtMore(page);
   await page.getByRole('button',{name:'Keep drawing',exact:true}).click();
-  await page.waitForFunction(()=>document.querySelector('#artStatus')?.textContent.includes('could not reopen exactly'));
+  const warning=page.locator('#artDetails').getByRole('alert');
+  await warning.waitFor({state:'visible'});
+  assert.match(await warning.textContent(),/could not reopen exactly\. You can still download your picture\./);
+  assert.ok(await warning.evaluate(node=>node===document.activeElement),'a rejected reopen is visible at the picture tools');
+  assert.ok(await page.locator('#artDetails .art-detail-tools').evaluate(node=>node.open));
+  const downloadEvent=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download original picture',exact:true}).click();
+  const originalDownload=await downloadEvent;
+  assert.deepEqual(fs.readFileSync(await originalDownload.path()),altered,'the fallback downloads the exact original PNG');
   assert.equal(await page.locator('dialog.drawing-paint[open]').count(),0);
   assert.ok(await page.locator('#artUseScene').isEnabled());
   const saved=(await records(page)).find(row=>row.name===format+' mismatch');

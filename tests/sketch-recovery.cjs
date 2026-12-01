@@ -109,5 +109,6 @@ async function failNextDrawingWrite(page){
     console.log('PASS sketch retry across reload, true transparency, editable reopen, immutable version and private bundle restore');
     await context.close();await restored.close();
     await require('./sketch-draft-recovery.cjs')(base);
+    await require('./sketch-gpu-replay.cjs')(base);
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

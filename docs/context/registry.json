@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T12:37:39.219Z",
-      "sourceDigest": "543059889319f49b4bcb6c192cd305f4b38dc8fa116368be91211fbfe7e22125",
+      "reviewedAt": "2026-12-01T18:28:11.790Z",
+      "sourceDigest": "31941a89e42e1e402dd9a6b4b38950561815462caf0c3965ddcc85c972c023f4",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The drawing draft and parent connection repairs implement the existing product commitments to explicit Save, private per-profile work and verified adult controls. The product doctrine requires no substantive change.",
+      "reviewReason": "The repair keeps drawing ownership, explicit Save, immutable originals and the existing download contract.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -805,10 +805,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T12:22:45.283Z",
-      "sourceDigest": "2bfedfbfdcb486b02c6ca66d071d236c6405a4fb70e16751d7331c6ed34c4b9e",
-      "reviewOutcome": "updated",
-      "reviewReason": "Verified signed adult identity transport through the DEV gateway on the protected-main integration, alongside family, drawing, and recovery service boundaries.",
+      "reviewedAt": "2026-12-01T18:36:10.689Z",
+      "sourceDigest": "d85feeceff9e5dcd12174e06160509c75b5357c45789272df9e965398a200ee9",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The native artwork validator loads exact sheet replay from the PNG module already present in its private image. Both packaging contracts pass with the existing file allowlists.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T13:06:50.334Z",
-      "sourceDigest": "158a8f59bea13d087b4cefa2b1918683af4a90aa38a3da0286759733351ba6bc",
+      "reviewedAt": "2026-12-01T18:46:00.000Z",
+      "sourceDigest": "a911953f8a2318e6c4f7a2b7a1fcd884de27cc3537f26e2266d7a354519ade37",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The existing private browser assertions now receive session and enrollment responses over loopback HTTP while the application service worker remains active. The parent and draft release criteria still apply.",
+      "reviewReason": "The protected control merge already records the DEV acceptance blockers. The synchronized drawing checks preserve that validation contract.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1957,10 +1957,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "54f72003edd97ff230b1a129ca963ad542a736e78b836c11d6f846308d314532",
-      "reviewedAt": "2026-12-01T12:35:34.908Z",
+      "sourceDigest": "585c687d69dc21acc3b703682ba7a90c7e25dcd172ebac43e999e59a6a02cf9f",
+      "reviewedAt": "2026-12-01T18:36:11.041Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented how Save validates the acknowledged sheet and keeps its exact stored PNG across reloads and encoder changes.",
+      "reviewReason": "The updated draft guide covers per-mark and whole-page replay, strict pixel equality and original downloads. The same PNG module now serves the editor and isolated validator.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",

@@ -3,7 +3,7 @@ import {artChanged} from './art-events';
 import {ART_LIMITS, artOwner, artRequest, assertArtWrite, withArtTransaction, type ArtGuard, type DrawingMetadata} from './library';
 import {artFootprint, checkReservedArtRoom} from './sketch-keep-record';
 import {captureSketchPng, readSketch, verifySketchPixels} from './sketch';
-import {parseSheet, type Sheet} from './workspace-engine';
+import {parseSheet, type PaperRenderMode, type Sheet} from './workspace-engine';
 import {captureCrayonPng, verifiedCrayonSource, type CrayonSource} from './crayon-source';
 import {
   invalidSketchDraft, putSketchDraftRecord, putSketchTombstoneRecord, readSketchDraftRecord,
@@ -50,15 +50,15 @@ export async function readSketchDraft(owner: string, id: string): Promise<Sketch
   return draft ?? null;
 }
 /** A changed renderer may stop editing, but must never replace the exact raster. */
-export async function verifySketchDraft(owner: string, id: string): Promise<{draft:SketchDraft;sheet:Sheet}> {
+export async function verifySketchDraft(owner: string, id: string): Promise<{draft:SketchDraft;sheet:Sheet;renderMode:PaperRenderMode}> {
   const draft = await readSketchDraft(owner,id);
   if (!draft) throw Error('This unfinished drawing has changed. Open My Art again.');
   if(draft.sourceKind==='crayon')throw Error('Open this drawing with its original crayon tools.');
   const sheet = readSketch(draft.bytes)!;
-  await verifySketchPixels(draft.bytes,sheet);
+  const renderMode=await verifySketchPixels(draft.bytes,sheet);
   await withArtTransaction(['drawingMetadata'],'readonly',tx => checkSource(tx,draft));
   activeOwner(owner);
-  return {draft,sheet};
+  return {draft,sheet,renderMode};
 }
 export async function verifyCrayonDraft(owner:string,id:string):Promise<{draft:SketchDraft;crayons:CrayonSource}> {
   const draft=await readSketchDraft(owner,id);

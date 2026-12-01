@@ -257,10 +257,28 @@ export function renderMark(ctx: CanvasRenderingContext2D, mark: Mark, transparen
     ctx.stroke();
   } finally { ctx.restore(); }
 }
-export function renderPaper(ctx: CanvasRenderingContext2D, sheet: Sheet) {
+export type PaperRenderMode = 'per-mark' | 'whole-page';
+
+export function renderPaper(ctx: CanvasRenderingContext2D, sheet: Sheet, mode: PaperRenderMode = 'whole-page') {
   fillRegions.delete(ctx);
   const {width,height} = sheetSize(sheet);
   ctx.clearRect(0,0,width,height);
   if (!sheet.transparent) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,width,height); }
-  for (const mark of sheet.marks) renderMark(ctx,mark,sheet.transparent,true);
+  // While drawing, the editor presents its backing canvas between marks.
+  // Some accelerated rasterizers draw different edge samples if several
+  // strokes are submitted together. A one-pixel copy marks the same boundary.
+  let presentation:CanvasRenderingContext2D | null=null;
+  if (mode==='per-mark' && sheet.marks.length) {
+    const sample=document.createElement('canvas');
+    sample.width=sample.height=1;
+    presentation=sample.getContext('2d');
+    if (!presentation) throw Error('The drawing surface could not open.');
+  }
+  for (const mark of sheet.marks) {
+    if (presentation) {
+      presentation.clearRect(0,0,1,1);
+      presentation.drawImage(ctx.canvas,0,0,1,1,0,0,1,1);
+    }
+    renderMark(ctx,mark,sheet.transparent,true);
+  }
 }
