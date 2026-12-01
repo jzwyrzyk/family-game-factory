@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T22:15:10.734Z",
-      "sourceDigest": "34ab34024ecbd113b44d7708ba7749d5e498a04a6013533e15061f0a7acc4736",
+      "reviewedAt": "2026-12-01T10:06:05.877Z",
+      "sourceDigest": "7ca8db63aafefa1a64c5666320276ca48c00715676ff33cbdf4ca30faf94a882",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented three real same-origin HTTPS status reads, separate native and explicit navigation evidence, and the admitted artwork commit recovery test across pagehide.",
+      "reviewReason": "The DEV runtime runbook and delivery ledger record the offline portrait fixture, its bounded synchronous check of the current decoded image and starter, and the first-attempt hosted evidence required for qualification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T04:52:50.578Z",
-      "sourceDigest": "2848d567814986ebebba47765fe0bb5fd1926c5c5b62c0ce0f449f1b3845b7ac",
+      "reviewedAt": "2026-12-01T10:06:06.505Z",
+      "sourceDigest": "1cfda169c89c9454338d48c7c2883d8838428bad63e839d3b37c5595ea2455a4",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV runtime runbook and delivery ledger document the interrupted stage, immutable evidence, direct named revision checks, zero-traffic recovery and separate promotion approval for the frozen application.",
+      "reviewReason": "The ledger identifies the failed first push of the recovery operator, the five frozen images and zero additional stage writes. The DEV runbook binds the exact fixture checkpoint and protected PR lineage to TEST containment and the next separately approved runtime stages.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

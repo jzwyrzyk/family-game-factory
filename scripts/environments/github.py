@@ -116,6 +116,15 @@ DEV_ARTWORK_BLOBS = {
 }
 DEV_ARTWORK_REGISTRY = "75ba4fa699e3d9a5cb0e89a20b6d7b25875141a9"
 DEV_ARTWORK_AREAS = ("experience", "validation", "storage")
+
+DEV_OFFLINE_CANDIDATE = "05ca43500795fb185ecda9a401574a11deb96ace"
+DEV_OFFLINE_BASE = "6ea91eebba9971aef6a745dcab83e9a3e5f3da6c"
+DEV_OFFLINE_HEAD = "b2f3607db64f26a53a264b048aaf463909f7764f"
+DEV_OFFLINE_PR = 274
+DEV_OFFLINE_BRANCH = "ops/dev-offline-navi-qualification"
+DEV_OFFLINE_BLOBS = {
+    "tests/offline-shell.cjs": ("76e761e5bd24037d1a66c211a3ac88759bdf48b5", "9712ba6621b5bb32846bce608550e30aeeaf3a88"),
+}
 DOC_REGISTRY = "docs/context/registry.json"
 DEV_ONLY_OPERATION_FILES = frozenset({
     "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
@@ -358,6 +367,39 @@ def _inherits_reviewed_preview(api: GitHub, source: str) -> bool:
     return True
 
 
+def _offline_merge_attempt(api: GitHub, parents: list[str]) -> bool:
+    return (len(parents) == 2 and parents[0] == DEV_OFFLINE_BASE
+            and _commit_parents(api, parents[1]) == [DEV_OFFLINE_HEAD])
+
+
+def _offline_application_changes(delta: dict) -> dict:
+    owned = DEV_REPAIR_BLOBS.keys() | DEV_NATIVE_BLOBS.keys() | DEV_ARTWORK_BLOBS.keys()
+    return {path: change for path, change in delta.items() if path in owned or not _dev_only_operation_path(path)}
+
+
+def reviewed_offline_operator(api: GitHub, candidate: str, source: str, candidate_files: dict, current: dict) -> bool:
+    """Recognize the one reviewed test transition on a protected operator for the #271 application."""
+    expected = _reviewed_file_delta(DEV_OFFLINE_BLOBS)
+    if candidate != DEV_OFFLINE_CANDIDATE or _offline_application_changes(_file_delta(candidate_files, current)) != expected:
+        return False
+    pr = _repair_pr(api, DEV_OFFLINE_PR, DEV_OFFLINE_BRANCH)
+    merged, head = pr["merge_commit_sha"], pr["head"]["sha"]
+    if (pr["base"]["sha"] != DEV_OFFLINE_BASE or _commit_parents(api, DEV_OFFLINE_HEAD) != [DEV_OFFLINE_BASE]
+            or _commit_parents(api, head) != [DEV_OFFLINE_HEAD] or _commit_parents(api, merged) != [DEV_OFFLINE_BASE, head]
+            or not _descends_from(api, DEV_OFFLINE_BASE, candidate) or not _descends_from(api, source, merged)):
+        raise GitHubError("DEV_OFFLINE_HARNESS_ANCESTRY_UNVERIFIED")
+    base, checkpoint, combined = (_files(api, item) for item in (DEV_OFFLINE_BASE, DEV_OFFLINE_HEAD, head))
+    controls = _file_delta(checkpoint, combined)
+    if (_offline_application_changes(_file_delta(candidate_files, base)) or _file_delta(base, checkpoint) != expected
+            or not controls or _offline_application_changes(controls)
+            or _files(api, merged) != combined or _offline_application_changes(_file_delta(combined, current))):
+        raise GitHubError("DEV_OFFLINE_HARNESS_TREE_UNVERIFIED")
+    if (_repair_pr(api, DEV_OFFLINE_PR, DEV_OFFLINE_BRANCH) != pr
+            or api.request(f"{PREFIX}/git/ref/heads/main").get("object", {}).get("sha") != source):
+        raise GitHubError("DEV_OFFLINE_HARNESS_SOURCE_CHANGED")
+    return True
+
+
 def _repair_pr(api: GitHub, number: int = DEV_REPAIR_PR, head_ref: str = DEV_REPAIR_BRANCH) -> dict:
     pr = api.request(f"{PREFIX}/pulls/{positive_int(number, 'PR_NUMBER')}")
     if not isinstance(pr, dict) or pr.get("number") != number:
@@ -523,13 +565,24 @@ def _has_repair_parents(api: GitHub, source: str) -> bool:
     return len(synced) == 2 and synced[0] in checkpoints and synced[1] == base
 
 
-def _dev_only_followup(api: GitHub, source: str) -> bool:
+def _dev_only_followup(api: GitHub, source: str, parents: list[str] | None = None) -> bool:
     if source == DEV_ONLY_MERGED_SOURCE:
         return True
     if not _descends_from(api, source, DEV_ONLY_MERGED_SOURCE):
         return False
     held, current = _files(api, DEV_ONLY_MERGED_SOURCE), _files(api, source)
     application = _application_delta(held, current)
+    expected_offline = _reviewed_file_delta(DEV_OFFLINE_BLOBS)
+    attempt = parents is not None and _offline_merge_attempt(api, parents)
+    if attempt or expected_offline.items() <= application.items():
+        candidate_files = _files(api, DEV_OFFLINE_CANDIDATE)
+        # A malformed or not-yet-visible #274 protected merge must stop before TEST.
+        # A later, genuinely different application still uses ordinary classification.
+        if attempt or _offline_application_changes(_file_delta(candidate_files, current)) == expected_offline:
+            if (not reviewed_dev_repair(api, DEV_OFFLINE_CANDIDATE)
+                    or not reviewed_offline_operator(api, DEV_OFFLINE_CANDIDATE, source, candidate_files, current)):
+                raise GitHubError("DEV_OFFLINE_HARNESS_UNVERIFIED")
+            return True
     final = {path: change for path, change in _final_application_delta().items() if not _dev_only_operation_path(path)}
     preview_delta = _reviewed_file_delta(DEV_PREVIEW_BLOBS)
     if preview_delta.items() <= application.items():
@@ -583,7 +636,7 @@ def _current_target(api: GitHub, source: str) -> tuple[str, int | None]:
         if len(parents) == 2 and parents[0] == DEV_ONLY_MAIN_PARENT:
             if _commit_parents(api, parents[1]) == [DEV_ONLY_REVIEWED_HEAD]:
                 raise StaticTestHeld("STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE")
-        if _dev_only_followup(api, source):
+        if _dev_only_followup(api, source, parents):
             raise StaticTestHeld("STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE")
         return "test", None
     candidates = api.pages(f"{PREFIX}/commits/{source}/pulls")

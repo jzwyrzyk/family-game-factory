@@ -1,5 +1,23 @@
 # Jems delivery state
 
+## December 1 · Offline portrait check blocked the recovery operator
+
+PR #273 merged the interrupted-stage recovery operator as `6ea91eebba9971aef6a745dcab83e9a3e5f3da6c`. On its first protected main push, 13 of 14 Arcade shards passed. The browser-storage shard failed in `tests/offline-shell.cjs`. Required checks `browser`, `creative` and `learning` reported failure. Documentation, operations policy and `private-coach-image` passed. Arcade did not publish a full push receipt. The TEST controller recorded `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` and skipped all nine downstream jobs. [Recovery merge](https://github.com/jzwyrzyk/family-game-factory/pull/273) · [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46580670735) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46580746064/job/142414365795)
+
+The hosted test verified the cached Navi portrait's byte count and SHA-256. It then waited 30 seconds for the offline collection card's image and timed out. A local delayed-cache test showed that the asynchronous pixel check could resolve to false and let a source-attribute assertion pass before the browser decoded the image. The reason the hosted card remained absent is unknown. The fixture repair must prove that the displayed card decodes the reviewed portrait while offline. [Failed browser-storage job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46580670735/job/142414543310) · [Original fixture, lines 139–149](https://github.com/jzwyrzyk/family-game-factory/blob/6ea91eebba9971aef6a745dcab83e9a3e5f3da6c/tests/offline-shell.cjs#L139-L149)
+
+The failed qualification stopped before recovery stage. It made zero additional stage writes. The last protected inspection still shows all four services serving the `799b5ac` baseline. The following image digests belong to the frozen application `05ca43500795fb185ecda9a401574a11deb96ace` and its prepared manifest. [Build receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46562093661/job/142351863769) · [Prepared manifest](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46575190475) · [Runtime inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46577271853)
+
+| DEV image | SHA-256 |
+| --- | --- |
+| App | `6b00e27f25cf34c57c573190b8938d9531115cb3bfbe6e76194ed02761557f7e` |
+| Gateway | `c2c5cc97ffd86bd43106a359bcfdc98e3f311208b049e900e0943b0dde75ecfe` |
+| Preview | `7b07bb881f534b5e130dc44538af1e0bcf2e6dd4a171f73d5cc83b0e72639cef` |
+| Coach | `785565b3d0bb876114ebef13734c3eb8c60f08984b1cc4317639790d98581c58` |
+| Sandbox | `aaa0e6aad2ce84983df86e843eabc35660fe0f74efc37f347b66e7a1c2ccddd5` |
+
+Recovery waits for protected qualification of the repaired test and a fresh owner-approved stage. Promotion and signed-in household acceptance are pending. The owner could not locate the historical drawing before promotion, so its byte comparison is unavailable. [Recovery and qualification procedure](docs/operations/DEV-RUNTIME-UPDATES.md#offline-portrait-qualification-after-pr-273)
+
 ## December 1 · Five DEV images verified and staging interrupted at zero candidate traffic
 
 PR #271 merged as `05ca43500795fb185ecda9a401574a11deb96ace`. Its first protected main push passed all 14 Arcade suites and 153 commands. The trusted-device job passed the required WebKit artwork, private entry and storage recovery steps. The TEST controller recorded the DEV-only hold and skipped all nine downstream jobs. [Application merge](https://github.com/jzwyrzyk/family-game-factory/pull/271) · [Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46531479156) · [WebKit](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46531478912/job/142246240511) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46531546683/job/142246476943)
