@@ -1,6 +1,6 @@
 /** Actual built Parent Center, supported synthetic local records and the real
- * synthetic beta router. Only deliberate lost/delayed HTTP responses are
- * intercepted. No live provider, email delivery, legal/provider approval or
+ * synthetic beta router, plus a synthetic standalone workshop API. No live
+ * provider, email delivery, legal/provider approval or
  * physical-device acceptance is claimed by these browser checks. */
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
@@ -243,6 +243,80 @@ async function localJourney(browser: Browser, base: string, name: string, viewpo
     await screenshot(page, 'failure-local-' + name).catch(() => {});
     results.push({journey: 'local-' + name, status: 'failed', details: String(error)});
     throw error;
+  } finally {await context.close();}
+}
+
+async function standaloneWorkshopJourney(browser: Browser, base: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage(), observed = watch(page), origin = new URL(base).origin;
+  let workshop: 'missing' | 'unavailable' | 'untrusted' | 'trusted' = 'missing';
+  let expiresAt = 0, enrollments = 0, unlockAttempts = 0, verifiedReads = 0;
+  await context.route('**/factory-config.json', route => route.fulfill({json: {version: 1, mode: 'remote', apiBaseUrl: origin, previewOrigin: 'https://preview.test'}}));
+  await context.route(origin + '/v1/**', async route => {
+    const req = route.request(), path = new URL(req.url()).pathname;
+    if (path === '/v1/sessions/status') {
+      if (workshop === 'unavailable') return route.fulfill({status: 503, json: {errorCode: 'SERVICE_UNAVAILABLE'}});
+      if (workshop !== 'missing') return route.fulfill({json: {connected: true, trusted: workshop === 'trusted', expiresAt: Date.now() + 60000}});
+    }
+    if (path === '/v1/sessions/status' || path === '/v1/sessions/renew') return route.fulfill({status: 401, json: {errorCode: 'UNAUTHENTICATED'}});
+    if (path === '/v1/sessions/enroll' && req.method() === 'POST') {
+      assert.equal(req.postDataJSON().invitation, 'fixture-invitation');
+      assert.equal(req.postDataJSON().parentPassphrase, parent);
+      enrollments++; workshop = 'trusted';
+      return route.fulfill({json: {connected: true, trusted: true, expiresAt: Date.now() + 60000}});
+    }
+    if (path === '/v1/devices/unlock' && req.method() === 'POST') {
+      unlockAttempts++;
+      if (workshop !== 'trusted') return route.fulfill({status: 401, json: {errorCode: 'UNAUTHENTICATED'}});
+      if (req.postDataJSON().parentPassphrase !== parent) return route.fulfill({status: 403, json: {errorCode: 'INVALID_PARENT_ACCESS'}});
+      expiresAt = Date.now() + 900000; return route.fulfill({json: {unlocked: true, expiresAt}});
+    }
+    if (path === '/v1/devices' && req.method() === 'GET' && expiresAt > Date.now()) {
+      verifiedReads++; return route.fulfill({json: {devices: [], parentExpiresAt: expiresAt}});
+    }
+    return route.fulfill({status: 404, json: {errorCode: 'NOT_FOUND'}});
+  });
+  const form = page.locator('#parentUnlock'), gate = page.locator('#parentAccessScope');
+  const recovery = page.locator('#parentConnectionRecovery'), controls = page.locator('#familyControls');
+  const retry = page.getByRole('button', {name: 'Check connection again'});
+  try {
+    await page.goto(base); await exploreWelcome(page); await enterFromPlay(page);
+    await page.locator('#builderConnectForm').waitFor({state: 'visible'});
+    assert.equal(await form.isVisible(), false);
+    assert.deepEqual([await recovery.getAttribute('open'), await controls.isVisible()], ['', false]);
+    assert.match(await gate.innerText(), /private invitation and the family’s parent passphrase/i);
+    assert.equal(unlockAttempts, 0, 'opening For parents never submits a parent passphrase');
+
+    workshop = 'unavailable'; await retry.click();
+    await form.waitFor({state: 'visible'});
+    assert.doesNotMatch(await gate.innerText(), /needs an active family workshop session/i);
+    assert.doesNotMatch(await page.locator('#connectionStatus').innerText(), /no active/i);
+    assert.equal(await controls.isVisible(), false);
+
+    workshop = 'untrusted'; await retry.click();
+    await form.waitFor({state: 'hidden'});
+    await page.locator('#builderConnectForm').waitFor({state: 'visible'});
+    await page.locator('#builderInvite').fill('fixture-invitation');
+    await page.locator('#builderParentPassphrase').fill(parent);
+    await page.getByRole('button', {name: 'Trust this family device'}).click();
+    await form.waitFor({state: 'visible'});
+    assert.deepEqual([enrollments, unlockAttempts, await controls.isVisible()], [1, 0, false], 'enrollment alone never opens Parent Mode');
+
+    await page.reload(); await exploreWelcome(page); await enterFromPlay(page);
+    await form.waitFor({state: 'visible'});
+    assert.equal(await recovery.getAttribute('open'), null, 'a previously trusted device keeps its usual unlock gate');
+    await page.locator('#connectionStatus').filter({hasText: 'This family device is connected.'}).waitFor({state: 'attached'});
+    const submit = form.getByRole('button', {name: 'Unlock family controls'});
+    await page.locator('#parentCenterPassphrase').fill('incorrect fixture passphrase'); await submit.click();
+    await page.getByText('Check your parent passphrase and try again.', {exact: true}).waitFor();
+    assert.equal(await controls.isVisible(), false);
+    await page.locator('#parentCenterPassphrase').fill(parent); await submit.click();
+    await controls.waitFor({state: 'visible'});
+    assert.equal(unlockAttempts, 2); assert.ok(verifiedReads > 0, 'unlock requires a live parent-authorized device read');
+    assert.deepEqual(observed.paid, []); assert.deepEqual(observed.errors, []);
+    results.push({journey: 'standalone-workshop', status: 'passed'});
+  } catch (error) {
+    results.push({journey: 'standalone-workshop', status: 'failed', details: String(error)}); throw error;
   } finally {await context.close();}
 }
 
@@ -527,6 +601,8 @@ async function main() {
       try {await localJourney(browser, base, name, viewport);}
       catch (error) {failures.push(error); console.error('FAIL parent center local-' + name, error);}
     }
+    try {await standaloneWorkshopJourney(browser, base);}
+    catch (error) {failures.push(error); console.error('FAIL parent center standalone-workshop', error);}
     try {await familyJourney(browser);}
     catch (error) {failures.push(error); console.error('FAIL parent center verified-family', error);}
     if (failures.length) throw new AggregateError(failures, failures.length + ' independent Parent Center journeys failed.');

@@ -2,6 +2,7 @@ import {DRAWING_CATEGORIES, drawingHash, saveDrawing, type Drawing, type Drawing
 import {ART_LIMITS, artOwner, artRequest, assertArtWrite, withArtTransaction, type ArtGuard, type DrawingMetadata} from './library';
 import {captureSketchPng, readSketch, verifySketchPixels} from './sketch';
 import {putSketchTombstoneRecord, readSketchDraftRecord} from './sketch-draft-record';
+import {readSketchDraft} from './sketch-drafts';
 import {artChanged} from './art-events';
 import {parseSheet, sheetSize, type Sheet} from './workspace-engine';
 import {
@@ -46,26 +47,34 @@ export async function verifySketchKeep(owner:string, token:string):Promise<Sketc
   return keep;
 }
 
-export async function stageSketchKeep(owner: string, keep: SketchKeep, guard: ArtGuard, canvas: HTMLCanvasElement): Promise<Blob> {
+export async function stageSketchKeep(owner: string, keep: SketchKeep, guard: ArtGuard, canvas: HTMLCanvasElement, revision?: number): Promise<Blob> {
   assertArtWrite(owner, guard);
   const sheet = parseSheet(keep.sheet), size = sheetSize(sheet);
   if (!sketchUuid.test(keep.token) || !keep.name.trim() || keep.name.trim() !== keep.name || keep.name.length > 60 ||
       canvas.width !== size.width || canvas.height !== size.height || !DRAWING_CATEGORIES.includes(keep.category) || !sheet.marks.length || Boolean(keep.sourceId) !== Boolean(keep.sourceSha256))
     throw invalidSketchKeep();
-  // Capture once. A later browser/encoder, revised stamp file or export cannot change
-  // the original pixels of a Keep that reached the journal.
-  const file = captureSketchPng(canvas,sheet);
-  const bytes = await file.arrayBuffer(), sha256 = await drawingHash(bytes);
+  // Save the PNG that autosave acknowledged. Encoding the same picture again can
+  // produce different bytes, including when reopening a draft in a later browser.
+  const checkpoint = revision ? await readSketchDraft(owner, keep.token) : null;
+  const changed = () => Error('This unfinished drawing changed. Reopen it from My Art to save the latest version.');
+  if (revision && (!checkpoint || checkpoint.revision !== revision || checkpoint.sourceKind === 'crayon' ||
+      checkpoint.sourceId !== keep.sourceId || checkpoint.sourceSha256 !== keep.sourceSha256 ||
+      (checkpoint.name.trim() || 'My drawing') !== keep.name || checkpoint.category !== keep.category ||
+      JSON.stringify(readSketch(checkpoint.bytes)) !== JSON.stringify(sheet))) throw changed();
+  const file = checkpoint ? new Blob([checkpoint.bytes], {type:'image/png'}) : captureSketchPng(canvas,sheet);
+  const bytes = checkpoint?.bytes ?? await file.arrayBuffer(), sha256 = checkpoint?.sha256 ?? await drawingHash(bytes);
   return withArtTransaction(['meta', 'drawingMetadata'], 'readwrite', async tx => {
     const prior = await pendingSketchRecord(tx, owner);
     if (prior && prior.token !== keep.token) throw Error('Finish or discard your earlier save before keeping another page.');
+    const draft = await readSketchDraftRecord(tx,owner,keep.token);
+    if (revision !== undefined && ((draft?.revision ?? 0) !== revision || draft?.sha256 !== checkpoint?.sha256)) throw changed();
     const metadata = tx.objectStore('drawingMetadata');
     const source: DrawingMetadata | undefined = keep.sourceId ? await artRequest(metadata.get(keep.sourceId)) : undefined;
     if (keep.sourceId && (source?.owner !== owner || source.sha256 !== keep.sourceSha256))
       throw Error('The original version needs recovery before this page can be kept.');
     if (prior && prior.image.sourceId !== keep.sourceId) throw invalidSketchKeep();
     const sameSheet = prior && JSON.stringify(readSketch(prior.image.bytes)) === JSON.stringify(sheet);
-    if (sameSheet) {
+    if (sameSheet && (!checkpoint || prior.image.sha256 === checkpoint.sha256)) {
       assertArtWrite(owner,guard);
       const category = source?.category ?? keep.category;
       if (prior.image.name !== keep.name || prior.image.category !== category) {
@@ -74,8 +83,7 @@ export async function stageSketchKeep(owner: string, keep: SketchKeep, guard: Ar
       return new Blob([prior.image.bytes], {type:'image/png'});
     }
     const sameImage = prior?.image.sha256 === sha256;
-    const draft = await readSketchDraftRecord(tx,owner,keep.token);
-    if (draft && draft.sha256 !== sha256) throw Error('Your latest drawing is still saving. Try Keep again when it is saved on this device.');
+    if (draft && draft.sha256 !== sha256) throw changed();
     const id = sameImage ? prior!.image.id : draft?.id ?? crypto.randomUUID();
     if (await artRequest(metadata.getKey(id))) throw Error('This version is already in My Art. Open it there.');
     const sizes: {id:string;size:number}[] = await artRequest(tx.objectStore('meta').getAll(sketchSizeRange()));

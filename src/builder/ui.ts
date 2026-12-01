@@ -2,11 +2,12 @@ import {openPreviewFrame} from '../builder/open-preview';
 import {setIconLabel,type IconName} from '../brand/icons';
 import { attachPreviewLearning } from '../learning/remote';
 import { interpretLearningRequest } from '../learning/policy';
-import { BuilderClient,validateBuilderConfig,isKnownBuildRejection,type RequestChange,type JobView,type BuilderConfig } from './client';
+import { BuilderApiError,BuilderClient,validateBuilderConfig,isKnownBuildRejection,type RequestChange,type JobView,type BuilderConfig } from './client';
 import {installParentPrivacy} from './privacy';
 import {profileStorage} from '../adult-pilot/storage';
 import {validateBuildSubmission,type PendingBuildSubmission} from './submission';
 import type { LearningMode } from '../learning/types';
+import type {WorkshopConnection} from '../parent/center';
 import {registerParentAccessTransport,unlockParentAccess,requireParentAccess,type ParentAccessState} from '../parent/access';
 const FG=(window as any).FG;
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -181,24 +182,31 @@ export async function initBuilder(){
  let managementSequence=0;
  const managementView=()=>({profile:profileSequence,page:managementSequence});
  const sameManagementView=(at:ReturnType<typeof managementView>)=>at.profile===profileSequence&&at.page===managementSequence&&currentPage==='parent';
- async function connectionStatus(){
-  if(config.mode!=='remote'){$('builderConnectForm').hidden=true;$('builderTrustedControls').hidden=true;$('connectionStatus').textContent='The private game workshop has not been configured on this website. Your local games are still available.';return false;}
+ let connectionSequence=0;
+ async function connectionStatus():Promise<WorkshopConnection>{
+  if(config.mode!=='remote'){$('builderConnectForm').hidden=true;$('builderTrustedControls').hidden=true;$('connectionStatus').textContent='The private game workshop has not been configured on this website. Your local games are still available.';return 'unknown';}
+  const sequence=++connectionSequence, requestClient=client;
+  let workshop:WorkshopConnection='unknown', deviceName='this device';
   try{
-   const state=await client.api('/v1/sessions/status');
-   const trusted=!!state.trusted;
-   $<HTMLButtonElement>('builderDisconnect').hidden=true;
-   $<HTMLFormElement>('builderConnectForm').hidden=trusted;
-   $('builderTrustedControls').hidden=!trusted;
-   $('builderDeviceSummary').textContent=trusted?'Trusted on '+(state.deviceName||'this device')+'. Connection renews automatically while this device remains trusted.':'';
-   $('connectionStatus').textContent=trusted?'This family device is connected.':'A grown-up needs to trust this device once.';
-   return trusted;
-  }catch{
-   $<HTMLButtonElement>('builderDisconnect').hidden=true;
-   $<HTMLFormElement>('builderConnectForm').hidden=false;
-   $('builderTrustedControls').hidden=true;
-   $('connectionStatus').textContent='No active family workshop session on this browser. Your local games and progress are safe.';
-   return false;
+   const value=await requestClient.api('/v1/sessions/status');
+   if(value?.connected===true && typeof value.trusted==='boolean'){
+    workshop=value.trusted?'trusted':'unconnected';
+    if(typeof value.deviceName==='string' && value.deviceName)deviceName=value.deviceName;
+   }
+  }catch(error){
+   if(error instanceof BuilderApiError && error.status===401 && error.message==='UNAUTHENTICATED')workshop='unconnected';
   }
+  if(sequence!==connectionSequence || client!==requestClient)return workshop;
+  const trusted=workshop==='trusted';
+  $<HTMLButtonElement>('builderDisconnect').hidden=true;
+  $<HTMLFormElement>('builderConnectForm').hidden=trusted;
+  $('builderTrustedControls').hidden=!trusted;
+  $('builderDeviceSummary').textContent=trusted?'Trusted on '+deviceName+'. Connection renews automatically while this device remains trusted.':'';
+  $('connectionStatus').textContent=trusted?'This family device is connected.':workshop==='unconnected'?
+   'No active trusted family workshop session on this browser. Your local games and progress are safe.':
+   'The family workshop connection could not be checked. Check your connection and try again.';
+  FG.parentDashboard?.center?.setWorkshopConnection(workshop,()=>void connectionStatus());
+  return workshop;
  }
  async function showDevices(){
   const at=managementView();if(!sameManagementView(at))return;
@@ -263,8 +271,11 @@ export async function initBuilder(){
     });
     $<HTMLInputElement>('builderInvite').value='';
     $<HTMLInputElement>('builderParentPassphrase').value='';
-    if(!await connectionStatus()){
-     $('connectionStatus').textContent='The workshop accepted setup, but this browser did not keep its secure cookies. Do not reuse the invitation; check browser cookie restrictions.';
+    const workshop=await connectionStatus();
+    if(workshop!=='trusted'){
+     $('connectionStatus').textContent=workshop==='unconnected'?
+      'The workshop accepted setup, but no trusted session is active. Check this browser’s cookie settings and check the connection again.':
+      'The workshop accepted setup. Check your connection and try the connection check again before using another invitation.';
      return;
     }
     window.dispatchEvent(new Event('factory-session-restored'));

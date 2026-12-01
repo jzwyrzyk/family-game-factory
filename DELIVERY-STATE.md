@@ -1,5 +1,13 @@
 # Jems delivery state
 
+## December 1 · Drawing Save and parent access during DEV acceptance
+
+The owner opened the drawing workspace on the stable `05ca435` deployment. One drawing saved to My Art. Later Save attempts left two drawings in the unfinished list while the editor showed both “still saving” and “Saved on this device.” For parents displayed a connection-check failure. The live drawing and parent acceptance checks are open. The status message alone does not distinguish a missing workshop session from a failed gateway read. [Stable DEV promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46638101334)
+
+A disposable Chromium profile reproduced the drawing failure when the same pixels had two valid PNG encodings. The repaired editor uses the exact acknowledged draft bytes after validating the owner, revision, editable source and metadata. The regression keeps a first picture, reloads a second drawing, then verifies its saved original against the acknowledged bytes. Earlier art and another profile’s unfinished drawing survive. [Draft protection](docs/drawings/DRAFT_PROTECTION.md)
+
+The Parent Center repair distinguishes a confirmed unconnected device from a failed gateway read and directs the grown-up to the existing trust or retry action. Both the Jems trusted-device session and family parent passphrase remain required for online family controls. [Parent experience](docs/family-beta/PARENT-EXPERIENCE.md)
+
 ## December 1 · DEV runtime release evidence for PR #271
 
 Application `05ca43500795fb185ecda9a401574a11deb96ace`, including the drawing and parent experience updates, served 100% of traffic on all four DEV services at the final promotion readback. Owner-approved promotion `46638101334` returned `DEV_UPDATE_PROMOTED`, receipt generation `1796125923141968`. [Stable DEV site](https://jems-dev-app-300049441641.us-east5.run.app) · [Protected promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46638101334)
