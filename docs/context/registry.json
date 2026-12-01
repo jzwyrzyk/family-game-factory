@@ -1000,10 +1000,10 @@
         "docs/privacy/*.md"
       ],
       "reviewAfterDays": 14,
-      "sourceDigest": "c3eea26194d5c2382ff92791f64b4333044b81eac52224f590e3f2e8c8525dd2",
-      "reviewedAt": "2026-11-29T03:40:10.127Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed device-bound parent revocation, live consent mutations and Adult/browser compatibility. Updated privacy and parent contracts distinguish current Parent Mode, independently verified processing choices, narrow disconnected-device enrollment and separate Adult Private authority.",
+      "sourceDigest": "0e8548b7f3a340e83be4c1085a2f872ff33d9317b3d273a01fb16d66a49a7b63",
+      "reviewedAt": "2026-12-01T12:49:24.456Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The adult profile fixture now uses the displayed connection recheck after its simulated gateway reconnects. The separately authorized parent and adult sessions and their documented permissions are preserved.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T12:35:33.364Z",
-      "sourceDigest": "1038df1ec0a2fac2300fa99a8a5178174937aa1011a4ef755bba095d7d12d5dc",
-      "reviewOutcome": "updated",
-      "reviewReason": "Covered valid alternate PNG encoding, stale draft revision and title, preserved sibling work, confirmed and unknown device status, enrollment and trusted parent unlock.",
+      "reviewedAt": "2026-12-01T12:49:24.589Z",
+      "sourceDigest": "995f9301f24d0847202230a3fb58c46eebf1bdeb4ea9e182c839e73f817a990f",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The real browser journeys now wait for the completed session read and exercise the explicit reconnect action. The existing parent and drawing acceptance contracts cover these observations.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1784,10 +1784,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "54e4b8d186f9fbe89854b4dace392a401de39a00f48bb8b912b7505039e5a320",
-      "reviewedAt": "2026-12-01T12:35:34.515Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Updated the parent experience contract for remote connection status and access to the passphrase screen. Report scope and server checks remain as before.",
+      "sourceDigest": "0c73e033cbcffa1bb9130da7ca5a8ed99c8dd2c5b66b2cfabfa18dda4a743fe2",
+      "reviewedAt": "2026-12-01T12:49:24.802Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The two browser tests observe the published trust result before checking the passphrase form. The parent experience contract already documents connection recovery and independently authorized Parent Mode.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",

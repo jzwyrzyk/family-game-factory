@@ -278,9 +278,12 @@ async function standaloneWorkshopJourney(browser: Browser, base: string) {
   });
   const form = page.locator('#parentUnlock'), gate = page.locator('#parentAccessScope');
   const recovery = page.locator('#parentConnectionRecovery'), controls = page.locator('#familyControls');
+  const connection = page.locator('#connectionStatus');
   const retry = page.getByRole('button', {name: 'Check connection again'});
   try {
     await page.goto(base); await exploreWelcome(page); await enterFromPlay(page);
+    await connection.filter({hasText: 'No active trusted family workshop session on this browser.'}).waitFor({state: 'attached'});
+    await gate.filter({hasText: 'This browser needs an active family workshop session.'}).waitFor();
     await page.locator('#builderConnectForm').waitFor({state: 'visible'});
     assert.equal(await form.isVisible(), false);
     assert.deepEqual([await recovery.getAttribute('open'), await controls.isVisible()], ['', false]);
@@ -288,9 +291,10 @@ async function standaloneWorkshopJourney(browser: Browser, base: string) {
     assert.equal(unlockAttempts, 0, 'opening For parents never submits a parent passphrase');
 
     workshop = 'unavailable'; await retry.click();
+    await connection.filter({hasText: 'The family workshop connection could not be checked.'}).waitFor({state: 'attached'});
     await form.waitFor({state: 'visible'});
     assert.doesNotMatch(await gate.innerText(), /needs an active family workshop session/i);
-    assert.doesNotMatch(await page.locator('#connectionStatus').innerText(), /no active/i);
+    assert.doesNotMatch(await connection.innerText(), /no active/i);
     assert.equal(await controls.isVisible(), false);
 
     workshop = 'untrusted'; await retry.click();
@@ -303,9 +307,9 @@ async function standaloneWorkshopJourney(browser: Browser, base: string) {
     assert.deepEqual([enrollments, unlockAttempts, await controls.isVisible()], [1, 0, false], 'enrollment alone never opens Parent Mode');
 
     await page.reload(); await exploreWelcome(page); await enterFromPlay(page);
+    await connection.filter({hasText: 'This family device is connected.'}).waitFor({state: 'attached'});
     await form.waitFor({state: 'visible'});
     assert.equal(await recovery.getAttribute('open'), null, 'a previously trusted device keeps its usual unlock gate');
-    await page.locator('#connectionStatus').filter({hasText: 'This family device is connected.'}).waitFor({state: 'attached'});
     const submit = form.getByRole('button', {name: 'Unlock family controls'});
     await page.locator('#parentCenterPassphrase').fill('incorrect fixture passphrase'); await submit.click();
     await page.getByText('Check your parent passphrase and try again.', {exact: true}).waitFor();
