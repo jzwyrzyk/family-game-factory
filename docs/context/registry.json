@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T20:20:58.032Z",
-      "sourceDigest": "2bfc43defde22c8188495fcfcec2ed7a41dfa30407f5ec3540b187a2421766c6",
+      "reviewedAt": "2026-12-01T21:19:16.840Z",
+      "sourceDigest": "ed3bcdd2dda0fb5bdf0114519d8f6ee5301667b32b883187a694ed61a1eb9ea1",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated DEV workbench and the dated DEV preview decision for existing early-preview mode in private PR frontend builds and the dedicated persistent DEV image recipe. Push/main retains ordinary build. Existing protected source/image release qualification, IAP and TEST/production holds remain; prepared source is not a deployment receipt.",
+      "reviewReason": "Recorded PR281 initial and successor source/tree identities, successful successor Arcade/Early/UI/preview deployment and browser receipts, exact artifacts/digests and scoped synthetic acceptance. Preserved the initial unknown metadata failure and both trusted-device provisioning cancellations. Stable DEV promotion, integration, TEST/production, live-provider/backend, physical audio and owner acceptance remain unestablished.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

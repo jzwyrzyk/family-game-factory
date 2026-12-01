@@ -1,5 +1,45 @@
 # Jems delivery state
 
+## December 1 · PR #281 feedback candidate and private DEV verification
+
+[PR #281](https://github.com/jzwyrzyk/family-game-factory/pull/281) initially published application source `db1304935df60a800da7cae75b7054e4fb9b187a`, tree `b28acde605336aedb1d275c325f50a240f2351d0`, based on `df96ff7c28aa23c39c3436b63ab71fe23daf0325`. It brings **Keep drawing** directly below the saved picture; starts ordinary numeric Math with answer entry and collapsed supplementary tools; offers both optional Practice subjects with unanswered exits; and makes installed device-voice choices and unavailable states explicit. Essential question visuals, interrupted-attempt evidence, original artwork and required game checkpoints remain protected. [Feedback decision](docs/decisions/2026-12-01-practice-choice-and-minimal-tools.md)
+
+The draft PR's published head was verified as `063061f1652f71e3bf029dae05f52f95dcf8643f`, tree `b598d372911985ae678e77fcce5d6365d375d3c4`, by 20:52 UTC. Its only changes from the initial candidate are the standalone readability fixture's explicit disclosure of Math tools before counter measurement and the corresponding documentation review. The runtime implementation is unchanged; source/build identities and their receipts remain distinct. The initial candidate's outcomes below are preserved separately from this successor's qualification.
+
+The dedicated DEV image recipe and same-repository private PR preview select the existing `early-preview` mode, exposing Pre-K and Kindergarten through both parent selectors and the same guarded store. Main-push builds retain the ordinary mode. Parent-guided creation, TEST/production admission and provider/spending permissions remain separate. [DEV preview decision](docs/decisions/2026-12-01-dev-early-learning-preview.md)
+
+Local focused fixtures passed drawing save/reopen/edit with unchanged originals, Math/English Practice and navigation, synthetic voice inventory, Rewards/Pals/evidence continuity, and the actual DEV recipe's tablet/desktop early-learning journeys. The DEV recipe qualification used an explicitly synthetic source identity; it is not an immutable-release receipt. Local speech events do not establish the owner's installed voices or audible playback, and browser viewport checks do not establish physical-device acceptance.
+
+Hosted results for the initial `db130493` candidate:
+
+| Receipt | Observed outcome |
+| --- | --- |
+| [Full Arcade `46737517087`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46737517087) | Passed on the first hosted attempt, including the full required regression evidence. |
+| [Early learning `46737516842`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46737516842) | Passed. |
+| [Private preview bundle `46737516968`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46737516968) | Passed and produced artifact `15536348256`. |
+| [Standalone UI review `46737516896`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46737516896) | Failed when the readability fixture measured counters before opening the now-collapsed Math tools. The successor corrects that test sequence while retaining its size assertion. |
+| [Trusted-device `46737517067`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46737517067) | Cancelled at 20:50:43 UTC after reaching the 25-minute job limit during Playwright system-dependency installation. Later browser/private-family/WebKit journeys did not run. |
+| [Private controller `46739794789`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46739794789) | Deployment job `142974613864` succeeded. Deployed-browser job `142976199690` failed in initial metadata verification after 339 ms, before browser journeys. The precise cause remains unknown; the successor later passed the same unmodified smoke. |
+
+The initial controller created the private PR service, but did not browser-qualify that initial candidate. Its failed deployed-browser evidence remains artifact `15537586118`, ZIP SHA-256 `1a7f51ca445de54f1300c5dc370cd70aacf94f0005b075ff5b807c114c9fff37`. The successor's successful receipt does not erase or diagnose that earlier failure.
+
+Hosted results for successor `063061f`:
+
+| Receipt | Observed outcome |
+| --- | --- |
+| [Full Arcade `46742473880`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46742473880) | Passed on its first attempt at 21:07:58 UTC, including all 14 shards, six required contexts and validation evidence. |
+| [Early learning `46742473827`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46742473827) | Passed on its first attempt at 20:53:53 UTC. |
+| [Private preview bundle `46742474001`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46742474001) | Passed and produced artifact `15537208839`; ZIP SHA-256 `346494c7cacd75811a86b7196cd3e9dd137def363e6dddb71bd6c279f552a569`. |
+| [Standalone UI review `46742473743`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46742473743) | Passed on its first attempt at 21:14:09 UTC. Artifact `15542040458`, ZIP SHA-256 `2b6091679f624273d5e7672576f4549eac2a1a9cff8a1f20185d778fae8755d4`. |
+| [Private controller `46745450597`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46745450597) | Passed on its first attempt at 21:15:55 UTC. Protected-main preparation qualified source `063061f1652f71e3bf029dae05f52f95dcf8643f`; deployment and deployed-browser job `142996418139` passed. |
+| [Trusted-device `46742473985`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46742473985) | Job `142983061233` was cancelled during browser dependency provisioning at 21:17:12 UTC. The later private-family and browser journeys were skipped; this separate qualification remains incomplete. |
+
+The [private PR preview](https://jems-dev-pr-281-zg3v54xvpa-ul.a.run.app) was deployed as revision `jems-dev-pr-281-00002-whd`, image `sha256:71ce06b77d1af387bdf7d212f46b8446ad63eae11a5a1b936ebaaa62a7dcc277`, observed at 21:11:42.349017 UTC. The deployment receipt identifies source `063061f1652f71e3bf029dae05f52f95dcf8643f` and bundle SHA-256 `3b45108e82540558d2896c700205bf5b3b0ec0f37c8e99ef75b0e6bf1351421e`; receipt artifact `15539819639` has ZIP SHA-256 `f0a962af82242ab2f30a4d479d570c9aae6dda60bcc47add140b43e846d813d6`.
+
+The deployed smoke verified authenticated reading and anonymous denial, pinned and stable manifest SHA-256 `33e2e6d16e2234f5f56c7fc00114de81725d2d9c5e106f9af67e0e9c38c40b88`, and 14 checks each on desktop, tablet and phone viewport contexts. All three reported zero runtime errors, failed responses and blocked requests, with nine captures in total. Browser artifact `15539917546` has ZIP SHA-256 `e0240d8c53982437f236553bc30843497d90deef4ea2fdf7505f007b45370b65`. This is deployed, disconnected frontend smoke using fresh disposable synthetic local profiles, with no provider calls or remote data mutations; its report explicitly records `completeUatPassed: false` and excludes offline-cache acceptance.
+
+The private-family/trusted-device qualification above remains incomplete. This record does not establish stable DEV image/release/readback for this candidate, PR integration, TEST/production release, live-provider or backend acceptance, actual device audio, or owner visual/interactive acceptance. Those boundaries are not removed by successful fixture CI or the scoped deployed smoke.
+
 ## December 1 · DEV release evidence for PR #276
 
 The protected application merge is `da181678b59aaa522bf20342a326743db97de724` from PR #276. DEV qualification came from protected PR #277 at `30ca2520ead78759362ac8d48fa4c4123d8dfa3b`. The application’s first main push passed all six required contexts and the full 14 suites and 153 commands. The trusted-device job passed the required parent and WebKit journeys. The TEST controller recorded the hold and skipped nine downstream jobs. [Application](https://github.com/jzwyrzyk/family-game-factory/pull/276) · [Controls](https://github.com/jzwyrzyk/family-game-factory/pull/277) · [Main Arcade receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46660993300) · [Trusted-device job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46660993735/job/142690164278) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46661077539/job/142690528588)
