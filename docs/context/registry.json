@@ -1371,7 +1371,7 @@
       ],
       "reviewAfterDays": 7,
       "reviewedAt": "2026-12-01T13:44:10Z",
-      "sourceDigest": "edb10b6b3e5066fdd15675719972f04e66071c236ef66c162398e3abb875b790",
+      "sourceDigest": "ad12ce53059934f625af53359cdf3ea52530de0aebd81567e5b8125654035cd9",
       "reviewOutcome": "updated",
       "reviewReason": "Reconciled protected #277 source and explicit TEST hold, verified #271 promotion log and authenticated-acceptance limitation, inspected #276 drawing checkpoint and parent session changes and confirmed both private worker workflow pins. No new release or policy change.",
       "reviewHistory": [
