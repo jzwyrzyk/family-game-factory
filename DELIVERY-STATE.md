@@ -22,7 +22,7 @@ The owner-approved stage verified the four candidate revisions for app, gateway,
 
 Private dispatcher run `46690294920` started the owner-approved promotion. The updater checked the named revision after each traffic change, then checked all four services again. Each of the four revisions in the table served 100% of its service’s DEV traffic. Run `46690345621` returned `DEV_UPDATE_PROMOTED` with receipt generation `1796144996344206`. [Protected promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46690345621/job/142795703763)
 
-The promotion receipt reports `authenticatedJourneysVerified: false`. Adult sign-in, child profile isolation, drawing Save, artwork preservation, work recovery and Parent Mode await acceptance on the stable DEV site. The historical drawing could not be located for a pre-promotion byte comparison. [Household acceptance procedure](docs/operations/DEV-RUNTIME-UPDATES.md#authenticated-acceptance-on-the-stable-dev-origin)
+Household acceptance on `da181678` is blocked. An unfinished drawing remained listed, but reopening rejected its editable marks. A kept original was visible in My Art, but **Keep drawing** did not open it. For parents reported no active trusted workshop session in that browser. Device enrollment, adult sign-in, child profile isolation, drawing Save and the historical artwork byte comparison remain unverified. The drawing reopen repair still awaits DEV deployment. [Household acceptance procedure](docs/operations/DEV-RUNTIME-UPDATES.md#authenticated-acceptance-on-the-stable-dev-origin)
 
 ## December 1 · Drawing Save and parent access during DEV acceptance
 

@@ -208,7 +208,7 @@ def verify_baseline(previous, cloud, *, drawing_release=False):
             release.inspect_revision(previous, cloud, component, revision, exact_image=True)
 
 
-def bind_stage(cloud, request, manifest, previous, fetch=None):
+def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=None):
     fetch = fetch or image_ops.github
     path = request['candidate'] + '/stage-verified.json'
     record = read_json(cloud, RECEIPTS + path, request['stageGeneration'], request['stageSha256'])
@@ -231,9 +231,17 @@ def bind_stage(cloud, request, manifest, previous, fetch=None):
         recovery.bind_recovery(cloud, request, record, read_json=read_json)
     receipt = release.validate_receipt(manifest, record.get('receipt'))
     drawing_stage = drawing.qualified(record.get('ciEvidence'), request['candidate'])
-    require((drawing.PROOF in receipt) == drawing_stage and
-            (not drawing_stage or receipt[drawing.PROOF] == request['candidate']),
+    require(drawing.marker(receipt, request['candidate']) == drawing_stage,
             'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
+    if drawing_stage == drawing.REOPEN_PROOF:
+        require(request['operation'] == 'rollback' or record['ciEvidence'] == current_proof,
+                'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
+        bind_reopen_prepare(cloud, request, manifest, record['ciEvidence'])
+        for component in release.ORDER:
+            before = receipt['before'][component]
+            name = drawing.revision_name(previous, component)
+            require(before['revision'] == name and before['traffic'] == {name: 100},
+                    'DEV_DRAWING_SERVING_BASELINE_CHANGED')
     if drawing_stage:
         drawing.bind_intent(cloud, request, record, manifest, read_json=read_json)
     require(receipt['previousManifestSha256'] == fingerprint(previous) and receipt['configChange'] is False,
@@ -241,8 +249,28 @@ def bind_stage(cloud, request, manifest, previous, fetch=None):
     return receipt
 
 
-def observe_services(cloud, target, request):
+def bind_reopen_prepare(cloud, request, manifest, proof):
+    key = request['candidate'] + '/'
+    def read_current(name):
+        path = key + name + '.json'
+        generation = cloud.receipt_generation(path)
+        require(generation is not None, 'DEV_DRAWING_PREPARE_EVIDENCE_REQUIRED')
+        return read_json(cloud, RECEIPTS + path, generation)
+    prepared = read_current('prepared')
+    require(prepared.get('status') == 'DEV_UPDATE_PREPARED' and prepared.get('inputs') == descriptor(request)
+            and prepared.get('ciEvidence') == proof and prepared.get('rollbackAfterPromotionAllowed') is False
+            and prepared.get('manifestGeneration') == cloud.receipt_generation(key + 'manifest.json') == request['manifestGeneration']
+            and prepared.get('manifestSha256') == fingerprint(manifest) == request['manifestSha256'],
+            'DEV_DRAWING_PREPARED_MANIFEST_CHANGED')
+    intent = {k: v for k, v in prepared.items() if k != 'manifestGeneration'}
+    require(read_current('prepare-intent') == {**intent, 'status': 'DEV_UPDATE_PREPARE_STARTED'},
+            'DEV_DRAWING_PREPARE_INTENT_CHANGED')
+
+
+def observe_services(cloud, target, request, *, reopen=False, baseline=None, objects=None):
     previous = load_previous(cloud, target, request)
+    if reopen:
+        drawing.verify_baseline_input(request, previous, drawing.REOPEN_PROOF)
     generation = cloud.receipt_generation(request['candidate'] + '/manifest.json')
     manifest = None
     if generation is not None:
@@ -252,7 +280,12 @@ def observe_services(cloud, target, request):
     services = {}
     for component in release.ORDER:
         try:
-            observed = release.verify_service(previous, component, release.describe(previous, cloud, component), exact_image=False)
+            raw = release.describe(previous, cloud, component)
+            if reopen:
+                before = baseline.get(component) if isinstance(baseline, dict) else None
+                services[component] = drawing.inspect_service(cloud, manifest, previous, component, before, raw, objects)
+                continue
+            observed = release.verify_service(previous, component, raw, exact_image=False)
             release.verify_access(previous, cloud, component)
             def identity(image):
                 return ('baseline' if image == previous['images'][component] else
@@ -277,6 +310,10 @@ def execute(cloud, target, request, proof=None):
     if phase == 'inspect':
         objects = {}
         baseline = None
+        reopen = request['previousCandidate'] == drawing.REOPEN_PREVIOUS
+        if reopen:
+            require(environment_github.is_drawing_reopen_merge(environment_github.GitHub(), request['candidate']),
+                    'DEV_DRAWING_REOPEN_MERGE_REQUIRED')
         names = ('prepare-intent', 'manifest', 'prepared', 'stage-intent', 'stage-verified',
                  'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
         if request['candidate'] == recovery.CANDIDATE:
@@ -286,16 +323,31 @@ def execute(cloud, target, request, proof=None):
             if generation is not None:
                 value = read_json(cloud, RECEIPTS + key + name + '.json', generation)
                 objects[name] = {'generation': generation, 'sha256': planner.digest(value)}
+                if name != 'manifest' and (reopen or drawing.marker(value.get('ciEvidence'), request['candidate']) == drawing.REOPEN_PROOF):
+                    require(reopen and value.get('inputs') == descriptor(request), 'DEV_UPDATE_OBSERVED_INTENT_MISMATCH')
+                    if not name.startswith('rollback-'):
+                        require(drawing.qualified(value.get('ciEvidence'), request['candidate']) == drawing.REOPEN_PROOF,
+                                'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
                 if name == 'stage-intent':
                     require(value.get('inputs') == descriptor(request), 'DEV_UPDATE_OBSERVED_INTENT_MISMATCH')
                     baseline = value.get('before')
+                    if reopen:
+                        require(value.get('status') == 'DEV_UPDATE_STAGE_STARTED' and isinstance(baseline, dict)
+                                and set(baseline) == set(release.ORDER), 'DEV_DRAWING_STAGE_INTENT_CHANGED')
         return {'status': 'DEV_UPDATE_OBSERVED', 'candidate': request['candidate'], 'objects': objects,
-                'savedBaseline': baseline, 'services': observe_services(cloud, target, request), 'retryAuthorized': False,
+                'savedBaseline': baseline, 'services': observe_services(cloud, target, request, reopen=reopen, baseline=baseline, objects=objects),
+                'retryAuthorized': False,
                 'recovery': RECOVERY_POLICY}
     previous, manifest, receipts = load_inputs(cloud, target, request)
     drawing_release = drawing.qualified(proof, request['candidate'])
+    if phase != 'rollback' and (request['previousCandidate'] == drawing.REOPEN_PREVIOUS or drawing_release == drawing.REOPEN_PROOF):
+        require(drawing_release == drawing.REOPEN_PROOF, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
+        require(environment_github.is_drawing_reopen_merge(environment_github.GitHub(), request['candidate']),
+                'DEV_DRAWING_REOPEN_MERGE_REQUIRED')
     if drawing_release:
-        drawing.verify_baseline_input(request, previous)
+        drawing.verify_baseline_input(request, previous, drawing_release)
+        if drawing_release == drawing.REOPEN_PROOF and phase == 'stage':
+            bind_reopen_prepare(cloud, request, manifest, proof)
     elif phase != 'rollback' and request['previousCandidate'] == dev_stage_revision.CANDIDATE:
         # An incomplete proof of the new release must never choose the historical stage/traffic behavior.
         require(not environment_github.is_drawing_save_merge(environment_github.GitHub(), request['candidate']),
@@ -322,23 +374,29 @@ def execute(cloud, target, request, proof=None):
         def reserve(snapshot):
             image_ops.verify_update_candidate(request)
             return cloud.append(key + 'stage-intent.json', {**evidence, 'status': 'DEV_UPDATE_STAGE_STARTED', **snapshot})
-        stage = drawing.stage if drawing_release else release.stage
-        receipt = stage(manifest, cloud, previous, receipts, reserve=reserve)
         if drawing_release:
+            receipt = drawing.stage(manifest, cloud, previous, receipts, reserve=reserve, proof=drawing_release)
             image_ops.verify_update_candidate(request)
+        else:
+            receipt = release.stage(manifest, cloud, previous, receipts, reserve=reserve)
         record = {**evidence, 'status': 'DEV_UPDATE_STAGED', 'receipt': receipt}
         generation = cloud.append(key + 'stage-verified.json', record)
         return {'status': record['status'], 'candidate': request['candidate'], 'stageRunId': request['run'],
                 'stageGeneration': generation, 'stageSha256': planner.digest(record),
                 'rollbackAfterPromotionAllowed': False, 'recoveryPolicy': RECOVERY_POLICY}
-    receipt = bind_stage(cloud, request, manifest, previous)
-    if phase == 'rollback' and (drawing.PROOF in receipt or request['previousCandidate'] == dev_stage_revision.CANDIDATE):
+    receipt = bind_stage(cloud, request, manifest, previous, current_proof=proof)
+    stage_marker = drawing.marker(receipt, request['candidate'])
+    if phase == 'rollback' and (stage_marker or request['previousCandidate'] in (dev_stage_revision.CANDIDATE, drawing.REOPEN_PREVIOUS)):
         api = environment_github.GitHub()
-        drawing_release = environment_github.is_drawing_save_merge(api, request['candidate'])
+        if stage_marker == drawing.REOPEN_PROOF or request['previousCandidate'] == drawing.REOPEN_PREVIOUS:
+            require(environment_github.is_drawing_reopen_merge(api, request['candidate']), 'DEV_DRAWING_STAGE_SOURCE_CHANGED')
+            drawing_release = drawing.REOPEN_PROOF
+        elif environment_github.is_drawing_save_merge(api, request['candidate']):
+            drawing_release = drawing.PROOF
         if drawing_release:
             require(environment_github.reviewed_dev_repair(api, request['candidate']), 'DEV_DRAWING_RETIREMENT_UNVERIFIED')
-            drawing.verify_baseline_input(request, previous)
-    require(drawing_release == (drawing.PROOF in receipt), 'DEV_DRAWING_STAGE_SOURCE_CHANGED')
+            drawing.verify_baseline_input(request, previous, drawing_release)
+    require(drawing_release == stage_marker, 'DEV_DRAWING_STAGE_SOURCE_CHANGED')
     require(cloud.receipt_generation(key + 'rollback-intent.json') is None, 'DEV_UPDATE_STAGE_ALREADY_RETIRED')
     if phase == 'rollback':
         require(cloud.receipt_generation(key + 'promote-intent.json') is None,

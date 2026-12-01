@@ -34,6 +34,8 @@ NATIVE_STORAGE_STEP = 'WebKit transactional storage and complete recovery'
 PRIVATE_ENTRY_STEP = 'Chromium and WebKit private entry and responsive acceptance'
 ARTWORK_STEP = 'WebKit automatic artwork copies and interrupted outbox'
 PARENT_RECOVERY_STEP = 'Parent journeys, guarded backups and privacy request recovery'
+REOPEN_SUITE = 'creation-art'
+REOPEN_COMMANDS = (('node', 'tests/sketch-recovery.cjs'), ('node', 'tests/crayon-revision-browser.cjs'))
 ENVIRONMENT = 'jems-dev-runtime-images'
 WORKFLOW_PATH = f'.github/workflows/{ENVIRONMENT}.yml'
 WORKFLOW = f'{planner.REPOSITORY}/{WORKFLOW_PATH}@refs/heads/main'
@@ -196,6 +198,11 @@ def verify_update_candidate(request, api=None):
         if candidate != environment_github.DEV_ARTWORK_BASE:
             reviewed |= environment_github.DEV_ARTWORK_BLOBS.keys()
         reviewed |= environment_github._drawing_product_blobs().keys() | environment_github.DEV_OFFLINE_BLOBS.keys()
+        # The eligibility check above accepts only the named releases. Earlier
+        # candidates retain their own scope, including the pinned #276 release.
+        if candidate not in (environment_github.DEV_ARTWORK_BASE, environment_github.DEV_OFFLINE_CANDIDATE,
+                             environment_github.DEV_REOPEN_PREDECESSOR):
+            reviewed |= environment_github._reopen_product_blobs().keys()
         if candidate == environment_github.DEV_OFFLINE_CANDIDATE and (
                 environment_github.DEV_OFFLINE_BLOBS.keys() & delta.keys()
                 or environment_github._offline_merge_attempt(api, environment_github._commit_parents(api, source))):
@@ -229,6 +236,39 @@ def repaired_webkit_step(row, job, run, step_name):
             error + '_TIME_INVALID')
     return {'workflowId': NATIVE_WORKFLOW_ID, 'runId': run_id, 'jobId': job_id,
             'stepNumber': step['number'], 'stepName': step_name}
+
+
+def drawing_reopen_regressions(api, run, proof):
+    """Select the two successful art commands inside the already verified first-push receipt.
+
+    The pinned sketch-recovery entry point awaits the accelerated Chromium regression.
+    Re-read the same content-addressed aggregate without scheduling another CI run.
+    """
+    candidate = proof['testedSha']
+    receipt, artifact = ci_evidence.read_receipt(api, run, candidate, candidate, time.time())
+    require(isinstance(receipt, dict) and isinstance(artifact, dict)
+            and ci_evidence.positive(artifact.get('id')) and artifact['id'] == proof.get('receiptArtifactId')
+            and isinstance(artifact.get('digest'), str) and ci_evidence.DIGEST.fullmatch(artifact['digest'])
+            and artifact['digest'] == proof.get('receiptArchiveSha256')
+            and receipt.get('runId') == proof['runId'] == run['id']
+            and type(receipt.get('runAttempt')) is int and receipt['runAttempt'] == 1
+            and receipt.get('sourceSha') == candidate
+            and isinstance(receipt.get('identity'), dict) and receipt['identity'].get('sourceSha') == candidate
+            and isinstance(proof.get('sourceTree'), str) and re.fullmatch(r'[a-f0-9]{40}', proof['sourceTree'])
+            and receipt['identity'].get('sourceTree') == proof['sourceTree']
+            and isinstance(proof.get('buildSha256'), str) and ci_evidence.DIGEST.fullmatch(proof['buildSha256'])
+            and receipt.get('buildSha256') == proof['buildSha256'], 'DEV_IMAGE_REOPEN_RECEIPT_MISMATCH')
+    suites = receipt.get('suites')
+    selected = [row for row in suites if isinstance(row, dict) and row.get('id') == REOPEN_SUITE] if isinstance(suites, list) else []
+    require(len(selected) == 1 and selected[0].get('status') == 'success'
+            and selected[0].get('sourceSha') == candidate and selected[0].get('buildSha256') == proof['buildSha256']
+            and isinstance(selected[0].get('commands'), list), 'DEV_IMAGE_REOPEN_ART_SUITE_UNVERIFIED')
+    for command in REOPEN_COMMANDS:
+        matches = [item for item in selected[0]['commands'] if isinstance(item, dict) and item.get('command') == list(command)]
+        require(len(matches) == 1 and type(matches[0].get('exitCode')) is int and matches[0]['exitCode'] == 0,
+                'DEV_IMAGE_REOPEN_ART_COMMAND_UNVERIFIED')
+    return {'suiteId': REOPEN_SUITE, 'commands': [list(command) for command in REOPEN_COMMANDS],
+            'runId': run['id'], 'receiptArtifactId': artifact['id'], 'receiptArchiveSha256': artifact['digest']}
 
 
 def repaired_ci(request, api):
@@ -277,8 +317,13 @@ def repaired_ci(request, api):
     require(workflow_runs[ci_evidence.WORKFLOW]['id'] == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
     require(verify_update_candidate(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
     if candidate not in (environment_github.DEV_ARTWORK_BASE, environment_github.DEV_OFFLINE_CANDIDATE):
-        require(environment_github.is_drawing_save_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
-        proof['drawingSaveRelease'] = candidate
+        if environment_github.is_drawing_save_merge(api, candidate):
+            proof['drawingSaveRelease'] = candidate
+        else:
+            require(ci_evidence.positive(proof.get('receiptArtifactId'))
+                    and environment_github.is_drawing_reopen_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+            proof['drawingReopenRegressions'] = drawing_reopen_regressions(api, workflow_runs[ci_evidence.WORKFLOW], proof)
+            proof['drawingReopenRelease'] = candidate
     return proof
 
 
