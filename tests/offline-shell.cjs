@@ -4,6 +4,92 @@ const {once}=require('node:events');
 const fs=require('node:fs'),path=require('node:path');
 const vm=require('node:vm');
 const {createHash}=require('node:crypto');
+// Playwright 1.56 treats a Promise as a truthy poll result, even if it resolves
+// false. Start native decode once per image and check its outcome on a later
+// synchronous poll, resolving the whole card again after any collection refresh.
+function offlineStarterReady({url,owner,observation}) {
+ const waiting=reason=>{observation.reason=reason;return false;};
+ const visible=node=>node instanceof HTMLElement&&node.getBoundingClientRect().width>0&&node.getBoundingClientRect().height>0
+  &&node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+ const panel=document.getElementById('page-jems-pals');
+ if(!visible(panel))return waiting('collection hidden');
+ if(document.getElementById('jemsWriterNotice')||panel.closest('[inert]'))return waiting('collection blocked');
+ if(panel.getAttribute('aria-busy')!=='false')return waiting('collection busy');
+ if(visible(panel.querySelector('#jemsPalsStatus.is-error')))return waiting('collection error');
+ if(panel.dataset.owner!==owner||String(window.FG?.store?.current()?.id)!==owner||window.FG?.pals?.view()?.owner!==owner)
+  return waiting('profile changed or unavailable');
+ const card=panel.querySelector('.pals-card[data-pal="navi"]');
+ if(!visible(card))return waiting('card missing or hidden');
+ card.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+ const starters=panel.querySelectorAll('[data-pals-focus="starter-navi"]'),starter=starters[0];
+ if(starters.length!==1||!card.contains(starter)||!(starter instanceof HTMLButtonElement)||!visible(starter)||starter.disabled)
+  return waiting('visible starter unavailable');
+ const image=card.querySelector('img'),expected=new URL(url,document.baseURI).href;
+ if(!(image instanceof HTMLImageElement))return waiting('image missing');
+ if(image.src!==expected||image.currentSrc!==expected||!image.complete||image.naturalWidth===0
+  ||!visible(image)||image.closest('.pals-portrait')?.dataset.state!=='ready')return waiting('approved pixels unavailable');
+ if(observation.decode?.image!==image){
+  const decode={image,status:'pending'};observation.decode=decode;
+  image.decode().then(()=>{decode.status='ready';},()=>{decode.status='failed';});
+ }
+ return observation.decode.status==='ready'||waiting(observation.decode.status==='failed'?'native decode failed':'decoding');
+}
+
+async function checkOfflineStarter(page,url,owner) {
+ const observation=await page.evaluateHandle(()=>({}));
+ try{
+  const result=await page.waitForFunction(offlineStarterReady,{url,owner,observation},{timeout:30_000});
+  assert.equal(await result.jsonValue(),true,'a current visible starter and decoded approved portrait share the same card and profile');
+  await result.dispose();
+ }catch(error){
+  if(error.name==='TimeoutError'){
+   const reason=await observation.evaluate(value=>value.reason).catch(()=>'document unavailable');
+   error.message+='; offline Navi: '+(reason||'no sample');
+  }
+  throw error;
+ }finally{await observation.dispose();}
+}
+
+// A separate synthetic page drives the same poll with a genuinely missing,
+// delayed, then replaced portrait. The actual offline journey runs independently.
+async function checkOfflineStarterPolling(browser,base,url) {
+ const page=await browser.newPage(),releaseResponse=Promise.withResolvers();
+ try{
+  await page.goto(new URL('build-info.json',base).href);
+  await page.setContent('<section id="page-jems-pals" data-owner="fixture" aria-busy="false"><article class="pals-card" data-pal="navi"><span class="pals-portrait" data-state="ready"></span><button data-pals-focus="starter-navi">Choose Navi</button></article></section>');
+  await page.evaluate(()=>{window.FG={store:{current:()=>({id:'fixture'})},pals:{view:()=>({owner:'fixture'})}};});
+  const observation=await page.evaluateHandle(()=>({}));
+  const input={url,owner:'fixture',observation};
+  const poll=timeout=>page.waitForFunction(offlineStarterReady,input,{timeout});
+  await assert.rejects(poll(200),{name:'TimeoutError'},'a missing portrait must keep polling');
+  const asset=new URL(url,base).href;
+  await page.route(asset,async route=>{await releaseResponse.promise;await route.continue();});
+  const requested=page.waitForRequest(asset);
+  await page.evaluate(url=>{
+   const image=new Image();image.src=url;document.querySelector('.pals-portrait').append(image);
+  },asset);
+  await requested;
+  await assert.rejects(poll(200),{name:'TimeoutError'},'a pending response cannot prove native pixels');
+  releaseResponse.resolve();
+  await page.evaluate(async()=>{
+   const image=document.querySelector('img');await image.decode();
+   const native=image.decode.bind(image);
+   image.decode=async()=>{await native();await new Promise(resolve=>{window.releaseOldDecode=resolve;});};
+  });
+  assert.equal(await page.evaluate(offlineStarterReady,input),false);
+  await page.waitForFunction(()=>!!window.releaseOldDecode);
+  await page.evaluate(()=>{
+   const old=document.querySelector('img'),replacement=old.cloneNode();
+   const native=replacement.decode.bind(replacement);
+   replacement.decode=()=>new Promise(resolve=>{window.releaseNewDecode=()=>resolve(native());});
+   old.replaceWith(replacement);window.releaseOldDecode();
+  });
+  await assert.rejects(poll(200),{name:'TimeoutError'},'a detached image cannot certify its replacement');
+  await page.waitForFunction(()=>!!window.releaseNewDecode);
+  await page.evaluate(()=>window.releaseNewDecode());
+  assert.equal(await (await poll(5_000)).jsonValue(),true,'the replacement must finish its own native decode');
+ }finally{releaseResponse.resolve();await page.close();}
+}
 // The cache/game smoke test starts after a recent question; math stays enabled.
 (async()=>{
  const root=path.resolve(__dirname,'..');
@@ -63,7 +149,7 @@ const {createHash}=require('node:crypto');
  try{
   const context=await browser.newContext(),page=await context.newPage();
   await page.goto(base+'?arcade=1');await page.waitForFunction(()=>navigator.serviceWorker.controller);
-  await page.evaluate(()=>{FG.store.changeProfile({rate:1});FG.store.current().mathWindow=[Date.now()];FG.store.save()});
+  const owner=await page.evaluate(()=>{FG.store.changeProfile({rate:1});FG.store.current().mathWindow=[Date.now()];FG.store.save();return String(FG.store.current().id);});
   const cached=await page.evaluate(async()=>{const c=await caches.open((await caches.keys())[0]);return (await c.keys()).map(r=>r.url)});
   assert.ok(cached.some(x=>x.endsWith('queen.png')));
   const worldUrls=new Set([...worldFiles].map(file=>new URL(file,base).href));
@@ -131,29 +217,14 @@ const {createHash}=require('node:crypto');
   assert.match(await page.locator('#studioNavHome use').getAttribute('href'),/\/arcade\/jems-art\/icons\/jems-icons\.svg#jems-home$/,'offline navigation resolves the same sprite below the site base');
   await page.waitForFunction(()=>!!FG.pals?.view());
   await navigate(page,'#studioNavPals');
-  await page.locator('#page-jems-pals').waitFor({state:'visible'});
-  await page.waitForFunction(()=>document.getElementById('page-jems-pals')?.getAttribute('aria-busy')==='false');
-  const naviCard=page.locator('.pals-card[data-pal="navi"]');
-  // A quiet collection refresh can replace cards while aria-busy stays false.
-  // Re-resolve each poll and let scrolling trigger the native lazy image load.
-  await page.waitForFunction(async url=>{
-   const card=document.querySelector('.pals-card[data-pal="navi"]'),image=card?.querySelector('img');
-   if(!(card instanceof HTMLElement)||!(image instanceof HTMLImageElement))return false;
-   card.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
-   const expected=new URL(url,document.baseURI).href;
-   if(image.src!==expected||!image.complete||image.naturalWidth===0)return false;
-   try{await image.decode();}catch{return false;}
-   return card.isConnected&&image.isConnected&&document.querySelector('.pals-card[data-pal="navi"] img')===image
-    &&image.currentSrc===expected&&image.complete&&image.naturalWidth>0;
-  },selectedPal.url,{timeout:30_000});
-  assert.match(await naviCard.locator('img').getAttribute('src'), /jems-pals\/navi\/base\/neutral-/,'the actual collection renders previously viewed approved pixels offline');
-  assert.equal(await page.locator('[data-pals-focus="starter-navi"]').count(),1,'offline collection still offers the free starter');
+  await checkOfflineStarter(page,selectedPal.url,owner);
   await page.locator('#jemsPalsBack').click();
   await navigate(page,'#studioNavCreate');
   await page.waitForFunction(()=>document.querySelector('[data-helper-pose="wave"]')?.naturalWidth>0);
   assert.equal(await page.locator('[data-helper-pose="wave"]').isVisible(),true,'the idle helper also renders after an offline navigation');
   await page.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#studioCreationHero > img,.jems-helper-mark')].map(img=>img.decode()));await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
   await page.screenshot({path:'test-results/offline-branded-studio.png',fullPage:false});
+  await checkOfflineStarterPolling(browser,base,selectedPal.url);
   console.log('PASS offline: reviewed three-layer Moon Adventure, native game, base-path SVG icons, active state art, on-demand Pal pixels and manifest, cache-quota recovery, excluded private endpoints and build identity');
   await context.close();
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
