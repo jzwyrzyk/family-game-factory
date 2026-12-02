@@ -668,10 +668,10 @@
         "src/archetypes/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:45.676Z",
-      "sourceDigest": "251fc175ae1e5330c417dc61143c665888cebd80fa872cfd5d977e72da7b2f0d",
+      "reviewedAt": "2026-12-02T05:19:42.152Z",
+      "sourceDigest": "7330b8c61168cecc1b08f23a9c6b5d8e0e5289ee42c6140ab956d908f23e932d",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented scoped native control selection/context-menu prevention, primary-pointer guards, cancellation and compact checkpoint/fullscreen lifecycle. Reviewed actual hold/cancel/repress and integrated fitted-play coverage; generated runtime archives are untouched.",
+      "reviewReason": "Inspected all nine baseline pairs and six diffs from verified hosted source 596d9fc, plus the original storyboard, 27 additional state/layout captures and 48 sampled normal-motion frames. Only the intended shared toolbar style materially differs; source art, play area, HUD, progression, saved progress and controls remain coherent. Updated the feature guide and complete artifact/time/checksum receipt, preserved previous history and unchanged comparator tolerances, and retained the original failed conclusion and fresh hosted qualification requirement.",
       "reviewHistory": [
         {
           "sourceCommit": "5dbe8e497862c921e5eed2d075241a772df8e04f",
@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T04:34:19.823Z",
-      "sourceDigest": "5a04fe7b1956c0ccf773531b1af7455fff37b9fa62b2e33538550ccd9d894702",
+      "reviewedAt": "2026-12-02T05:19:42.727Z",
+      "sourceDigest": "b92176e6e0063f5cf2c207acb2be1422eb96d30e231e57c30a01df872e727229",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the composed PR281 application fixtures and PR285 exact-source controls together: complete first-attempt CI and named browser/storage steps stay required; the signed Ubuntu mirror correction and negative qualification tests are documented in the evidence guide.",
+      "reviewReason": "Reviewed the four exact failed hosted workflows and corrected fixture diffs. The two navigation helpers now use visible production routes; native voice choices are checked through labels, values and selection state. The complete visual import provenance now includes required storyboard, extra-state/layout and sampled normal-motion review. Assertion inventory, timeouts, comparator and workflow gates are unchanged; local capabilities and full fresh hosted acceptance remain explicit.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T04:34:20.247Z",
-      "sourceDigest": "ba7c5e1b5c1030d88c22bce0124d1acefd87cc6295b22a226bc2b2632d636483",
+      "reviewedAt": "2026-12-02T05:16:16.272Z",
+      "sourceDigest": "a71fb5f2f1995744ea4b68c22f4d338964f8fbe84f77257199df2bdf15973a65",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact frozen application plus DEV prerequisite composition, retained source-bound historical receipts and the df96 predecessor manifest, and documented bounded source admission, TEST hold and protected image/stage/promotion gates without claiming a new deployment.",
+      "reviewReason": "Recorded actual protected PR285 merge e28ea125, its observed static TEST hold, exact synchronized 596d9fc ancestry and nine successful/four failed first-attempt workflows. The corrective checkpoint changes test expectations and reviewed baseline provenance only; stable DEV remains on its previous promotion and a newly pinned controls successor plus complete hosted application/main qualification are still required.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1813,10 +1813,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "d1ddf84f5a2a81cecdd6a1a913d3f82c50295eeb804086000751e2284507de4e",
-      "reviewedAt": "2026-12-02T01:32:47.119Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed standard Parent action adapter and removal of the duplicate child-menu learning editor. Doctrine and architecture now locate learning configuration in the existing guarded Parent Center; reporting snapshots, profile authority and persistence are unchanged.",
+      "sourceDigest": "6cb78c12803f1998793c92d6088847aca21ff1702cac3a64c879fe26c33916dd",
+      "reviewedAt": "2026-12-02T05:16:16.883Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Inspected tests/parent-center-browser.ts against the Parent progress and Parent Center contracts. This delta replaces WebKit-incompatible native option innerText assertions with exact option labels, values, disabled/selected states and the existing unavailable notice. Runtime voice handling, parent settings, profile guards, reports, exports and retained learning evidence do not change.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",

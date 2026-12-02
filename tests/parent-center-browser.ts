@@ -103,9 +103,18 @@ async function voiceSettingsJourney(browser: Browser, base: string) {
     await page.goto(base);await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
     await exploreWelcome(page);await parentSection(page,'learning',{settings:true});
     const choice=page.locator('#parentReadingVoiceChoice'),device=page.locator('#parentReadingVoicePreview'),natural=page.locator('#parentNaturalVoicePreview'),notice=page.locator('#parentReadingVoice .jems-reading-notice');
+    // Native select/option innerText is empty in WebKit even when the option is
+    // visibly rendered. Check the actual labelled choices and selected state.
+    const voiceOptions=()=>choice.locator('option').evaluateAll(options=>options.map(element=>{
+      const option=element as HTMLOptionElement;
+      return {value:option.value,label:option.label,disabled:option.disabled,selected:option.selected};
+    }));
     assert.equal(await choice.isDisabled(),true);
     assert.equal(await device.isDisabled(),true,'an empty voice inventory does not advertise a working default');
-    assert.match(await choice.innerText(),/No on-device English voice reported/);
+    assert.deepEqual(await voiceOptions(),[
+      {value:'',label:'No on-device English voice reported',disabled:true,selected:true},
+    ]);
+    assert.match(await notice.innerText(),/This browser has not reported an on-device English voice/);
     await natural.tap();
     await notice.filter({hasText:'Jems natural narration is unavailable for this request'}).waitFor();
     assert.deepEqual(await page.evaluate(()=>(window as any).__voiceSettings.spoken),[]);
@@ -121,8 +130,11 @@ async function voiceSettingsJourney(browser: Browser, base: string) {
       {name:'English voice',voiceURI:'unknown-locality',lang:'en-US',default:false},
     ]);
     assert.equal(await choice.isDisabled(),false);
-    assert.match(await choice.innerText(),/Choose a device voice/);
-    assert.doesNotMatch(await choice.innerText(),/Jenny Online|English voice/);
+    assert.deepEqual(await voiceOptions(),[
+      {value:'',label:'Choose a device voice',disabled:true,selected:true},
+      {value:'generic-local',label:'English United States · device voice',disabled:false,selected:false},
+      {value:'zira-local',label:'Microsoft Zira · device voice',disabled:false,selected:false},
+    ],'only explicitly local English voices are offered; remote and unknown-locality voices are excluded');
     assert.equal(await device.isDisabled(),true,'generic and legacy voices still require an explicit grown-up choice');
     await choice.selectOption('generic-local');
     assert.equal(await device.isEnabled(),true);
@@ -143,7 +155,10 @@ async function voiceSettingsJourney(browser: Browser, base: string) {
       speechSynthesis.dispatchEvent(new Event('voiceschanged'));
     });
     assert.equal(await choice.inputValue(),'');
-    assert.match(await choice.locator('option').first().innerText(),/Automatic · Samantha/);
+    assert.deepEqual(await voiceOptions(),[
+      {value:'',label:'Automatic · Samantha (Enhanced)',disabled:false,selected:true},
+      {value:'samantha-local',label:'Samantha (Enhanced) · higher quality',disabled:false,selected:false},
+    ]);
     assert.equal(await device.isEnabled(),true,'a delayed known voice restores the automatic preview');
     assert.match(await notice.innerText(),/chosen voice is not reported/);
     assert.equal(await page.evaluate(()=>(window as any).__voiceSettings.spoken.length),3,'refreshing voice choices never starts audio');
