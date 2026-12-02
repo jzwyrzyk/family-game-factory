@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T15:39:40.327Z",
-      "sourceDigest": "34c581b9b6287efb91ed528787af94cc4b2191af54525f13b6a97ab7ba8093fd",
+      "reviewedAt": "2026-12-02T16:19:38.035Z",
+      "sourceDigest": "8b2b3573d4fcb6f3d2b4374916440178d95d2b52892441d58d0fd2d2e750541d",
       "reviewOutcome": "updated",
-      "reviewReason": "Synchronized frozen checkpoint 4ccf778 with protected controls merge 1a6b760 using the reviewed two-parent composition. Recovery and operations documents preserve the original failed main receipt, exact-source first-push gates, df96 predecessor and independent release approvals; no runtime deployment, TEST or paid activation is claimed.",
+      "reviewReason": "Recorded the qualified PR287 protected-main source and first-attempt receipts, fresh four-service DEV predecessor inspection, and the exact reviewed owner-terminal renewal handoff. Reconciled the GitHub merge-event timestamp. Preserved frozen application evidence, existing IAM approval and cleanup boundaries, TEST and PROD holds, local browser-access limits, and uninstalled permanent capabilities.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
