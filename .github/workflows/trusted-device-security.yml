@@ -26,7 +26,7 @@ jobs:
           selected=true
           if git cat-file -e "$BASE_REV^{commit}" && git cat-file -e "$SOURCE_REV^{commit}"; then
             git diff --name-only "$BASE_REV" "$SOURCE_REV" > "$RUNNER_TEMP/family-beta-paths"
-            if ! grep -Eq '^(server/|src/|public/|scripts/beta/|infra/nonproduction/family-beta/|infra/production/public-front-door/|tests/beta-|tests/artwork-|tests/sketch-draft|tests/parent-(access|artwork|backup|center)|tests/backup-guide|index.html|package(-lock)?.json|.github/workflows/trusted-device-security.yml)' "$RUNNER_TEMP/family-beta-paths"; then selected=false; fi
+            if ! grep -Eq '^(server/|src/|public/|scripts/beta/|infra/nonproduction/family-beta/|infra/production/public-front-door/|tests/beta-|tests/artwork-|tests/sketch-draft|tests/storage-|tests/parent-(access|artwork|backup|center)|tests/backup-guide|index.html|package(-lock)?.json|.github/workflows/trusted-device-security.yml)' "$RUNNER_TEMP/family-beta-paths"; then selected=false; fi
           fi
           echo "selected=$selected" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
@@ -145,4 +145,5 @@ jobs:
             test-results/multiowner-recovery/**
             test-results/household-recovery/**
             test-results/storage-preview-build.json
+            test-results/storage-native-ui/**
           retention-days: 7

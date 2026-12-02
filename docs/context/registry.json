@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T04:22:42.735Z",
-      "sourceDigest": "7b1c1c0968636593ce752602ea20665c036b740d699492eefb0ff550e2d50ae7",
+      "reviewedAt": "2026-12-02T14:34:40.006Z",
+      "sourceDigest": "eb417c9381c896df8012f3e3708ace978463c56acffbb89fdf82421fa8cf4b0a",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the ordinary saved-game composition and compact early navigation in architecture and the progressive child-interface decision; ownership, learning and provider boundaries remain unchanged.",
+      "reviewReason": "Reconciled integrated Parent experience wording with actual main source; live family/provider activation remains explicitly separate. Product doctrine and behavior are unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T05:24:55.580Z",
-      "sourceDigest": "b92176e6e0063f5cf2c207acb2be1422eb96d30e231e57c30a01df872e727229",
+      "reviewedAt": "2026-12-02T14:37:30.525Z",
+      "sourceDigest": "2371b1835700046304ae13162a110266465e91d5f78d34c483e2f3e5611ed397",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed corrected Q2 navigation helpers, native voice option assertions and approved Mining references together with the installed controls. Evidence guides preserve first-attempt failures, exact source and full hosted qualification; no assertion inventory or threshold changed.",
+      "reviewReason": "Reviewed unchanged native storage assertions and bounded opening, per-layout phases and teardown; both stalled evaluation and stalled browser-close probes fail with durable synthetic diagnostics. Storage-test changes select full Trusted coverage; first-attempt release gates remain unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T05:24:56.192Z",
-      "sourceDigest": "ea23618d1a81d04f590008b2af6bab61fb3af272e6fdc2e1c15fafcad5973efa",
+      "reviewedAt": "2026-12-02T14:34:40.733Z",
+      "sourceDigest": "fe50c4669568c1f1114542eaa63fd915c7cf7f7ae2640d254a8e6aaa4cedbe5a",
       "reviewOutcome": "updated",
-      "reviewReason": "Composed corrected checkpoint d770665e with its exact protected release controls and frozen ledger. Preserved Q2 registry policy, histories and unrelated areas while reviewing complete tree composition, DEV-only holds, first-attempt evidence and unchanged staging and approval gates.",
+      "reviewReason": "Reconciled actual PR281 merge, exact Arcade receipts, failed Trusted main push, current protected environments and unverified live DEV/pins. Documented PR-only successor and required coordinated TEST hold; no release, IAM or paid activation claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
