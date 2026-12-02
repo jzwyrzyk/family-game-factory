@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T04:27:27.963Z",
-      "sourceDigest": "a522d4827ec16282ed83adca336eead01ee21de98ad3cc1e6ca25497c4d4ab2a",
+      "reviewedAt": "2026-12-02T05:22:39.014Z",
+      "sourceDigest": "27326a855c9770d857dac399a3c711dfa104d250adcc0de9bb1e85efffb936fa",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound the collated DEV release to frozen checkpoint bdd9e827, its complete tree and exact ledger plus linked decision-document blobs. Reviewed bounded control-descendant TEST holds, registry field limits, first-push evidence, df96 manifest staging and unchanged human approval and recovery gates.",
+      "reviewReason": "Bound the corrected collated DEV release to checkpoint d770665e and installed controls e28ea125 with exact PR, parent and tree proof. Preserved the frozen ledger, bounded registry and TEST holds, first-attempt full qualification, df96 manifest, stage approvals and recorded failures.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

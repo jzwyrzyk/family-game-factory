@@ -6,12 +6,17 @@ import re
 
 PR = 281
 BRANCH = "fix/clearer-practice-and-drawing"
-BASE = "d391a0abd103158c9b54d834eea595dfa99039e7"
-BASE_TREE = "cba9978834d34ef6e90f081de8b3c4bb69308500"
-HEAD = "bdd9e8279077ad6116b5e2fb9af65bbe1c889aed"
-HEAD_TREE = "98431d51d86e3b0e967a79f46443f9ea36b29952"
+BASE = "e28ea125d4abfa51941d6551628f0e05c32eef47"
+BASE_TREE = "1c140f9ee5e646d5d92e446acc1234d5375555fc"
+BASE_PR = 285
+BASE_BRANCH = "ops/dev-mobile-feedback-qualification"
+BASE_PARENT = "d391a0abd103158c9b54d834eea595dfa99039e7"
+BASE_HEAD = "1bd2afd75ce53e2d0753b2b7b63a8c7a7e294e22"
+CHECKPOINT_PARENT = "596d9fc67073e72b5e2173b2f74fc41a8e97b609"
+HEAD = "d770665eb6d86b307324e4f4be89ba79c9818658"
+HEAD_TREE = "32f2576f4101d0a9abd657e903b319511e55c18f"
 PREVIOUS = "df96ff7c28aa23c39c3436b63ab71fe23daf0325"
-CONTROL_BRANCH = "ops/dev-mobile-feedback-qualification"
+CONTROL_BRANCH = "ops/dev-feedback-qualification-successor"
 MODULE = "scripts/environments/dev_feedback.py"
 REGISTRY = "docs/context/registry.json"
 LEDGER = "DELIVERY-STATE.md"
@@ -24,13 +29,7 @@ REVIEW_FIELDS = ("sourceDigest", "reviewedAt", "reviewOutcome", "reviewReason")
 COMBINED_REVIEWS = ("validation", "delivery")
 CONTROL_HISTORY_LIMIT = 32
 CONTROL_PATHS = frozenset({
-    MODULE, "scripts/environments/github.py", REGISTRY, *CARRIED_DOCUMENTS,
-    ".github/workflows/trusted-device-security.yml",
-    "scripts/ci/ubuntu-browser-mirror.py", "scripts/ci/ubuntu-browser-mirror.test.mjs",
-    "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_runtime_update.py",
-    "scripts/ops/dev_drawing_stage.py", "scripts/ops/test_dev_feedback_qualification.py",
-    "scripts/ops/test_dev_feedback_images.py", "scripts/ops/test_dev_feedback_stage.py",
-    "tests/test_environment_github.py",
+    MODULE, REGISTRY, LEDGER, "scripts/ops/test_dev_feedback_qualification.py",
     "docs/operations/DEV-RUNTIME-UPDATES.md", "docs/evidence/README.md",
 })
 
@@ -72,10 +71,24 @@ def registry_matches(g, api, reference, current):
         raise g.GitHubError("DEV_FEEDBACK_REGISTRY_UNVERIFIED") from None
 
 
+def reviewed_base(g, api):
+    """Retain the exact installed #285 hold while corrected app qualification is pending."""
+    pr = g._repair_pr(api, BASE_PR, BASE_BRANCH)
+    require(g, pr["merge_commit_sha"] == BASE and pr["base"]["sha"] == BASE_PARENT
+            and pr["head"]["sha"] == BASE_HEAD
+            and g._commit_parents(api, BASE) == [BASE_PARENT, BASE_HEAD]
+            and g._commit_parents(api, BASE_HEAD) == [BASE_PARENT]
+            and g.ci_evidence.commit(api, BASE)["tree"]["sha"] == BASE_TREE
+            and g.ci_evidence.commit(api, BASE_HEAD)["tree"]["sha"] == BASE_TREE,
+            "INSTALLED_BASE_UNVERIFIED")
+    require(g, g._repair_pr(api, BASE_PR, BASE_BRANCH) == pr, "INSTALLED_BASE_CHANGED")
+
+
 def checkpoint(g, api):
     require(g, bool(g.SHA.fullmatch(HEAD)) and bool(g.SHA.fullmatch(HEAD_TREE)), "CHECKPOINT_NOT_FROZEN")
-    require(g, g.ci_evidence.commit(api, BASE)["tree"]["sha"] == BASE_TREE
-            and g.ci_evidence.commit(api, HEAD)["tree"]["sha"] == HEAD_TREE
+    reviewed_base(g, api)
+    require(g, g.ci_evidence.commit(api, HEAD)["tree"]["sha"] == HEAD_TREE
+            and g._commit_parents(api, HEAD) == [CHECKPOINT_PARENT]
             and g._descends_from(api, HEAD, BASE), "CHECKPOINT_CHANGED")
     before, application = (g._files(api, sha) for sha in (BASE, HEAD))
     changes = g._file_delta(before, application)
@@ -169,6 +182,9 @@ def control_continuation(g, api, source, current):
 
 def static_hold(g, api, source, parents, current):
     """Return None for pre-existing paths; malformed attempts stop before TEST."""
+    if source == BASE:
+        reviewed_base(g, api)
+        return True
     attempted = len(parents or ()) == 2 and g._commit_parents(api, parents[1])[:1] == [HEAD]
     if MODULE not in current and "scripts/ops/test_dev_feedback_qualification.py" not in current:
         require(g, not attempted, "CONTROL_FILES_UNVERIFIED")
