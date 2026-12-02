@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T14:37:30.525Z",
-      "sourceDigest": "2371b1835700046304ae13162a110266465e91d5f78d34c483e2f3e5611ed397",
+      "reviewedAt": "2026-12-02T15:39:40.127Z",
+      "sourceDigest": "0f558bbb522b73349295d653011672b4dea3126b6a0042d17e510dffe77be7fc",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed unchanged native storage assertions and bounded opening, per-layout phases and teardown; both stalled evaluation and stalled browser-close probes fail with durable synthetic diagnostics. Storage-test changes select full Trusted coverage; first-attempt release gates remain unchanged.",
+      "reviewReason": "Reviewed the exact composition of frozen storage diagnostics and protected successor controls. Canonical validation and environment documents retain every storage assertion, bounded failure receipt, registry history and fail-closed TEST hold; hosted checkpoint results remain separate from future synchronized-source qualification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T14:34:40.733Z",
-      "sourceDigest": "fe50c4669568c1f1114542eaa63fd915c7cf7f7ae2640d254a8e6aaa4cedbe5a",
+      "reviewedAt": "2026-12-02T15:39:40.327Z",
+      "sourceDigest": "34c581b9b6287efb91ed528787af94cc4b2191af54525f13b6a97ab7ba8093fd",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled actual PR281 merge, exact Arcade receipts, failed Trusted main push, current protected environments and unverified live DEV/pins. Documented PR-only successor and required coordinated TEST hold; no release, IAM or paid activation claimed.",
+      "reviewReason": "Synchronized frozen checkpoint 4ccf778 with protected controls merge 1a6b760 using the reviewed two-parent composition. Recovery and operations documents preserve the original failed main receipt, exact-source first-push gates, df96 predecessor and independent release approvals; no runtime deployment, TEST or paid activation is claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

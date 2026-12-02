@@ -49,6 +49,7 @@ class FakeGitHub:
         self.commit_trees = {}
         self.trees = {}
         self.comparison = {'status': 'behind', 'merge_base_commit': {'sha': SOURCE}}
+        self.comparisons = {}
         self.pr = {"number": 12, "state": "open", "head": {"sha": SOURCE, "repo": copy.deepcopy(REPO)},
                    "base": {"ref": "main", "repo": copy.deepcopy(REPO)}}
         buffer = io.BytesIO()
@@ -85,7 +86,7 @@ class FakeGitHub:
             return {"sha": source, "parents": [{"sha": p} for p in self.commit_parents[source]],
                     "tree": {"sha": self.commit_trees.get(source)}}
         if endpoint.startswith(f"{github.PREFIX}/compare/"):
-            return copy.deepcopy(self.comparison)
+            return copy.deepcopy(self.comparisons.get(endpoint, self.comparison))
         if endpoint.startswith(f"{github.PREFIX}/git/trees/"):
             return copy.deepcopy(self.trees[endpoint.rsplit('/', 1)[1].split('?')[0]])
         if endpoint.endswith("/issues/8"):
@@ -184,6 +185,10 @@ class CandidateTests(unittest.TestCase):
         api.commit_parents = {SOURCE: [held, OLD], OLD: [held], held: [PRE_MERGE_MAIN, HOLD_HEAD], HOLD_HEAD: [REVIEWED_RELEASE_HEAD]}
         api.commit_trees = {SOURCE: 'd' * 40, held: 'e' * 40}
         api.comparison = {'status': 'ahead', 'merge_base_commit': {'sha': held}, 'files': []}
+        # This legacy fixture predates PR281. Its comparison with the newly
+        # pinned recovery base is a different request, not the held ancestor.
+        api.comparisons[f'{github.PREFIX}/compare/{github.dev_feedback.SUCCESSOR_BASE}...{SOURCE}'] = {
+            'status': 'diverged', 'merge_base_commit': {'sha': PRE_MERGE_MAIN}}
         application = [
             {'path': path, 'mode': '100644', 'type': 'blob', 'sha': '1' * 40}
             for path in ('src/main.ts', 'public/art.webp', 'server/gateway.ts', 'package.json', 'package-lock.json',
