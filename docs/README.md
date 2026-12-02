@@ -47,6 +47,7 @@ The [Drawing Workspace and connected-activity receipt](creative-universe/DRAWING
 | [Delivery state](../DELIVERY-STATE.md) | What is merged, deployed, activated, verified, or still unknown? | PR disposition, release intent, deployment or acceptance evidence changes |
 | [Decision records](decisions/README.md) | Why did we choose this approach? | A consequential choice is accepted, replaced or reversed |
 | [Maintenance process](context/MAINTENANCE.md) | Who updates the references, and what catches drift? | Checks, review routing or upkeep changes |
+| [Page navigation and recovery](design-system/PAGE_NAVIGATION.md) | How does every page/state open, continue, leave safely and preserve work? | Entry, exit, browser history, dialogs, recovery, access states or navigation evidence changes |
 
 [Child interface: clear at six](brand/CHILD_INTERFACE.md) applies to child copy, readable task surfaces and optional narration. See the [learning readability and voice decision](decisions/2026-11-20-learning-readability-and-narration.md) for the scoped repair and release boundary.
 
@@ -111,3 +112,5 @@ For private family operations, use the [owner guide](family-beta/OWNER.md) and [
 ## Shared frontend design
 
 [Design-system guide](design-system/README.md) documents canonical foundations, component contracts and editing checks. [Migration inventory](design-system/INVENTORY.md) maps actual pages, selected integration candidates, exceptions and pending acceptance. Consult these before introducing a new host header, action, palette or page layout.
+
+[Page navigation and recovery](design-system/PAGE_NAVIGATION.md) defines the reusable page/state contract. The [navigation inventory](design-system/navigation-inventory.json) and [December 2 audit](design-system/navigation-audit-2026-12-02/README.md) retain source findings, observed behavior and unresolved coverage. `review:coverage` and `review:build` include the non-strict declaration checker and its negative tests; the separately invoked `navigation:strict` fails on recorded gaps/blockers. These checks do not establish that all routes work or replace authenticated, device and owner acceptance.

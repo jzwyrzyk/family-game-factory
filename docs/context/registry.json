@@ -113,7 +113,10 @@
     "docs/decisions/2026-11-28-family-production-readiness.md",
     "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
     "docs/drawings/TABLET_DRAWING.md",
-    "docs/decisions/2026-11-29-tablet-drawing.md"
+    "docs/decisions/2026-11-29-tablet-drawing.md",
+    "docs/design-system/PAGE_NAVIGATION.md",
+    "docs/design-system/navigation-inventory.json",
+    "docs/design-system/navigation-audit-2026-12-02/README.md"
   ],
   "linkCheckPatterns": [
     "README.md",
@@ -160,7 +163,10 @@
     "docs/learning/*.md",
     "docs/evidence/learning-workspace/*.md",
     "docs/creative-universe/*.md",
-    "docs/family-beta/**/*.md"
+    "docs/family-beta/**/*.md",
+    "docs/design-system/README.md",
+    "docs/design-system/PAGE_NAVIGATION.md",
+    "docs/design-system/navigation-audit-2026-12-02/*.md"
   ],
   "areas": [
     {
@@ -1072,7 +1078,10 @@
         "docs/family-beta/PRODUCTION-*.md",
         "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
         "docs/storage/ARTWORK-CONTINUITY.md",
-        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
+        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
+        "docs/design-system/README.md",
+        "docs/design-system/PAGE_NAVIGATION.md",
+        "docs/design-system/navigation-audit-2026-12-02/*.md"
       ],
       "sources": [
         "tests/**",
@@ -1084,13 +1093,15 @@
         "scripts/connected-universe-browser.cjs",
         "infra/production/public-front-door/**",
         "server/Dockerfile.artwork-gateway",
-        "server/Dockerfile.artwork-gateway.dockerignore"
+        "server/Dockerfile.artwork-gateway.dockerignore",
+        "scripts/check-navigation.mjs",
+        "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T15:39:40.127Z",
-      "sourceDigest": "0f558bbb522b73349295d653011672b4dea3126b6a0042d17e510dffe77be7fc",
+      "reviewedAt": "2026-12-02T22:07:06.806Z",
+      "sourceDigest": "eca6e50df59e841144a2f98bb4e3efeefd36b4f85b7efe73c6da6421a58b2583",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact composition of frozen storage diagnostics and protected successor controls. Canonical validation and environment documents retain every storage assertion, bounded failure receipt, registry history and fail-closed TEST hold; hosted checkpoint results remain separate from future synchronized-source qualification.",
+      "reviewReason": "Reviewed the navigation checker source-to-DOM binding correction, generated-route coverage and twenty negative tests; documented declaration-only scope and expected strict rejection of unresolved findings.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1345,7 +1356,10 @@
         "docs/family-beta/PRODUCTION-*.md",
         "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
         "docs/storage/ARTWORK-CONTINUITY.md",
-        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
+        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
+        "docs/design-system/README.md",
+        "docs/design-system/PAGE_NAVIGATION.md",
+        "docs/design-system/navigation-audit-2026-12-02/*.md"
       ],
       "sources": [
         ".github/workflows/**",
@@ -1371,10 +1385,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T15:39:40.327Z",
-      "sourceDigest": "34c581b9b6287efb91ed528787af94cc4b2191af54525f13b6a97ab7ba8093fd",
+      "reviewedAt": "2026-12-02T22:07:07.605Z",
+      "sourceDigest": "83ae434afce094e8ece03359bdef30383e357d8423ed8d6ce5a71f7dca2a8e65",
       "reviewOutcome": "updated",
-      "reviewReason": "Synchronized frozen checkpoint 4ccf778 with protected controls merge 1a6b760 using the reviewed two-parent composition. Recovery and operations documents preserve the original failed main receipt, exact-source first-push gates, df96 predecessor and independent release approvals; no runtime deployment, TEST or paid activation is claimed.",
+      "reviewReason": "Added the current navigation audit receipt and documented standalone review command wiring and path filters while retaining all runtime, deployment, provider and protected-release boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1685,10 +1699,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:46.834Z",
-      "sourceDigest": "6b4b35a388b8c6c7af7c32e42b90f12bf56a32282b20daa4db4dbb8ef20ec50f",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Added explicit experience ownership for src/vite-env.d.ts after moving the existing Vite ambient reference out of the deleted duplicate dialog. Existing registry maintenance, coverage and documentation policies remain accurate; new decision is routed through the decision index.",
+      "reviewedAt": "2026-12-02T22:07:08.361Z",
+      "sourceDigest": "2381069fae54577958192ae2efcf4dae222b4462acb821979d01c3c0ae6cdd73",
+      "reviewOutcome": "updated",
+      "reviewReason": "Reviewed the navigation agent guidance, PR checklist, exact-page source validation tests and registry routes; candidate declaration checks are explicitly separate from behavioral and deployed acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2142,13 +2156,15 @@
         "tools/design-system/**",
         "scripts/check-design-system.mjs",
         "scripts/tests/check-design-system.test.mjs",
-        "docs/design-system/**"
+        "docs/design-system/**",
+        "scripts/check-navigation.mjs",
+        "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "922c7a4bb27e12da24453059330ae4c09b7b529eed98dc8e49f2df80674bc5d9",
-      "reviewedAt": "2026-12-02T04:22:44.751Z",
+      "sourceDigest": "40b2cb54ef2d592f83146d8d25bc93a124512ae335720e6ba4bb9ed4a6b5e2c3",
+      "reviewedAt": "2026-12-02T22:09:48.438Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the ordinary workspace as a feature-owned layout using shared font, target, radius, spacing and action roles; the inventory and child interface contract reflect the short controls and disclosures.",
+      "reviewReason": "Reviewed navigation standard, 175-record inventory and fixed-source audit; normalized final document endings without changing evidence or behavior.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

@@ -13,6 +13,25 @@ Design once. Approve once. Reuse everywhere. This is the canonical implementatio
 
 If feedback applies to every header or control, change its shared implementation first. A feature exception must identify its product need and owner; never turn child artwork or a game world into a uniform host illustration.
 
+## Page navigation and recovery
+
+Apply [Page navigation and recovery](PAGE_NAVIGATION.md) to every new or changed page and interaction state. Declare normal entry, onward action, Back/Close/Cancel/Done behavior, safe direct entry, work preservation and recovery for the applicable audience and configuration. Reuse the feature's guarded navigation and persistence callbacks. A styled button or a rendered page is not evidence that leaving works.
+
+The [navigation inventory](navigation-inventory.json) records the reviewed states and known gaps. The [December 2 audit](navigation-audit-2026-12-02/README.md) separates source findings, browser observations and blocked or unexercised conditions. Keep those evidence scopes explicit when updating a record.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run navigation:check` | Inventory schema, existing source paths, declared DOM pages, all review actions, static beta HTML documents and literal generated beta page routes. Prints gap/blocked counts; coverage completeness does not mean functioning navigation. |
+| `npm run navigation:test` | Pure Node negative tests for missing/invalid declarations and strict unresolved findings. No browser, provider or infrastructure access. |
+| `npm run navigation:strict` | The same inventory coverage check, additionally failing if any record is `gap` or `blocked`. Explicitly opt-in while known findings remain; it does not replace behavioral or release evidence. |
+| `npm run review:coverage` | Existing standalone page coverage, then the non-strict navigation checker and its tests. `review:build` runs this before building the review artifact. |
+
+The existing Standalone UI review workflow runs `review:build`; its path filters include the navigation checker, inventory/design documents and beta sources. This makes missing declarations fail that workflow when relevant source changes. Permissions, deployment steps, branch rules and existing acceptance gates are unchanged. No hosted run or activation is implied by this source wiring.
+
+Inventory version 1 uses `sourceSha` and a `records` array. Every record declares `key`, `label`, `kind`, `source`, `entry`, `primaryAction`, `exit`, `leavePolicy`, `evidence`, `status` and `issues`. A discovered DOM page requires its exact `page:<DOM id>` key, `kind: "page"` and the source file found by discovery. `reviewActions` optionally maps the exact actions from the standalone coverage manifest. `betaRoutes` optionally maps the exact generated public paths from `server/beta/pages.ts`. Reviewed statuses require evidence; gap/blocked statuses require reasons. The checker validates the SHA's format, not a deployment identity or source freshness.
+
+Discovery follows the existing literal DOM-ID scanner, unique `action` values in review pages/states/learning samples, `server/beta/web/*.html`, and literal `path === '/…'` comparisons in `server/beta/pages.ts`. It is not a complete router or runtime-state parser. Host-served `/play/`, `/manage`, `/household-transfer/`, dynamic routes, unlisted dialogs and conditional variants still require explicit review records and behavioral evidence. Keep new source patterns in the inventory/discovery method rather than assuming a green coverage count means every reachable state was exercised.
+
 ## Foundations and components
 
 `tokens.css` owns the winning values from the brand, approved art library and modernization layers. Nunito/Inter font files stay in `brand/art-library.css`. Legacy token names remain aliases. Exact-value replacements across Studio, Creation, Art, Pals, Rewards and Parent CSS preserve current appearances. Specialized colors and older layout rules remain in the inventory; this is not a claim that every CSS literal has been removed. Media-query constants are documented in `breakpoints.ts` because CSS variables cannot be used in media query conditions.
