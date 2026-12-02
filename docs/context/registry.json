@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T14:34:40.006Z",
+      "reviewedAt": "2026-12-02T14:40:51.406Z",
       "sourceDigest": "eb417c9381c896df8012f3e3708ace978463c56acffbb89fdf82421fa8cf4b0a",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reconciled integrated Parent experience wording with actual main source; live family/provider activation remains explicitly separate. Product doctrine and behavior are unchanged.",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Only the architecture summary corrects stale merged Parent experience wording. Product doctrine, child ownership, privacy, storage behavior and approval policy are unchanged; source integration remains distinct from live activation.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
