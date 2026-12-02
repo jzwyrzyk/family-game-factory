@@ -233,7 +233,7 @@ def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=
     drawing_stage = drawing.qualified(record.get('ciEvidence'), request['candidate'])
     require(drawing.marker(receipt, request['candidate']) == drawing_stage,
             'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
-    if drawing_stage == drawing.REOPEN_PROOF:
+    if drawing_stage in drawing.GUARDED_PROOFS:
         require(request['operation'] == 'rollback' or record['ciEvidence'] == current_proof,
                 'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
         bind_reopen_prepare(cloud, request, manifest, record['ciEvidence'])
@@ -270,7 +270,8 @@ def bind_reopen_prepare(cloud, request, manifest, proof):
 def observe_services(cloud, target, request, *, reopen=False, baseline=None, objects=None):
     previous = load_previous(cloud, target, request)
     if reopen:
-        drawing.verify_baseline_input(request, previous, drawing.REOPEN_PROOF)
+        name = drawing.FEEDBACK_PROOF if request['previousCandidate'] == drawing.FEEDBACK_PREVIOUS else drawing.REOPEN_PROOF
+        drawing.verify_baseline_input(request, previous, name)
     generation = cloud.receipt_generation(request['candidate'] + '/manifest.json')
     manifest = None
     if generation is not None:
@@ -310,9 +311,12 @@ def execute(cloud, target, request, proof=None):
     if phase == 'inspect':
         objects = {}
         baseline = None
-        reopen = request['previousCandidate'] == drawing.REOPEN_PREVIOUS
+        feedback = request['previousCandidate'] == drawing.FEEDBACK_PREVIOUS
+        reopen = feedback or request['previousCandidate'] == drawing.REOPEN_PREVIOUS
+        expected_proof = drawing.FEEDBACK_PROOF if feedback else drawing.REOPEN_PROOF
         if reopen:
-            require(environment_github.is_drawing_reopen_merge(environment_github.GitHub(), request['candidate']),
+            selector = environment_github.is_mobile_feedback_merge if feedback else environment_github.is_drawing_reopen_merge
+            require(selector(environment_github.GitHub(), request['candidate']),
                     'DEV_DRAWING_REOPEN_MERGE_REQUIRED')
         names = ('prepare-intent', 'manifest', 'prepared', 'stage-intent', 'stage-verified',
                  'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
@@ -323,10 +327,10 @@ def execute(cloud, target, request, proof=None):
             if generation is not None:
                 value = read_json(cloud, RECEIPTS + key + name + '.json', generation)
                 objects[name] = {'generation': generation, 'sha256': planner.digest(value)}
-                if name != 'manifest' and (reopen or drawing.marker(value.get('ciEvidence'), request['candidate']) == drawing.REOPEN_PROOF):
+                if name != 'manifest' and (reopen or drawing.marker(value.get('ciEvidence'), request['candidate']) in drawing.GUARDED_PROOFS):
                     require(reopen and value.get('inputs') == descriptor(request), 'DEV_UPDATE_OBSERVED_INTENT_MISMATCH')
                     if not name.startswith('rollback-'):
-                        require(drawing.qualified(value.get('ciEvidence'), request['candidate']) == drawing.REOPEN_PROOF,
+                        require(drawing.qualified(value.get('ciEvidence'), request['candidate']) == expected_proof,
                                 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
                 if name == 'stage-intent':
                     require(value.get('inputs') == descriptor(request), 'DEV_UPDATE_OBSERVED_INTENT_MISMATCH')
@@ -340,13 +344,17 @@ def execute(cloud, target, request, proof=None):
                 'recovery': RECOVERY_POLICY}
     previous, manifest, receipts = load_inputs(cloud, target, request)
     drawing_release = drawing.qualified(proof, request['candidate'])
-    if phase != 'rollback' and (request['previousCandidate'] == drawing.REOPEN_PREVIOUS or drawing_release == drawing.REOPEN_PROOF):
-        require(drawing_release == drawing.REOPEN_PROOF, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
-        require(environment_github.is_drawing_reopen_merge(environment_github.GitHub(), request['candidate']),
+    guarded_previous = request['previousCandidate'] in (drawing.REOPEN_PREVIOUS, drawing.FEEDBACK_PREVIOUS)
+    if phase != 'rollback' and (guarded_previous or drawing_release in drawing.GUARDED_PROOFS):
+        feedback = request['previousCandidate'] == drawing.FEEDBACK_PREVIOUS or drawing_release == drawing.FEEDBACK_PROOF
+        expected_proof = drawing.FEEDBACK_PROOF if feedback else drawing.REOPEN_PROOF
+        require(drawing_release == expected_proof, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
+        selector = environment_github.is_mobile_feedback_merge if feedback else environment_github.is_drawing_reopen_merge
+        require(selector(environment_github.GitHub(), request['candidate']),
                 'DEV_DRAWING_REOPEN_MERGE_REQUIRED')
     if drawing_release:
         drawing.verify_baseline_input(request, previous, drawing_release)
-        if drawing_release == drawing.REOPEN_PROOF and phase == 'stage':
+        if drawing_release in drawing.GUARDED_PROOFS and phase == 'stage':
             bind_reopen_prepare(cloud, request, manifest, proof)
     elif phase != 'rollback' and request['previousCandidate'] == dev_stage_revision.CANDIDATE:
         # An incomplete proof of the new release must never choose the historical stage/traffic behavior.
@@ -386,9 +394,13 @@ def execute(cloud, target, request, proof=None):
                 'rollbackAfterPromotionAllowed': False, 'recoveryPolicy': RECOVERY_POLICY}
     receipt = bind_stage(cloud, request, manifest, previous, current_proof=proof)
     stage_marker = drawing.marker(receipt, request['candidate'])
-    if phase == 'rollback' and (stage_marker or request['previousCandidate'] in (dev_stage_revision.CANDIDATE, drawing.REOPEN_PREVIOUS)):
+    if phase == 'rollback' and (stage_marker or request['previousCandidate'] in (
+            dev_stage_revision.CANDIDATE, drawing.REOPEN_PREVIOUS, drawing.FEEDBACK_PREVIOUS)):
         api = environment_github.GitHub()
-        if stage_marker == drawing.REOPEN_PROOF or request['previousCandidate'] == drawing.REOPEN_PREVIOUS:
+        if stage_marker == drawing.FEEDBACK_PROOF or request['previousCandidate'] == drawing.FEEDBACK_PREVIOUS:
+            require(environment_github.is_mobile_feedback_merge(api, request['candidate']), 'DEV_DRAWING_STAGE_SOURCE_CHANGED')
+            drawing_release = drawing.FEEDBACK_PROOF
+        elif stage_marker == drawing.REOPEN_PROOF or request['previousCandidate'] == drawing.REOPEN_PREVIOUS:
             require(environment_github.is_drawing_reopen_merge(api, request['candidate']), 'DEV_DRAWING_STAGE_SOURCE_CHANGED')
             drawing_release = drawing.REOPEN_PROOF
         elif environment_github.is_drawing_save_merge(api, request['candidate']):

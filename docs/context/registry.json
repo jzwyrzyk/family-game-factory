@@ -1086,10 +1086,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T18:46:00.000Z",
-      "sourceDigest": "a911953f8a2318e6c4f7a2b7a1fcd884de27cc3537f26e2266d7a354519ade37",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The protected control merge already records the DEV acceptance blockers. The synchronized drawing checks preserve that validation contract.",
+      "reviewedAt": "2026-12-02T04:17:50.934Z",
+      "sourceDigest": "e2cba3ae4eb98449ce72c5049cd8af39b306d96757beae77fe6d1d9d144c40c0",
+      "reviewOutcome": "updated",
+      "reviewReason": "Documented the observed provisioning timeout and narrow signed Ubuntu archive routing. Reviewed source binding, required journey checks and negative fixtures while preserving the complete browser dependency installation and job deadline.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1370,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-01T23:22:22.255Z",
-      "sourceDigest": "89ae2301dc332e1acd0a0a56ae551ad8cfa90671a8bd2d1769791e54e7d68827",
+      "reviewedAt": "2026-12-02T04:27:27.963Z",
+      "sourceDigest": "a522d4827ec16282ed83adca336eead01ee21de98ad3cc1e6ca25497c4d4ab2a",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the owner-approved drawing repair promotion, timed traffic readback for all four DEV revisions, the next release manifest, registry-reader cleanup and pending household acceptance.",
+      "reviewReason": "Bound the collated DEV release to frozen checkpoint bdd9e827, its complete tree and exact ledger plus linked decision-document blobs. Reviewed bounded control-descendant TEST holds, registry field limits, first-push evidence, df96 manifest staging and unchanged human approval and recovery gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

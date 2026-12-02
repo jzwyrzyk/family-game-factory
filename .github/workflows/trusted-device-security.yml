@@ -45,7 +45,9 @@ jobs:
       - name: Prepare browsers for synthetic family journeys
         id: browsers
         if: steps.beta.outputs.selected == 'true'
-        run: npx playwright install --with-deps chromium webkit
+        run: |
+          sudo python3 scripts/ci/ubuntu-browser-mirror.py
+          npx playwright install --with-deps chromium webkit
       - name: Private family beta isolation and authorization
         if: steps.beta.outputs.selected == 'true'
         run: |
