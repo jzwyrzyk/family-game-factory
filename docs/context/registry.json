@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T05:19:42.727Z",
+      "reviewedAt": "2026-12-02T05:24:55.580Z",
       "sourceDigest": "b92176e6e0063f5cf2c207acb2be1422eb96d30e231e57c30a01df872e727229",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the four exact failed hosted workflows and corrected fixture diffs. The two navigation helpers now use visible production routes; native voice choices are checked through labels, values and selection state. The complete visual import provenance now includes required storyboard, extra-state/layout and sampled normal-motion review. Assertion inventory, timeouts, comparator and workflow gates are unchanged; local capabilities and full fresh hosted acceptance remain explicit.",
+      "reviewReason": "Reviewed corrected Q2 navigation helpers, native voice option assertions and approved Mining references together with the installed controls. Evidence guides preserve first-attempt failures, exact source and full hosted qualification; no assertion inventory or threshold changed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T05:16:16.272Z",
-      "sourceDigest": "a71fb5f2f1995744ea4b68c22f4d338964f8fbe84f77257199df2bdf15973a65",
+      "reviewedAt": "2026-12-02T05:24:56.192Z",
+      "sourceDigest": "ea23618d1a81d04f590008b2af6bab61fb3af272e6fdc2e1c15fafcad5973efa",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded actual protected PR285 merge e28ea125, its observed static TEST hold, exact synchronized 596d9fc ancestry and nine successful/four failed first-attempt workflows. The corrective checkpoint changes test expectations and reviewed baseline provenance only; stable DEV remains on its previous promotion and a newly pinned controls successor plus complete hosted application/main qualification are still required.",
+      "reviewReason": "Composed corrected checkpoint d770665e with its exact protected release controls and frozen ledger. Preserved Q2 registry policy, histories and unrelated areas while reviewing complete tree composition, DEV-only holds, first-attempt evidence and unchanged staging and approval gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

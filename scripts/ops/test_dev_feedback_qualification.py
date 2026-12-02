@@ -27,10 +27,12 @@ class Repository:
         self.truncated = False
         self.reads = {}
         self.on_read = None
-        self.parents = {g.DEV_ONLY_MERGED_SOURCE: [], f.PREVIOUS: [g.DEV_ONLY_MERGED_SOURCE], f.BASE: [f.PREVIOUS],
-                        HEAD: [f.BASE], CONTROL: [f.BASE], INSTALLED: [f.BASE, CONTROL], SYNC: [HEAD, INSTALLED],
+        self.parents = {g.DEV_ONLY_MERGED_SOURCE: [], f.PREVIOUS: [g.DEV_ONLY_MERGED_SOURCE], f.BASE_PARENT: [f.PREVIOUS],
+                        f.BASE_HEAD: [f.BASE_PARENT], f.BASE: [f.BASE_PARENT, f.BASE_HEAD], f.CHECKPOINT_PARENT: [f.BASE],
+                        HEAD: [f.CHECKPOINT_PARENT], CONTROL: [f.BASE], INSTALLED: [f.BASE, CONTROL], SYNC: [HEAD, INSTALLED],
                         MERGED: [INSTALLED, SYNC], LATER: [MERGED], FOREIGN: [f.BASE], CONTROL_LATER: [INSTALLED]}
         self.tree_ids = {commit: ident('tree-' + commit) for commit in self.parents}
+        self.tree_ids[f.BASE_HEAD] = self.tree_ids[f.BASE]
         self.tree_ids[CONTROL] = self.tree_ids[INSTALLED]
         self.tree_ids[SYNC] = self.tree_ids[MERGED]
         self.registry = {'version': 1, 'areas': [
@@ -43,7 +45,8 @@ class Repository:
         self.app_registry['areas'][1]['reviewHistory'].append({'sourceCommit': HEAD, 'reviewReason': 'Historical app result'})
         base = {'src/studio/ui.ts': file(ident('old ui')), 'src/drawing/paint.ts': file(ident('preserved drawing')),
                 'tests/obsolete-entry.cjs': file(ident('old entry')), f.LEDGER: file(ident('old ledger')),
-                f.REGISTRY: file(self.blob(self.registry))}
+                f.REGISTRY: file(self.blob(self.registry)), f.MODULE: file(ident('installed qualifier')),
+                **{path: file(ident('reviewed-' + path)) for path in f.CARRIED_DOCUMENTS - {f.LEDGER}}}
         app = {**base, 'src/studio/ui.ts': file(ident('reviewed ui')), 'public/practice.webp': file(ident('new thumbnail')),
                f.LEDGER: file(ident('reviewed ledger')), f.REGISTRY: file(self.blob(self.app_registry))}
         app.update({path: file(ident('reviewed-' + path)) for path in f.CARRIED_DOCUMENTS - {f.LEDGER}})
@@ -61,11 +64,12 @@ class Repository:
                   f.REGISTRY: file(self.blob(integrated_registry))}
         del merged['tests/obsolete-entry.cjs']
         self.trees = {self.tree_ids[k]: deepcopy(v) for k, v in ((g.DEV_ONLY_MERGED_SOURCE, base), (f.PREVIOUS, base),
-                      (f.BASE, base), (HEAD, app), (INSTALLED, protected), (MERGED, merged),
+                      (f.BASE_PARENT, base), (f.BASE, base), (f.CHECKPOINT_PARENT, base), (HEAD, app), (INSTALLED, protected), (MERGED, merged),
                       (LATER, {**merged, 'docs/operations/receipt.md': file(ident('later receipt'))}), (FOREIGN, base),
                       (CONTROL_LATER, {**protected, 'docs/operations/control-receipt.md': file(ident('control receipt'))}))}
         self.prs = {f.PR: self.pr(f.PR, f.BRANCH, INSTALLED, SYNC, MERGED),
                     990: self.pr(990, f.CONTROL_BRANCH, f.BASE, CONTROL, INSTALLED),
+                    f.BASE_PR: self.pr(f.BASE_PR, f.BASE_BRANCH, f.BASE_PARENT, f.BASE_HEAD, f.BASE),
                     g.DEV_REPAIR_PR: self.pr(g.DEV_REPAIR_PR, g.DEV_REPAIR_BRANCH, f.BASE, HEAD, g.DEV_ARTWORK_BASE),
                     g.DEV_ARTWORK_PR: self.pr(g.DEV_ARTWORK_PR, g.DEV_ARTWORK_BRANCH, f.BASE, HEAD, g.DEV_OFFLINE_CANDIDATE)}
 
@@ -135,7 +139,7 @@ class FeedbackQualification(unittest.TestCase):
 
     def test_exact_merge_and_operations_followup_are_held_before_test(self):
         self.assertTrue(g.reviewed_dev_repair(self.api, MERGED))
-        for source in (INSTALLED, MERGED, LATER):
+        for source in (f.BASE, INSTALLED, MERGED, LATER):
             self.api.main = source
             with self.subTest(source=source), self.assertRaises(g.StaticTestHeld):
                 g._current_target(self.api, source)
@@ -144,11 +148,38 @@ class FeedbackQualification(unittest.TestCase):
         with patch.dict(self.api.prs[f.PR], state='open', merged=False):
             f.control(g, self.api, INSTALLED)
 
+    def test_installed_base_hold_does_not_depend_on_unpublished_correction(self):
+        self.api.main = f.BASE
+        with patch.multiple(f, HEAD='unpublished', HEAD_TREE='unpublished'):
+            with self.assertRaises(g.StaticTestHeld):
+                g._current_target(self.api, f.BASE)
+            with self.assertRaisesRegex(g.GitHubError, 'CHECKPOINT_NOT_FROZEN'):
+                f.checkpoint(g, self.api)
+
+    def test_installed_control_identity_tree_parent_and_live_pr_are_binding(self):
+        self.api.main = f.BASE
+        for target, changes in ((self.api.tree_ids, {f.BASE_HEAD: self.api.tree_ids[HEAD]}),
+                                (self.api.parents, {f.BASE: [f.BASE_HEAD, f.BASE_PARENT]}),
+                                (self.api.parents, {f.BASE_HEAD: [f.PREVIOUS]}),
+                                (self.api.prs[f.BASE_PR], {'merge_commit_sha': FOREIGN}),
+                                (self.api.prs[f.BASE_PR], {'state': 'open'}),
+                                (self.api.prs[f.BASE_PR]['head'], {'sha': FOREIGN})):
+            with self.subTest(changes=changes), patch.dict(target, changes), self.assertRaises(g.GitHubError):
+                g._current_target(self.api, f.BASE)
+        def mutate(number, count, pr):
+            if number == f.BASE_PR and count == 2:
+                pr['head']['sha'] = FOREIGN
+        self.api.reads.clear()
+        self.api.on_read = mutate
+        with self.assertRaisesRegex(g.GitHubError, 'INSTALLED_BASE_CHANGED'):
+            f.reviewed_base(g, self.api)
+
     def test_checkpoint_tree_and_all_parent_orders_are_binding(self):
         for mapping, key, replacement in (
                 (self.api.tree_ids, HEAD, self.api.tree_ids[f.BASE]),
                 (self.api.tree_ids, f.BASE, self.api.tree_ids[HEAD]),
                 (self.api.parents, HEAD, []),
+                (self.api.parents, HEAD, [f.BASE]),
                 (self.api.parents, CONTROL, [HEAD]),
                 (self.api.parents, INSTALLED, [CONTROL, f.BASE]),
                 (self.api.parents, SYNC, [INSTALLED, HEAD]),
