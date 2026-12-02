@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T16:19:38.035Z",
-      "sourceDigest": "8b2b3573d4fcb6f3d2b4374916440178d95d2b52892441d58d0fd2d2e750541d",
+      "reviewedAt": "2026-12-02T17:39:14.670Z",
+      "sourceDigest": "2ec2ea8b378a67e2e5f85595c504bf09c137955572a034c497a7baafbb3aa8e0",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the qualified PR287 protected-main source and first-attempt receipts, fresh four-service DEV predecessor inspection, and the exact reviewed owner-terminal renewal handoff. Reconciled the GitHub merge-event timestamp. Preserved frozen application evidence, existing IAM approval and cleanup boundaries, TEST and PROD holds, local browser-access limits, and uninstalled permanent capabilities.",
+      "reviewReason": "Recorded exact-A five-image verification and immutable receipt generations, bound the existing-helper owner cleanup handoff, and linked prepared unexecuted browser acceptance. Retained owner-reported renewal, prior expired plan, restricted network and human IAP boundaries, with cleanup, runtime release and permanent automation still pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
