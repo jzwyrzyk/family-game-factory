@@ -6,6 +6,12 @@ These records explain durable choices without turning chat history into another 
 
 ## Index
 
+- [December 1: progressive child interface](2026-12-01-progressive-child-interface.md) — current explorer, parent-owned learning configuration, compact Math/English, reliable held game buttons and shared primary actions.
+
+- [December 1: early grades in DEV review](2026-12-01-dev-early-learning-preview.md) — select the existing early-learning build mode for private PR and DEV app review while retaining ordinary-build and creation restrictions.
+
+- [December 1: optional Practice choices and minimal Math tools](2026-12-01-practice-choice-and-minimal-tools.md) — both subjects in Practice, an unconditional optional exit, and answer-first Math without changing game settings or evidence authority.
+
 The [November 28 family production decision](2026-11-28-family-production-readiness.md)
 authorizes comprehensive development of artwork protection, recovery, About,
 owner operations, measurement and the isolated myjems.com public front door,
@@ -23,7 +29,7 @@ while preserving exact-source release and external-family activation gates.
 
 | Record | Decision | Status | Source |
 | --- | --- | --- | --- |
-| [Parent family experience](2026-11-28-parent-family-experience.md) | One parent destination, live access checks, useful downloads, scoped requests and child concern handoff | Accepted; November 30 combined DEV authorization superseded the original hold. Merged via #226, deployed in DEV successor #271; signed-in acceptance and external-family/TEST/PROD/provider gates remain separate | Owner's November 28 review and implementation request |
+| [Parent family experience](2026-11-28-parent-family-experience.md) | One parent destination, live access checks, useful downloads, scoped requests and child concern handoff | Accepted; subsequent DEV authorization superseded the initial hold. Merged via #226, drawing/parent repairs deployed in DEV; signed-in acceptance and external-family/TEST/PROD/provider gates remain separate | Owner's November 28 review and implementation request |
 | [Private Family Beta](2026-11-25-private-family-beta.md) | Family origins, server-authorized workspaces, verified privacy controls, shared accounting and authenticated household delivery | Proposed for release review | Owner assignment, November 2026 |
 | [DEV → TEST → PROD](2026-11-23-dev-test-prod.md) | Independent private PR previews, permanent isolated TEST and exact-release approval through the existing production controller; zero routine Cloud Shell | Accepted operating direction; source foundation and deployed completion separate | Owner's November 23 automated environment assignment, superseding previous unimplemented DEV/staging proposals |
 | [Retained games in My Creations](2026-11-23-retained-games-in-my-creations.md) | Move Dragon/Buckets cards into My Creations, preserve every variant and retain four Home games; scope the owner's retention exception to this cutover | Accepted for implementation; source and live acceptance separate | Owner's November 23 retained-games and production-cutover direction |

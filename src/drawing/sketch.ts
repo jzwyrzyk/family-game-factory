@@ -1,5 +1,5 @@
-import {parseSheet, prepareStamps, renderPaper, sheetSize, type Sheet} from './workspace-engine';
-import {pixelsMatchPng} from './png-replay';
+import {parseSheet, sheetSize, type PaperRenderMode, type Sheet} from './workspace-engine';
+import {matchingPaperRenderMode} from './png-replay';
 import {crc32} from './png-crc';
 import {ART_LIMITS} from './library';
 
@@ -51,12 +51,11 @@ export function readSketch(bytes: ArrayBuffer): Sheet | null {
 
 /** A valid chunk checksum covers only the source instructions. Before editing,
  * reproduce the selected original with the same renderer that opens the sheet. */
-export async function verifySketchPixels(bytes:ArrayBuffer, sheet:Sheet):Promise<void> {
-  const mismatch = 'These marks could not reopen exactly. Your picture is safe. You can still use Picture tools.';
-  const {width,height}=sheetSize(sheet);
+export async function verifySketchPixels(bytes:ArrayBuffer, sheet:Sheet):Promise<PaperRenderMode> {
+  const mismatch = 'These marks could not reopen exactly. You can still download your picture.';
   try {
-    if (sheet.marks.some(mark=>mark.tool==='stamp')) await prepareStamps();
-    if(await pixelsMatchPng(bytes,width,height,ctx=>renderPaper(ctx,sheet))) return;
+    const mode=await matchingPaperRenderMode(bytes,sheet);
+    if(mode) return mode;
   } catch { /* Report the same recoverable raster-only state on decode failures. */ }
   throw Error(mismatch);
 }

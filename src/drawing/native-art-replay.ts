@@ -1,5 +1,5 @@
-import {parseSheet,prepareStamps,renderPaper,sheetSize} from './workspace-engine';
-import {pixelsMatchPng} from './png-replay';
+import {parseSheet} from './workspace-engine';
+import {matchingPaperRenderMode,pixelsMatchPng} from './png-replay';
 import {verifiedCrayonSource} from './crayon-source';
 import {parsePictureTransform,createPictureTransformBase,renderPictureTransform} from './picture-transform';
 /** Trusted isolated validator entry. No application, profile, storage or remote
@@ -14,8 +14,5 @@ import {parsePictureTransform,createPictureTransformBase,renderPictureTransform}
     try{bitmap=await createImageBitmap(new Blob([parent],{type:'image/png'}));base=createPictureTransformBase(bitmap,bitmap.width,bitmap.height);canvas=document.createElement('canvas');renderPictureTransform(canvas,base,recipe);const expected=canvas;return await pixelsMatchPng(bytes.buffer,canvas.width,canvas.height,ctx=>{ctx.clearRect(0,0,expected.width,expected.height);ctx.drawImage(expected,0,0);});}
     finally{bitmap?.close();if(base)base.width=base.height=1;if(canvas)canvas.width=canvas.height=1;}
   }
-  const sheet=parseSheet(value);
-  if(sheet.marks.some(mark=>mark.tool==='stamp'))await prepareStamps();
-  const {width,height}=sheetSize(sheet);
-  return pixelsMatchPng(bytes.buffer,width,height,ctx=>renderPaper(ctx,sheet));
+  return Boolean(await matchingPaperRenderMode(bytes.buffer,parseSheet(value)));
 };

@@ -32,6 +32,7 @@ async function answerMath(page, { hint = false, wrong = false } = {}) {
   const item = await page.evaluate(() => FG.learning.activeItem);
   assert.ok(item, 'The trusted learning host supplies the actual item');
   if (hint) {
+    await activeMath(page).locator('.workspace-help-menu > summary').click();
     await activeMath(page).locator('[data-action="hint"]').click();
     const back = activeMath(page).getByRole('button', { name: 'Back to my answer', exact: true });
     if (await back.isVisible()) await back.click();
@@ -180,22 +181,31 @@ async function installAuthFixture(context) {
     await openRewards(page);
     const lockedSettings = await page.evaluate(() => ({ subject: FG.store.current().learningSubject, switchAllowed: FG.store.current().allowSubjectSwitch }));
     await page.click('[data-reward-activity="language"]');
-    assert.match(await page.locator('#studioGlobalStatus').textContent(), /grown-up.*enable both subjects/i);
-    assert.equal(await page.locator('#studioGlobalStatus').getAttribute('role'), 'alert');
-    assert.equal(await page.locator('#page-jems-rewards').isVisible(), true, 'A locked subject does not navigate away');
-    assert.deepEqual(await page.evaluate(() => ({ subject: FG.store.current().learningSubject, switchAllowed: FG.store.current().allowSubjectSwitch })), lockedSettings, 'Rewards cannot change the parent subject lock');
-    assert.equal(await page.evaluate(() => FG.learning.subject), 'math');
+    await page.locator('#page-lab').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#labSubjectLanguage').getAttribute('aria-pressed'), 'true', 'Rewards opens the requested optional Practice subject');
+    await page.click('#lab-next');
+    await page.locator('.language-activity:visible').waitFor();
+    const interruptedLanguageId = await page.evaluate(() => FG.learning.activeAttemptId);
+    assert.ok(interruptedLanguageId);
+    assert.deepEqual(await page.evaluate(() => ({ subject: FG.store.current().learningSubject, switchAllowed: FG.store.current().allowSubjectSwitch })), lockedSettings, 'Optional English preserves the parent game subject settings');
+    assert.equal(await page.evaluate(() => FG.learning.subject), 'math', 'The required game subject remains Math while optional English is active');
     await expectTotal(page, 0);
+    await openRewards(page);
+    const interruptedLanguage = await page.evaluate(id => FG.store.current().language.attempts.find(attempt => attempt.id === id), interruptedLanguageId);
+    assert.equal(interruptedLanguage.outcome, 'interrupted', 'Leaving optional Practice records an interruption without requiring an answer');
+    assert.equal(interruptedLanguage.answers.length, 0);
+    await page.evaluate(() => FG.rewards.refresh()); await expectTotal(page, 0);
     await page.click('[data-reward-activity="math"]');
     await page.click('#lab-next');
     await activeMath(page).waitFor({ state: 'visible' });
-    assert.equal(await page.evaluate(() => FG.learning.subject), 'math', 'The permitted current subject opens even when switching is locked');
+    assert.equal(await page.evaluate(() => FG.learning.subject), 'math', 'Optional Math also opens without changing the game subject');
     assert.deepEqual(await page.evaluate(() => ({ subject: FG.store.current().learningSubject, switchAllowed: FG.store.current().allowSubjectSwitch })), lockedSettings);
 
     // Viewing, an accepted wrong response, a hint and a revealed solution are not completion grants.
     const shownId = await page.evaluate(() => FG.learning.activeAttemptId);
     await answerMath(page, { wrong: true });
     await page.evaluate(() => FG.rewards.refresh()); assert.equal(await total(page), 0);
+    await activeMath(page).locator('.workspace-help-menu > summary').click();
     await activeMath(page).locator('[data-action="show-solution"]').click();
     await activeMath(page).locator('[data-action="continue-supported"]').click();
     await page.waitForFunction(() => !FG.learning.active);
@@ -230,13 +240,15 @@ async function installAuthFixture(context) {
     await openRewards(page); assert.equal(await page.locator('#jemsRewardsTotal').textContent(), '30');
     await page.click('#jemsRewardsBack');
 
-    // The parent permits both subjects; the Rewards language route chooses the
-    // exact subject without changing that permission, then earns a real grant.
+    // Rewards chooses optional English without changing the parent game
+    // settings, then a completed answer earns a real grant.
     await parentSection(page,'learning',{settings:true,passphrase:PARENT_PHRASE});
     await page.selectOption('#parentSubject', 'both'); await page.click('#saveParent');
     await openRewards(page); await page.click('[data-reward-activity="language"]');
     await page.click('#lab-next');
-    assert.equal(await page.evaluate(() => FG.learning.subject), 'language');
+    assert.equal(await page.locator('#labSubjectLanguage').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => FG.learning.subject), 'math', 'The Practice choice does not change the saved game subject');
+    assert.equal(await page.evaluate(() => FG.store.current().learningSubject), 'math');
     assert.equal(await page.evaluate(() => FG.store.current().allowSubjectSwitch), true);
     await page.locator('.language-activity:visible').waitFor();
     await answerLanguage(page); await expectTotal(page, 32);

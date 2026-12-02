@@ -203,15 +203,30 @@ async function narrationJourney(browser,url){
     assert.match(await page.locator('#parentPanel-evidence').textContent(),/Strategy help recorded/);
     await overflow();await page.screenshot({path:`test-results/problem-solving-parent-${device}.png`,fullPage:true});
 
-    // Existing learning controls still own their source score, and the new route cannot skip an open question.
-    await activate('#studioNavPowers');await activate('#lab-next');
-    await page.waitForSelector('.math-activity');assert.equal(await page.evaluate(()=>FG.learning.active),true);
-    const attemptId=await page.evaluate(()=>FG.learning.activeAttemptId);
-    for(const destination of ['#studioNavJourney','#journeyExperimentPractice','#journeyScenePractice','#studioNavScenes','#studioNavCreate','#studioNavPowers']){
-      await activate(destination);await onlyPage('page-lab');
-      assert.equal(await page.evaluate(()=>FG.learning.active),true,destination+': keeps the active learning activity');
-      assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),attemptId,destination+': preserves the same answer opportunity');
+    // Optional Practice can be left unanswered. Each route retains an honest
+    // interrupted source record without an answer, scored observation or reward.
+    const practiceGems=await page.evaluate(async()=>(await FG.rewards.summary()).lifetimeGems);
+    let optionalInterruptions=0;
+    for(const [destination,expectedPage] of [
+      ['#studioNavJourney','page-jems-journey'],['#journeyExperimentPractice','page-problem-solving'],
+      ['#journeyScenePractice','page-creation'],['#studioNavScenes','page-creation'],
+      ['#studioNavCreate','page-studio'],['#studioNavPowers','page-lab']
+    ]){
+      await activate('#studioNavPowers');await activate('#lab-next');
+      await page.locator('.math-activity:visible').waitFor();
+      const attemptId=await page.evaluate(()=>FG.learning.activeAttemptId);
+      assert.ok(attemptId);
+      await activate(destination);await page.locator('#'+expectedPage).waitFor({state:'visible'});await onlyPage(expectedPage);
+      assert.equal(await page.evaluate(()=>FG.learning.active),false,destination+': leaves optional Practice');
+      const interrupted=await page.evaluate(id=>FG.store.current().learning.attempts.find(attempt=>attempt.id===id),attemptId);
+      assert.equal(interrupted.outcome,'interrupted');assert.equal(interrupted.answers.length,0);assert.equal(interrupted.correct,false);
+      const mathContext=(await saved()).filter(e=>e.source==='math');
+      assert.equal(mathContext.length,++optionalInterruptions,'each interrupted source attempt remains in the journal');
+      assert.ok(mathContext.every(e=>e.status==='interrupted'&&e.kind==='context-only'&&e.observations.length===0),'unanswered interruptions carry no scored observations or completed outcome');
+      await page.evaluate(()=>FG.rewards.refresh());
+      assert.equal(await page.evaluate(async()=>(await FG.rewards.summary()).lifetimeGems),practiceGems,'leaving does not earn gems');
     }
+    await activate('#lab-next');await page.locator('.math-activity:visible').waitFor();
     const item=await page.evaluate(()=>FG.learning.activeItem);
     if(item.answerKind==='choice'){
       const choices=page.locator('.math-activity:visible [data-value]'),values=await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.value));
@@ -223,7 +238,8 @@ async function narrationJourney(browser,url){
       await activity.locator('.math-answer-input').fill(String(item.answer));await activate(activity.getByRole('button',{name:'Check answer',exact:true}));
     }
     await page.waitForFunction(()=>!FG.learning.active);
-    assert.equal((await saved()).filter(e=>e.source==='math').length,1);
+    assert.equal((await saved()).filter(e=>e.source==='math').length,optionalInterruptions+1);
+    assert.equal((await saved()).filter(e=>e.source==='math'&&e.status==='completed').length,1);
     assert.ok((await saved()).filter(e=>e.source==='math').every(e=>e.kind==='context-only'&&e.observations.length===0));
 
     // Scene result capture is context-only and rechecking the same saved version is idempotent.

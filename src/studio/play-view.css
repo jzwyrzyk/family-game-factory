@@ -67,6 +67,21 @@ body.studio-review .studio-play-mode .stage-overlay:has(.learning-workspace) {
   align-items: flex-start;
 }
 
+/* During a checkpoint the learning workspace owns the next action and exit.
+   Fullscreen remains available under its Help disclosure; the duplicate game
+   heading and editing toolbar return as soon as the same game resumes. */
+body.studio-review #page-studio.studio-play-mode.studio-play-learning {
+  grid-template-columns: minmax(0, 1fr);
+  /* The private preview already supplies an environment pseudo-element.
+     Its reserved row collapses to zero in the ordinary application. */
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'environment' 'game';
+  gap: 0;
+}
+body.studio-review .studio-play-learning > :is(.studio-heading, .studio-topbar) { display: none !important; }
+body.studio-review .studio-play-learning .workspace-help-options #studioFullScreen { max-width: none; width: 100%; }
+body.studio-review .studio-play-learning .learning-modal-card { margin-block: 0; }
+
 /* Canvas favorites reserve room for their real touch controls. No transform
    shrinks labels or changes pointer coordinates. */
 body.studio-review .studio-play-mode .favorite-game { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 8px; }
@@ -162,4 +177,9 @@ body.studio-review .studio-play-mode .quality-game .q-garage[open] { max-height:
   body.studio-review .studio-play-mode .gf-helper { display: none; }
   body.studio-review .studio-play-mode .gf-wrap-options { top: auto; bottom: 10px; }
   body.studio-review .studio-play-mode .gf-gift-action { top: 20%; }
+}
+@media (max-height: 600px) and (min-width: 600px) {
+  body.studio-review #page-studio.studio-play-mode.studio-play-learning {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'environment' 'game';
+  }
 }

@@ -161,12 +161,12 @@ async function stayAfterBuild(page,phase){
     assert.equal(await page.locator('#studioRemoteHost iframe').count(),0,'a failed preview never becomes an unverified playable game');
     // Play and conversation now have separate focused surfaces. The saved
     // result remains reachable from Notifications and the conversation.
-    if(!await page.locator('#studioReady').isVisible())await page.click('#studioChange');
+    if(!await page.locator('#studioReady').isVisible())await page.click('[data-studio-tab="talk"]');
     assert.equal(await page.locator('#studioReady').isVisible(),true,'the ready test is still accessible for another try');
     await progress('ready','character_spark_celebrate');
     assert.equal(submitted,1,'reload and navigation do not resubmit a paid job');
     // New, explicit experiments exercise real terminal responses, not DOM-only fixtures.
-    if(!await page.locator('#studioSend').isVisible())await page.click('#studioChange');
+    if(!await page.locator('#studioSend').isVisible())await page.click('[data-studio-tab="talk"]');
     state='failed';await page.fill('#studioPrompt','Replace the spaceship with a dancing teapot');await page.click('#studioSend');
     await stayAfterBuild(page,'failed');
     await progress('failed','character_spark_recover');

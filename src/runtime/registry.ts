@@ -15,6 +15,7 @@ import Buckets from '../games/buckets.js';
 import Dragon from '../games/dragon.js';
 import { manifests, defaults } from './manifests';
 import { createLifecycle } from './lifecycle';
+import { installGameControlGestures } from './control-gestures';
 import type { GameId, GamePlugin, GameContext, GameLifecycle, Difficulty, Mechanics, PlayOutcome } from './types';
 
 export const plugins: Record<GameId, GamePlugin> = {
@@ -67,6 +68,7 @@ FG.games = Object.fromEntries((Object.keys(plugins) as GameId[]).map(id => [id, 
     },ctx.drawingRigId);
     current = lifecycle;
     lifecycle.start();
-    return { next: () => lifecycle.next(), restart: () => lifecycle.retry(), retry: () => lifecycle.retry(), isPlaying:()=>lifecycle.isPlaying(),pause:()=>lifecycle.pause(),resume:()=>lifecycle.resume(),unmount: () => lifecycle.dispose() };
+    const disposeControlGestures = installGameControlGestures(target);
+    return { next: () => lifecycle.next(), restart: () => lifecycle.retry(), retry: () => lifecycle.retry(), isPlaying:()=>lifecycle.isPlaying(),pause:()=>lifecycle.pause(),resume:()=>lifecycle.resume(),unmount: () => { disposeControlGestures(); lifecycle.dispose(); } };
   },
 }]));

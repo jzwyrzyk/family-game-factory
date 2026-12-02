@@ -180,7 +180,8 @@ class CandidateTests(unittest.TestCase):
         api = FakeGitHub()
         held = github.DEV_ONLY_MERGED_SOURCE
         api.main = SOURCE
-        api.commit_parents = {SOURCE: [held, OLD], held: [PRE_MERGE_MAIN, HOLD_HEAD], HOLD_HEAD: [REVIEWED_RELEASE_HEAD]}
+        # Successor recognition also reads the second parent before choosing TEST.
+        api.commit_parents = {SOURCE: [held, OLD], OLD: [held], held: [PRE_MERGE_MAIN, HOLD_HEAD], HOLD_HEAD: [REVIEWED_RELEASE_HEAD]}
         api.commit_trees = {SOURCE: 'd' * 40, held: 'e' * 40}
         api.comparison = {'status': 'ahead', 'merge_base_commit': {'sha': held}, 'files': []}
         application = [

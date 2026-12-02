@@ -45,4 +45,19 @@ module.exports = async function sketchKeepStorage() {
   await reject(()=>art.saveDrawing(owner,'Intervening page',file),'an intervening write consumed the reserved image slot');
   const finished=await art.finishSketchKeep(owner,second.token,guard);
   check(finished.sha256===pending.sha256 && await art.readSketchKeep(owner)===null,'finish did not preserve exactly the staged bytes');
+
+  owner='test-acknowledged-draft';
+  const keep={token:crypto.randomUUID(),sheet,name:'Ink study',category:'other'};
+  const input={id:keep.token,sheet,name:keep.name,category:keep.category};
+  const first=await art.checkpointSketchDraft(owner,{...input,revision:0},canvas,guard);
+  const renamed=await art.checkpointSketchDraft(owner,{...input,revision:first.revision,name:'New title'},canvas,guard);
+  await reject(()=>art.stageSketchKeep(owner,keep,guard,canvas,first.revision),'stale editor saved over a newer revision');
+  await reject(()=>art.stageSketchKeep(owner,keep,guard,canvas,renamed.revision),'stale title accepted');
+  const latest={...keep,name:renamed.name};
+  await reject(()=>art.stageSketchKeep(owner,{...latest,sheet:{...sheet,transparent:false}},guard,canvas,renamed.revision),'different marks accepted as the saved draft');
+  check(await art.readSketchKeep(owner)===null,'stale save reserved a journal entry');
+  const current=await art.stageSketchKeep(owner,latest,guard,canvas,renamed.revision);
+  check(await art.drawingHash(await current.arrayBuffer())===renamed.sha256,'latest acknowledged original changed during Save');
+  const kept=await art.finishSketchKeep(owner,latest.token,guard);
+  check(kept.id===renamed.id && kept.name===renamed.name && kept.sha256===renamed.sha256,'wrong draft was kept');
 };

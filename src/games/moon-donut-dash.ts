@@ -32,7 +32,8 @@ export default class MoonDonutDash implements GameInstance {
    const button=make('button','favorite-control',label) as HTMLButtonElement;button.type='button';
    setIconLabel(button,'arrow',label,action==='left'?'jems-icon--back':action==='jump'?'jems-icon--up':'');
    button.dataset.action=action;button.setAttribute('aria-label',action==='jump'?'Jump':action==='left'?'Move left':'Move right');
-   button.addEventListener('pointerdown',e=>{if(this.ended||this.hostPaused)return;button.setPointerCapture(e.pointerId);this.heldPointers.set(e.pointerId,action);if(action==='jump')this.jump();},{signal:this.abort.signal});
+   button.style.touchAction='none';
+   button.addEventListener('pointerdown',e=>{if(e.button!==0||this.ended||this.hostPaused)return;e.preventDefault();button.setPointerCapture(e.pointerId);this.heldPointers.set(e.pointerId,action);if(action==='jump')this.jump();},{signal:this.abort.signal});
    for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)button.addEventListener(event,e=>{this.heldPointers.delete((e as PointerEvent).pointerId);},{signal:this.abort.signal});
    controls.append(button);
   }

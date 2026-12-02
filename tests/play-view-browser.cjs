@@ -20,7 +20,7 @@ function savedLegacyGames() {
   return { workspace: workspace.snapshot(), notebook: notebook.read(), sessions };
 }
 
-async function checkFrame(page, label) {
+async function checkFrame(page, label, learning = false) {
   // Await a mount and the controller's resize frame, never eventual correctness.
   // Invalid geometry should fail with its actual bounds instead of timing out.
   await page.waitForFunction(() => {
@@ -32,6 +32,8 @@ async function checkFrame(page, label) {
     const host = document.getElementById('studioGameHost').getBoundingClientRect();
     const home = document.getElementById('studioHome').getBoundingClientRect();
     const full = document.getElementById('studioFullScreen').getBoundingClientRect();
+    const leave = document.querySelector('.learning-workspace [data-action="leave-game"]')?.getBoundingClientRect();
+    const learningCard = document.querySelector('#studioGameHost .learning-workspace')?.getBoundingClientRect();
     const cosmeticToasts = [...document.querySelectorAll('.jems-rewards-toast,.jems-delight-toast')].filter(element => {
       const r = element.getBoundingClientRect();
       if (!r.width || !r.height || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return false;
@@ -50,19 +52,32 @@ async function checkFrame(page, label) {
         return { id, left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height,
           clipped: element.scrollWidth > element.clientWidth + 1, fontSize: parseFloat(getComputedStyle(element).fontSize) };
       }),
+      learningExit: leave && {top:leave.top,bottom:leave.bottom,height:leave.height},
+      learningTop: learningCard?.top,
+      fullscreenInHelp: !!document.getElementById('studioFullScreen').closest('.workspace-help-options'),
       cosmeticToasts, height: innerHeight, width: innerWidth, y: scrollY, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
   });
   assert.deepEqual(bounds.cosmeticToasts, [], label + ': cosmetic popups cannot cover play controls or labels');
   assert.ok(bounds.host.bottom - bounds.host.top > 100 && bounds.host.top >= 0 && bounds.host.bottom <= bounds.height + 1,
     `${label}: game keeps useful height inside the viewport: ${JSON.stringify(bounds)}`);
   assert.ok(bounds.host.left >= 0 && bounds.host.right <= bounds.width + 1, label + ': game stays in viewport');
-  assert.ok(bounds.home.top >= 0 && bounds.home.bottom <= bounds.height && bounds.home.height >= 44, label + ': exit remains visible');
-  assert.ok(bounds.full.left >= 0 && bounds.full.right <= bounds.width + 1 && bounds.full.top >= 0 && bounds.full.bottom <= bounds.height,
-    label + ': fullscreen control remains visible');
-  assert.ok(bounds.full.height >= 48, label + ': fullscreen has a child-sized touch target');
-  for (const action of bounds.actions) assert.ok(action.left >= 0 && action.right <= bounds.width + 1 && action.top >= 0 &&
-    action.bottom <= bounds.height && action.height >= 48 && action.fontSize >= 18 && !action.clipped,
-  `${label}: each primary action is readable without scrolling: ${JSON.stringify(action)}`);
+  if (learning) {
+    assert.ok(bounds.learningExit && bounds.learningExit.top >= 0 && bounds.learningExit.bottom <= bounds.height && bounds.learningExit.height >= 44,
+      label + ': the learning workspace keeps its own visible exit');
+    assert.equal(bounds.fullscreenInHelp,true,label + ': fullscreen remains available under learning Help');
+    assert.equal(bounds.home.height,0,label + ': the duplicate game exit does not take checkpoint space');
+    for(const action of bounds.actions)assert.equal(action.height,0,label + ': game editing tools stay out of the active question');
+    assert.ok(bounds.host.top < 16,label + ': the question uses the space previously occupied by game toolbars');
+    assert.ok(bounds.learningTop < bounds.host.top + 32,label + ': the question starts near the top instead of centering below an empty strip');
+  } else {
+    assert.ok(bounds.home.top >= 0 && bounds.home.bottom <= bounds.height && bounds.home.height >= 44, label + ': exit remains visible');
+    assert.ok(bounds.full.left >= 0 && bounds.full.right <= bounds.width + 1 && bounds.full.top >= 0 && bounds.full.bottom <= bounds.height,
+      label + ': fullscreen control remains visible');
+    assert.ok(bounds.full.height >= 48, label + ': fullscreen has a child-sized touch target');
+    for (const action of bounds.actions) assert.ok(action.left >= 0 && action.right <= bounds.width + 1 && action.top >= 0 &&
+      action.bottom <= bounds.height && action.height >= 48 && action.fontSize >= 18 && !action.clipped,
+    `${label}: each primary action is readable without scrolling: ${JSON.stringify(action)}`);
+  }
   assert.equal(bounds.overflow, false, label + ': no sideways page scroll');
   const before = bounds.host.top;
   await page.mouse.move(bounds.host.left + 10, bounds.host.top + 10);
@@ -85,6 +100,38 @@ async function insideHost(page, selector, label, minHeight = 1) {
       result.left >= result.host.left - 1 && result.right <= result.host.right + 1,
     `${label}: actual content fits the game frame: ${JSON.stringify(result)}`);
   }
+}
+
+async function checkControlGestures(page, game, label) {
+  const buttons = page.locator('#game-mount button:visible');
+  assert.ok(await buttons.count(), label + ': the actual native game has controls');
+  const gesture = await buttons.first().evaluate(button => {
+    const label = button.querySelector('span,strong') || button;
+    const menu = new MouseEvent('contextmenu', {bubbles:true, cancelable:true, composed:true});
+    label.dispatchEvent(menu);
+    return {select:getComputedStyle(label).userSelect, prevented:menu.defaultPrevented};
+  });
+  assert.deepEqual(gesture, {select:'none', prevented:true}, label + ': long-press stays on the control, including retained shadow-root buttons');
+  if (!['moon', 'dragon'].includes(game) || !await page.evaluate(() => navigator.maxTouchPoints > 0)) return;
+  const control = page.locator(game === 'moon' ? '.favorite-moon [data-action="right"]' : '#game-mount #touch [data-key="ArrowRight"]');
+  const point = await control.boundingBox(), client = await page.context().newCDPSession(page);
+  const x = point.x + point.width / 2, y = point.y + point.height / 2;
+  const position = () => page.evaluate(game => {const s=FG.runtime.snapshot().state;return game==='moon'?s.x:s.player.x;},game);
+  const before = await position();
+  await client.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x,y}]});
+  await page.waitForTimeout(500);
+  assert.ok(await position() > before + 10, label + ': holding the actual touch button moves the character');
+  await client.send('Input.dispatchTouchEvent', {type:'touchCancel', touchPoints:[]});
+  await page.waitForTimeout(450);
+  const stopped = await position();
+  await page.waitForTimeout(120);
+  assert.ok(Math.abs(await position() - stopped) < .5, label + ': cancellation leaves no held direction');
+  const next = await control.boundingBox();
+  await client.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:next.x+next.width/2,y:next.y+next.height/2}]});
+  await page.waitForTimeout(180);
+  await client.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+  assert.ok(await position() > stopped + 5, label + ': a fresh touch works after cancellation');
+  await client.detach();
 }
 
 async function checkGameContent(page, game, label) {
@@ -396,6 +443,7 @@ async function checkPlayerMenu(page, label) {
             }
             if (game === 'dragon') await checkDragonIntro(page, `${device} ${game}`);
             await checkGameContent(page, game, `${device} ${game}`);
+            await checkControlGestures(page, game, `${device} ${game}`);
             await checkMore(page, `${device} ${game}`);
             if (game === 'factory') await checkPlayerMenu(page, `${device} ${game}`);
             if (game === 'mining') {
@@ -445,13 +493,21 @@ async function checkPlayerMenu(page, label) {
         });
         await page.waitForFunction(() => FG.learning.active);
         const attempt = await page.evaluate(() => FG.learning.activeAttemptId);
-        await checkFrame(page, `${device} host learning`);
+        await checkFrame(page, `${device} host learning`, true);
+        await page.screenshot({path:`test-results/play-view/${device}-learning.png`});
+        await page.locator('.workspace-help-menu > summary').click();
         await page.locator('#studioFullScreen').click();
         assert.equal(await page.evaluate(() => FG.learning.activeAttemptId), attempt, 'expansion preserves the same checkpoint');
         assert.equal(await page.locator('#game-mount').evaluate(node => node.inert), true, 'expansion cannot release the paused game');
-        await page.locator('#studioHome').click();
+        await page.locator('.workspace-help-menu > summary').click();
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('#studioFullScreen').getAttribute('aria-pressed'),'false','Escape can leave expansion while learning Help is closed');
+        assert.equal(await page.locator('.workspace-help-menu > summary').evaluate(node=>document.activeElement===node),true,'Escape returns focus to the visible Help control');
+        assert.equal(await page.locator('.math-save-warning:visible,.learning-save-warning:visible').count(),0,'the checkpoint has no visible save failure');
+        await page.locator('.learning-workspace [data-action="leave-game"]').click();
         assert.equal(await page.evaluate(() => FG.learning.active), false, 'visible exit can interrupt the activity without an answer');
         assert.equal(await page.evaluate(() => document.body.classList.contains('studio-playing')), false);
+        assert.equal(await page.locator('.studio-heading #studioFullScreen').count(),1,'leaving the question restores the original fullscreen control');
         assert.equal(await page.evaluate(() => document.documentElement.style.overflow), '');
         assert.deepEqual(posts, [], 'layout checks start no paid or remote operation');
         assert.deepEqual(errors, [], device + ': no page errors');

@@ -18,7 +18,7 @@ const node = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''
   const n = document.createElement(tag); n.className = cls; if (text) n.textContent = text; return n;
 };
 const button = (text: string, action: () => void, cls = 'pd-button') => {
-  return createAction({label: text, className: cls, onPress: action});
+  return createAction({label: text, className: cls.includes('pd-button') ? 'jems-action ' + cls : cls, onPress: action});
 };
 const date = (at: number) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const number = (value: number) => value.toLocaleString();

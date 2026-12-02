@@ -17,10 +17,12 @@ from pathlib import Path
 import re
 import resource
 import subprocess
+from types import SimpleNamespace
 import zipfile
 from typing import Any
 
 import ci_evidence
+import dev_feedback
 
 REPOSITORY = "jzwyrzyk/family-game-factory"
 REPOSITORY_ID = 1458033181
@@ -169,10 +171,54 @@ DEV_DRAWING_CONTROL_PATHS = frozenset({
     "scripts/ops/dev_drawing_stage.py", "scripts/ops/test_dev_drawing_stage.py",
     "scripts/ops/test_dev_artwork_repair.py", "scripts/ops/test_dev_repair_qualification.py",
 })
+# The corrected app-only checkpoint follows its original hosted packaging failure.
+DEV_REOPEN_PR = 279
+DEV_REOPEN_BRANCH = "fix/dev-artwork-reopen"
+DEV_REOPEN_BASE = "d9eba90e4a513c92df3038f3fa2bbbd88f0833b4"
+DEV_REOPEN_BASE_TREE = "3db2fec1b2c9f92ac1b596d0077855c2367eb14c"
+DEV_REOPEN_PREDECESSOR = "da181678b59aaa522bf20342a326743db97de724"
+DEV_REOPEN_DOCS_HEAD = "4dc0760707067ad1676da1b7a7ff2cf03523f649"
+DEV_REOPEN_INITIAL_HEAD = "460fddb928c38c9b1530c0a23be8cfc98e74fae7"
+DEV_REOPEN_INITIAL_TREE = "767a0e5ab9fdd24458c172796c89be9ebb4fed42"
+DEV_REOPEN_HEAD = "0e6d035140c773d76b07e619798324e55bbe9a1f"
+DEV_REOPEN_REGISTRY = "8e92b584abc3d1081d7294c16c9cf9c068d0eacf"
+# The protected controls already own the delivery row and the same reviewed ledger.
+DEV_REOPEN_AREAS = ("product", "services", "validation", "art-studio")
+DEV_REOPEN_INTEGRATED_VALIDATION = {
+    "reviewedAt": "2026-12-01T18:46:00.000Z",
+    "reviewOutcome": "unchanged",
+    "reviewReason": "The protected control merge already records the DEV acceptance blockers. The synchronized drawing checks preserve that validation contract.",
+}
+DEV_REOPEN_CONTROL_BRANCH = "ops/dev-artwork-reopen-qualification"
+DEV_REOPEN_CONTROL_PATHS = frozenset({
+    DOC_REGISTRY, "DELIVERY-STATE.md", "docs/operations/DEV-RUNTIME-UPDATES.md",
+    "scripts/environments/github.py", "scripts/ops/test_dev_reopen_qualification.py",
+    "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_runtime_update.py",
+    "scripts/ops/dev_drawing_stage.py", "scripts/ops/test_dev_reopen_stage.py",
+    "scripts/ops/test_dev_reopen_images.py",
+})
+DEV_REOPEN_BLOBS = {
+    "DELIVERY-STATE.md": ("8c026cf1d17881b6ee910cc70ec74fce3a2b4b13", "4b8d43c905a87212bfc592bd95780da1340ea73d"),
+    "docs/drawings/DRAFT_PROTECTION.md": ("06dd691cc80f69ec95b90c46f48d41263f724704", "4d0c5010782b5aeae0f0de5cb8fa3844b858bf1b"),
+    "src/drawing/crayon-source.ts": ("9b4e5fb7921377c10ea02260c7f58051c0989ba8", "b192692470236a216c5eb8ef619f27b17a65d0a6"),
+    "src/drawing/native-art-replay.ts": ("616ee3a15da08b984133e513fefad085bf29cca2", "f5a639983248a6f8ae75af507448eaa34147816d"),
+    "src/drawing/paint.ts": ("5746a34713e194bea81062265466277536103639", "16dd942ea0256c1f3a5346b5649dcd1d68dad07b"),
+    "src/drawing/png-replay.ts": ("532f8e01cc589989b0611c89b537a6b9fe5be4e4", "cea3d056e15fa6b86d4d483f53c857be5ccf0141"),
+    "src/drawing/sketch-draft-picker.ts": ("74bafaa772eebc02f0c4245d5444353f2e44e184", "c013107a433c65fe0bc1bb14678df8068f58cd03"),
+    "src/drawing/sketch-drafts.ts": ("d23bbac4b3ac3366a545bf44fa38aa8d904bfa97", "f06655a6e860ffe5713e294e0fe5df935d15377f"),
+    "src/drawing/sketch-keep.ts": ("7ef331f2bc54d032cd343a786ee2ddb40c9e2188", "8642972d49f9a802b660284f648f5356f20d5ed0"),
+    "src/drawing/sketch.ts": ("8826e5c999e74ad15dc8d0d0d6de498bd3e187fb", "759b002af79f6884b1eeca332b25ad792eee396a"),
+    "src/drawing/studio.ts": ("3f88fcdb2a725f5c3241d5a52dec0b8e642ee136", "a60c59b95474f8f9787eaf22cf02b4af45add33b"),
+    "src/drawing/workspace-engine.ts": ("a4d66cdc2dac8a777428714e90062e5c8b63345d", "89dce1188e18aa486d7173540a069b5800887ec1"),
+    "tests/crayon-revision-browser.cjs": ("fab5333ea5a3a35ef7d7899e0b4b82011a66d1ed", "1bc793267735306bab83387e604ff643eee94051"),
+    "tests/sketch-gpu-replay.cjs": (None, "b8f71c6258b49a3a02999c586b7eb54e76e20140"),
+    "tests/sketch-recovery.cjs": ("0fcba7139059d6f36558d726b9d9f27b83bbe567", "72f7f91c56b2e65f76d791c5c8bac0a8885a2ef8"),
+}
 DEV_ONLY_OPERATION_FILES = frozenset({
     "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
     "docs/development/DEV-TEST-PROD.md", "docs/evidence/README.md",
     "scripts/environments/github.py", "scripts/environments/ci_evidence.py",
+    "scripts/environments/dev_feedback.py",
     ".github/workflows/jems-operations-contracts.yml",
 })
 
@@ -393,7 +439,7 @@ def _file_delta(before: dict, after: dict) -> dict:
 
 
 def _reviewed_file_delta(blobs: dict) -> dict:
-    return {path: (("100644", "blob", old), ("100644", "blob", new))
+    return {path: (("100644", "blob", old) if old is not None else None, ("100644", "blob", new))
             for path, (old, new) in blobs.items()}
 
 
@@ -471,7 +517,7 @@ def _repair_pr(api: GitHub, number: int = DEV_REPAIR_PR, head_ref: str = DEV_REP
 
 
 def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protected_base: dict,
-                       preview: bool, area_ids: tuple = ("creation", "validation")) -> str:
+                       preview: bool, area_ids: tuple = ("creation", "validation"), *, reopen: bool = False) -> str:
     # Compose the protected registry with the already reviewed evidence fields in
     # the app-only head. The ordinary docs checker also verifies their digests.
     try:
@@ -492,6 +538,8 @@ def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protect
                     raise ValueError
                 for field in ("sourceDigest", "reviewedAt", "reviewOutcome", "reviewReason"):
                     target_area[0][field] = app_area[0][field]
+                if reopen and area_id == "validation":
+                    target_area[0].update(DEV_REOPEN_INTEGRATED_VALIDATION)
         data = (json.dumps(protected, ensure_ascii=False, indent=2) + "\n").encode()
         return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
     except (ValueError, KeyError, TypeError, AttributeError):
@@ -566,14 +614,16 @@ def _drawing_product_blobs() -> dict:
     return {path: change for path, change in DEV_DRAWING_BLOBS.items() if path != "DELIVERY-STATE.md"}
 
 
-def _drawing_control_pr(api: GitHub, installed: str, head: str) -> dict:
+def _drawing_control_pr(api: GitHub, installed: str, head: str, *, reopen: bool = False) -> dict:
+    branch = DEV_REOPEN_CONTROL_BRANCH if reopen else DEV_DRAWING_CONTROL_BRANCH
+    base = DEV_REOPEN_BASE if reopen else DEV_DRAWING_BASE
     matches = [row for row in api.pages(f"{PREFIX}/commits/{installed}/pulls")
-               if row.get("merge_commit_sha") == installed and row.get("head", {}).get("ref") == DEV_DRAWING_CONTROL_BRANCH]
+               if row.get("merge_commit_sha") == installed and row.get("head", {}).get("ref") == branch]
     if len(matches) != 1:
         raise GitHubError("DEV_DRAWING_PROTECTED_CONTROL_PR_UNVERIFIED")
     number = positive_int(matches[0].get("number"), "PR_NUMBER")
-    pr = _repair_pr(api, number, DEV_DRAWING_CONTROL_BRANCH)
-    if (pr["merge_commit_sha"] != installed or pr["base"]["sha"] != DEV_DRAWING_BASE or pr["head"]["sha"] != head):
+    pr = _repair_pr(api, number, branch)
+    if pr["merge_commit_sha"] != installed or pr["base"]["sha"] != base or pr["head"]["sha"] != head:
         raise GitHubError("DEV_DRAWING_PROTECTED_CONTROL_PR_UNVERIFIED")
     return pr
 
@@ -643,21 +693,64 @@ def _verify_successor_merge(api: GitHub, pr: dict, drawing: bool = False) -> Non
         raise GitHubError("DEV_DRAWING_PROTECTED_CONTROL_PR_CHANGED")
 
 
-def _drawing_merge_attempt(api: GitHub, parents: list[str]) -> bool:
-    if len(parents) != 2:
-        return False
-    head = parents[1]
-    checkpoints = {DEV_DRAWING_INITIAL_HEAD, DEV_DRAWING_RECHECK_HEAD, DEV_DRAWING_HEAD}
-    return head in checkpoints or (parents[0] != DEV_ONLY_MERGED_SOURCE and
-                                   bool(checkpoints.intersection(_commit_parents(api, head))))
-
-
 def is_drawing_save_merge(api: GitHub, candidate: str) -> bool:
     """Identify the actual reviewed branch merge after full repaired-release qualification."""
     parents = _commit_parents(api, candidate)
     if len(parents) != 2 or _commit_parents(api, parents[1]) != [DEV_DRAWING_HEAD, parents[0]]:
         return False
     return _repair_pr(api, DEV_DRAWING_PR, DEV_DRAWING_BRANCH)["merge_commit_sha"] == candidate
+
+
+def is_drawing_reopen_merge(api: GitHub, candidate: str) -> bool:
+    parents = _commit_parents(api, candidate)
+    if len(parents) != 2 or _commit_parents(api, parents[1]) != [DEV_REOPEN_HEAD, parents[0]]:
+        return False
+    pr = _repair_pr(api, DEV_REOPEN_PR, DEV_REOPEN_BRANCH)
+    return pr["merge_commit_sha"] == candidate and parents == [pr["base"]["sha"], pr["head"]["sha"]]
+
+
+def _reopen_product_blobs() -> dict:
+    return {path: change for path, change in DEV_REOPEN_BLOBS.items() if path != "DELIVERY-STATE.md"}
+
+
+def _reopen_controls(api: GitHub, installed: str, original: dict, protected: dict) -> dict:
+    parents = _commit_parents(api, installed)
+    if (_commit_parents(api, DEV_REOPEN_BASE) != [DEV_REOPEN_PREDECESSOR, DEV_REOPEN_DOCS_HEAD]
+            or _commit_parents(api, DEV_REOPEN_DOCS_HEAD) != [DEV_REOPEN_PREDECESSOR]
+            or any(ci_evidence.commit(api, sha)["tree"]["sha"] != DEV_REOPEN_BASE_TREE
+                   for sha in (DEV_REOPEN_DOCS_HEAD, DEV_REOPEN_BASE))
+            or len(parents) != 2 or parents[0] != DEV_REOPEN_BASE or not _descends_from(api, parents[1], DEV_REOPEN_BASE)
+            or ci_evidence.commit(api, parents[1])["tree"]["sha"] != ci_evidence.commit(api, installed)["tree"]["sha"]):
+        raise GitHubError("DEV_REOPEN_CONTROL_PARENTS_UNVERIFIED")
+    control = _drawing_control_pr(api, installed, parents[1], reopen=True)
+    changes = _file_delta(original, protected)
+    ledger = "DELIVERY-STATE.md"
+    if (changes.keys() != DEV_REOPEN_CONTROL_PATHS
+            or changes[ledger] != _reviewed_file_delta({ledger: DEV_REOPEN_BLOBS[ledger]})[ledger]
+            or any(new is None or new[:2] != ("100644", "blob")
+                   or (old is not None and old[:2] != ("100644", "blob")) for old, new in changes.values())):
+        raise GitHubError("DEV_REOPEN_CONTROL_FILES_UNVERIFIED")
+    return control
+
+
+def _verify_reopen_merge(api: GitHub, pr: dict) -> None:
+    merged, installed, sync = pr["merge_commit_sha"], pr["base"]["sha"], pr["head"]["sha"]
+    if (_commit_parents(api, merged) != [installed, sync] or _commit_parents(api, sync) != [DEV_REOPEN_HEAD, installed]
+            or _commit_parents(api, DEV_REOPEN_HEAD) != [DEV_REOPEN_INITIAL_HEAD]
+            or _commit_parents(api, DEV_REOPEN_INITIAL_HEAD) != [DEV_REOPEN_BASE]
+            or ci_evidence.commit(api, DEV_REOPEN_INITIAL_HEAD)["tree"]["sha"] != DEV_REOPEN_INITIAL_TREE):
+        raise GitHubError("DEV_REOPEN_PARENTS_UNVERIFIED")
+    original, checkpoint, protected = (_files(api, commit) for commit in (DEV_REOPEN_BASE, DEV_REOPEN_HEAD, installed))
+    if _file_delta(original, checkpoint) != _app_commit_delta(original, DEV_REOPEN_BLOBS, DEV_REOPEN_REGISTRY):
+        raise GitHubError("DEV_REOPEN_CHECKPOINT_CHANGED")
+    control = _reopen_controls(api, installed, original, protected)
+    registry = _reviewed_registry(api, original, checkpoint, protected, False, DEV_REOPEN_AREAS, reopen=True)
+    if (ci_evidence.commit(api, sync)["tree"]["sha"] != ci_evidence.commit(api, merged)["tree"]["sha"]
+            or _file_delta(protected, _files(api, merged)) != _app_commit_delta(protected, _reopen_product_blobs(), registry)):
+        raise GitHubError("DEV_REOPEN_MERGE_TREE_UNVERIFIED")
+    if (_repair_pr(api, DEV_REOPEN_PR, DEV_REOPEN_BRANCH) != pr
+            or _repair_pr(api, control["number"], DEV_REOPEN_CONTROL_BRANCH) != control):
+        raise GitHubError("DEV_REOPEN_PR_CHANGED")
 
 
 def reviewed_dev_repair(api: GitHub, candidate: str) -> bool:
@@ -670,16 +763,28 @@ def reviewed_dev_repair(api: GitHub, candidate: str) -> bool:
         return False
     artwork = _repair_pr(api, DEV_ARTWORK_PR, DEV_ARTWORK_BRANCH)
     drawing = artwork["merge_commit_sha"] != candidate
-    if drawing and (artwork["merge_commit_sha"] != DEV_OFFLINE_CANDIDATE or not is_drawing_save_merge(api, candidate)):
+    if drawing and artwork["merge_commit_sha"] != DEV_OFFLINE_CANDIDATE:
         return False
+    reopen = drawing and not is_drawing_save_merge(api, candidate)
+    if reopen and not is_drawing_reopen_merge(api, candidate):
+        return is_mobile_feedback_merge(api, candidate) and dev_feedback.verify_merge(SimpleNamespace(**globals()), api, candidate)
     _verify_repair_merge(api, previous, _files(api, DEV_ONLY_MERGED_SOURCE))
     _verify_successor_merge(api, artwork)
     if drawing:
         pr = _repair_pr(api, DEV_DRAWING_PR, DEV_DRAWING_BRANCH)
-        if pr["merge_commit_sha"] != candidate:
+        if pr["merge_commit_sha"] != (DEV_REOPEN_PREDECESSOR if reopen else candidate):
             raise GitHubError("DEV_DRAWING_PR_CHANGED")
         _verify_successor_merge(api, pr, drawing=True)
+    if reopen:
+        record = _repair_pr(api, DEV_REOPEN_PR, DEV_REOPEN_BRANCH)
+        if record["merge_commit_sha"] != candidate:
+            raise GitHubError("DEV_REOPEN_PR_CHANGED")
+        _verify_reopen_merge(api, record)
     return True
+
+
+def is_mobile_feedback_merge(api: GitHub, candidate: str) -> bool:
+    return dev_feedback.MODULE in _files(api, candidate) and dev_feedback.is_merge(SimpleNamespace(**globals()), api, candidate)
 
 
 def _has_repair_parents(api: GitHub, source: str) -> bool:
@@ -702,26 +807,48 @@ def _dev_only_followup(api: GitHub, source: str, parents: list[str] | None = Non
     if not _descends_from(api, source, DEV_ONLY_MERGED_SOURCE):
         return False
     held, current = _files(api, DEV_ONLY_MERGED_SOURCE), _files(api, source)
+    feedback = dev_feedback.static_hold(SimpleNamespace(**globals()), api, source, parents, current)
+    if feedback is not None:
+        return feedback
     application = _application_delta(held, current)
     if not application:
         return True
     # Recognize the exact intended merge before PR metadata can lag or an unexpected
     # tree can enter the ordinary static TEST classification.
-    drawing_attempt = parents is not None and _drawing_merge_attempt(api, parents)
-    drawing_blobs = _drawing_product_blobs()
-    if drawing_attempt or (drawing_blobs and all(
-            current.get(path) == ("100644", "blob", after) for path, (_, after) in drawing_blobs.items())):
-        baseline = _files(api, DEV_DRAWING_BASE)
-        changed = _offline_application_changes(_file_delta(baseline, current))
-        if drawing_attempt or changed == _reviewed_file_delta(drawing_blobs):
-            pr = _repair_pr(api, DEV_DRAWING_PR, DEV_DRAWING_BRANCH)
-            merged = pr["merge_commit_sha"]
-            if ((drawing_attempt and merged != source) or not reviewed_dev_repair(api, merged)
-                    or not _descends_from(api, source, merged)
-                    or _offline_application_changes(_file_delta(_files(api, merged), current))
-                    or _repair_pr(api, DEV_DRAWING_PR, DEV_DRAWING_BRANCH) != pr):
-                raise GitHubError("DEV_DRAWING_RELEASE_UNVERIFIED")
-            return True
+    save_heads = {DEV_DRAWING_INITIAL_HEAD, DEV_DRAWING_RECHECK_HEAD, DEV_DRAWING_HEAD}
+    reopen_heads = {DEV_REOPEN_INITIAL_HEAD, DEV_REOPEN_HEAD}
+    linked = set()
+    if parents and len(parents) == 2:
+        base, head = parents
+        linked.add(head)
+        if base != DEV_ONLY_MERGED_SOURCE and head not in save_heads | reopen_heads:
+            linked.update(_commit_parents(api, head))
+        if base == DEV_REOPEN_BASE and not linked & reopen_heads:
+            ledger = "DELIVERY-STATE.md"
+            if (current.get(ledger) == ("100644", "blob", DEV_REOPEN_BLOBS[ledger][1])
+                    or "scripts/ops/test_dev_reopen_qualification.py" in current):
+                control = _reopen_controls(api, source, _files(api, base), current)
+                if (not reviewed_dev_repair(api, DEV_REOPEN_PREDECESSOR)
+                        or _repair_pr(api, control["number"], DEV_REOPEN_CONTROL_BRANCH) != control):
+                    raise GitHubError("DEV_REOPEN_CONTROL_PR_CHANGED")
+                return True
+    for heads, base, blobs, number, branch in (
+            (reopen_heads, DEV_REOPEN_BASE, _reopen_product_blobs(), DEV_REOPEN_PR, DEV_REOPEN_BRANCH),
+            (save_heads, DEV_DRAWING_BASE, _drawing_product_blobs(), DEV_DRAWING_PR, DEV_DRAWING_BRANCH)):
+        attempted = bool(linked & heads)
+        if not attempted:
+            if not blobs or any(current.get(path) != ("100644", "blob", after) for path, (_, after) in blobs.items()):
+                continue
+            if _offline_application_changes(_file_delta(_files(api, base), current)) != _reviewed_file_delta(blobs):
+                continue
+        pr = _repair_pr(api, number, branch)
+        merged = pr["merge_commit_sha"]
+        if ((attempted and merged != source) or not reviewed_dev_repair(api, merged)
+                or not _descends_from(api, source, merged)
+                or _offline_application_changes(_file_delta(_files(api, merged), current))
+                or _repair_pr(api, number, branch) != pr):
+            raise GitHubError("DEV_DRAWING_RELEASE_UNVERIFIED")
+        return True
     expected_offline = _reviewed_file_delta(DEV_OFFLINE_BLOBS)
     attempt = parents is not None and _offline_merge_attempt(api, parents)
     if attempt or expected_offline.items() <= application.items():

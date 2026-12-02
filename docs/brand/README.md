@@ -56,7 +56,7 @@ Use **Ink** for readable copy, **Cloud/white** for most surfaces, **Soft Lilac**
 |---|---|---|
 | Navigation and header | Exact mark/outlined lowercase wordmark, Ink, lilac selected pills | Low |
 | Studio homepage | Cloud/lilac atmosphere, faint cloud/blocks/spark graphics, accessible blue→purple creation action | Medium |
-| Creative Studio | Layered paper-cut scene, a moving character and snap-together arrow blocks | Illustrated welcome and compact Home tile |
+| Creative Studio | Layered paper-cut scene for the welcome; dedicated connected-arrow mark for compact destinations | Illustrated welcome; simple thumbnail |
 | Six Factory Favorites | Distinct game art, quiet white frames, lilac hover/focus, readable Ink metadata | Low |
 | Saved projects, versions, background builds | Mint continuity border, gentle facets, Ink build shelf, accessible statuses | Low |
 | Making journey and character choice | Bright white page, four evolving character/gem stages, short labels and truthful earned/preview states | Illustrated hero; restrained controls and popup |
@@ -84,7 +84,7 @@ The illustration makes both parts of Creative Studio visible. Layered paper-cut 
 | Asset | Placement |
 |---|---|
 | [Scene and code](../../public/art/creative-studio/scene-and-code-v1.webp) | Creative Studio welcome, the open **Anything you imagine** starter and other introductions to the feature. Use the transparent illustration beside the real action labels. |
-| [Scene and code tile](../../public/art/creative-studio/scene-and-code-tile-v1.webp) | Home destination, Practice's **More to try** links and the shared design gallery's Creative Studio card. Use the smaller export of the same illustration for compact Creative Studio links. |
+| [Create thumbnail](../../public/art/creative-studio/create-thumbnail-v1.webp) | Home destination, Practice's **More to try** creative links and the shared design gallery's Creative Studio card. Use the dedicated connected-arrow symbol through `creativeStudioTile`. |
 | [Intro backdrop](../../public/art/creative-studio/intro-backdrop-v1.webp) | The first-visit arrow exercise. Keep the center quiet so children can follow the live dragon and gem. |
 
 These versioned feature assets are listed in the [shared illustration registry](../../src/design-system/artwork.ts). The approved factory workshop illustration supplied the style reference for the new raster art. The transparent welcome art depicts the concept, and the exercise background supports live sprites and controls. Follow the My Art layout standard for clear Creative Studio actions.
@@ -95,12 +95,44 @@ task's box of gems. Creative Studio's active entrances and open-scene starter
 no longer select `jems-workbench.svg` or the generic `jems-blocks.svg` illustration.
 Dormant Home decoration fallbacks also use the approved scene illustration;
 the current Home hero continues to render its approved Journey workshop art.
-The generic blocks still identify Math/English Practice.
+Math/English Practice now uses its dedicated `practiceTile` learning mark.
 The retained dragon, buckets and robot starter covers still identify their
 specific scenes; world backgrounds, live sprites, functional arrow controls,
 the storage empty-state chest and the approved header logo keep their existing
 roles. The shared production components supply the early learner, private
 family and offline review builds, so those builds use the same asset choices.
+
+## Feature thumbnails
+
+The December 1, 2026 owner request keeps the large Creative Studio dragon-and-code
+illustration and replaces the compact destination art with purpose-designed symbols.
+Small thumbnails must communicate their destination at 56–70px; do not shrink the
+large scene or use generic building blocks for learning.
+
+| Shared key | Asset and meaning | Consumers |
+|---|---|---|
+| `creativeStudioTile` | [Create thumbnail](../../public/art/creative-studio/create-thumbnail-v1.webp): connected blue right-arrow and purple up-arrow command pieces. | Home Creative Studio, Practice's Rebuild/Experiment links, shared design gallery. |
+| `practiceTile` | [Practice thumbnail](../../public/art/practice/practice-thumbnail-v1.webp): `1 + 1` and `Aa`, representing Math and English together. | Home Practice and shared design gallery. |
+
+Both are transparent, compact, blue/purple marks with broad white symbols. Visible
+destination labels remain live text; the decorative thumbnail keeps empty alt text.
+Use `hostArtworkPath()` and the existing destination component, preserving its
+layout, guarded callbacks and accessibility. Menu/action glyphs retain their own
+functional roles; child-authored scene thumbnails still show the child's actual work.
+The full `creativeStudio` and `creativeStudioIntro` assets retain their separate
+roles. The old `scene-and-code-tile-v1.webp` and generic blocks remain available for
+historical compatibility, but are not selected for these compact destinations.
+
+This increment supplements the existing **PR #281** interface work. Its shared
+button styles and progressive disclosure remain the single implementation route;
+the owner-supplied crowded-game screenshot belongs to that same review. This
+thumbnail increment changes no buttons, layouts, navigation or game/learning logic.
+
+The new thumbnail pair is a **candidate for owner visual review**; it does not
+inherit approval from the retained hero art. [Generation and export provenance](feature-thumbnails.json)
+records the exact prompts and asset identities. Inspect the pair at 48, 56, 66 and
+96px on white/lilac surfaces and in the actual Home and Practice cards before
+integration. Local screenshots are visual evidence, not a deployed preview receipt.
 
 ## Historical source-guide lockups — PR #34
 

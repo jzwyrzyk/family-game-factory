@@ -23,6 +23,7 @@ async function answer(page:Page){
     await page.waitForFunction(()=>!window.FG.learning.active,null,{timeout:8000});
     return;
   }
+  await active(page).locator('.workspace-help-menu > summary').click();
   await active(page).locator('[data-action="show-solution"]').click();
   await active(page).locator('[data-action="continue-supported"]').click();
   await page.waitForFunction(()=>!window.FG.learning.active);
@@ -65,7 +66,7 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     assert.equal(await page.evaluate(()=>window.FG.learning.subject),'language');
     await page.getByRole('button',{name:'Practice',exact:true}).click();
     assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'English opens at the Start button');
-    assert.equal(await page.locator('#labSubjectMath').isVisible(),false,'an English-only profile sees English as its practice subject');
+    assert.equal(await page.locator('#labSubjectMath').isVisible(),true,'optional Practice shows Math without changing an English-only game preference');
     await page.click('#lab-next');
     await active(page).waitFor({state:'visible'});
     await assertQuestionEntry(active(page));
@@ -114,6 +115,7 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     assert.equal(await page.evaluate(()=>window.FG.runtime.snapshot().state.parts[0].x),before,'paused game cannot change while reading');
     const id=await page.evaluate(()=>window.FG.learning.activeAttemptId);
     await page.screenshot({path:'test-results/language-native-'+name+'.png',fullPage:true});
+    await active(page).locator('.workspace-help-menu > summary').click();
     await active(page).locator('[data-action="show-solution"]').click();
     await active(page).locator('[data-action="continue-supported"]').click();
     assert.equal(await page.locator('#stage-overlay').isVisible(),false);
@@ -165,18 +167,20 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     await page.getByRole('button',{name:'Practice',exact:true}).click();
     assert.equal(await page.evaluate(()=>window.FG.learning.active),false);
     await page.click('#labSubjectLanguage');
-    assert.equal(await page.evaluate(()=>window.FG.learning.subject),'language');
+    assert.equal(await page.locator('#labSubjectLanguage').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.evaluate(()=>window.FG.learning.subject),'math','Practice choice preserves the saved in-game subject');
     assert.equal(await page.evaluate(()=>JSON.stringify(window.FG.store.current().learning||null)),oldMath,'switching does not erase Math progress');
     await page.reload();await page.waitForFunction(()=>window.FG?.learning);
     assert.equal((await saved(page)).allowSubjectSwitch,true);
-    assert.equal(await page.evaluate(()=>window.FG.learning.subject),'language','selection survives refresh');
+    assert.equal(await page.evaluate(()=>window.FG.learning.subject),'math','the saved game subject survives refresh');
     await page.getByRole('button',{name:'Practice',exact:true}).click();
     assert.equal(await page.evaluate(()=>window.FG.learning.active),false,'Both allows choice before beginning a question');
+    await page.click('#labSubjectLanguage');
     assert.equal(await page.locator('#labSubjectLanguage').getAttribute('aria-pressed'),'true');
     await page.click('#lab-next');
     await active(page).waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>{try{window.FG.learning.setSubject('math');return false;}catch{return true;}}),true,'no subject switch while active');
-    assert.equal(await page.locator('#labSubjectMath').isDisabled(),true);
+    assert.equal(await page.locator('#labSubjectMath').isDisabled(),false,'optional Practice may change subjects before answering');
     await answer(page);
     assert.equal(await page.locator('#labSubjectMath').isDisabled(),false);
     await page.click('#labSubjectMath');
@@ -229,6 +233,7 @@ async function generatedPreview(browser:Browser,base:string){
     assert.equal(await page.locator('#ela-preview-frame').evaluate(el=>(el as HTMLIFrameElement).inert),true);
     const attempt=await page.evaluate(()=>window.FG.learning.activeAttemptId);
     await page.screenshot({path:'test-results/language-generated-preview.png',fullPage:true});
+    await page.locator('.learning-preview-cover .language-activity .workspace-help-menu > summary').click();
     await page.locator('.learning-preview-cover .language-activity [data-action="show-solution"]').click();
     await page.locator('.learning-preview-cover .language-activity [data-action="continue-supported"]').click();
     await page.waitForFunction(()=>(window as any).elaPreviewRounds.length===1);

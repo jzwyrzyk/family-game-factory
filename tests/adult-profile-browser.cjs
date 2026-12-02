@@ -171,7 +171,10 @@ const reply={move:'listen',text:'Your adult test idea is ready to explore.',ques
    assert.equal(await page.locator('#familyControls').isVisible(),false,'connection recovery keeps parent reports and management locked');
    // Simulate the restored family connection, then authenticate Parent Mode
    // again before opening the separately authorized private testing tool.
-   connected=true;eligible=false;await openSettings();
+   connected=true;eligible=false;
+   await page.getByRole('button',{name:'Check connection again',exact:true}).click();
+   await page.locator('#connectionStatus').filter({hasText:'This family device is connected.'}).waitFor({state:'attached'});
+   await openSettings();
    await page.waitForFunction(()=>document.getElementById('adultProfileDialog').dataset.accessState==='approval');
    assert.match(await page.textContent('#adultProfileStatus'),/review or renew/);
    assert.equal(await page.locator('#adultProfilePassphrase').isVisible(),false,'passphrase cannot replace a missing permit');

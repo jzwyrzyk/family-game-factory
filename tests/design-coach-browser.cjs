@@ -39,7 +39,7 @@ async function load(page,url,saved={}){
   await page.click('#studioHome');await page.locator(`#studioLibrary [data-session="${physicalSessionId}"] .studio-saved-open`).click();assert.equal((await projects()).length,1,'repeated play creates no duplicate project');
   await page.getByRole('button',{name:'Add Bottle',exact:true}).click();const baseline=(await projects())[0].headId;
   const moreChoices=async()=>{if(!await page.locator('#studioMoreChoices').evaluate(el=>el.open))await page.locator('#studioMoreChoices > summary').click();};
-  const talk=async()=>{await page.click('#studioChange');};const tryLocal=async text=>{await talk();await page.fill('#studioPrompt',text);await page.click('#studioSend');await page.waitForSelector('.quality-builder');};
+  const talk=async()=>{const change=page.locator('#studioChange');if(await change.isVisible())await change.click();else await page.locator('[data-studio-tab="talk"]').click();};const tryLocal=async text=>{await talk();await page.fill('#studioPrompt',text);await page.click('#studioSend');await page.waitForSelector('.quality-builder');};
   await talk();await page.fill('#studioPrompt','I won but it was boring');await page.click('#studioTalk');await page.waitForFunction(()=>document.getElementById('coachModeStatus').textContent.includes('Local reflection'));
   assert.match(await page.textContent('#studioMessages'),/action or goal/);assert.equal((await session()).experiments.length,0);assert.equal((await projects())[0].headId,baseline);
   // Conversation must be its own action. Even a recognized local mechanic is

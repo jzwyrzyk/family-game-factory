@@ -9,6 +9,7 @@
 #page-creation * { box-sizing:border-box; }
 #page-creation :is(button,input,select,summary) { font:inherit; font-size:var(--jems-child-label,18px); }
 #page-creation :is(button,summary) { cursor:pointer; touch-action:manipulation; }
+#page-creation :is(button,summary) { font-family:var(--jems-round); }
 #page-creation button:disabled { cursor:default; opacity:1; color:#58647b; background:#edf0f6; border-color:#d6dce7; box-shadow:none; }
 #page-creation :is(button,input,select,summary):focus-visible,#creationCanvas:focus-visible { outline:3px solid var(--jems-blue,#2e6bff); outline-offset:3px; }
 #page-creation :is(h1,h2,h3):not(:where(#creationLearning *)) { font-family:var(--jems-round,system-ui); color:var(--creation-ink); line-height:1.2; }

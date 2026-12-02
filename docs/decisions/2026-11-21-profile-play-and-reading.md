@@ -3,6 +3,8 @@
 **Status:** Accepted product direction; implementation candidate, not deployed.
 **Source:** Owner request, November 21, 2026: stop higher-grade questions for younger children; set grade/difficulty per profile; make games consistently fit the screen with fullscreen and easy navigation; replace robotic speech with a caring young adult female voice; retain reading controls throughout child interactions including Creator.
 
+**December 1 refinement:** [Progressive child interface](2026-12-01-progressive-child-interface.md) supersedes the visible-grade and compact player-menu editor placement below. The current explorer alone appears by default; switching is disclosed, and grade/difficulty are edited in the single guarded Parent Center form. The earlier grade ceiling, saved-setting and evidence boundaries remain. Early-grade availability follows its separate [DEV preview decision](2026-12-01-dev-early-learning-preview.md).
+
 ## Decision
 
 - Every child profile has a visible learning grade and difficulty. Unconfigured profiles start at Grade 1 / Gentle. Age does not infer a higher grade. Existing explicitly saved levels and evidence remain intact. A short editor in the player menu and the named learner's Grown-ups settings edit the same fields. Grades 1–4 remain the implemented content range. Stretch stays within the selected grade ceiling in both subjects; game difficulty is separate.

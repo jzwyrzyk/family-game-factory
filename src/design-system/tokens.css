@@ -105,6 +105,9 @@
   --jems-action-blue-hover: #124FB2;
   --jems-action-purple: var(--jems-color-action-primary);
   --jems-action-purple-hover: #5B28AA;
+  --jems-action-gradient: linear-gradient(115deg, var(--jems-action-blue), var(--jems-action-purple));
+  --jems-action-gradient-hover: linear-gradient(115deg, var(--jems-action-blue-hover), var(--jems-action-purple-hover));
+  --jems-shadow-action: 0 4px 12px #195FD024;
   --jems-success-ink: #0B634C;
   --jems-warning-ink: #5B4306;
   --jems-surface-soft: #FBF9FF;

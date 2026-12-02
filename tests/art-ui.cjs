@@ -4,6 +4,14 @@ async function openDetails(details) {
   if(!await details.evaluate(node=>node.open))await details.locator(':scope > summary').click();
 }
 
+async function openArtImports(page) {
+  await openDetails(page.locator('#artImportOptions'));
+}
+
+async function openArtLibraryOptions(page) {
+  await openDetails(page.locator('.art-library-options'));
+}
+
 async function openArtMore(page) {
   await openDetails(page.locator('#artDetails .art-more-choices'));
 }
@@ -28,4 +36,4 @@ async function openAdvancedParts(page,trigger='#artEditMovement') {
   await page.locator('dialog.drawing-lab[open]').waitFor();
 }
 
-module.exports={openDetails,openArtMore,openDrawingOptions,finishArtSave,openAdvancedParts};
+module.exports={openDetails,openArtImports,openArtLibraryOptions,openArtMore,openDrawingOptions,finishArtSave,openAdvancedParts};

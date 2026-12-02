@@ -106,6 +106,8 @@ async function main() {
         assert(state,'Tile selection responds to touch');
       } else {
         const hint=activity.locator('[data-action="hint"]');
+        const help=activity.locator('.workspace-help-menu > summary');
+        if(await help.count())await help.tap();
         await hint.tap();
         assert(await activity.locator('.math-hint:visible,.language-hint:visible').count(),device+' hint opens');
       }
@@ -137,6 +139,7 @@ async function main() {
       }
       if(sample.state==='save-failure'){
         assert(await app().locator('#lab-question .learning-save-warning:visible').count());
+        await activity.locator('.workspace-help-menu > summary').click();
         await activity.locator('[data-action="hint"]').click();
         assert.equal(await app().locator('#lab-question .learning-save-warning:visible').count(),0,'Successful local save clears host warning');
       }
@@ -172,6 +175,9 @@ async function main() {
         }
       }
       const activity=await open('g1-make-ten');
+      assert.equal(await activity.locator('.model-counter').count(),0,'Optional frame tool starts unmounted');
+      await activity.locator('.math-model-tools > summary').click();
+      await activity.locator('.model-counter').first().waitFor({state:'visible'});
       const sizes=await activity.locator('.model-counter').evaluateAll(tokens=>tokens.map(t=>t.getBoundingClientRect().width));
       assert(sizes.length>0 && sizes.every(w=>w>=18),'Frame counters are visibly sized: '+sizes);
     }

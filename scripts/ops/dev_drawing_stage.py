@@ -1,28 +1,61 @@
-"""Fresh image-only DEV stage for the reviewed drawing repair from the promoted #271 baseline."""
+"""Fresh named-revision DEV stages for the individually qualified drawing repairs."""
 import re
 
 import dev_release as release
+import dev_runtime_images as images
 import dev_stage_revision as revisions
 from dev_contract import fingerprint, require, service
 
 
 BASE_GENERATION = '1796099212986783'
 PROOF = 'drawingSaveRelease'
+REOPEN_PROOF = 'drawingReopenRelease'
+FEEDBACK_PROOF = 'mobileFeedbackRelease'
+GUARDED_PROOFS = (REOPEN_PROOF, FEEDBACK_PROOF)
+PROOFS = (PROOF, *GUARDED_PROOFS)
+REOPEN_PREVIOUS = 'da181678b59aaa522bf20342a326743db97de724'
+REOPEN_PREVIOUS_GENERATION = '1796140435626022'
+REOPEN_PREVIOUS_MANIFEST = '074e67d24d8be06b02a6301e631cbde6d506d419deccd9cf82fab656e838cf4a'
+FEEDBACK_PREVIOUS = 'df96ff7c28aa23c39c3436b63ab71fe23daf0325'
+FEEDBACK_PREVIOUS_GENERATION = '1796164463981564'
+FEEDBACK_PREVIOUS_MANIFEST = '60dd5b7f0198568efb287fbba4a63e1195dcbce085b909ef16c401c2633c8307'
+
+
+def marker(evidence, candidate):
+    names = [key for key in PROOFS if isinstance(evidence, dict) and key in evidence]
+    if not names:
+        return None
+    require(len(names) == 1 and evidence[names[0]] == candidate, 'DEV_DRAWING_RELEASE_EVIDENCE_CHANGED')
+    return names[0]
 
 
 def qualified(proof, candidate):
-    if not isinstance(proof, dict) or PROOF not in proof:
-        return False
-    require(proof[PROOF] == candidate and proof.get('sourceHeadSha') == proof.get('testedSha') == candidate
-            and proof.get('runAttempt') == 1, 'DEV_DRAWING_RELEASE_EVIDENCE_CHANGED')
-    return True
+    name = marker(proof, candidate)
+    if name:
+        require(proof.get('sourceHeadSha') == proof.get('testedSha') == candidate
+                and type(proof.get('runAttempt')) is int and proof['runAttempt'] == 1,
+                'DEV_DRAWING_RELEASE_EVIDENCE_CHANGED')
+    if name in GUARDED_PROOFS:
+        regressions = proof.get('drawingReopenRegressions')
+        require(isinstance(regressions, dict) and regressions.get('suiteId') == images.REOPEN_SUITE
+                and all(images.ci_evidence.positive(proof.get(k)) for k in ('runId', 'receiptArtifactId'))
+                and isinstance(proof.get('receiptArchiveSha256'), str)
+                and images.ci_evidence.DIGEST.fullmatch(proof['receiptArchiveSha256'])
+                and all(k in regressions and regressions[k] == proof.get(k)
+                        for k in ('runId', 'receiptArtifactId', 'receiptArchiveSha256'))
+                and regressions.get('commands') == [list(command) for command in images.REOPEN_COMMANDS],
+                'DEV_DRAWING_REOPEN_REGRESSIONS_REQUIRED')
+    return name
 
 
-def verify_baseline_input(request, previous):
-    require(request['previousCandidate'] == previous['sourceSha'] == revisions.CANDIDATE
-            and request['previousManifestKind'] == 'update'
-            and request['previousManifestGeneration'] == BASE_GENERATION
-            and request['previousManifestSha256'] == fingerprint(previous) == revisions.MANIFEST_SHA,
+def verify_baseline_input(request, previous, name):
+    expected = {PROOF: (revisions.CANDIDATE, BASE_GENERATION, revisions.MANIFEST_SHA),
+                REOPEN_PROOF: (REOPEN_PREVIOUS, REOPEN_PREVIOUS_GENERATION, REOPEN_PREVIOUS_MANIFEST),
+                FEEDBACK_PROOF: (FEEDBACK_PREVIOUS, FEEDBACK_PREVIOUS_GENERATION, FEEDBACK_PREVIOUS_MANIFEST)}.get(name)
+    require(expected is not None and request['previousManifestKind'] == 'update'
+            and (request['previousCandidate'], request['previousManifestGeneration'],
+                 request['previousManifestSha256']) == expected
+            and (previous['sourceSha'], fingerprint(previous)) == (expected[0], expected[2]),
             'DEV_DRAWING_PREVIOUS_MANIFEST_CHANGED')
 
 
@@ -31,7 +64,7 @@ def revision_name(manifest, component):
 
 
 def before_stage(cloud, previous, component):
-    """All four original #271 revisions served at 100% after the reviewed promotion."""
+    """All four named predecessor revisions must still serve their full traffic."""
     raw = release.describe(previous, cloud, component)
     observed = release.verify_service(previous, component, raw)
     name = revision_name(previous, component)
@@ -62,6 +95,35 @@ def observed_target(cloud, manifest, previous, component, before, *, allow_candi
     return current
 
 
+def inspect_service(cloud, manifest, previous, component, before, raw, objects):
+    """Distinguish an untouched predecessor from a named stage, including during a partial update."""
+    original = revision_name(previous, component)
+    if raw['status'].get('latestCreatedRevisionName') == original:
+        if 'stage-verified' in objects:
+            require(manifest is not None and manifest['images'][component] == previous['images'][component],
+                    'DEV_RECOVERY_CANDIDATE_SUPERSEDED')
+        state = before_stage(cloud, previous, component)
+        if before is not None:
+            require(isinstance(before, dict) and before.get('resourceVersion', {}).get('uid') == state['resourceVersion']['uid']
+                    and all(before.get(k) == state[k] for k in ('revision', 'generation', 'traffic', 'runtimeSha256')),
+                    'DEV_DRAWING_BASELINE_CHANGED_BEFORE_STAGE')
+        identity = 'baseline'
+        revisions_by_name = state['servingRevisions']
+    else:
+        require(manifest is not None and isinstance(before, dict) and before.get('revision') == original
+                and before.get('traffic') == {original: 100}, 'DEV_DRAWING_STAGE_INTENT_REQUIRED')
+        state = observed_target(cloud, manifest, previous, component, before, allow_candidate_traffic='promote-intent' in objects)
+        if 'promote-verified' in objects:
+            require(state['traffic'] == {state['revision']: 100}, 'DEV_RECOVERY_FINAL_TRAFFIC_CHANGED')
+        identity = 'candidate'
+        revisions_by_name = {**before['servingRevisions'], state['revision']: state['candidateRevision']}
+    traffic = {name: {'percent': percent, 'image': revisions_by_name[name]['image'],
+                      'identity': 'baseline' if name == original else 'candidate',
+                      'runtimeSha256': revisions_by_name[name]['runtimeSha256']} for name, percent in state['traffic'].items()}
+    return {'configurationAndAccessVerified': True, 'latestRevision': state['revision'], 'latestImage': state['image'],
+            'latestIdentity': identity, 'resourceVersion': state['resourceVersion'], 'traffic': traffic}
+
+
 def stage_latches(cloud, candidate, generation):
     def current(name):
         return cloud.receipt_generation(candidate + '/' + name + '.json')
@@ -83,7 +145,8 @@ def bind_intent(cloud, request, record, manifest, *, read_json):
             'DEV_DRAWING_STAGE_INTENT_CHANGED')
 
 
-def stage(manifest, cloud, previous, receipts, *, reserve):
+def stage(manifest, cloud, previous, receipts, *, reserve, proof):
+    require(proof in PROOFS, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
     require(not release.transition(manifest, previous), 'DEV_DRAWING_IMAGE_ONLY_REQUIRED')
     inventory = release.preflight(manifest, cloud, receipts)
     require(all(service(c) in inventory for c in release.ORDER), 'DEV_DRAWING_EXISTING_SERVICES_REQUIRED')
@@ -118,6 +181,6 @@ def stage(manifest, cloud, previous, receipts, *, reserve):
         'manifestSha256': fingerprint(manifest), 'previousManifestSha256': fingerprint(previous),
         'before': before, 'candidate': staged, 'configChange': False, 'rollbackSupported': True,
         'status': 'staged-no-traffic', 'paidAIVerified': False,
-        'recovery': 'Exact prior serving revisions may be restored', PROOF: candidate,
+        'recovery': 'Exact prior serving revisions may be restored', proof: candidate,
         'stageIntentGeneration': generation,
     })

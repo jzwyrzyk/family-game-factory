@@ -1,11 +1,12 @@
 /** Actual built Parent Center, supported synthetic local records and the real
- * synthetic beta router. Only deliberate lost/delayed HTTP responses are
- * intercepted. No live provider, email delivery, legal/provider approval or
+ * synthetic beta router, plus a synthetic standalone workshop API. No live
+ * provider, email delivery, legal/provider approval or
  * physical-device acceptance is claimed by these browser checks. */
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import type {AddressInfo} from 'node:net';
+import type {IncomingMessage, ServerResponse} from 'node:http';
 import {chromium, webkit, type Browser, type BrowserContext, type Page} from 'playwright';
 import {start} from './browser-server.cjs';
 import {exploreWelcome, navigate} from './studio-entry.cjs';
@@ -14,6 +15,7 @@ import {parent} from './beta-fixture';
 import {parentFamilyFixture, seedParentRecords} from './parent-center-fixture';
 import {CREATION_KEY} from '../src/creation/storage';
 import {ABOUT_JEMS} from '../src/brand/about-jems';
+import {parentSection} from './parent-mode-fixture.cjs';
 
 const browserName = process.env.PARENT_CENTER_BROWSER ?? 'chromium';
 if (browserName !== 'chromium' && browserName !== 'webkit') throw new Error('PARENT_CENTER_BROWSER must be chromium or webkit.');
@@ -79,6 +81,100 @@ async function unlockFamily(page: Page) {
 async function screenshot(page: Page, label: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({path: `${out}/${label}.png`, fullPage: true});
+}
+
+async function voiceSettingsJourney(browser: Browser, base: string) {
+  const context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true});
+  const page=await context.newPage(),observed=watch(page);
+  await page.addInitScript({content:`
+    const state={voices:[],spoken:[],fail:false,cancelled:0};
+    window.__voiceSettings=state;
+    class TestUtterance {constructor(text){this.text=text;}}
+    class TestSpeech extends EventTarget {
+      getVoices(){return state.voices;}
+      speak(utterance){state.spoken.push(utterance.voice.voiceURI);if(state.fail)utterance.onerror?.({error:'audio-busy'});else utterance.onstart?.();}
+      cancel(){state.cancelled++;}
+    }
+    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:new TestSpeech()});
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:TestUtterance});
+  `});
+  await page.route('**/factory-config.json',route=>route.fulfill({contentType:'application/json',body:'{"version":1,"mode":"unavailable"}'}));
+  try{
+    await page.goto(base);await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
+    await exploreWelcome(page);await parentSection(page,'learning',{settings:true});
+    const choice=page.locator('#parentReadingVoiceChoice'),device=page.locator('#parentReadingVoicePreview'),natural=page.locator('#parentNaturalVoicePreview'),notice=page.locator('#parentReadingVoice .jems-reading-notice');
+    // Native select/option innerText is empty in WebKit even when the option is
+    // visibly rendered. Check the actual labelled choices and selected state.
+    const voiceOptions=()=>choice.locator('option').evaluateAll(options=>options.map(element=>{
+      const option=element as HTMLOptionElement;
+      return {value:option.value,label:option.label,disabled:option.disabled,selected:option.selected};
+    }));
+    assert.equal(await choice.isDisabled(),true);
+    assert.equal(await device.isDisabled(),true,'an empty voice inventory does not advertise a working default');
+    assert.deepEqual(await voiceOptions(),[
+      {value:'',label:'No on-device English voice reported',disabled:true,selected:true},
+    ]);
+    assert.match(await notice.innerText(),/This browser has not reported an on-device English voice/);
+    await natural.tap();
+    await notice.filter({hasText:'Jems natural narration is unavailable for this request'}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>(window as any).__voiceSettings.spoken),[]);
+    await page.locator('#parentReadingVoice').screenshot({path:`${out}/reading-voice-unavailable.png`});
+
+    await page.evaluate(voices=>{
+      (window as any).__voiceSettings.voices=voices;
+      speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    },[
+      {name:'English United States',voiceURI:'generic-local',localService:true,lang:'en-US',default:false},
+      {name:'Microsoft Zira',voiceURI:'zira-local',localService:true,lang:'en-US',default:false},
+      {name:'Jenny Online',voiceURI:'remote',localService:false,lang:'en-US',default:false},
+      {name:'English voice',voiceURI:'unknown-locality',lang:'en-US',default:false},
+    ]);
+    assert.equal(await choice.isDisabled(),false);
+    assert.deepEqual(await voiceOptions(),[
+      {value:'',label:'Choose a device voice',disabled:true,selected:true},
+      {value:'generic-local',label:'English United States · device voice',disabled:false,selected:false},
+      {value:'zira-local',label:'Microsoft Zira · device voice',disabled:false,selected:false},
+    ],'only explicitly local English voices are offered; remote and unknown-locality voices are excluded');
+    assert.equal(await device.isDisabled(),true,'generic and legacy voices still require an explicit grown-up choice');
+    await choice.selectOption('generic-local');
+    assert.equal(await device.isEnabled(),true);
+    await device.tap();
+    await notice.filter({hasText:'Now playing your on-device voice.'}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>(window as any).__voiceSettings.spoken),['generic-local']);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('jems.reading-voice.v1')),'generic-local');
+    await page.locator('#parentReadingVoice').screenshot({path:`${out}/reading-voice-explicit-local.png`});
+    await device.tap();
+    await natural.tap();
+    await notice.filter({hasText:'This preview uses the device voice. Natural narration is not available for this request.'}).waitFor();
+    await natural.tap();
+    await choice.selectOption('zira-local');await device.tap();await device.tap();
+    assert.deepEqual(await page.evaluate(()=>(window as any).__voiceSettings.spoken),['generic-local','generic-local','zira-local']);
+
+    await page.evaluate(()=>{
+      (window as any).__voiceSettings.voices=[{name:'Samantha (Enhanced)',voiceURI:'samantha-local',lang:'en-US',localService:true,default:false}];
+      speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    });
+    assert.equal(await choice.inputValue(),'');
+    assert.deepEqual(await voiceOptions(),[
+      {value:'',label:'Automatic · Samantha (Enhanced)',disabled:false,selected:true},
+      {value:'samantha-local',label:'Samantha (Enhanced) · higher quality',disabled:false,selected:false},
+    ]);
+    assert.equal(await device.isEnabled(),true,'a delayed known voice restores the automatic preview');
+    assert.match(await notice.innerText(),/chosen voice is not reported/);
+    assert.equal(await page.evaluate(()=>(window as any).__voiceSettings.spoken.length),3,'refreshing voice choices never starts audio');
+    await page.evaluate(()=>{(window as any).__voiceSettings.fail=true;});
+    await natural.tap();
+    await notice.filter({hasText:'Jems natural narration is unavailable for this request. The selected device voice could not play'}).waitFor();
+    await device.tap();
+    await notice.filter({hasText:'The selected device voice could not play. Try another voice'}).waitFor();
+    assert.equal(await natural.getAttribute('aria-pressed'),'false');
+    assert.equal(await device.getAttribute('aria-pressed'),'false');
+    assert.deepEqual(observed.errors,[]);assert.deepEqual(observed.paid,[],'no hosted narration or provider request is made');
+    results.push({journey:'reading-voice-settings',status:'passed',details:'real Parent Center with synthetic voice inventory/playback events: empty and late voices, truthful automatic selection, explicit generic/legacy local choices, remote/unknown-locality exclusion, natural fallback labels and distinct playback failures; no audible device acceptance claimed'});
+  }catch(error){
+    await page.screenshot({path:`${out}/failure-reading-voice.png`,fullPage:true}).catch(()=>{});
+    results.push({journey:'reading-voice-settings',status:'failed',details:String(error)});throw error;
+  }finally{await context.close();}
 }
 
 async function childConcernJourney(page: Page) {
@@ -244,6 +340,146 @@ async function localJourney(browser: Browser, base: string, name: string, viewpo
     results.push({journey: 'local-' + name, status: 'failed', details: String(error)});
     throw error;
   } finally {await context.close();}
+}
+
+async function standaloneWorkshopJourney(browser: Browser) {
+  let workshop: 'missing' | 'unavailable' | 'untrusted' | 'trusted' = 'missing';
+  let origin = '', expiresAt = 0, enrollments = 0, unlockAttempts = 0, verifiedReads = 0;
+  const reads = {config: 0, status: 0, renew: 0};
+  let fixtureFailed = false;
+  let context: BrowserContext | undefined;
+
+  async function body(req: IncomingMessage) {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req) {
+      const part = Buffer.from(chunk);
+      size += part.length;
+      if (size > 4096) throw Error('Fixture request is too large.');
+      chunks.push(part);
+    }
+    const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid fixture request.');
+    return value as Record<string, unknown>;
+  }
+  // Keep the built app and its service worker active while exercising native same-origin HTTP.
+  const server = start('dist', (req: IncomingMessage, res: ServerResponse) => {
+    const path = (req.url ?? '').split('?')[0];
+    if (path !== '/arcade/factory-config.json' && !path.startsWith('/v1/')) return false;
+    const send = (status: number, data: object) => {
+      if (res.destroyed || res.writableEnded) return;
+      res.writeHead(status, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'});
+      res.end(JSON.stringify(data));
+    };
+    void (async () => {
+      if (path === '/arcade/factory-config.json' && req.method === 'GET') {
+        reads.config++;
+        return send(200, {version: 1, mode: 'remote', apiBaseUrl: origin, previewOrigin: 'https://preview.test'});
+      }
+      if (path === '/v1/sessions/status' && req.method === 'GET') {
+        reads.status++;
+        if (workshop === 'unavailable') return send(503, {errorCode: 'SERVICE_UNAVAILABLE'});
+        if (workshop !== 'missing') return send(200, {connected: true, trusted: workshop === 'trusted', expiresAt: Date.now() + 60000});
+        return send(401, {errorCode: 'UNAUTHENTICATED'});
+      }
+      if (path === '/v1/sessions/renew' && req.method === 'POST') {
+        reads.renew++;
+        return send(401, {errorCode: 'UNAUTHENTICATED'});
+      }
+      if (path === '/v1/sessions/enroll' && req.method === 'POST') {
+        const input = await body(req);
+        if (input.invitation !== 'fixture-invitation' || input.parentPassphrase !== parent) throw Error('Invalid fixture enrollment.');
+        enrollments++; workshop = 'trusted';
+        return send(200, {connected: true, trusted: true, expiresAt: Date.now() + 60000});
+      }
+      if (path === '/v1/devices/unlock' && req.method === 'POST') {
+        unlockAttempts++;
+        if (workshop !== 'trusted') return send(401, {errorCode: 'UNAUTHENTICATED'});
+        if ((await body(req)).parentPassphrase !== parent) return send(403, {errorCode: 'INVALID_PARENT_ACCESS'});
+        expiresAt = Date.now() + 900000;
+        return send(200, {unlocked: true, expiresAt});
+      }
+      if (path === '/v1/devices' && req.method === 'GET' && expiresAt > Date.now()) {
+        verifiedReads++; return send(200, {devices: [], parentExpiresAt: expiresAt});
+      }
+      return send(404, {errorCode: 'NOT_FOUND'});
+    })().catch(() => {
+      fixtureFailed = true;
+      if (!res.headersSent) send(500, {errorCode: 'FIXTURE_ERROR'});
+      else if (!res.destroyed) res.destroy();
+    });
+    return true;
+  });
+  try {
+    if (!server.listening) await once(server, 'listening');
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const base = origin + '/arcade/';
+    context = await browser.newContext();
+    const page = await context.newPage(), observed = watch(page);
+    const form = page.locator('#parentUnlock'), gate = page.locator('#parentAccessScope');
+    const recovery = page.locator('#parentConnectionRecovery'), controls = page.locator('#familyControls');
+    const connection = page.locator('#connectionStatus');
+    const retry = page.getByRole('button', {name: 'Check connection again'});
+    await page.goto(base); await exploreWelcome(page); await enterFromPlay(page);
+    await connection.filter({hasText: 'No active trusted family workshop session on this browser.'}).waitFor({state: 'attached'});
+    await gate.filter({hasText: 'This browser needs an active family workshop session.'}).waitFor();
+    await page.locator('#builderConnectForm').waitFor({state: 'visible'});
+    assert.equal(await form.isVisible(), false);
+    assert.deepEqual([await recovery.getAttribute('open'), await controls.isVisible()], ['', false]);
+    assert.match(await gate.innerText(), /private invitation and the family’s parent passphrase/i);
+    assert.ok(reads.config > 0 && reads.status > 0 && reads.renew > 0, 'the app reached the real configuration, missing-session and renewal endpoints');
+    assert.equal(unlockAttempts, 0, 'opening For parents never submits a parent passphrase');
+
+    workshop = 'unavailable'; await retry.click();
+    await connection.filter({hasText: 'The family workshop connection could not be checked.'}).waitFor({state: 'attached'});
+    await form.waitFor({state: 'visible'});
+    assert.doesNotMatch(await gate.innerText(), /needs an active family workshop session/i);
+    assert.doesNotMatch(await connection.innerText(), /no active/i);
+    assert.equal(await controls.isVisible(), false);
+
+    workshop = 'untrusted'; await retry.click();
+    await form.waitFor({state: 'hidden'});
+    await page.locator('#builderConnectForm').waitFor({state: 'visible'});
+    await page.locator('#builderInvite').fill('fixture-invitation');
+    await page.locator('#builderParentPassphrase').fill(parent);
+    await page.getByRole('button', {name: 'Trust this family device'}).click();
+    await form.waitFor({state: 'visible'});
+    assert.deepEqual([enrollments, unlockAttempts, await controls.isVisible()], [1, 0, false], 'enrollment alone never opens Parent Mode');
+
+    await page.reload(); await exploreWelcome(page); await enterFromPlay(page);
+    await connection.filter({hasText: 'This family device is connected.'}).waitFor({state: 'attached'});
+    await form.waitFor({state: 'visible'});
+    assert.equal(await recovery.getAttribute('open'), null, 'a previously trusted device keeps its usual unlock gate');
+    const submit = form.getByRole('button', {name: 'Unlock family controls'});
+    await page.locator('#parentCenterPassphrase').fill('incorrect fixture passphrase'); await submit.click();
+    await page.getByText('Check your parent passphrase and try again.', {exact: true}).waitFor();
+    assert.equal(await controls.isVisible(), false);
+    await page.locator('#parentCenterPassphrase').fill(parent); await submit.click();
+    await controls.waitFor({state: 'visible'});
+    assert.equal(unlockAttempts, 2); assert.ok(verifiedReads > 0, 'unlock requires a live parent-authorized device read');
+    assert.deepEqual(observed.paid, []); assert.deepEqual(observed.errors, []);
+    assert.equal(fixtureFailed, false, 'the synthetic HTTP service handled every request');
+    results.push({journey: 'standalone-workshop', status: 'passed'});
+  } catch (error) {
+    const browserState = await context?.pages()[0]?.evaluate(() => ({
+      secureContext: isSecureContext, workerControlled: Boolean(navigator.serviceWorker?.controller),
+      abortAny: typeof AbortSignal.any, abortTimeout: typeof AbortSignal.timeout,
+      throwIfAborted: typeof AbortSignal.prototype.throwIfAborted,
+      gateVisible: document.getElementById('parentAccessGate')?.hidden === false,
+      unlockFormHidden: document.getElementById('parentUnlock')?.hidden,
+      recoveryOpen: document.querySelector<HTMLDetailsElement>('#parentConnectionRecovery')?.open,
+    })).catch(() => undefined);
+    console.error('Standalone workshop fixture state', {workshop, reads, enrollments, unlockAttempts, verifiedReads, fixtureFailed, browserState});
+    results.push({journey: 'standalone-workshop', status: 'failed', details: String(error)}); throw error;
+  } finally {
+    try {await context?.close();}
+    finally {
+      if (server.listening) {
+        server.closeAllConnections();
+        await new Promise<void>(resolve => server.close(() => resolve()));
+      }
+    }
+  }
 }
 
 async function familyJourney(browser: Browser) {
@@ -523,16 +759,24 @@ async function main() {
   try {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/arcade/`;
     const failures: unknown[] = [];
+    try {await voiceSettingsJourney(browser,base);}
+    catch(error){failures.push(error);console.error('FAIL parent center reading-voice-settings',error);}
+    if(process.env.PARENT_CENTER_VOICE_ONLY==='1'){
+      if(failures.length)throw failures[0];
+      console.log('PASS Parent Center reading voice settings (synthetic voices, no audible-device claim)');return;
+    }
     for (const [name, viewport] of viewports) {
       try {await localJourney(browser, base, name, viewport);}
       catch (error) {failures.push(error); console.error('FAIL parent center local-' + name, error);}
     }
+    try {await standaloneWorkshopJourney(browser);}
+    catch (error) {failures.push(error); console.error('FAIL parent center standalone-workshop', error);}
     try {await familyJourney(browser);}
     catch (error) {failures.push(error); console.error('FAIL parent center verified-family', error);}
     if (failures.length) throw new AggregateError(failures, failures.length + ' independent Parent Center journeys failed.');
     console.log('PASS parent center browser (' + browserName + '):', results.map(result => result.journey).join(', '));
   } finally {
-    writeFileSync(out + '/results.json', JSON.stringify({schema: 'jems.parent-center-browser.v1', browser: browserName, browserVersion: browser.version(), source: process.env.GITHUB_SHA ?? null, scope: 'production builds with synthetic browser records and real fixture beta backend; selected network failure/delay and real-save completion-delay injection', limitations: ['No live provider or external message delivery', 'No legal/guardian/provider operating acceptance', 'No physical-device audio/touch or assistive-technology conformance claim'], results}, null, 2));
+    writeFileSync(out + '/results.json', JSON.stringify({schema: 'jems.parent-center-browser.v1', browser: browserName, browserVersion: browser.version(), source: process.env.GITHUB_SHA ?? null, scope: process.env.PARENT_CENTER_VOICE_ONLY==='1'?'production Parent Center with synthetic device voice inventory/playback and unavailable narration configuration':'production builds with synthetic browser records and real fixture beta backend; selected network failure/delay and real-save completion-delay injection', limitations: ['No live provider or external message delivery', 'No legal/guardian/provider operating acceptance', 'No physical-device audio/touch or assistive-technology conformance claim'], results}, null, 2));
     await browser.close(); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve()));
   }
 }

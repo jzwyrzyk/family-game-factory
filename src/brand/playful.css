@@ -32,7 +32,7 @@ body.studio-review .studio-hero-sparkles{
  animation:jems-idle-spark 5s ease-in-out infinite;
 }
 body.studio-review .studio-make-tile{
- background:linear-gradient(125deg,#195FD0 0%,#2E6BFF 45%,#7136C9 100%);
+ background:var(--jems-action-gradient);
  border:1px solid #265FC5;box-shadow:0 13px 26px #195FD036;
 }
 body.studio-review .studio-make-tile .studio-make-copy strong{color:#FFFFFF}
