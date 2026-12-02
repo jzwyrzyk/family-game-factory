@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:43.919Z",
-      "sourceDigest": "64b7622b438df7b4bd5b86cc12a95402904ff957b081acde3690ae2471e71ee6",
+      "reviewedAt": "2026-12-02T02:06:23.677Z",
+      "sourceDigest": "988167ce5c9e9e73841b025b26113f6fd9ac877f1dba54c93f5fecb18e94dbab",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the owner-requested minimum necessary child view, parent-owned grade configuration, shared blue-purple next action, and held-control behavior in doctrine and the December 1 decision.",
+      "reviewReason": "Reviewed the dedicated Create/Practice thumbnail request against the doctrine and brand contract. Brand README now separates compact connected-arrow and Math/English marks from the retained dragon hero; candidate visual approval remains explicit. No product capability or learning meaning changes.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -367,10 +367,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:44.211Z",
-      "sourceDigest": "bc03553f819a5fe8cc2d4e42368fd86e76e64d0c73f6a3b2b778e79ecfe5ba12",
+      "reviewedAt": "2026-12-02T02:06:23.978Z",
+      "sourceDigest": "bd70ff654db7819cc84e3bcfa65881078ba15f1e16dbc68c9cdc88864707190f",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed explorer chooser dismissal and save guards, single parent learning editor, compact native checkpoints and Art entry. Updated Child Interface, homepage, architecture and drawing contracts; routed the restored project-wide Vite client declaration.",
+      "reviewReason": "Reviewed Home's single Practice artwork-key replacement and the shared registry against current navigation and child-interface contracts. The brand and design guide document reused destination cards; labels, guarded callbacks, shared buttons, progressive disclosure and all feature behavior remain owned by PR 281.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:51:48.544Z",
-      "sourceDigest": "32838615960c84367ab0813d2c4441d7c70211bc9a0f39095878019edbfa9031",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed all seven first-attempt hosted failures: six obsolete disclosure/toolbar fixture paths and one real shared-header alignment mismatch. Migrated actual Help/library/exit interactions, supplied the production leave contract to direct checkpoint fixtures, retained stale-control and zero-credit assertions, and kept exact header equality. All seven affected full browser commands passed locally; no workflow, shard, timeout or gate changed.",
+      "reviewedAt": "2026-12-02T02:06:24.802Z",
+      "sourceDigest": "d0a53ade0c92d855c9643ff44b6768134d33977f7a19d87e3fbe4a74b6b94ce3",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the added Practice specimen in the existing design-system gallery. It uses the production destination component and existing powers review route. No validation command, assertion, workflow, threshold, timeout or qualification gate changes; existing checks and rendered review cover the asset increment.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2124,10 +2124,10 @@
         "docs/design-system/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "8c2303f9576b1f88c4b5995f49020a2bb72a6727b1a6490a79dde58db19fcf99",
-      "reviewedAt": "2026-12-02T01:51:49.878Z",
+      "sourceDigest": "475cc4bebe4234d523135a3d966939776597f5b991da5931adc44b6280a7b7da",
+      "reviewedAt": "2026-12-02T02:06:25.125Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Aligned every collection back action to the existing 48px primary target after computed geometry proved Journey/Practice were 44px while migrated Pals/Rewards were 48px. Updated the guide; retained exact cross-page heading/font equality assertions and passed the full fidelity suite, design contracts and four design tests.",
+      "reviewReason": "Reviewed both versioned transparent thumbnail assets, their single registry authority, Home usage and shared gallery. Updated the guide and brand provenance for practiceTile and creativeStudioTile. Large Creative Studio/intro art, tokens, actions, components and layout remain unchanged from PR 281.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

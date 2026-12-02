@@ -2065,7 +2065,7 @@ export async function installStudio(){
  const destinations=el('nav','jems-destinations');destinations.id='studioDestinations';destinations.setAttribute('aria-label','Your Jems world');
  destinations.append(
   destinationTile('studioJourneyTile','My Journey','Pals, gems & achievements',hostArtworkPath('firstIdea'),()=>act(()=>openJourney())),
-  destinationTile('studioPracticeTile','Practice','Play with numbers or words.',hostArtworkPath('blocks'),()=>act(()=>openPractice())),
+  destinationTile('studioPracticeTile','Practice','Play with numbers or words.',hostArtworkPath('practiceTile'),()=>act(()=>openPractice())),
   destinationTile('studioArt','My Art','Draw it. Make it yours.',hostArtworkPath('companionWave'),()=>act(()=>artStudio.open())),
   destinationTile('studioScenes','Creative Studio','Make scenes. Code what moves.',hostArtworkPath('creativeStudioTile'),()=>creation.open())
  );

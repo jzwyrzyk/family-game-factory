@@ -32,11 +32,17 @@ Retain `brand/icons`, `brand/maker-identity`, `pals/catalog`, `pals/presentation
 
 The [December 1 action hierarchy](../decisions/2026-12-01-progressive-child-interface.md) uses `--jems-action-gradient` for the immediate task, with common white secondary and quiet optional controls. Standard child actions use Nunito at least 18px and 48px targets. Home's Invent a game and My Art's Draw here share the same gradient and 20px action label. Save/Done is the primary in the drawing task/result; optional reuse remains secondary. Explicit role adapters avoid turning a Pal portrait or large navigation card into a conventional button. Native button/disclosure labels suppress selection/callouts, while held native gameplay controls own their stricter pointer and context-menu handling. This is a shared action migration, not a claim that all feature templates or specialized styles have been consolidated.
 
-Creative Studio destination examples use `creativeStudioTile`, including the
-gallery and Practice links; its larger introduction and open-scene starter use
-`creativeStudio`. `gemChest` identifies the gems-in-a-box experiment. The former
-generic workbench is retired from this registry. `blocks` remains the existing
-Math/English Practice destination art, with no role as a Creative Studio cover.
+Creative Studio destinations use the dedicated connected-arrow `creativeStudioTile`,
+including the gallery and Practice's creative activity links. Math/English Practice
+uses `practiceTile`, the paired `1 + 1` / `Aa` learning mark. Keep these compact
+symbols distinct from the large `creativeStudio` dragon-and-code introduction and
+open-scene starter. `creativeStudioIntro` retains the first exercise background;
+`gemChest` identifies the gems-in-a-box experiment. Generic `blocks` remains a
+compatibility entry, with no role as a Practice or Creative Studio destination.
+Resolve the two thumbnails through this registry rather than adding page-specific
+copies or shrinking a hero illustration. The [feature thumbnail contract](../brand/README.md#feature-thumbnails)
+records the assets and review status. This asset change uses the existing destination
+component and does not create another button style or alter the #281 action hierarchy.
 
 ## Assemble a page
 
