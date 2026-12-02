@@ -5,7 +5,8 @@ import type {LanguageItem} from './types';
 function control(label: string, className: string, icon?: IconName) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = className;
+  button.className = 'jems-action '+className;
+  button.dataset.variant = className.includes('language-primary')?'primary':'secondary';
   if (icon) setIconLabel(button, icon, label);
   else button.textContent = label;
   return button;
@@ -69,6 +70,7 @@ export function mountTileBoard(work: HTMLElement, item: LanguageItem, signal: Ab
   const supply = tokens.map((_, index) => piece(index, false));
   tray.append(...supply);
   function draw() {
+    const focusedControl=document.activeElement;
     built.replaceChildren(...selected.map(i => piece(i, true)));
     if (!selected.length) {
       const empty = document.createElement('span');
@@ -84,7 +86,12 @@ export function mountTileBoard(work: HTMLElement, item: LanguageItem, signal: Ab
     later.disabled = position < 0 || position === selected.length - 1;
     clear.disabled = selected.length === 0;
     undo.disabled = history.length === 0;
+    clear.hidden = selected.length === 0;
+    undo.hidden = history.length === 0;
     check.disabled = selected.length !== tokens.length;
+    if(focusedControl===undo&&undo.hidden || focusedControl===clear&&clear.hidden){
+      supply.find(button=>!button.disabled)?.focus({preventScroll:true});
+    }
   }
 
   function apply(next: number[], focusPiece?: number) {

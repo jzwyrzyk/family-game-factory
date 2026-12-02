@@ -88,11 +88,15 @@ function productionStyles() {
         await check(page, '.language-question', `${label} question`);
         await check(page, '.language-story-text', `${label} passage`);
         await check(page, '.language-choice', `${label} answers`);
+        await check(page, '.workspace-help-menu > summary', `${label} help disclosure`);
+        await page.locator('.workspace-help-menu > summary').click();
         await check(page, '.language-help-controls button', `${label} support controls`);
+        await page.locator('.workspace-help-menu > summary').click();
         const wrongIndex = await page.locator('.language-choice').evaluateAll(buttons => buttons.findIndex(button => button.dataset.value !== window.currentItem.answer));
         await page.locator('.language-choice').nth(wrongIndex).click();
         await check(page, '.language-feedback', `${label} incorrect feedback`);
         await check(page, '.language-hint h3, .language-hint p', `${label} graduated hint`);
+        await page.locator('.workspace-help-menu > summary').click();
         await page.locator('[data-action="show-solution"]').click();
         await check(page, '.language-hint h3, .language-hint p, .language-hint button', `${label} worked example`);
         await mountLanguage(page, 'choice');
@@ -131,6 +135,7 @@ function productionStyles() {
         await page.locator('#math-submit').click();
         await check(page, '.math-feedback', `${label} math incorrect feedback`);
         await check(page, '.math-hint h3, .math-hint p', `${label} math hint`);
+        await page.locator('.workspace-help-menu > summary').click();
         await page.locator('[data-action="show-solution"]').click();
         await check(page, '.math-hint h3, .math-hint p, .math-hint .math-primary', `${label} math worked example`);
         await mountMath(page);

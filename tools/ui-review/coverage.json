@@ -210,7 +210,7 @@
     },
     {
       "id": "learning-setup",
-      "label": "Profile: learning level setup",
+      "label": "Parent: learning level settings",
       "action": "learning-setup"
     },
     {

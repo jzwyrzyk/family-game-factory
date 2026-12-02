@@ -10,6 +10,7 @@ async function finishLearning(page){
  const activity=page.locator('.math-activity:visible');
  await activity.waitFor({state:'visible'});
  assert.equal(await page.evaluate(()=>FG.learning.active),true,'completed factory work reaches real learning');
+ await activity.locator('.workspace-help-menu > summary').click();
  await activity.locator('[data-action="show-solution"]').click();
  await activity.locator('[data-action="continue-supported"]').click();
  await page.waitForFunction(()=>!FG.learning.active);

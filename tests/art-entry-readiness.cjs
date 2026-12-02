@@ -1,3 +1,4 @@
+const {openArtImports}=require('./art-ui.cjs');
 /* Production-bundle journeys with synthetic pixels and controlled transport.
  * Local art must remain usable when the remote workshop is slow or unavailable.
  * No provider, private family data, or production upload is involved.
@@ -34,6 +35,7 @@ async function upload(page,name){
   return canvas.toDataURL('image/png').split(',')[1];
  }),'base64');
  const choosing=page.waitForEvent('filechooser');
+ await openArtImports(page);
  await page.locator('#artUploadButton').click();
  await (await choosing).setFiles({name,mimeType:'image/png',buffer});
  await page.waitForFunction(()=>document.getElementById('artStatus')?.textContent==='Saved in My Art.');

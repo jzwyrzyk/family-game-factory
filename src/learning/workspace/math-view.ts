@@ -11,7 +11,8 @@ export function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: s
   return element;
 }
 export function action(label: string, run: () => void, key = label) {
-  const b = node('button', 'model-action', label);
+  const b = node('button', 'jems-action model-action', label);
+  b.dataset.variant='secondary';
   b.type = 'button';
   b.dataset.modelKey = key;
   b.onclick = run;
@@ -63,6 +64,7 @@ export function model<S>(container: HTMLElement, options: MathModelOptions, name
     if(value!==undefined && !options.isLocked())options.submit(value);
   });
   submit.classList.add('math-primary');
+  submit.dataset.variant='primary';
   submit.dataset.action='check-interaction';
   const history:S[]=[];
   let state=initial;

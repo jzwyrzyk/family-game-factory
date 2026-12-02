@@ -24,6 +24,24 @@ export function installPlayView(page: HTMLElement, host: HTMLElement) {
   const moved: { element: HTMLElement; anchor: Comment }[] = [];
   const nativeMenus = new Map<Element, MutationObserver>();
   let frame = 0;
+  let learningActive = false;
+  let fullscreenAnchor: Comment | undefined;
+
+  function syncLearningLayout() {
+    const focused = active && learningActive;
+    page.classList.toggle('studio-play-learning', focused);
+    const help = focused ? host.querySelector<HTMLElement>('.workspace-help-options') : null;
+    if (help) {
+      if (!fullscreenAnchor) {
+        fullscreenAnchor = document.createComment('fullscreen returns to game header');
+        button.before(fullscreenAnchor);
+      }
+      if (button.parentElement !== help) help.append(button);
+    } else if (!focused && fullscreenAnchor) {
+      fullscreenAnchor.replaceWith(button);
+      fullscreenAnchor = undefined;
+    }
+  }
 
   function simplifyTools() {
     const menu = page.querySelector<HTMLElement>('#studioMore .studio-more-actions')!;
@@ -68,6 +86,7 @@ export function installPlayView(page: HTMLElement, host: HTMLElement) {
 
   function resize() {
     if (!active) return;
+    syncLearningLayout();
     const viewport = window.visualViewport;
     const full = document.fullscreenElement === page;
     const top = expanded || full ? 0 : Math.max(0, header?.getBoundingClientRect().bottom || 0);
@@ -211,9 +230,17 @@ export function installPlayView(page: HTMLElement, host: HTMLElement) {
   page.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !active || !expanded || document.fullscreenElement === page || page.querySelector('#studioMore[open]')) return;
     event.preventDefault(); event.stopPropagation();
-    expanded = false; notice.hidden = true; updateButton(); resize(); button.focus({ preventScroll: true });
+    expanded = false; notice.hidden = true; updateButton(); resize();
+    const help = button.closest<HTMLDetailsElement>('details');
+    const focus = help && !help.open ? help.querySelector<HTMLElement>('summary') : button;
+    focus?.focus({ preventScroll: true });
   }, true);
   document.addEventListener('fullscreenchange', fullscreenChanged);
+  window.addEventListener('factory-learning-active', event => {
+    learningActive = !!(event as CustomEvent).detail;
+    syncLearningLayout();
+    scheduleResize();
+  });
   window.addEventListener('factory-page', event => {
     if ((event as CustomEvent).detail !== 'game') controller.leave();
   });
@@ -250,6 +277,7 @@ export function installPlayView(page: HTMLElement, host: HTMLElement) {
     leave() {
       if (!active) return;
       active = false; expanded = false; ++request;
+      syncLearningLayout();
       observer.disconnect();
       if (document.fullscreenElement === page) void document.exitFullscreen().catch(() => {});
       document.body.classList.remove('studio-playing'); page.classList.remove('studio-play-mode', 'studio-play-expanded');

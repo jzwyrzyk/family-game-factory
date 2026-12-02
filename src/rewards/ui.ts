@@ -37,7 +37,9 @@ const node = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
   return element;
 };
 const button = (className: string, text: string, action: () => void) => {
-  return createAction({label: text, className, onPress: action});
+  const standard = /^jems-rewards-(primary|secondary|back|text-action)$/.test(className);
+  const variant = className === 'jems-rewards-primary' ? 'primary' : /back|text-action/.test(className) ? 'quiet' : 'secondary';
+  return createAction({label: text, className: standard ? 'jems-action ' + className : className, variant, onPress: action});
 };
 const image = (path: string, className = '') => {
   const element = node('img', className);

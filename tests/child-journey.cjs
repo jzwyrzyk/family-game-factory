@@ -340,6 +340,7 @@ async function remoteJourney(browser,url,device,viewport,variant='v1'){
     'required English practice pauses the generated preview');
    const attempt=await page.evaluate(()=>FG.learning.activeAttemptId);
    assert.ok(attempt,'real generated-v2 English checkpoint creates a tracked attempt');
+   await page.locator('.learning-preview-cover .language-activity .workspace-help-menu > summary').click();
    await page.locator('.learning-preview-cover .language-activity [data-action="show-solution"]').click();
    await page.locator('.learning-preview-cover .language-activity [data-action="continue-supported"]').click();
    await page.waitForFunction(()=>!FG.learning.active);

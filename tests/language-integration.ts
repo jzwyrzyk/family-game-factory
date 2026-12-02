@@ -23,6 +23,7 @@ async function answer(page:Page){
     await page.waitForFunction(()=>!window.FG.learning.active,null,{timeout:8000});
     return;
   }
+  await active(page).locator('.workspace-help-menu > summary').click();
   await active(page).locator('[data-action="show-solution"]').click();
   await active(page).locator('[data-action="continue-supported"]').click();
   await page.waitForFunction(()=>!window.FG.learning.active);
@@ -114,6 +115,7 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     assert.equal(await page.evaluate(()=>window.FG.runtime.snapshot().state.parts[0].x),before,'paused game cannot change while reading');
     const id=await page.evaluate(()=>window.FG.learning.activeAttemptId);
     await page.screenshot({path:'test-results/language-native-'+name+'.png',fullPage:true});
+    await active(page).locator('.workspace-help-menu > summary').click();
     await active(page).locator('[data-action="show-solution"]').click();
     await active(page).locator('[data-action="continue-supported"]').click();
     assert.equal(await page.locator('#stage-overlay').isVisible(),false);
@@ -231,6 +233,7 @@ async function generatedPreview(browser:Browser,base:string){
     assert.equal(await page.locator('#ela-preview-frame').evaluate(el=>(el as HTMLIFrameElement).inert),true);
     const attempt=await page.evaluate(()=>window.FG.learning.activeAttemptId);
     await page.screenshot({path:'test-results/language-generated-preview.png',fullPage:true});
+    await page.locator('.learning-preview-cover .language-activity .workspace-help-menu > summary').click();
     await page.locator('.learning-preview-cover .language-activity [data-action="show-solution"]').click();
     await page.locator('.learning-preview-cover .language-activity [data-action="continue-supported"]').click();
     await page.waitForFunction(()=>(window as any).elaPreviewRounds.length===1);

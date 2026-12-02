@@ -185,7 +185,8 @@ export default class QualityBuilder implements GameInstance {
         this.testButton.dataset.action = 'test';
         const boost = this.button('Hold to boost', 'q-button q-orange', () => { }, 'arrow', 'jems-icon--up');
         boost.setAttribute('aria-label', 'Hold to boost');
-        boost.onpointerdown = e => { if (this.hostPaused || this.clock.paused || this.mode !== 'run')
+        boost.style.touchAction = 'none';
+        boost.onpointerdown = e => { if (e.button !== 0 || this.hostPaused || this.clock.paused || this.mode !== 'run')
             return; e.preventDefault(); boost.setPointerCapture(e.pointerId); this.pointerAction = true; void this.audio.unlock(); };
         boost.onpointerup = boost.onpointercancel = boost.onlostpointercapture = () => { this.pointerAction = false; };
         boost.onkeydown = e => { if (this.hostPaused || this.clock.paused) return; if (!e.ctrlKey && !e.metaKey && !e.altKey && this.mode === 'run' && (e.key === ' ' || e.key === 'Enter')) {

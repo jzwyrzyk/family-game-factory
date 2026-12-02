@@ -32,6 +32,7 @@ async function answerMath(page, { hint = false, wrong = false } = {}) {
   const item = await page.evaluate(() => FG.learning.activeItem);
   assert.ok(item, 'The trusted learning host supplies the actual item');
   if (hint) {
+    await activeMath(page).locator('.workspace-help-menu > summary').click();
     await activeMath(page).locator('[data-action="hint"]').click();
     const back = activeMath(page).getByRole('button', { name: 'Back to my answer', exact: true });
     if (await back.isVisible()) await back.click();
@@ -204,6 +205,7 @@ async function installAuthFixture(context) {
     const shownId = await page.evaluate(() => FG.learning.activeAttemptId);
     await answerMath(page, { wrong: true });
     await page.evaluate(() => FG.rewards.refresh()); assert.equal(await total(page), 0);
+    await activeMath(page).locator('.workspace-help-menu > summary').click();
     await activeMath(page).locator('[data-action="show-solution"]').click();
     await activeMath(page).locator('[data-action="continue-supported"]').click();
     await page.waitForFunction(() => !FG.learning.active);

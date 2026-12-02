@@ -8,9 +8,60 @@
   font: 800 var(--jems-child-label)/1.3 var(--jems-round); cursor: pointer;
   overflow-wrap: anywhere;
 }
-.jems-action[data-variant=primary] { background: var(--jems-color-action-primary); color: var(--jems-color-surface); border-color: var(--jems-color-action-primary); }
+.jems-action[data-variant=primary] { background: var(--jems-action-gradient); color: var(--jems-color-surface); border-color: var(--jems-action-blue); }
 .jems-action[data-variant=quiet] { background: transparent; border-color: transparent; color: var(--jems-color-action-back); }
 .jems-action:hover:not(:disabled) { box-shadow: var(--jems-shadow-card-hover); text-decoration: underline; }
 .jems-action:focus-visible { outline: var(--jems-focus-width) solid var(--jems-color-focus); outline-offset: var(--jems-focus-offset); }
 .jems-action:disabled { opacity: 1; background: var(--jems-color-disabled-surface); color: var(--jems-color-disabled-text); cursor: default; }
 .jems-action[aria-pressed=true] { border-color: var(--jems-color-selected-border); box-shadow: inset 0 0 0 2px var(--jems-color-selected-border); }
+
+/* Existing feature controllers retain their buttons and callbacks. These native
+ * action families share presentation while specialist game/tool choices keep
+ * their own geometry, selected-state colors and interactions. */
+:root body :is(button, summary):is(.jems-action, .studio-button, .art-button, .creation-button, .profile-choice, .btn) {
+  border-radius: var(--jems-radius-control);
+  border-width: 1px;
+  border-style: solid;
+  font-family: var(--jems-round);
+  font-size: var(--jems-child-label);
+  font-weight: 800;
+  line-height: 1.3;
+  min-height: var(--jems-target-primary);
+}
+:root body :is(button, summary):is(.jems-action, .studio-button, .art-button, .creation-button, .profile-choice, .btn):where(:not(:disabled):not([aria-pressed=true]):not([data-variant=primary]):not([data-variant=quiet]):not(.studio-primary):not(.studio-keep):not(.art-primary):not(.creation-primary):not(.creation-play):not(.creation-quiet):not(.primary):not(.danger)) {
+  background: var(--jems-color-surface);
+  color: var(--jems-color-heading);
+  border-color: var(--jems-color-control-border);
+  box-shadow: none;
+}
+:root body button:is(.jems-action[data-variant=primary], .studio-button.studio-primary, .art-button.art-primary, .creation-button.creation-primary, .creation-button.creation-play, .btn.primary):not(:disabled) {
+  background: var(--jems-action-gradient);
+  color: var(--jems-color-surface);
+  border-color: var(--jems-action-blue);
+  box-shadow: var(--jems-shadow-action);
+  text-decoration: none;
+}
+:root body button:is(.jems-action[data-variant=primary], .studio-button.studio-primary, .art-button.art-primary, .creation-button.creation-primary, .creation-button.creation-play, .btn.primary):hover:not(:disabled) {
+  background: var(--jems-action-gradient-hover);
+  border-color: var(--jems-action-blue-hover);
+}
+:root body :is(button, summary).jems-action[data-variant=quiet] {
+  background: transparent;
+  color: var(--jems-color-action-back);
+  border-color: transparent;
+  box-shadow: none;
+}
+:root body :is(button, summary).jems-action:disabled {
+  background: var(--jems-color-disabled-surface);
+  color: var(--jems-color-disabled-text);
+  border-color: var(--jems-color-border);
+  box-shadow: none;
+  opacity: 1;
+}
+/* Pressing a control must not select its label. Page text and editable fields
+ * remain selectable; held game controls own their stricter gesture policy. */
+:root body :is(button, summary) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

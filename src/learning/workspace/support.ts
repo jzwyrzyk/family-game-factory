@@ -5,6 +5,7 @@ function disclosure(name: string, icon: 'grid' | 'edit', className: string) {
   const details = document.createElement('details');
   details.className = 'learning-tool ' + className;
   const summary = document.createElement('summary');
+  summary.className='jems-action';summary.dataset.variant='quiet';
   setIconLabel(summary, icon, name);
   details.append(summary);
   return details;
@@ -49,10 +50,11 @@ export function createNumericKeypad(input: HTMLInputElement, kind: 'number' | 'f
   const labels: Record<string, string> = {'-': 'Minus', '.': 'Decimal point', '/': 'Fraction slash', ' ': 'Space'};
   for (const key of keyList) {
     const control = document.createElement('button');
+    control.className='jems-action';control.dataset.variant='secondary';
     control.type = 'button';
     control.textContent = key === ' ' ? 'Space' : key === '-' ? '−' : key;
     if (labels[key]) control.setAttribute('aria-label', labels[key]);
-    if (key.length > 1 || key === ' ') control.className = 'learning-keypad-edit';
+    if (key.length > 1 || key === ' ') control.classList.add('learning-keypad-edit');
     control.addEventListener('click', () => edit(key), {signal});
     keys.append(control);
   }

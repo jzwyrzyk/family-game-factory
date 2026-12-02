@@ -14,6 +14,21 @@ body.studio-review.jems-compact-navigation .site-header .studio-nav.studio-shell
 body.studio-review.jems-compact-navigation .site-header .studio-shell-tools {
   flex: 0 1 auto; order: 2; margin-left: 0;
 }
+/* One readable current explorer. Other profiles belong to the explicit switch
+   dropdown; learning levels and their editor belong to the Parent Center. */
+body.studio-review.jems-compact-navigation .site-header .studio-profile-menu > summary {
+  max-width: 260px; min-height: 48px; white-space: normal; overflow: visible;
+  font-size: var(--jems-child-label, 18px); line-height: 1.25;
+}
+body.studio-review.jems-compact-navigation #studioProfileSummary > .studio-profile-name {
+  white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
+}
+body.studio-review.jems-compact-navigation .studio-profile-menu[open] .profile-choices {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+}
+body.studio-review.jems-compact-navigation .studio-profile-menu .profile-choice {
+  width: 100%; min-height: 48px; text-align: left; white-space: normal; overflow-wrap: anywhere;
+}
 body.studio-review.jems-compact-navigation .site-header .studio-nav.studio-shell-navigation > button {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 48px; min-width: 48px; padding: 11px 15px;
@@ -99,6 +114,7 @@ body.studio-review.jems-compact-navigation.studio-first-visit .studio-menu-dialo
     width: clamp(112px, 34vw, 150px); height: 50px;
   }
   body.studio-review.jems-compact-navigation .site-header .studio-shell-tools { margin-left: auto; }
+  body.studio-review.jems-compact-navigation .site-header .studio-profile-menu > summary { max-width: min(220px, 52vw); }
   body.studio-review.jems-compact-navigation .site-header :is(.studio-shell-tools, .studio-profile-menu) { position: static; }
   body.studio-review.jems-compact-navigation .site-header .studio-profile-menu[open] .profile-choices {
     /* The first-visit profile sits beside Menu, so its popover must anchor to
@@ -133,7 +149,7 @@ body.studio-review.jems-compact-navigation.studio-first-visit .studio-menu-dialo
   body.studio-review.jems-compact-navigation.studio-first-visit .site-header { gap: 6px; }
   body.studio-review.jems-compact-navigation.studio-first-visit .site-header .jems-brand-logo { width: 100px; height: 44px; }
   body.studio-review.jems-compact-navigation.studio-first-visit .site-header .studio-shell-tools { order: 1; }
-  body.studio-review.jems-compact-navigation.studio-first-visit .site-header .studio-profile-menu > summary { max-width: 92px; }
+  body.studio-review.jems-compact-navigation.studio-first-visit .site-header .studio-profile-menu > summary { max-width: min(220px, 52vw); }
   body.studio-review.jems-compact-navigation.studio-first-visit .site-header .studio-nav.studio-shell-navigation {
     position: static; order: 2; flex: 0 0 auto; width: auto;
     padding: 0; border: 0; box-shadow: none; background: transparent;
@@ -155,6 +171,9 @@ body.studio-review.jems-compact-navigation.studio-first-visit .studio-menu-dialo
   .studio-menu-content { padding-inline: 16px; }
 }
 @media(max-width: 370px) {
+  body.studio-review.jems-compact-navigation .site-header .studio-shell-tools { flex: 0 1 auto; }
+  body.studio-review.jems-compact-navigation.studio-first-visit .site-header { flex-wrap: wrap; }
+  body.studio-review.jems-compact-navigation.studio-first-visit .site-header .studio-nav.studio-shell-navigation { flex-basis: 100%; justify-content: flex-end; }
   body.studio-review.jems-compact-navigation:not(.studio-first-visit) .site-header .studio-nav.studio-shell-navigation > button {
     flex-direction: column; min-height: 60px; padding: 6px 4px; gap: 2px;
   }

@@ -150,9 +150,9 @@ export default class QualityHill implements GameInstance {
   private button(label: string, className: string, action: () => void, icon?: IconName) { const b = el('button', className, label); b.type = 'button'; if(icon)setIconLabel(b,icon,label); b.addEventListener('click', action); return b; }
   private pedal(label: string, name: 'go' | 'brake') {
     const b = el('button', 'q-pedal', label); b.type = 'button'; setIconLabel(b,name==='go'?'arrow':'stop',label); b.style.touchAction = 'none'; b.dataset.pedal = name;
-    b.addEventListener('pointerdown', event => { event.preventDefault(); if (this.mode === 'ready') this.begin(); if (this.clock.paused || this.mode !== 'drive') return;
+    b.addEventListener('pointerdown', event => { if (event.button !== 0) return; event.preventDefault(); if (this.mode === 'ready') this.begin(); if (this.clock.paused || this.mode !== 'drive') return;
       void this.audio.unlock(); b.setPointerCapture(event.pointerId); this.pedals.set(event.pointerId, name); b.setAttribute('aria-pressed', 'true'); });
-    const release = (e: PointerEvent) => { this.pedals.delete(e.pointerId); b.setAttribute('aria-pressed', 'false'); };
+    const release = (e: PointerEvent) => { this.pedals.delete(e.pointerId); b.setAttribute('aria-pressed', String([...this.pedals.values()].includes(name))); };
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(type, release);
     b.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (this.clock.paused || this.mode === 'result') return; if (this.mode === 'ready') this.begin(false); this.keys.add(name); } });
     b.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') { if (!e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault(); this.keys.delete(name); } });

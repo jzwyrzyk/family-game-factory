@@ -338,12 +338,29 @@ export async function installStudio(){
  originalNav.after(nav);document.body.classList.add('studio-review');
  const profileBar=document.querySelector('.profile-bar') as HTMLElement,profileChoices=$('profile-choices');
  const profileMenu=document.createElement('details');profileMenu.id='studioProfileMenu';profileMenu.className='studio-profile-menu';
- const profileSummary=document.createElement('summary');profileSummary.id='studioProfileSummary';profileMenu.append(profileSummary,profileChoices);profileBar.replaceChildren(profileMenu);
+ const profileSummary=document.createElement('summary');profileSummary.id='studioProfileSummary';
+ profileSummary.setAttribute('aria-controls',profileChoices.id);
+ profileChoices.setAttribute('role','group');profileChoices.setAttribute('aria-label','Switch explorer');
+ profileMenu.append(profileSummary,profileChoices);profileBar.replaceChildren(profileMenu);
+ function closeProfiles(restoreFocus=false){
+  profileMenu.open=false;
+  if(restoreFocus&&profileSummary.getClientRects().length)profileSummary.focus({preventScroll:true});
+ }
  // Close the chooser on selection even if a storage fault refuses the switch.
  // An open menu must never obscure My Games or other child navigation.
  profileChoices.addEventListener('click',event=>{
-  if((event.target as HTMLElement).closest('.profile-choice'))profileMenu.open=false;
+  if((event.target as HTMLElement).closest('.profile-choice'))closeProfiles();
  },true);
+ profileMenu.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&profileMenu.open){event.preventDefault();event.stopPropagation();closeProfiles(true);}
+ });
+ document.addEventListener('pointerdown',event=>{
+  if(profileMenu.open&&!profileMenu.contains(event.target as Node))closeProfiles();
+ });
+ profileMenu.addEventListener('focusout',event=>{
+  if(event.relatedTarget instanceof Node&&!profileMenu.contains(event.relatedTarget))closeProfiles();
+ });
+ window.addEventListener('factory-page',()=>closeProfiles());
  const headerTools=el('div','studio-header-tools');
  headerTools.append(learningChoice,profileBar);
  document.querySelector('.site-header')!.append(headerTools);
@@ -613,9 +630,11 @@ export async function installStudio(){
   renderedMakerOwner=makerOwner;renderedMakerCharacter=character;profileSummary.replaceChildren();
   if(character&&notebookOwner===owner())profileSummary.append(createMakerIdentity({ownerId:makerOwner,character,level:notebook.summary().journey.level}));
   else profileSummary.append(el('span','',child.icon||'⭐'));
-  profileSummary.append(el('span','',child.name));profileSummary.setAttribute('aria-label','Switch player. Current player: '+child.name);profileSummary.title='Switch player';profileMenu.open=false;
+  profileSummary.append(el('span','studio-profile-name',child.name));profileSummary.setAttribute('aria-label','Current explorer: '+child.name+'. Switch explorer');profileSummary.title='Switch explorer';closeProfiles();
  }
  updateProfile();
+ window.addEventListener('factory-profile-choices',updateProfile);
+ window.addEventListener('factory-learning-settings',updateProfile);
  function focusView(target:HTMLElement){if(!target.isConnected||target.closest('[hidden],.hidden,[inert]'))return;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'});}
  function guardMath(){if(!FG.learning.active||FG.learning.optionalPractice)return false;status('Your learning activity is still here. Finish it, or choose My Games to leave.');FG.learning.focus?.();return true;}
  function readyExperiment(s:StudioSession){return readyGuidedExperiment(s);}
@@ -1705,7 +1724,7 @@ export async function installStudio(){
  let profileClickReady=false,profileSwitchPending=false;
  document.addEventListener('click',event=>{
   const target=(event.target as Element)?.closest<HTMLElement>('button,[data-page],[data-game]');if(!target||target.closest('#page-studio')||target.closest('#page-studio-library')||target.closest('.studio-nav'))return;
-  if(target.classList.contains('profile-choice')){if(profileClickReady)return;event.preventDefault();event.stopImmediatePropagation();if(profileSwitchPending)return;act(async()=>{profileSwitchPending=true;try{await flushDraft();profileClickReady=true;target.click();}finally{profileClickReady=false;profileSwitchPending=false;}});return;}
+  if(target.classList.contains('profile-choice')){closeProfiles(true);if(profileClickReady)return;event.preventDefault();event.stopImmediatePropagation();if(profileSwitchPending)return;act(async()=>{profileSwitchPending=true;try{await flushDraft();profileClickReady=true;target.click();}finally{profileClickReady=false;profileSwitchPending=false;}});return;}
   if(target.dataset.page==='creations'){event.preventDefault();event.stopImmediatePropagation();act(openSavedIdeas);}
   else if(target.id==='homeBtn'||target.id==='resultHome'||target.dataset.page==='home'){event.preventDefault();event.stopImmediatePropagation();act(homeFromNavigation);}
   else if(target.dataset.page==='create'){event.preventDefault();event.stopImmediatePropagation();act(newIdea);}

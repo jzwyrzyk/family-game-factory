@@ -6,6 +6,8 @@ These records explain durable choices without turning chat history into another 
 
 ## Index
 
+- [December 1: progressive child interface](2026-12-01-progressive-child-interface.md) — current explorer, parent-owned learning configuration, compact Math/English, reliable held game buttons and shared primary actions.
+
 - [December 1: early grades in DEV review](2026-12-01-dev-early-learning-preview.md) — select the existing early-learning build mode for private PR and DEV app review while retaining ordinary-build and creation restrictions.
 
 - [December 1: optional Practice choices and minimal Math tools](2026-12-01-practice-choice-and-minimal-tools.md) — both subjects in Practice, an unconditional optional exit, and answer-first Math without changing game settings or evidence authority.

@@ -35,7 +35,7 @@ function unitMarks(value:number) {
 /** A verbal equivalent accompanies every diagram. */
 export function describeVisual(visual: MathVisual): string {
   switch (visual.kind) {
-    case 'ten-frame': return `${visual.count} counters${visual.extra ? ` and ${visual.extra} more counters` : ''}, arranged in frames of ten.`;
+    case 'ten-frame': return `${visual.count} counter${visual.count===1?'':'s'}${visual.extra ? ` and ${visual.extra} more counter${visual.extra===1?'':'s'}` : ''}, arranged in frames of ten.`;
     case 'number-line': return `Number line from ${fractionLabel(visual.min)} to ${fractionLabel(visual.max)}, starting at ${fractionLabel(visual.start)}${visual.jumps.length ? ` with jumps of ${visual.jumps.map(fractionLabel).join(', ')}` : ''}.`;
     case 'array': return `${visual.rows} rows, with ${visual.columns} objects in every row${visual.splitAfter ? `; divided after row ${visual.splitAfter}` : ''}.`;
     case 'groups': return `${visual.groups} equal groups, with ${visual.each} objects in each group.`;
@@ -80,6 +80,9 @@ export function renderMathVisual(visual: MathVisual, options:{divisions?:number}
       const total = first + second;
       if (total > 40) { label(drawing, 180, 110, 'Use the quantities in the description.'); break; }
       const frames = Math.max(1, Math.ceil(total / 10)), size = frames > 2 ? 23 : 30;
+      // Fit the given frames instead of reserving a full illustration canvas
+      // below one short row. These same diagrams appear in optional help.
+      drawing.setAttribute('viewBox',`0 0 ${frames===1?190:360} ${frames<=2?110:220}`);
       for (let f = 0; f < frames; f++) {
         const ox = 12 + (f % 2) * 178, oy = 24 + Math.floor(f / 2) * 95;
         for (let j = 0; j < 10; j++) {
