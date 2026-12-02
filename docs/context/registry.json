@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T04:22:44.097Z",
-      "sourceDigest": "f78ff2350baa8a6095dad59d4512455dbcdf9cfdbf0f47e2c4a3a66c4798167f",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Three existing creation browser fixtures now open the visible More disclosure before scene entry; assertions, command inventory, CI policy and acceptance boundaries are unchanged.",
+      "reviewedAt": "2026-12-02T04:34:19.823Z",
+      "sourceDigest": "5a04fe7b1956c0ccf773531b1af7455fff37b9fa62b2e33538550ccd9d894702",
+      "reviewOutcome": "updated",
+      "reviewReason": "Reviewed the composed PR281 application fixtures and PR285 exact-source controls together: complete first-attempt CI and named browser/storage steps stay required; the signed Ubuntu mirror correction and negative qualification tests are documented in the evidence guide.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T04:22:45.002Z",
-      "sourceDigest": "09524dfa57f5ba274259890b998a9932d5819472f3ce85a12c166ed703097bde",
+      "reviewedAt": "2026-12-02T04:34:20.247Z",
+      "sourceDigest": "ba7c5e1b5c1030d88c22bce0124d1acefd87cc6295b22a226bc2b2632d636483",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the authorized combined release scope, exact prior early-mode and thumbnail/workspace observations, and final timeout scope for the old trusted-device run; successor hosted integration and deployment remain unclaimed.",
+      "reviewReason": "Reviewed the exact frozen application plus DEV prerequisite composition, retained source-bound historical receipts and the df96 predecessor manifest, and documented bounded source admission, TEST hold and protected image/stage/promotion gates without claiming a new deployment.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

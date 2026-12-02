@@ -17,10 +17,12 @@ from pathlib import Path
 import re
 import resource
 import subprocess
+from types import SimpleNamespace
 import zipfile
 from typing import Any
 
 import ci_evidence
+import dev_feedback
 
 REPOSITORY = "jzwyrzyk/family-game-factory"
 REPOSITORY_ID = 1458033181
@@ -216,6 +218,7 @@ DEV_ONLY_OPERATION_FILES = frozenset({
     "AGENTS.md", "DELIVERY-STATE.md", "docs/context/registry.json",
     "docs/development/DEV-TEST-PROD.md", "docs/evidence/README.md",
     "scripts/environments/github.py", "scripts/environments/ci_evidence.py",
+    "scripts/environments/dev_feedback.py",
     ".github/workflows/jems-operations-contracts.yml",
 })
 
@@ -764,7 +767,7 @@ def reviewed_dev_repair(api: GitHub, candidate: str) -> bool:
         return False
     reopen = drawing and not is_drawing_save_merge(api, candidate)
     if reopen and not is_drawing_reopen_merge(api, candidate):
-        return False
+        return is_mobile_feedback_merge(api, candidate) and dev_feedback.verify_merge(SimpleNamespace(**globals()), api, candidate)
     _verify_repair_merge(api, previous, _files(api, DEV_ONLY_MERGED_SOURCE))
     _verify_successor_merge(api, artwork)
     if drawing:
@@ -778,6 +781,10 @@ def reviewed_dev_repair(api: GitHub, candidate: str) -> bool:
             raise GitHubError("DEV_REOPEN_PR_CHANGED")
         _verify_reopen_merge(api, record)
     return True
+
+
+def is_mobile_feedback_merge(api: GitHub, candidate: str) -> bool:
+    return dev_feedback.MODULE in _files(api, candidate) and dev_feedback.is_merge(SimpleNamespace(**globals()), api, candidate)
 
 
 def _has_repair_parents(api: GitHub, source: str) -> bool:
@@ -800,6 +807,9 @@ def _dev_only_followup(api: GitHub, source: str, parents: list[str] | None = Non
     if not _descends_from(api, source, DEV_ONLY_MERGED_SOURCE):
         return False
     held, current = _files(api, DEV_ONLY_MERGED_SOURCE), _files(api, source)
+    feedback = dev_feedback.static_hold(SimpleNamespace(**globals()), api, source, parents, current)
+    if feedback is not None:
+        return feedback
     application = _application_delta(held, current)
     if not application:
         return True
