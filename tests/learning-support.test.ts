@@ -54,6 +54,9 @@ test('number pad preserves selection, native typing, bounded input and deliberat
   try {
     const input = page.getByLabel('Answer', {exact: true});
     const keys = page.locator('.learning-keypad-keys');
+    assert.equal(await keys.isVisible(), false);
+    assert.equal(await input.getAttribute('inputmode'), 'decimal');
+    await page.locator('.learning-keypad > summary').tap();
     const press = (name: string) => keys.getByRole('button', {name, exact: true}).tap();
     for (const name of ['1','Space','3','Fraction slash','4']) await press(name);
     assert.equal(await input.inputValue(), '1 3/4');
@@ -157,6 +160,7 @@ test('old ink survives the undo limit, and branching after undo removes the aban
     await canvas.press('Enter');
     assert.equal(await redo.isDisabled(),true);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.locator('.learning-keypad > summary').click();
     assert.ok(await page.locator('.learning-keypad-keys button').first().evaluate(el=>el.getBoundingClientRect().height>=48));
   } finally {await page.close();}
 });

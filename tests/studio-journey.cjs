@@ -43,16 +43,20 @@ const {start}=require('./browser-server.cjs');
   await page.reload();await page.waitForFunction(()=>FG.studio);
   await page.locator(`#studioLibrary [data-session="${physicalSessionId}"] .studio-saved-open`).click();await page.waitForSelector('.quality-builder');
   // A replay/version control must retain an active host activity; leaving the game may interrupt it.
-  const guardedAttempt=await page.evaluate(()=>{const overlay=document.getElementById('stage-overlay'),target=document.createElement('div');overlay.replaceChildren(target);overlay.classList.remove('hidden');FG.store.current().mathWindow=[];const s=FG.studio.exportNotebook().sessions[0];FG.learning.checkpoint(target,{gameId:'gum',projectId:s.id,versionId:'replay-guard'},()=>{},{roundId:'replay-guard'});return FG.learning.activeAttemptId;});
+  // This direct host fixture supplies the same container and exit callback as
+  // a native checkpoint; it does not manufacture a separate navigation path.
+  const guardedAttempt=await page.evaluate(()=>{const overlay=document.getElementById('stage-overlay'),target=document.createElement('div');target.className='learning-modal-card';overlay.replaceChildren(target);overlay.classList.remove('hidden');FG.store.current().mathWindow=[];const s=FG.studio.exportNotebook().sessions[0];FG.learning.checkpoint(target,{gameId:'gum',projectId:s.id,versionId:'replay-guard'},()=>{},{roundId:'replay-guard',onLeave:()=>document.getElementById('homeBtn').click()});return FG.learning.activeAttemptId;});
   assert.ok(guardedAttempt);assert.equal(await page.locator('#studioPlay').isVisible(),false,'active play has no redundant restart control');
-  await page.click('#studioChange');
-  // A stale queued replay activation must still respect the same host guard,
-  // even though the ordinary play screen no longer displays this button.
-  await page.evaluate(()=>document.getElementById('studioPlay').click());
-  assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),guardedAttempt);
-  assert.equal(await page.evaluate(id=>FG.store.current().learning.attempts.find(a=>a.id===id).outcome,guardedAttempt),'open');
+  assert.equal(await page.locator('#studioChange').isVisible(),false,'game editing tools are collapsed during the required checkpoint');
+  // Explicit stale-control race fixture: programmatic activations simulate
+  // queued Change/replay actions, not ordinary clicks on hidden controls.
+  for(const id of ['studioChange','studioPlay']){
+   await page.evaluate(id=>document.getElementById(id).click(),id);
+   assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),guardedAttempt);
+   assert.equal(await page.evaluate(id=>FG.store.current().learning.attempts.find(a=>a.id===id).outcome,guardedAttempt),'open');
+  }
   await page.screenshot({path:`test-results/math-studio-${device}.png`,fullPage:true});
-  await page.click('#studioHome');assert.equal(await page.evaluate(()=>FG.learning.active),false);
+  await page.locator('#stage-overlay .learning-workspace [data-action="leave-game"]').click();assert.equal(await page.evaluate(()=>FG.learning.active),false);
   assert.equal(await page.evaluate(id=>FG.store.current().learning.attempts.find(a=>a.id===id).outcome,guardedAttempt),'interrupted');
   assert.deepEqual(await page.evaluate(id=>{const a=FG.store.current().learning.attempts.find(a=>a.id===id);return {answers:a.answers.length,correct:a.correct,independent:a.independent};},guardedAttempt),{answers:0,correct:false,independent:false});
   assert.equal(await page.evaluate(()=>JSON.stringify(FG.store.current().skills['mul:8x7'])),seededSkill);

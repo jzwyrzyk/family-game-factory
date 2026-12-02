@@ -8,7 +8,7 @@
 
 Header and game-host resize observations belong only to active fitted play. They connect after initial fitted sizing and disconnect before exit changes the layout. An indexed saved-game open can reveal an ordinary empty host while its revision loads; that intermediate host and ordinary editing need no play-view resize subscription. Initial sizing, viewport/fullscreen changes and cancellation of pending frame work remain intact.
 
-The local play header always includes **My Games** and **Full screen / Exit full screen**. Active-play actions use short **Change**, **Help**, **More** and, when appropriate, **Keep** labels with complete accessible names. Learning options, picture/scene tools, Notifications and the player picker appear inside More during play and return to their ordinary places on exit. A ready background result adds **ready** to More without opening the result or interrupting play. More is a bounded, viewport-positioned panel; its buttons and contained player choices remain reachable by keyboard. Its grid and moved profile disclosure shrink to the available width; choosing later profiles must not scroll the menu sideways or cut off other actions. Its actual open-attribute change resets internal scrolling before paint so a previous visit to a long player/build list cannot hide its first action. Native summary activation and the existing learning click guard remain in control. Escape closes More and returns focus to its summary.
+During play, the local header includes **My Games** and **Full screen / Exit full screen**. Active-play actions use short **Change**, **Help**, **More** and, when appropriate, **Keep** labels with complete accessible names. A required Math or English activity takes over this space: its own exit, question, reading action and response replace the duplicate game heading and editing toolbar. The existing fullscreen button moves into the activity's **Help** options and returns to the game header after completion or exit. This is a presentation transition on the same paused game and learning attempt. Learning options, Notifications and the player picker appear inside More during play and return to their ordinary places on exit. Picture/scene tools stay in the same More disclosure during ordinary saved-game editing; new-game creation retains its More choices route. A ready background result adds **ready** to More without opening the result or interrupting play. More is a bounded, viewport-positioned panel; its buttons and contained player choices remain reachable by keyboard. Its grid and moved profile disclosure shrink to the available width; choosing later profiles must not scroll the menu sideways or cut off other actions. Its actual open-attribute change resets internal scrolling before paint so a previous visit to a long player/build list cannot hide its first action. Native summary activation and the existing learning click guard remain in control. Escape closes More and returns focus to its summary.
 
 A local saved-game open carries its original navigation intent across both indexed revision reads. Choosing Change or Help while the empty host is visible invalidates that pending play before mount and fitted entry; the newer editor choice and saved draft remain authoritative. A later explicit Play still opens the selected revision. Runtime epoch, owner and session checks remain required.
 
@@ -18,11 +18,38 @@ After a modern native game unmounts, Studio restores the shared `#page-game` hos
 
 Cosmetic reward and maker celebrations do not overlay fitted play. Entry clears an earlier toast and pending presentation batch; delayed grants still commit their total and receipt, but do not create a popup over game controls. The same rule covers native and generated games, including while More or required learning is open. My rewards retains the committed total and recent grants. Leaving the game does not replay a suppressed celebration. This follows an actual normal-motion capture where a four-second maker reward covered Mining’s Bank label despite allowing pointer input.
 
+## Ordinary saved-game editing
+
+Leaving fitted play for Change opens the existing idea workspace. Its short Play/Keep/Help/More actions use the shared design-system roles and readable targets. Game/My ideas remain directly reachable on phone and desktop. Tests & versions, separate scenes, artwork, Done for now and saved-version details are optional choices in the existing More disclosure. An unkept candidate makes Keep primary; ordinary game view makes Play primary, while conversation keeps its own Send/Build behavior. Real save and connection errors remain visible in the existing status and recovery surfaces. The same controls, owner checks, learning guards, candidate identity and disposal callbacks remain authoritative.
+
 ## Fullscreen and learning
 
 The fullscreen request happens directly in the child's button interaction. Its target includes the game, navigation controls and trusted learning overlay. Only the browser decides whether native fullscreen is available. A refusal or missing API leaves a usable expanded view and a short truthful notice. The same exit button collapses that fallback; Escape does so when focus is in the host. Escape first closes an open More panel. Native fullscreen exit is reflected through `fullscreenchange`, including browser Escape.
 
 A pending fullscreen response cannot reinstate a session after disposal. The child can leave an unanswered required learning activity through the existing visible exit. Expansion preserves the same active attempt and the game's paused/inert state. No orientation lock is imposed, and iframe readiness/height messages cannot bypass the bounded host or learning authority.
+
+The focused checkpoint preserves the preview's reserved environment row. The
+existing private-preview source banner therefore remains visible above the task;
+the row consumes no space in the ordinary app. Geometry review includes the
+bundler-prepared disconnected frontend, not only the unadorned local build.
+
+## Touch controls own their gestures
+
+The native runtime installs one scoped control policy for its mounted game.
+Button labels, icons and pictured buttons do not select text or open the browser's
+long-press context menu. The two retained shadow-root games include the same CSS;
+the delegated event guard follows the composed path to their actual controls.
+Ordinary instructions, passages, inputs and the surrounding page keep their normal
+selection, scrolling and editing behavior. Disposal removes the scoped listeners
+and class; no document-wide input suppression is installed.
+
+Held controls use `touch-action: none` and retain release/cancel/lost-capture
+handling. Rally, Moon and the retained Dragon reject non-primary pointer presses.
+The historical construction boost keeps its own hold semantics. These changes do
+not alter physics, storage, drawing pixels, earned rewards or required learning.
+The browser checks exercise actual prolonged touch, movement, cancellation and a
+fresh press, plus scoped context-menu cancellation. They cannot reproduce Android
+browser chrome or establish physical-device acceptance by themselves.
 
 ## Game adapters
 

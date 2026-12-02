@@ -6,13 +6,15 @@
 
 **My Art → Draw here → Save → Done.** Saving is a complete outcome. The child can instead choose **Make it move** from the saved picture. Naming, categorization, background correction, animation and a new game are optional.
 
+The December 1 mobile refinement makes **Draw here** the first blue-to-purple action, matching Home's Invent a game. **Add a picture** reveals upload and camera; **More art options** reveals collection administration. The saved-art shelf remains visible. In the canvas Save uses the shared primary action; after saving Done is primary, Keep drawing remains beside it, and Make it move is secondary. The disclosures change presentation only; the existing import, owner, draft and exact-art authorities still perform every operation.
+
 The canvas starts with **Draw, Erase and Fill**, five visible brush sizes and one 14-color palette. Shapes, stamps and selection appear only when their picker is opened. One Draw tool replaces the old Pencil/Crayon/Brush/Marker choice; those original tools remain supported in saved editable files. Undo and Redo are labeled actions beside the main task. Drawing options contain naming, page background and other secondary controls.
 
 The first-use invitation is short: make an outline, then fill it. Help and read-aloud remain available without requiring a copied exercise. Main controls use large touch targets and readable text. The canvas occupies the usable viewport; rotation changes presentation, not stored source dimensions or marks.
 
 Pinch changes magnification; two fingers move the view. Plus, minus and Fit provide a simple alternative. A second touch cancels the pending single-pointer operation before navigating. Releasing one finger does not start a stroke. Drawing, fill, shapes, erase and selection use the inverse view transform. Pointer cancellation and lost capture clear the gesture. Zoom is separate from artwork Undo.
 
-After the image commits, the same My Art page shows a focused preview with **Saved!**, **Done** and **Make it move**. The gallery, welcome banner and optional metadata do not compete with that result. Background controls and More choices start closed. Done returns to the saved picture in the collection; More choices can resume drawing or place the picture in a scene.
+After the image commits, the same My Art page shows a focused preview with **Saved!** and **Done**. Editable pictures offer **Keep drawing** beside Done, directly below the picture; **Make it move** is the next optional action. This incorporates the owner's December 1 correction that continuing a drawing was too far down the page. The gallery, welcome banner and optional metadata do not compete with that result. Background controls and More choices start closed. Done returns to the saved picture in the collection; More choices can place the picture in a scene. Reopening preserves the exact saved marks and creates a linked new version when kept. If exact replay fails, the focused explanation appears beside Keep drawing and the original remains downloadable.
 
 ## The premature full-page failure
 

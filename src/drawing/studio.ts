@@ -23,6 +23,7 @@ import {readSketch,verifySketchPixels} from './sketch';
 import {editPicture, visiblePicturePng} from './picture';
 import {createIcon,iconMarkup,setIconLabel,type IconName} from '../brand/icons';
 import {assertRewardSourceWritable} from '../rewards/write-guard';
+import {createAction} from '../design-system/components/action';
 import './studio.css';
 
 type Host={planGame(pin:GameArtPin,current:()=>boolean):Promise<void>;enter():boolean|Promise<boolean>;home():void;openCar(rigId:string,current:()=>boolean):Promise<void>;openScene(art:{drawingId:string;rigId?:string},kind?:'picture-hunt'):Promise<void>};
@@ -34,11 +35,29 @@ export function installArtStudio(host:Host){
   const FG=(window as any).FG,owner=()=>String(FG.store.current().id);
   const page=node('section','page hidden');page.id='page-art-studio';
   page.innerHTML=`
-  <header class="art-heading"><div><span class="art-eyebrow">My Art</span><h1 id="artStudioHeading" tabindex="-1">You drew it. <span>Now let’s play.</span></h1><p>Your characters, curious inventions, and worlds. Ready for their next adventure.</p></div><button id="artHome" class="art-button">${iconMarkup('arrow','jems-icon--back')} My Games</button></header>
+  <header class="art-heading"><div><h1 id="artStudioHeading" tabindex="-1">My Art</h1></div><button id="artHome" class="art-button">${iconMarkup('arrow','jems-icon--back')} My Games</button></header>
   <p id="artStatus" class="art-status" role="status" aria-live="polite"></p>
-  <section class="art-welcome" aria-labelledby="artStartTitle"><div class="art-welcome-copy"><span class="art-eyebrow">FROM YOUR IMAGINATION</span><h2 id="artStartTitle">Every great character<br> starts somewhere.</h2><p>A doodle on paper. A scribble on screen.<br> Bring yours in and see what it can do.</p><div class="art-steps" aria-label="Your art journey"><span><b>1</b> Make some art</span><span><b>2</b> Give it movement</span><span><b>3</b> Put it in play</span></div></div><img class="art-helper" src="./jems-art/character_spark_wave.webp" alt="" aria-hidden="true"><div class="art-starts"><button id="artUploadButton" class="art-start art-start-upload">${iconMarkup('add')}<span><strong>Upload a drawing</strong><small>A PNG or JPEG from this device</small></span>${iconMarkup('arrow')}</button><button id="artCameraButton" class="art-start">${iconMarkup('grid')}<span><strong>Take a photo</strong><small>Bring a paper drawing to life</small></span>${iconMarkup('arrow')}</button><button id="artDrawButton" class="art-start">${iconMarkup('edit')}<span><strong>Draw here</strong><small>A fresh page and a few crayons</small></span>${iconMarkup('arrow')}</button></div></section>
-  <section class="art-collection" aria-labelledby="artLibraryHeading"><div class="art-collection-heading"><div><span class="art-eyebrow">MADE BY YOU</span><h2 id="artLibraryHeading">My art <span id="artCount" class="art-count">0</span></h2><p>Make it once. Bring it into more adventures.</p></div><div class="art-library-tools"><button type="button" id="artBrowseAssets" class="art-button">Choose artwork</button><label class="art-search">${iconMarkup('search')}<input id="artSearch" type="search" placeholder="Find my art" aria-label="Find my art" maxlength="60"></label><details class="art-library-more"><summary>${iconMarkup('menu')} Library tools</summary><div><button id="artBrowseMotion">Choose art to move</button><button id="artExport">${iconMarkup('download')} Download my art library</button><button id="artImportButton">${iconMarkup('book')} Open an art library</button><button id="artShowArchive">${iconMarkup('clock')} Show archived art</button></div></details></div></div><div id="artFilters" class="art-filters" role="group" aria-label="Filter my art"><button data-category="all" aria-pressed="true">All my art</button>${Object.entries(categories).map(([key,label])=>`<button data-category="${key}" aria-pressed="false">${label}</button>`).join('')}</div><div class="art-library-layout"><div><div id="artGrid" class="art-grid"></div><div id="artEmpty" class="art-empty"><img src="./jems-art/spot_first_idea.webp" alt="" aria-hidden="true"><h3>Your ideas belong here.</h3><p>Add your first drawing above. We’ll keep the original while you experiment.</p></div></div><aside id="artDetails" class="art-details" aria-label="Selected artwork" hidden></aside></div></section>
-  <section class="art-next"><div>${iconMarkup('grid')}<h2>What will your art do?</h2></div><p>Make a character move and talk in <strong>Creative Studio</strong>. Give a drawn car real wheels in <strong>Junkyard Rally</strong>. Keep trying new versions—your saved adventures keep the art you chose.</p><p class="art-small">Saved privately for this player on this device. Download your art library to keep a portable copy. Pictures are never sent to a model by these tools.</p></section>
+  <section class="art-welcome" aria-labelledby="artStartTitle">
+    <div class="art-welcome-copy"><h2 id="artStartTitle">What will you draw?</h2><p>Make something only you can imagine.</p></div>
+    <img class="art-helper" src="./jems-art/character_spark_wave.webp" alt="" aria-hidden="true">
+    <div class="art-starts">
+      <button type="button" id="artDrawButton" class="art-start art-start-draw jems-action" data-variant="primary">${iconMarkup('edit')}<span><strong>Draw here</strong></span>${iconMarkup('arrow')}</button>
+      <details id="artImportOptions" class="art-import-options"><summary class="art-button">${iconMarkup('add')} Add a picture</summary><div>
+        <button type="button" id="artUploadButton" class="art-start art-start-upload">${iconMarkup('add')}<span><strong>Upload a drawing</strong></span>${iconMarkup('arrow')}</button>
+        <button type="button" id="artCameraButton" class="art-start">${iconMarkup('grid')}<span><strong>Take a photo</strong></span>${iconMarkup('arrow')}</button>
+      </div></details>
+    </div>
+  </section>
+  <section class="art-collection" aria-labelledby="artLibraryHeading">
+    <div class="art-collection-heading"><h2 id="artLibraryHeading">My drawings <span id="artCount" class="art-count">0</span></h2></div>
+    <details class="art-library-more art-library-options"><summary>${iconMarkup('menu')} More art options</summary><div>
+      <div class="art-library-tools"><button type="button" id="artBrowseAssets" class="art-button">Choose artwork</button><label class="art-search">${iconMarkup('search')}<input id="artSearch" type="search" placeholder="Find my art" aria-label="Find my art" maxlength="60"></label></div>
+      <div id="artFilters" class="art-filters" role="group" aria-label="Filter my art"><button data-category="all" aria-pressed="true">All my art</button>${Object.entries(categories).map(([key,label])=>`<button data-category="${key}" aria-pressed="false">${label}</button>`).join('')}</div>
+      <div class="art-library-actions"><button id="artBrowseMotion">Choose art to move</button><button id="artExport">${iconMarkup('download')} Download my art library</button><button id="artImportButton">${iconMarkup('book')} Open an art library</button><button id="artShowArchive">${iconMarkup('clock')} Show archived art</button></div>
+    </div></details>
+    <div class="art-library-layout"><div><div id="artGrid" class="art-grid"></div><div id="artEmpty" class="art-empty"><img src="./jems-art/spot_first_idea.webp" alt="" aria-hidden="true"><h3>Your ideas belong here.</h3><p>Start a drawing above.</p></div></div><aside id="artDetails" class="art-details" aria-label="Selected artwork" hidden></aside></div>
+  </section>
+  <details class="art-next"><summary>What can my art do?</summary><div><p>Make it move and talk in <strong>Creative Studio</strong>, or give it wheels in <strong>Junkyard Rally</strong>.</p><p>Saved adventures keep the picture you chose. More art options has a download for your library.</p></div></details>
   <input id="artUpload" type="file" accept="image/png,image/jpeg" hidden><input id="artCamera" type="file" accept="image/png,image/jpeg" capture="environment" hidden><input id="artImport" type="file" accept="application/json,.json" hidden>`;
   document.querySelector('main')!.append(page);
   const $=<T extends HTMLElement=HTMLElement>(id:string)=>page.querySelector<T>('#'+id)!;
@@ -62,7 +81,7 @@ export function installArtStudio(host:Host){
     title.focus({preventScroll:true});
   }
   async function action(fn:()=>Promise<void>|void){const id=owner(),run=epoch;try{await fn();}catch(error){if(current(id,run))status((error as Error).message,true);}}
-  const button=(label:string,icon:IconName,fn:()=>Promise<void>|void,primary=false)=>{const b=node('button','art-button'+(primary?' art-primary':''));b.type='button';setIconLabel(b,icon,label);b.onclick=()=>{if(b.disabled)return;b.disabled=true;void action(fn).finally(()=>{if(b.isConnected)b.disabled=false;});};return b;};
+  const button=(label:string,icon:IconName,fn:()=>Promise<void>|void,primary=false)=>{const b=createAction({label,icon,className:'jems-action art-button'+(primary?' art-primary':''),variant:primary?'primary':'secondary'});b.onclick=()=>{if(b.disabled)return;b.disabled=true;void action(fn).finally(()=>{if(b.isConnected)b.disabled=false;});};return b;};
   function notify(savedOwner:string){window.dispatchEvent(new CustomEvent('factory-art-updated',{detail:{owner:savedOwner}}));}
   const download=(data:Blob,name:string)=>{const url=URL.createObjectURL(data),link=node('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   async function refresh(focus=false):Promise<boolean>{
@@ -84,7 +103,7 @@ export function installArtStudio(host:Host){
     $('artCount').textContent=String(total);
     $('artEmpty').hidden=found.length>0;
     $('artEmpty').querySelector('h3')!.textContent=archive?'Your archived art':items.length?'No art matches yet.':'Your ideas belong here.';
-    $('artEmpty').querySelector('p')!.textContent=archive?'Archived pictures stay available in saved games and scenes.':items.length?'Try another name or category, or add a new drawing.':'Add your first drawing above. We’ll keep the original while you experiment.';
+    $('artEmpty').querySelector('p')!.textContent=archive?'Archived pictures stay available in saved games and scenes.':items.length?'Try another name or category, or add a new drawing.':'Start a drawing above.';
     for(const item of found){
       const card=node('button','art-card');card.type='button';card.dataset.artId=item.id;card.setAttribute('aria-pressed',String(item.id===selected));
       const preview=node('div','art-card-image art-checker'),img=node('img');if(item.preview)img.src=imageUrl(item,true);else{const captured=owner(),at=epoch;void drawing(captured,item.id).then(original=>{if(current(captured,at)&&img.isConnected)img.src=imageUrl(original);}).catch(()=>{});}img.alt=item.name;img.loading='lazy';preview.append(img);
@@ -114,7 +133,7 @@ export function installArtStudio(host:Host){
     const item=await drawing(captured,id);if(!valid())return;
     const pane=$('artDetails');pane.replaceChildren();pane.classList.remove('is-kept');page.classList.remove('art-saved-view');pane.dataset.drawingId=id;pane.hidden=false;
     const heading=node('div','art-detail-heading'),title=node('h2','',item.name);title.id='artDetailTitle';title.tabIndex=-1;
-    const close=button('Close','close',()=>{selected='';pane.hidden=true;page.classList.remove('art-saved-view');renderGrid();});close.setAttribute('aria-label','Close artwork details');heading.append(title,close);pane.append(heading);
+    const close=button('','close',()=>{selected='';pane.hidden=true;page.classList.remove('art-saved-view');renderGrid();});close.setAttribute('aria-label','Close artwork details');heading.append(title,close);pane.append(heading);
     const preview=node('div','art-detail-image art-checker'),img=node('img');img.src=imageUrl(item);img.alt=item.name;preview.append(img);pane.append(preview);
     const metadata=node('form','art-metadata'),label=node('label','','Name'),name=node('input');name.value=item.name;name.maxLength=60;name.setAttribute('aria-label','Artwork name');label.append(name);
     const subjectLabel=node('label','','What is it? (optional)'),subject=node('input');subject.value=item.semanticIdentity??'';subject.maxLength=60;subjectLabel.append(subject);
@@ -129,28 +148,31 @@ export function installArtStudio(host:Host){
     reopenError.tabIndex=-1;
     reopenError.setAttribute('role','alert');
     const sketch=item.mime==='image/png'?readSketch(item.bytes):null;
-    if(sketch || (item.mime==='image/png' && hasCrayonSource(item.bytes)))actions.append(button('Keep drawing','edit',async()=>{
-      const active=()=>current(captured,run) && selected===id && !pane.hidden;
-      let kept=false;
-      const saved=(result:Drawing)=>{kept=true;return showKeptDrawing(result,captured,run);};
-      let editor:HTMLDialogElement|undefined;
-      if(!active())return;
-      reopenError.remove();
-      try{
-        if(sketch){
-          const renderMode=await verifySketchPixels(item.bytes,sketch);
-          if(active())editor=await drawOnTablet(captured,saved,()=>current(captured,run),{item,sketch,renderMode});
-        }else editor=await editLegacyCrayons(captured,item,saved,active);
-      }catch(error){
-        if(!valid() || pane.hidden)return;
-        reopenError.textContent=error instanceof Error?error.message:'This drawing could not reopen.';
-        tools.before(reopenError);
-        tools.open=true;
-        reopenError.focus();
-        return;
-      }
-      editor?.addEventListener('close',()=>{if(!kept&&current(captured,run))void refresh();},{once:true});
-    }));
+    if(sketch || (item.mime==='image/png' && hasCrayonSource(item.bytes))){
+      const keepDrawing=button('Keep drawing','edit',async()=>{
+        const active=()=>current(captured,run) && selected===id && !pane.hidden;
+        let kept=false;
+        const saved=(result:Drawing)=>{kept=true;return showKeptDrawing(result,captured,run);};
+        let editor:HTMLDialogElement|undefined;
+        if(!active())return;
+        reopenError.remove();
+        try{
+          if(sketch){
+            const renderMode=await verifySketchPixels(item.bytes,sketch);
+            if(active())editor=await drawOnTablet(captured,saved,()=>current(captured,run),{item,sketch,renderMode});
+          }else editor=await editLegacyCrayons(captured,item,saved,active);
+        }catch(error){
+          if(!valid() || pane.hidden)return;
+          reopenError.textContent=error instanceof Error?error.message:'This drawing could not reopen.';
+          (keepDrawing.closest('.art-kept-main')??actions).after(reopenError);
+          tools.open=true;
+          reopenError.focus();
+          return;
+        }
+        editor?.addEventListener('close',()=>{if(!kept&&current(captured,run))void refresh();},{once:true});
+      });
+      keepDrawing.id='artKeepDrawing';actions.append(keepDrawing);
+    }
     const movementSaved=async()=>{if(current(captured,run)){await showKeptDrawing(item,captured,run,false);status('Picture and movement saved in My Art.');}};
     const advancedMovement=async(rigId?:string)=>{const editor=await openDrawingLab(captured,item,savedId=>host.openCar(savedId,()=>current(captured,run)),{startWithParts:true,...(rigId && !usesOriginalSprite(versions.find(r=>r.id===rigId)?.assembly.motion)?{rigId}:{}),isCurrent:()=>current(captured,run),onSaved:movementSaved});editor?.addEventListener('close',()=>{if(current(captured,run))void refresh();},{once:true});};
     const editMovement=async(rigId?:string)=>{
@@ -255,7 +277,11 @@ export function installArtStudio(host:Host){
       card?.scrollIntoView({behavior:'auto',block:'center'});card?.focus({preventScroll:true});
     },true);done.dataset.artDone='';
     move.classList.remove('art-primary');
-    const main=node('div','art-kept-main');main.append(done,move);
+    move.dataset.variant='secondary';
+    const main=node('div','art-kept-main'),keepDrawing=pane.querySelector<HTMLButtonElement>('#artKeepDrawing');
+    main.append(done);
+    if(keepDrawing)main.append(keepDrawing);
+    else main.append(move);
     const background=node('details','art-kept-background');background.append(node('summary','','Background'));
     if(saved.pictureTransform && saved.sourceId){
       const parentId=saved.sourceId,parentHash=saved.sourceSha256;
@@ -268,10 +294,12 @@ export function installArtStudio(host:Host){
     }
     const fix=button('Fix background','edit',async()=>{await editBackground(captured,saved,result=>showKeptDrawing(result,captured,run,false),()=>current(captured,run));});
     fix.dataset.fixBackground='';background.append(fix);
-    options.append(node('h3','','Saved!'),main,background);
+    options.append(node('h3','','Saved!'),main);
+    if(keepDrawing)options.append(move);
+    options.append(background);
     pane.classList.add('is-kept');
     page.classList.add('art-saved-view');
-    // Returning to the canvas and placing this picture are secondary choices.
+    // Continuing the drawing stays beside Done; other destinations stay optional.
     const more=pane.querySelector('.art-more-choices'),remaining=pane.querySelector('.art-detail-actions');
     if(more&&remaining)for(const child of Array.from(remaining.children))more.append(child);
     preview.after(options);
@@ -371,7 +399,7 @@ export function installArtStudio(host:Host){
   window.addEventListener('factory-page',event=>{const destination=(event as CustomEvent).detail;if(destination!=='art-studio'){picker?.close();visible=false;++epoch;release();$('artGrid').replaceChildren();$('artDetails').replaceChildren();}else visible=true;});
   const api={open,refresh:()=>visible?refresh():Promise.resolve(),version:1};FG.artStudio=api;
   const parentBackup=document.getElementById('importData');
-  if(parentBackup){const note=node('section','art-parent-note');note.id='artParentBackup';note.append(node('h3','','Pictures & movement designs'),node('p','muted fine','Download this player’s art library as well as the family progress file when moving devices. Restore progress first, select the matching player, then choose My Art → Library tools → Restore art for saved games. A scene can also travel on its own: Download scene & artwork includes its characters.'));
+  if(parentBackup){const note=node('section','art-parent-note');note.id='artParentBackup';note.append(node('h3','','Pictures & movement designs'),node('p','muted fine','Download this player’s art library as well as the family progress file when moving devices. Restore progress first, select the matching player, then choose My Art → More art options → Restore art for saved games. A scene can also travel on its own: Download scene & artwork includes its characters.'));
     const manage=button('Open this player’s My Art','edit',()=>open());manage.id='parentArtStudio';manage.onclick=()=>{void open().catch(error=>{const target=document.getElementById('studioGlobalStatus');if(target)target.textContent=(error as Error).message;});};note.append(manage);parentBackup.after(note);}
   return api;
 }

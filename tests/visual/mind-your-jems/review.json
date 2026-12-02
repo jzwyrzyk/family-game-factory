@@ -1,11 +1,11 @@
 {
   "build": {
-    "sha": "fe5be7e0283c875dd11a9891eb535c9a0960ef81",
+    "sha": "3d9ff00621b8fee1375de27f5515bcc6c5db0fac",
     "dirty": false
   },
   "browser": "141.0.7390.37",
-  "acceptedBy": "Codex explicit review of verified hosted stills and sampled normal-motion frames",
-  "acceptedAt": "2026-11-22T23:08:50-05:00",
+  "acceptedBy": "Codex explicit review of verified hosted stills, the original storyboard and sampled normal-motion frames",
+  "acceptedAt": "2026-12-02T05:09:09+00:00",
   "surface": "shared native play view",
   "states": [
     "idle",
@@ -20,22 +20,24 @@
   "channelTolerance": 20,
   "maximumChangedRatio": 0.008,
   "source": {
-    "head": "4b00c474c733873e31849acb0778be8f4f3ceec2",
-    "tree": "07d0848fb97156c00cc3cace974a62f0361c01c3",
-    "pullRequest": "https://github.com/jzwyrzyk/family-game-factory/pull/134",
-    "runId": 45108887504,
-    "jobId": 137476434311,
-    "runUrl": "https://github.com/jzwyrzyk/family-game-factory/actions/runs/45108887504",
-    "artifactId": 14789136447,
-    "artifactName": "mind-your-jems-reference-review",
-    "archiveSizeBytes": 11554514,
-    "archiveSha256": "4c067f9490c4b1c6d9a8f5528008e303219811519da5e225a25b49b85e1245fe",
-    "manifestSha256": "ad6330b52ceb5a0a03b0da1bb7991fc76772f2fd5a25b9fc8636e5e84baeda69",
-    "fullArtifactId": 14788798205,
-    "fullArtifactSizeBytes": 90350429,
-    "fullArtifactSha256": "8daf94bcd14bb30bf4f46b17e692f01bd4615de78fdc6cc6d707ebf871284207"
+    "head": "596d9fc67073e72b5e2173b2f74fc41a8e97b609",
+    "tree": "3ab53ce25a2fa3c2577f62925c1e617dec478c49",
+    "buildParents": [
+      "e28ea125d4abfa51941d6551628f0e05c32eef47",
+      "596d9fc67073e72b5e2173b2f74fc41a8e97b609"
+    ],
+    "pullRequest": "https://github.com/jzwyrzyk/family-game-factory/pull/281",
+    "runId": 46812232182,
+    "jobId": 143225061967,
+    "runUrl": "https://github.com/jzwyrzyk/family-game-factory/actions/runs/46812232182",
+    "artifactId": 15572115806,
+    "artifactName": "mind-your-jems-browser-screenshots",
+    "archiveSizeBytes": 81942488,
+    "archiveSha256": "ad02afa15d69f570bd427b7fed26a56fc465632b1e41b4e54feaeb7f360eaaeb",
+    "manifestSha256": "4cb606f1a3ad03a31fd8652b4a663b77519c0c5a79bb683c4d4388a1316b7017"
   },
   "review": {
+    "scope": "Refresh only the shared action toolbar presentation requested in the collated child-interface feedback; no mining implementation, runtime artwork or comparison-threshold changes.",
     "functionalConfigurationsPassed": 13,
     "functionalConfigurations": [
       "desktop",
@@ -54,19 +56,31 @@
     ],
     "captures": 148,
     "originalRunConclusion": "failure",
-    "originalFailureScope": "Exactly nine comparisons against the previous native-player references failed. All 13 functional configurations passed. Original hosted manifest and failed conclusion remain unchanged.",
-    "inspected": "All nine full-resolution source PNGs; desktop, phone and short-landscape Help; original storyboard and previous desktop composition; representative frames throughout the 42.16-second normal-motion recording, half-second held-shake frames at 18\u201323 seconds and quarter-second fall/retry frames at 37\u201342 seconds.",
-    "visualFinding": "No blocking defect in the reviewed compositions. Original illustrated head, hair, crystals, miner, bucket and floating-island artwork remain. The unified header owns Help and More; duplicate internal header controls and helper lines are removed, counters are compact, and bottom controls fill available width. Desktop, tablet portrait and phone retain legible counters, /10 capacity, warning and ready state, with no visible control clipping. Short-landscape Help keeps reading and return actions visible while its instruction copy scrolls.",
-    "normalMotion": "The real-input recording collects individual jems and banks 4. Around 21.5 seconds the held miner stays on the head while jems scatter and Bag changes from 1/10 to 0/10, with Saved 4 retained. Around 39\u201339.75 seconds the unheld miner falls and Bag changes from 2/10 to 0/10. The retry overlay appears around 40 seconds and the miner returns to the bucket around 40.75 seconds, retaining Saved 4. Ready then appears in More without replacing the game.",
-    "functionalEvidence": "Hosted job logs report all 13 PASS results. Manifest checks retain real movement/contact, banking, held spill, release/fall/retry, level completion/advance, Help pause preserving the round, shared navigation, fullscreen, learning exit, recovery, preview handoff and owner teardown.",
-    "reviewers": "Codex; no independent human or child review claimed.",
-    "localBrowser": "Local Chromium 156 gameplay passes are supplementary. The pinned Chromium 141 download was unavailable in this environment, so these exact hosted Chromium 141 PNG bytes were imported after verification; local Chromium 156 captures were not used as references.",
-    "followup": "The next exact-head hosted run must compare these references with unchanged channel tolerance 20 and maximum changed ratio 0.008. Acceptance does not waive any release gate or convert the source failed run into a pass.",
-    "limits": "Synthetic browser/device viewports and mocked build services. Sampled video frames are not physical-device, audio, frame-pacing, child-enjoyment, educational-efficacy, paid-provider or deployment acceptance. Merge remains conditional on all final-head release gates."
+    "originalFailureScope": "Exactly six tablet-portrait/mobile comparisons against the prior shared-player toolbar references failed. All 13 functional configurations passed. Desktop showed the same intended toolbar drift below the existing limit. The original hosted manifest and failed conclusion remain unchanged.",
+    "inspected": "All nine full-resolution expected/actual baseline pairs and six failure diffs; 27 additional hosted gameplay/layout captures listed below; the original reference storyboard; 48 decoded frames from the 42.84-second normal-motion recording at the exact listed frame indices/times. Contact sheets were reviewed, with narrow-portrait Help and short-landscape Help/More also inspected at full resolution.",
+    "visualFinding": "Shared rounded button text, navy control text/outlines and purple My Games text replace the prior toolbar treatment. Small button-width and title-position shifts remain within the header, with no visible clipping. The stage still starts at y=120; original scene artwork, head, hair, crystals, miner/cart, counters, warning, progress and Left/Right/Hold controls retain their composition.",
+    "pixelScope": "Material differences occur at y=6..108. Below y=120, mobile idle/warning have respectively seven/three pixels exceeding channel tolerance 20, with maximum delta 29 at artwork edges; all other states have zero pixels exceeding that tolerance below the header. Tablet idle/ready and mobile ready are pixel-identical below y=120.",
+    "normalMotion": "The recorded sequence shows movement and collection (Bag 2 at 6s, 3 at 8s, 4 at 10s), then Saved 4 and Bag 0 at 12s. At 20..21.6s the miner clings during the warning; at 22s loose jems scatter and Bag changes from 1/10 to 0/10 while Saved 4 is retained. The held miner remains on the head through 23.2s, then stands again. At 39.6..40.2s the unheld miner descends while Bag changes from 2/10 to 0/10. The retry overlay is visible at 40.6..41.2s; by 41.4s the miner is back at the cart with Saved 4 retained. More becomes ready at 41.8s without replacing the mine. These are sampled-frame observations, not a continuous frame-pacing or device-audio judgment.",
+    "functionalEvidence": "Hosted job logs report all 13 PASS results. The manifest contains 148 captures, 132 checks and only the six visual-comparison errors; gameplay, shared navigation, ready handoff, recovery and profile teardown passed on the recorded source.",
+    "reviewers": "Codex review; no new independent human, physical-device or child acceptance claimed.",
+    "localBrowser": "These exact verified hosted Chromium 141 PNG bytes were imported. Local browser output was not used to replace captures.",
+    "followup": "The local same-capture replay verifies only the import. Fresh hosted actual gameplay/capture qualification is required on the final combined source. Acceptance does not waive release gates or convert the original failed run into a pass.",
+    "limits": "Synthetic browser/device viewports and mocked build services. The normal-motion review uses 48 sampled decoded frames, not exhaustive continuous playback or physical frame-pacing measurement. It does not establish physical-device, audible-voice, child-enjoyment, educational-efficacy, paid-provider or deployment acceptance. Fresh hosted actual gameplay/capture qualification remains required on the final combined source.",
+    "localComparison": {
+      "scope": "Same-capture import verification only; not a fresh gameplay or capture run.",
+      "browser": "141.0.7390.37",
+      "comparatorFile": "tests/mind-your-jems-review.cjs",
+      "comparatorSha256": "c3db34c63103046b61492e8edca54640bf4593d56f852c34df4b1f86880d5df7",
+      "imagesCompared": 9,
+      "changedPixels": 0,
+      "result": "All nine imported PNGs equal their verified hosted source bytes; the unchanged comparator reports identical dimensions and zero changed pixels for each."
+    },
+    "additionalLayouts": "The 360x640 narrow-portrait captures retain readable header, counters and full Left/Right/Hold controls. The 667x375 short-landscape captures retain a single-row shared header, visible warning and controls, and an explicit retry action. Desktop and phone milestone/level-two captures show Bucket full/Next level followed by Level 2. Help keeps Read the instructions and Let's play visible; its longer copy scrolls within the established body region, as does the short-landscape More menu. No blocking clipping or artwork regression was observed in this reviewed set.",
+    "storyboardComparison": "Compared the original reference storyboard with the hosted mine and normal-motion samples: the illustrated stone head, colored hair, crystals, miner, cart and floating-island background retain the original material, lighting and character identity. The existing unified-player implementation changes the storyboard's promotional header and click-to-mine composition into the already-reviewed movement game; this refresh changes only shared toolbar presentation. Miner poses and jems remain aligned with the playable head/cart surfaces in the reviewed states."
   },
   "priorReview": {
-    "file": "history/5b8abfb.json",
-    "sha256": "11a77a8b44f6950ebe74ba7981de45c4e4ca38e7aa4750cb232f047230cbad65"
+    "file": "history/fe5be7e.json",
+    "sha256": "33accd223a5c2f2e27831b0a044e7e4a2f3221d4eae0510ad2ee57d31ef01bff"
   },
   "previousReferenceComparisons": [
     {
@@ -76,9 +90,9 @@
       "dimensions": true,
       "width": 1280,
       "height": 900,
-      "changed": 680354,
-      "ratio": 0.5905850694444444,
-      "meanDelta": 53.207388888888886
+      "changed": 8731,
+      "ratio": 0.007578993055555556,
+      "meanDelta": 0.9395998263888888
     },
     {
       "device": "desktop",
@@ -87,9 +101,9 @@
       "dimensions": true,
       "width": 1280,
       "height": 900,
-      "changed": 682206,
-      "ratio": 0.5921927083333334,
-      "meanDelta": 53.61471180555556
+      "changed": 8731,
+      "ratio": 0.007578993055555556,
+      "meanDelta": 0.9395815972222222
     },
     {
       "device": "desktop",
@@ -98,9 +112,9 @@
       "dimensions": true,
       "width": 1280,
       "height": 900,
-      "changed": 676190,
-      "ratio": 0.5869704861111111,
-      "meanDelta": 53.387046875
+      "changed": 9197,
+      "ratio": 0.007983506944444444,
+      "meanDelta": 0.9907647569444444
     },
     {
       "device": "tablet-portrait",
@@ -109,9 +123,9 @@
       "dimensions": true,
       "width": 768,
       "height": 1024,
-      "changed": 376624,
-      "ratio": 0.4789021809895833,
-      "meanDelta": 43.19746017456055
+      "changed": 7900,
+      "ratio": 0.010045369466145834,
+      "meanDelta": 1.2551294962565105
     },
     {
       "device": "tablet-portrait",
@@ -120,9 +134,9 @@
       "dimensions": true,
       "width": 768,
       "height": 1024,
-      "changed": 378004,
-      "ratio": 0.4806569417317708,
-      "meanDelta": 43.699462890625
+      "changed": 7900,
+      "ratio": 0.010045369466145834,
+      "meanDelta": 1.2551549275716145
     },
     {
       "device": "tablet-portrait",
@@ -131,9 +145,9 @@
       "dimensions": true,
       "width": 768,
       "height": 1024,
-      "changed": 370143,
-      "ratio": 0.4706611633300781,
-      "meanDelta": 42.67292022705078
+      "changed": 8635,
+      "ratio": 0.010979970296223959,
+      "meanDelta": 1.4051551818847656
     },
     {
       "device": "mobile",
@@ -142,9 +156,9 @@
       "dimensions": true,
       "width": 390,
       "height": 844,
-      "changed": 145013,
-      "ratio": 0.44055474541256534,
-      "meanDelta": 44.791985660469074
+      "changed": 5257,
+      "ratio": 0.015970956373799975,
+      "meanDelta": 1.9039828654757565
     },
     {
       "device": "mobile",
@@ -153,9 +167,9 @@
       "dimensions": true,
       "width": 390,
       "height": 844,
-      "changed": 146088,
-      "ratio": 0.44382063434196134,
-      "meanDelta": 45.718544173046546
+      "changed": 5253,
+      "ratio": 0.01595880422894641,
+      "meanDelta": 1.896943735569328
     },
     {
       "device": "mobile",
@@ -164,11 +178,279 @@
       "dimensions": true,
       "width": 390,
       "height": 844,
-      "changed": 144404,
-      "ratio": 0.4387045813586098,
-      "meanDelta": 45.19630878600073
+      "changed": 5681,
+      "ratio": 0.01725908372827804,
+      "meanDelta": 2.039473204520598
     }
   ],
+  "files": [
+    {
+      "file": "desktop-idle.png",
+      "sha256": "e22ebaccd1872f4f1b5ef14590a9fc1f7f98cfd1441bef732820f8dead197d1b",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "desktop-warning.png",
+      "sha256": "ce1295d0ae5ea15fd94924950880831aed924ae50e66e9b7ff1970b8cbadc9bd",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "desktop-ready.png",
+      "sha256": "275522ca7040aba6373893ba9321a0f9d9df82631c12e4bb28d2c4afbee2145d",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "tablet-portrait-idle.png",
+      "sha256": "467e3d72b02de4d0ca6282f147ff0f731ecb4b7e4944de5c164f54b2eafdbf04",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "tablet-portrait-warning.png",
+      "sha256": "e88fa9c0edca19e96ef23d8fb17a76600eab98f677390ea22a1770ff7323e70b",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "tablet-portrait-ready.png",
+      "sha256": "28262140556cf427020eb97e4ae6ac0db86aeaba1222199b9bb4279466dcecec",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "mobile-idle.png",
+      "sha256": "9086cd247c65b5447c32909bc7fb8ce9a0bd068e98348b914d01fd3a48e1b7bf",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "mobile-warning.png",
+      "sha256": "a33fb704d8f8be1d66155eb12f2ab983c2db9fa234f7c5bbcf3b149954080c3a",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "mobile-ready.png",
+      "sha256": "7054a5e0bb3d8e2de886209082b9845c40b983d70b957afcb31fb4e6c0e77f33",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "supplementalReview": {
+    "completedAt": "2026-12-02T05:19:23+00:00",
+    "storyboard": {
+      "file": "docs/mind-your-jems/reference-storyboard.png",
+      "sha256": "f35262ced037cded7f3123b247faf78d68f0a344a7186eabf28cb8d9d411021b",
+      "width": 1672,
+      "height": 941
+    },
+    "additionalCaptures": [
+      {
+        "file": "desktop-mining.png",
+        "sha256": "a13fedce2228944ee0a2ee4d35ca8da6c55caf660f5bc66c555a676498991b12",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-banked.png",
+        "sha256": "0e5fa8ce5eb0e3714cb2a3450b2bcdd68025556808a1fd91de958afb8442f868",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-holding.png",
+        "sha256": "dd7747c25469b47f59168ebec69d42651ed1d2bf8cdbe3595f1fb48b46d70f16",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-shaking.png",
+        "sha256": "cec13cea332b6c8120c1317b0da85cc5673a589d891f99f7e71eff0985a286ac",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-slipping.png",
+        "sha256": "bad0c65dffc510b3f50f8b95ac556e4b67af3d199802bce2ba284202228e14aa",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-retry.png",
+        "sha256": "670dbf02c0f1658a35121b49098b9aa743f85b3012d5481f4628f97ce5a2e4bd",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-milestone.png",
+        "sha256": "21d54ec919c4962c27e2954104648bec176e2712ba2620ffb349bf863481d3b7",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-level-two.png",
+        "sha256": "ce2b9cd8dde5812566588b90f85a89ad7395b8ea7f61c659c27d3708fa30f3e6",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-help.png",
+        "sha256": "33705aa6e619abd9dd469442e29a49ce826e978696747e7f054661abfc87e6b0",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "desktop-ready-menu.png",
+        "sha256": "fe5862853097cdf5fbb3b5eb799763f5612850a77c7cc3b6533a1edc5d1865f6",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "file": "mobile-small-idle.png",
+        "sha256": "22b5ba6f31d8b9dbe60c45dab39bb6c1f0ab08409f730337d70e5a249e44c4ae",
+        "width": 360,
+        "height": 640
+      },
+      {
+        "file": "mobile-small-warning.png",
+        "sha256": "e55a6250dfbcbff331dbda6a851fa81fd05ad6e79d331618346909c8b9a4b7a5",
+        "width": 360,
+        "height": 640
+      },
+      {
+        "file": "mobile-small-ready.png",
+        "sha256": "537c262004f06ecc652ade2346c2c06c689abfc40571d09ae05df297f435195a",
+        "width": 360,
+        "height": 640
+      },
+      {
+        "file": "mobile-small-help.png",
+        "sha256": "66d295c7021b853b794de6320617a396913cd8c00d4a1ebd17150f8726a0b4ae",
+        "width": 360,
+        "height": 640
+      },
+      {
+        "file": "mobile-small-retry.png",
+        "sha256": "6d5f573378c2a1ab88231b0b7416b0beb2f51d24cccf642ac7d5c356e3dfddc0",
+        "width": 360,
+        "height": 640
+      },
+      {
+        "file": "mobile-landscape-small-idle.png",
+        "sha256": "cb69891a27cc8a17b6e05615beb482b60350d1e7013600eddc88682daaee8b7c",
+        "width": 667,
+        "height": 375
+      },
+      {
+        "file": "mobile-landscape-small-warning.png",
+        "sha256": "683f8c1ed86393872f29ac19e992a686e6cf150849b54a1d0443d89013ae2fe7",
+        "width": 667,
+        "height": 375
+      },
+      {
+        "file": "mobile-landscape-small-shaking.png",
+        "sha256": "e0d5fa655363ef1e06f5536472eac36a56f44291fefd1ae2c16a343b91e4236d",
+        "width": 667,
+        "height": 375
+      },
+      {
+        "file": "mobile-landscape-small-retry.png",
+        "sha256": "f621e7306e3808e138ca6f0a0d20827c49f539fca7bd2bad9bded12aadd38466",
+        "width": 667,
+        "height": 375
+      },
+      {
+        "file": "mobile-landscape-small-help.png",
+        "sha256": "f79e7ac7453d4b90045302994c306ba3c1422f75958eca62c7902352a85d386f",
+        "width": 667,
+        "height": 375
+      },
+      {
+        "file": "mobile-landscape-small-ready-menu.png",
+        "sha256": "c1be664005d8f83fca7c72a38d6294fd60211729aea981f4b8979326d143807a",
+        "width": 667,
+        "height": 375
+      },
+      {
+        "file": "tablet-landscape-idle.png",
+        "sha256": "d4b5633a4648991e16c9611e785538a19134710bdb5ee5dccace9ae88edcac77",
+        "width": 1024,
+        "height": 768
+      },
+      {
+        "file": "tablet-landscape-help.png",
+        "sha256": "b618a4000b9606ef651601f383b23bb5bf0eb144685c2ad2869c764771deb1c1",
+        "width": 1024,
+        "height": 768
+      },
+      {
+        "file": "mobile-help.png",
+        "sha256": "d0396a3d79d6e2e13455d7d0f21c3ca50e7d7e44b7bd46afd95dd8269a53d545",
+        "width": 390,
+        "height": 844
+      },
+      {
+        "file": "mobile-milestone.png",
+        "sha256": "9d75715be9a6da92eb47064aa9f45bc0e9d52daff41143ef5dd4d7129ad7dff4",
+        "width": 390,
+        "height": 844
+      },
+      {
+        "file": "mobile-level-two.png",
+        "sha256": "178794e7f7e7f9e3556e4c4c9046bfa97090244be6113d8bab62c1a514864638",
+        "width": 390,
+        "height": 844
+      },
+      {
+        "file": "mobile-motion-shaking.png",
+        "sha256": "993c57c440cbc021370539775f88db59d1526b1d1c7bcb3a909a24dfb0adb3a1",
+        "width": 390,
+        "height": 844
+      }
+    ],
+    "captureGrouping": {
+      "desktop gameplay": [
+        "desktop-mining.png",
+        "desktop-banked.png",
+        "desktop-holding.png",
+        "desktop-shaking.png",
+        "desktop-slipping.png",
+        "desktop-retry.png"
+      ],
+      "desktop progression and tools": [
+        "desktop-milestone.png",
+        "desktop-level-two.png",
+        "desktop-help.png",
+        "desktop-ready-menu.png"
+      ],
+      "narrow portrait 360x640": [
+        "mobile-small-idle.png",
+        "mobile-small-warning.png",
+        "mobile-small-ready.png",
+        "mobile-small-help.png",
+        "mobile-small-retry.png"
+      ],
+      "short landscape 667x375": [
+        "mobile-landscape-small-idle.png",
+        "mobile-landscape-small-warning.png",
+        "mobile-landscape-small-shaking.png",
+        "mobile-landscape-small-retry.png",
+        "mobile-landscape-small-help.png",
+        "mobile-landscape-small-ready-menu.png"
+      ],
+      "other tablet and phone layouts": [
+        "tablet-landscape-idle.png",
+        "tablet-landscape-help.png",
+        "mobile-help.png",
+        "mobile-milestone.png",
+        "mobile-level-two.png",
+        "mobile-motion-shaking.png"
+      ]
+    }
+  },
   "video": {
     "file": "mind-your-jems-gameplay.webm",
     "viewport": {
@@ -177,65 +459,300 @@
     },
     "motion": "normal",
     "source": "real browser movement, collection, bank, held spill, unheld fall and retry; mocked build statuses",
-    "sha256": "eadbc5b4c7a6b1fd03194f7447263bdc1430f225b70f90f97b8b22e6fd89890b",
-    "durationSeconds": 42.16,
+    "sha256": "0e1ed6f63190560dff7c01e7aeb6c4d1cf9b634b1623966ef2d5025903f9e5f0",
+    "durationSeconds": 42.84,
     "framesPerSecond": 25,
-    "sizeBytes": 4346502
-  },
-  "files": [
-    {
-      "file": "desktop-idle.png",
-      "sha256": "53148e5299dc84777663af9130ca69042850b294c5a44b24711191322c73b0fe",
-      "width": 1280,
-      "height": 900
-    },
-    {
-      "file": "desktop-warning.png",
-      "sha256": "efb0500dd36eaeb69c606e743382f5944fcc88733aa2a67c1148fb662af09388",
-      "width": 1280,
-      "height": 900
-    },
-    {
-      "file": "desktop-ready.png",
-      "sha256": "2ee09516b8a38b9e3e996f80cdfb0a5d6e2b420d5947c645430764a10d98765c",
-      "width": 1280,
-      "height": 900
-    },
-    {
-      "file": "tablet-portrait-idle.png",
-      "sha256": "d2d4fa9b2a77a64c873d52aa86bee975a0c6e01e09f3f78b7d4ed3d8ad514c6e",
-      "width": 768,
-      "height": 1024
-    },
-    {
-      "file": "tablet-portrait-warning.png",
-      "sha256": "21ea800507950b91452c1669815b6e456be62d7876d965088e57ffb23f0309fb",
-      "width": 768,
-      "height": 1024
-    },
-    {
-      "file": "tablet-portrait-ready.png",
-      "sha256": "917d2e8930514b62e809e7e7526652d7fa00c7f34cd7e7b9ce3a627b89e8481d",
-      "width": 768,
-      "height": 1024
-    },
-    {
-      "file": "mobile-idle.png",
-      "sha256": "b9ffd4e897878105f8e1abbb6d060458c851f5715167961d6583cca4163360cd",
-      "width": 390,
-      "height": 844
-    },
-    {
-      "file": "mobile-warning.png",
-      "sha256": "66a8ad204623dd3bc0cbd1297eb79c7ab5657abe43687d7faa60ba77db96256e",
-      "width": 390,
-      "height": 844
-    },
-    {
-      "file": "mobile-ready.png",
-      "sha256": "57a05940cc50b86754e720962831833958f08fc462879ccf8908c42b57dcaf64",
-      "width": 390,
-      "height": 844
-    }
-  ]
+    "sizeBytes": 4247657,
+    "sampling": "Frames decoded from the unchanged verified hosted recording. Every two seconds from 0 through 42, supplemented every 0.4s from 20 through 24 and every 0.2s from 39 through 42.8; duplicate times removed. Derived frame file names below identify local review evidence, not additional hosted captures.",
+    "sampleFrames": [
+      {
+        "file": "motion-review/frame-001.png",
+        "frameIndex": 0,
+        "seconds": 0.0,
+        "sha256": "0062b54b6d974dbc9a21344b38a33f5fd85c27b9c8fb9bde5a0274c51677cfa1"
+      },
+      {
+        "file": "motion-review/frame-002.png",
+        "frameIndex": 50,
+        "seconds": 2.0,
+        "sha256": "b54d842a235058176484265618cc6dda59d4dac574e1b5859392c32d118c2ea8"
+      },
+      {
+        "file": "motion-review/frame-003.png",
+        "frameIndex": 100,
+        "seconds": 4.0,
+        "sha256": "988114f32059fe6a992e28ede5ffd4a34eff923f77f5ecfb07018e8c5b010dad"
+      },
+      {
+        "file": "motion-review/frame-004.png",
+        "frameIndex": 150,
+        "seconds": 6.0,
+        "sha256": "7f0e14f436ae81d4ae17a26b7b48ad32758b995f3c3dfb09992094f9d9d92519"
+      },
+      {
+        "file": "motion-review/frame-005.png",
+        "frameIndex": 200,
+        "seconds": 8.0,
+        "sha256": "3bb0d90c147d15bfe1b70e20476bfd3422e6d5824bcca3e90415920f081aa7ab"
+      },
+      {
+        "file": "motion-review/frame-006.png",
+        "frameIndex": 250,
+        "seconds": 10.0,
+        "sha256": "aa2c6b28b14d5aeeb67771c1d7cc84249e46960952ea63f81ad2c76cf9c85ce2"
+      },
+      {
+        "file": "motion-review/frame-007.png",
+        "frameIndex": 300,
+        "seconds": 12.0,
+        "sha256": "0af2ad474f7f7dc085801e6b438e7d2d34e14829f6a402171f3ea66c3a1005d8"
+      },
+      {
+        "file": "motion-review/frame-008.png",
+        "frameIndex": 350,
+        "seconds": 14.0,
+        "sha256": "bbe4e2743226c4f9265c6cef088148c45f8cf42961aba97f31e11ac120cc6dd3"
+      },
+      {
+        "file": "motion-review/frame-009.png",
+        "frameIndex": 400,
+        "seconds": 16.0,
+        "sha256": "4d0519808a2d78530a7dc4267cb8e0e66e54d9dd00789aa018db4022e3872b0b"
+      },
+      {
+        "file": "motion-review/frame-010.png",
+        "frameIndex": 450,
+        "seconds": 18.0,
+        "sha256": "0fa315004889b57320b3d2cdb7b2d1a2c80e10bdb0df159a0057c146abad70a8"
+      },
+      {
+        "file": "motion-review/frame-011.png",
+        "frameIndex": 500,
+        "seconds": 20.0,
+        "sha256": "8066d5c5f7e7632bc67b2cb9f214838e694fb996b998285001f4a728e85b676e"
+      },
+      {
+        "file": "motion-review/frame-012.png",
+        "frameIndex": 510,
+        "seconds": 20.4,
+        "sha256": "2a3f9d9c5f111e33f1a40d1a05234c8a8c74d3c0d7668499035c60fd9dae4426"
+      },
+      {
+        "file": "motion-review/frame-013.png",
+        "frameIndex": 520,
+        "seconds": 20.8,
+        "sha256": "025efc77437ecd77c44cdc87d6464de26d48e43dfe8fdb3772611960c1eb7ff0"
+      },
+      {
+        "file": "motion-review/frame-014.png",
+        "frameIndex": 530,
+        "seconds": 21.2,
+        "sha256": "0cf95848940b4a4a7dcb18bb96343138e0bcfc3ce2bc9d23d3d0818a92dcf103"
+      },
+      {
+        "file": "motion-review/frame-015.png",
+        "frameIndex": 540,
+        "seconds": 21.6,
+        "sha256": "abfb3dbc551adc5b014e92047c674fb157af58a67c6bbed4c2f214cb1b0c7241"
+      },
+      {
+        "file": "motion-review/frame-016.png",
+        "frameIndex": 550,
+        "seconds": 22.0,
+        "sha256": "42678f777a773ebca29f1ac63fea72ac2cca746e7bda5392c22c1219e253782d"
+      },
+      {
+        "file": "motion-review/frame-017.png",
+        "frameIndex": 560,
+        "seconds": 22.4,
+        "sha256": "ddb3201e7d24d20aebbf0ca8bb3baea5056bd441bcef0d693ef51a6aad6f87f8"
+      },
+      {
+        "file": "motion-review/frame-018.png",
+        "frameIndex": 570,
+        "seconds": 22.8,
+        "sha256": "b2ab84c843feb6c9c86259434b8bc2e60586b033d9baddb833979e815fd5bae2"
+      },
+      {
+        "file": "motion-review/frame-019.png",
+        "frameIndex": 580,
+        "seconds": 23.2,
+        "sha256": "7e810969b2b98e9b832217ff9b2488205fcf035b80c31c330b2b6273431b212b"
+      },
+      {
+        "file": "motion-review/frame-020.png",
+        "frameIndex": 590,
+        "seconds": 23.6,
+        "sha256": "80c507aa832f00f84f21047fe64331cb704debbbfc56c0390981f0b656565b5c"
+      },
+      {
+        "file": "motion-review/frame-021.png",
+        "frameIndex": 600,
+        "seconds": 24.0,
+        "sha256": "9de1f8af4e0a6b6a0c7680a218174058b265f965df8a1b4451b8c45265715db6"
+      },
+      {
+        "file": "motion-review/frame-022.png",
+        "frameIndex": 650,
+        "seconds": 26.0,
+        "sha256": "490ee8977198db88a723c1530dd47274616f89bea4382f8001453ba188a768ee"
+      },
+      {
+        "file": "motion-review/frame-023.png",
+        "frameIndex": 700,
+        "seconds": 28.0,
+        "sha256": "f99c07cbe0f9cbb700a02adbfde471f21915a83dca1154d82716fb7942e2448f"
+      },
+      {
+        "file": "motion-review/frame-024.png",
+        "frameIndex": 750,
+        "seconds": 30.0,
+        "sha256": "c5eda829a3da2cbffe479890b0fdd6cb3b09d2ddba0c431a06f291ba1f4dffd7"
+      },
+      {
+        "file": "motion-review/frame-025.png",
+        "frameIndex": 800,
+        "seconds": 32.0,
+        "sha256": "ababf842fbbce778b9691a34c815b9e7fa1033c49330a52de83c62278b4f08c9"
+      },
+      {
+        "file": "motion-review/frame-026.png",
+        "frameIndex": 850,
+        "seconds": 34.0,
+        "sha256": "eff7d73eecf6711e66980b465df01994e76f955af93b96ed94e2c9a59f598d07"
+      },
+      {
+        "file": "motion-review/frame-027.png",
+        "frameIndex": 900,
+        "seconds": 36.0,
+        "sha256": "1c6385e805190f51eebf6d48b2f76a18419a284a742785919bf10ddf83b62f27"
+      },
+      {
+        "file": "motion-review/frame-028.png",
+        "frameIndex": 950,
+        "seconds": 38.0,
+        "sha256": "d791d26b4aefb6e6c70344437838dd1f7afecd291d07db0a85fcf956938879a3"
+      },
+      {
+        "file": "motion-review/frame-029.png",
+        "frameIndex": 975,
+        "seconds": 39.0,
+        "sha256": "91a4a9317973fc9cbc718bb1f02893f26818c3b739b75ddb0e09dc0c6dea6644"
+      },
+      {
+        "file": "motion-review/frame-030.png",
+        "frameIndex": 980,
+        "seconds": 39.2,
+        "sha256": "485d54a6f094e83468207182b0990d48ebc99a446d1fd8d76d32bc0a59815a1d"
+      },
+      {
+        "file": "motion-review/frame-031.png",
+        "frameIndex": 985,
+        "seconds": 39.4,
+        "sha256": "27dc9ed598913f0930626f8291a1504eccb4fb0b7409cb4ed1ac841772a9e6c9"
+      },
+      {
+        "file": "motion-review/frame-032.png",
+        "frameIndex": 990,
+        "seconds": 39.6,
+        "sha256": "a9434810412c9aef98e2ae06fc2b7a2854d48dba623cfd1564ba0878c58f2d21"
+      },
+      {
+        "file": "motion-review/frame-033.png",
+        "frameIndex": 995,
+        "seconds": 39.8,
+        "sha256": "33703e38801d1f1c16afb1e0bc69dee0df9cee9eee24023550899a5d7d869954"
+      },
+      {
+        "file": "motion-review/frame-034.png",
+        "frameIndex": 1000,
+        "seconds": 40.0,
+        "sha256": "7f3ded287d7fb4cc82397b06ae9cce850d133edb68a1ec44cba2c82a256eeb34"
+      },
+      {
+        "file": "motion-review/frame-035.png",
+        "frameIndex": 1005,
+        "seconds": 40.2,
+        "sha256": "bdd87145e73d080d48104350e49d4543a2e5e8433c2efa596feb9ed6b961a5a4"
+      },
+      {
+        "file": "motion-review/frame-036.png",
+        "frameIndex": 1010,
+        "seconds": 40.4,
+        "sha256": "ef5cee462c8f395f1f08e296efaadf859cdbfffeedb09e373a7538ad1d3fbd04"
+      },
+      {
+        "file": "motion-review/frame-037.png",
+        "frameIndex": 1015,
+        "seconds": 40.6,
+        "sha256": "7f8af4eba923809014e4ea7f96d73dda3363407b1f24d6dcbaeaaa8db203602a"
+      },
+      {
+        "file": "motion-review/frame-038.png",
+        "frameIndex": 1020,
+        "seconds": 40.8,
+        "sha256": "5441eda2d699ef0107166e01dde80bab54659b3eecbcc9ba806125557ff05738"
+      },
+      {
+        "file": "motion-review/frame-039.png",
+        "frameIndex": 1025,
+        "seconds": 41.0,
+        "sha256": "0184ab465068511527f9602626b6eee56045cb309f05835e0ff1c4700d730066"
+      },
+      {
+        "file": "motion-review/frame-040.png",
+        "frameIndex": 1030,
+        "seconds": 41.2,
+        "sha256": "3e90049f30916adeedbd64bd7e45402a5d19a3953638d94fb5a8ff52c5cdaf21"
+      },
+      {
+        "file": "motion-review/frame-041.png",
+        "frameIndex": 1035,
+        "seconds": 41.4,
+        "sha256": "ef71efb05265d5156087aa4e0d0b9bf9bb4f2e19d2bc8ebee067f382e2eb3f6d"
+      },
+      {
+        "file": "motion-review/frame-042.png",
+        "frameIndex": 1040,
+        "seconds": 41.6,
+        "sha256": "7475f2709707fe19c9d5cd774123fae65abfae0c8b51dca4fa17546dec363b51"
+      },
+      {
+        "file": "motion-review/frame-043.png",
+        "frameIndex": 1045,
+        "seconds": 41.8,
+        "sha256": "1c9ccf2af5a1b6031b2fb39095a385b0e8128fb84c4d5d9d18f6b0f329aed094"
+      },
+      {
+        "file": "motion-review/frame-044.png",
+        "frameIndex": 1050,
+        "seconds": 42.0,
+        "sha256": "826c9cac9b8455973c0c2c1f40251474c0c4ded3f6d02e1b22c996cd8c5cb0e3"
+      },
+      {
+        "file": "motion-review/frame-045.png",
+        "frameIndex": 1055,
+        "seconds": 42.2,
+        "sha256": "4540c987d9cee4127b83fd63e7d769d2ddb3c37a3acdbed587ae2df2af27d51c"
+      },
+      {
+        "file": "motion-review/frame-046.png",
+        "frameIndex": 1060,
+        "seconds": 42.4,
+        "sha256": "5068c855f7f8249ba51f0ecd98c7faff1d76fb87c92cbc124bea8d625b991391"
+      },
+      {
+        "file": "motion-review/frame-047.png",
+        "frameIndex": 1065,
+        "seconds": 42.6,
+        "sha256": "2cd0fe5b5b2481853a549ab87a2d7ccfa9776d9b2872c191073bfc8e96f90aec"
+      },
+      {
+        "file": "motion-review/frame-048.png",
+        "frameIndex": 1070,
+        "seconds": 42.8,
+        "sha256": "41db61cb73ab21ab75b3a9a3b1523213bbb60bc2102f8c30ed320108a4af90f8"
+      }
+    ]
+  }
 }

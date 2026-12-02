@@ -294,11 +294,15 @@ async function nativeNavigation(journey,device,review){
  assert.equal(await page.locator('#game-mount').evaluate(node=>node.inert),true);
  const checkpoint=await journey.snapshot();await journey.advance(2000);
  assert.deepEqual(await journey.snapshot(),checkpoint,'host learning freezes native gameplay');
+ const workspace=page.locator('#stage-overlay .learning-workspace');
+ await journey.activate(workspace.locator('.workspace-help-menu > summary'));
  await journey.activate(page.locator('#studioFullScreen'));
  assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),attempt,'fullscreen preserves the same learning attempt');
  assert.equal(await page.locator('#game-mount').evaluate(node=>node.inert),true,'fullscreen cannot release the learning pause');
  await review.capture(page,arcade,device.name,'host-learning');
- await journey.leave();
+ await journey.releaseInputs();
+ await journey.activate(workspace.locator('[data-action="leave-game"]'));
+ await arcade.waitFor({state:'hidden'});
  assert.equal(await page.evaluate(()=>FG.learning.active),false,'visible My Games exit can leave learning without answering');
  assert.equal(await page.locator('#page-studio-library').isVisible(),true);await assertScrollRestored(journey);
  assert.equal(await page.evaluate(()=>document.documentElement.style.overflow),'');

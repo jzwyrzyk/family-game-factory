@@ -8,6 +8,23 @@ Use a clear heading, the object being chosen and a short action label. Add one s
 
 Keep the actual question, necessary passage or diagram, answer controls, useful status, and optional help. Parent-level assessment explanations belong in Grown-ups. For example, listening support must still be recorded correctly without placing an explanation of independent-reading evidence beside the child's Read this to me button. Longer directions can live behind clearly named Help or More controls. Real errors and recovery actions must remain visible and understandable.
 
+The owner's December 1 review reaffirmed the minimum necessary default. A math question that can be answered with a number starts with its question, number entry and answer action; optional models and the on-screen keypad start collapsed. A representation needed to understand or answer the authored question remains visible, including early-learning pictures. Revealing a tool stays within the same attempt and records the representation actually shown. Optional Practice visibly offers Math and English at the parent's selected grade, and a child can leave or switch subjects without submitting an answer. Interrupted work must not become an incorrect answer or a completed activity. Required in-game checkpoints retain their separate navigation rules.
+
+### Show the least needed, then reveal more
+
+The [December 1 mobile refinement](../decisions/2026-12-01-progressive-child-interface.md) applies this hierarchy throughout the child experience. The header shows the current explorer's full name and selected character. Open that control to switch explorers; close it on selection, navigation, outside click or Escape. Grade and difficulty live in **For parents → Learning & play → Learning settings**, not the ordinary child menu.
+
+Use one recognizable blue-to-purple primary action for the immediate task, consistent white secondary actions and quiet optional controls. Share Nunito labels, readable type, borders and touch targets through the design-system action layer. Preserve meaningful selected-answer colors and specialist game or drawing controls. My Art starts with **Draw here**; **Add a picture** reveals upload/camera and **More art options** reveals collection management. Saving keeps Done primary and Make it move secondary.
+
+Math and English put the task before its supplementary tools. Keep the number answer and Check answer together; use a single Help disclosure for hints, examples and supplementary directions. Keep a necessary passage, picture, audio delivery choice or genuine error visible. English keeps its useful Read with me action and only shows Undo/Clear when there is work to revise. Disclosing a tray is not evidence of receiving a hint. A native game's active checkpoint uses the learning workspace's exit and help instead of repeating the game toolbar above the question; fullscreen remains available inside Help.
+
+Prevent selection and browser callouts on control labels, and suppress context menus on held native game buttons. A long press, cancellation, release outside a button and a fresh press must produce the correct game consequences. Do not disable ordinary passage selection, editable text, scrolling or browser zoom to fix a control.
+
+### Ordinary saved-game editing
+
+Ordinary saved-game editing follows the same hierarchy as fitted play. Keep short **Play**, contextual **Keep**, **Help** and **More** actions; **Game** and **My ideas** provide the visible panel choice on phone and desktop. The selected task owns the primary treatment: Keep for an unkept candidate, Play for the ordinary game panel, and the existing conversation actions while working on an idea. The existing More disclosure contains Tests & versions, artwork, separate-scene tools, Done for now and saved-version details. Keep real save errors visible outside that disclosure and retain the existing guarded return paths. The early learner's compact navigation label remains **Create**; the full grown-up instruction belongs in the hero, menu and handoff.
+
+
 ### Creation is a guided conversation
 
 The owner's [creation refinement and November 21 clarification](../decisions/2026-11-20-guided-chat-creation.md) make the ordinary new-game screen **a conversation coach, one input and useful action buttons**. The coach responds to what the child actually says and asks one useful open question when more understanding is needed. The child supplies the creative answer through typing or reviewed dictation. Do not offer suggested-answer chips, a menu of feelings or styles, or a **Choose the rest** shortcut. Buttons support actions such as Send, Speak and the eventual explicit Build; they do not supply the child's game design.
@@ -32,7 +49,7 @@ Inspect text inside a scaled canvas as well as DOM text. Supply readable scene s
 
 ## Drawing after the tablet trial
 
-The [November 29 drawing decision](../decisions/2026-11-29-tablet-drawing.md) makes **Draw → Save → Done** complete. Show Draw, Erase, Fill, five sizes and one color set; disclose shapes, stamps and detailed options when chosen. Save and Undo are clear actions. Support pinch/two-finger navigation and zoom buttons. After saving, show the picture and Done/Make it move without the library banner and technical metadata. Background correction and moving parts remain optional. The [drawing contract](../drawings/TABLET_DRAWING.md) covers touch cancellation, simple hinges, automatic cleanup and the premature full-page bug.
+The [November 29 drawing decision](../decisions/2026-11-29-tablet-drawing.md) makes **Draw → Save → Done** complete. Show Draw, Erase, Fill, five sizes and one color set; disclose shapes, stamps and detailed options when chosen. Save and Undo are clear actions. Support pinch/two-finger navigation and zoom buttons. After saving, show the picture, with Done and Keep drawing together immediately below it for editable pictures, without the library banner and technical metadata. Make it move, background correction and moving parts remain optional. The December 1 continuation correction keeps reopening failures beside the action and preserves the exact original. The [drawing contract](../drawings/TABLET_DRAWING.md) covers touch cancellation, simple hinges, automatic cleanup and the premature full-page bug.
 
 ## Readability holds on phones
 

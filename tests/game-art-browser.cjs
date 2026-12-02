@@ -26,7 +26,7 @@ async function main(){
     if(req.url().endsWith('/factory-config.json'))return route.fulfill({json:{version:1,mode:'unavailable'}});
     return route.continue();
   });
-  await page.goto(base+'?art=1');await page.locator('#artUploadButton').waitFor();
+  await page.goto(base+'?art=1');await page.locator('#artDrawButton').waitFor();
   const choose=async(name,role,upload=true)=>{
     if(upload)await page.setInputFiles('#artUpload',{name:name+'.png',mimeType:'image/png',buffer:fs.readFileSync(path.join(__dirname,'game-art',name+'.png'))});
     else await page.locator('#artGrid .art-card').filter({has:page.getByText(name,{exact:true})}).click();
@@ -50,7 +50,7 @@ async function main(){
   };
   const picker=async()=>{
     const more=page.locator('#studioExtraTools').locator('..');if(!await page.locator('#studioUseDrawing').isVisible())await more.locator(':scope > summary').click();
-    await page.click('#studioUseDrawing');await page.locator('#artUploadButton').waitFor();
+    await page.click('#studioUseDrawing');await page.locator('#artDrawButton').waitFor();
   };
   const session=()=>page.evaluate(()=>window.FG.studio.exportNotebook().sessions.find(s=>s.gameArt));
   await choose('rocket','player');

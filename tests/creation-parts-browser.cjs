@@ -155,7 +155,7 @@ async function ready(page){await page.waitForFunction(()=>window.FG?.creation?.o
     await page.locator('#creationHome').click();await openRetainedGame(page,'dragon');
     const gameSession=await page.evaluate(()=>{const n=FG.studio.exportNotebook();return n.sessions.find(s=>s.id===n.active[FG.store.current().id]);});
     const gameBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem('family-game-factory-workspace-v2')));
-    if(!await page.locator('#studioMakeScene').isVisible())await page.locator('#studioChange').click();
+    if(!await page.locator('#studioMakeScene').isVisible())await page.locator('#studioMore > summary').click();
     await page.locator('#studioMakeScene').click();await page.locator('#creationWorkspace').waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>FG.creation.scene().provenance.sourceSessionId),gameSession.id);
     await page.locator('#creationAddActor').click();

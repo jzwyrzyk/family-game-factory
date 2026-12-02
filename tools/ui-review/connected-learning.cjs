@@ -130,6 +130,7 @@ async function artworkIdentities(frame) {
         await redo.press('Space');
         assert.equal(await hasInk(), true, 'Redo restores the dot');
       } else {
+        await dialog.locator('.workspace-help-menu > summary').click();
         const directions = dialog.getByRole('button', {
           name: 'Hear directions',
           exact: true,
@@ -141,6 +142,9 @@ async function artworkIdentities(frame) {
       await page
         .locator('#appFrame')
         .screenshot({ path: path.join(output, subject + '-activity.png') });
+      if(!await dialog.locator('.workspace-help-menu').evaluate(menu=>menu.open)){
+        await dialog.locator('.workspace-help-menu > summary').click();
+      }
       await dialog.locator('[data-action="show-solution"]').click();
       await dialog.locator('[data-action="continue-supported"]').click();
       await app.waitForFunction(

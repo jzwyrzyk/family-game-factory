@@ -42,6 +42,13 @@ Junkyard Rally introduces throttle and brake before more demanding terrain. Conf
 
 Coordinates in the native physical games are metres, positive x to the right, positive y down, with radians increasing clockwise on canvas. Rendering chooses its own pixels-per-metre scale. Physics advances at 1/60 second. The display interpolates from previous to current transforms; display refresh does not multiply speed. A long stall is capped rather than producing a burst of hundreds of catch-up updates. Focus loss clears controls and resets the clock accumulator.
 
+Native controls also own the browser gesture used to operate them. The shared
+runtime policy suppresses text selection, drag images and long-press context
+menus on game buttons only, including retained shadow-root controls. Instructions
+and editable fields remain selectable. Held buttons retain pointer capture and
+release/cancel behavior; a secondary pointer button cannot start a drive or move.
+See the [fitted-play touch contract](homepage/PLAY_VIEW.md#touch-controls-own-their-gestures).
+
 The initial implementation pins Planck 1.4.2, including the isolated sandbox package. This release fits the existing Node 22 CI environment. Choosing it reflects the need for wheel joints, contacts, constraints and a small JavaScript deployment. This branch does not assert a measured speed ranking against Rapier, Matter, Phaser or Godot.
 
 The physical arcade is client-side and needs no inference during play. Vector art and procedural audio avoid sprite downloads, audio licensing dependencies and per-play server work. The game clock exposes frame intervals and dropped time for diagnostics; these are not a measurement of CPU execution time or input-to-photon latency. The separate benchmark reports simulation CPU time and explicitly identifies its host environment.

@@ -112,9 +112,27 @@ const fs=require('node:fs');
    await root.getByRole('combobox',{name:'Choose a trail'}).selectOption('meadow');
    if(mobile){
     const pedal=root.locator('[data-pedal=go]');await pedal.scrollIntoViewIfNeeded();const r=await pedal.boundingBox(),client=await context.newCDPSession(page);
+    await pedal.click({button:'right'});
+    assert.equal((await snapshot()).state.mode,'ready','a context-menu pointer does not start driving');
+    assert.equal((await snapshot()).state.inputActive,0);
+    const gestures=await pedal.evaluate(button=>{
+     const text=button.querySelector('span')||button;
+     const menu=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,composed:true});text.dispatchEvent(menu);
+     const selection=new Event('selectstart',{bubbles:true,cancelable:true,composed:true});text.dispatchEvent(selection);
+     return {menu:menu.defaultPrevented,selection:selection.defaultPrevented,userSelect:getComputedStyle(text).userSelect,touchAction:getComputedStyle(button).touchAction};
+    });
+    assert.deepEqual(gestures,{menu:true,selection:true,userSelect:'none',touchAction:'none'},'a held pedal owns its gesture instead of opening copy-text controls');
+    assert.equal(await root.locator('.q-mission-copy').evaluate(copy=>{const event=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,composed:true});copy.dispatchEvent(event);return event.defaultPrevented;}),false,'ordinary game instructions retain their context menu');
     await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]});
-    await page.clock.runFor(800);assert.ok((await snapshot()).state.distance>.3);
+    await page.waitForTimeout(700);await page.clock.runFor(1200);assert.ok((await snapshot()).state.distance>.3,'a real prolonged touch moves the vehicle');
+    assert.equal(await page.evaluate(()=>getSelection().toString()),'','holding Go does not select its label');
     await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});assert.equal((await snapshot()).state.inputActive,0,'touch cancellation releases the motor');
+    await button('Try again').click();
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]});
+    await page.clock.runFor(600);assert.ok((await snapshot()).state.distance>.15,'another touch works after cancellation');
+    await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:r.x+r.width/2,y:r.y-25}]});
+    assert.equal((await snapshot()).state.inputActive,1,'the held pedal retains pointer capture outside its label');
+    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});assert.equal((await snapshot()).state.inputActive,0,'release outside the pedal cannot leave the motor held');
     await button('Try again').click();
    }
    await button('Let’s drive').click();await page.keyboard.down('ArrowRight');await page.clock.runFor(12000);await page.keyboard.up('ArrowRight');

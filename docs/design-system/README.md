@@ -20,23 +20,34 @@ If feedback applies to every header or control, change its shared implementation
 | Production export | Contract and consumers |
 | --- | --- |
 | `createCollectionHeader` / `createCollectionPage` | Existing or new collection page, live heading/description/back/progress elements. Shared width, edge and header. Journey, My Pals, Gems, Powers, My Creations, Notifications. Retains IDs, focusability and callbacks. |
-| `createPageHeader` | Narrow presentation primitive used by the template. Legacy `brand/page-header` delegates to the template for active-branch compatibility. |
+| `createPageHeader` | Narrow presentation primitive used by the template. Collection back actions share a 48px target so heading baselines stay aligned across feature action adapters. Legacy `brand/page-header` delegates to the template for active-branch compatibility. |
 | `createDashboardCard` | One native button, artwork slot and live detail text. Journey and the gallery use the same implementation. |
 | `createDestinationCard` | Native illustrated navigation card; existing Home and Powers consumers. Host owns its route and supplied image. |
 | `createContextNavigation` | Named navigation group with current-page indication; Journey sections. These are navigation buttons, not fake ARIA tabs. |
-| `createAction` | Native button, explicit label, optional icon, three presentation variants. Legacy class adapter preserves Pals, Rewards, Notifications and Parent treatments while eliminating duplicate button construction. It never starts automatic asynchronous work or invents loading state. Full visual action consolidation remains pending. |
+| `createAction` | Native button, explicit label, optional icon, three presentation variants. Standard Pals, Rewards, Notifications, Parent and Art controls map to shared primary/secondary/quiet roles while retaining guarded callbacks. Standard legacy Studio/Creation/button aliases share the same typography, targets and border rules. Specialist portraits, destination cards and answer states retain their own presentation. It never starts automatic asynchronous work or invents loading state. |
 | `containDialogFocus` | Visible/enabled-control keyboard containment with disposal. The current Menu owns open/dismiss, scroll restoration, route guards and narration; the utility owns traversal only. |
 | `hostArtworkPath` | Approved host illustrations already used by Home/Powers. Paths/provenance remain distinct from images. No new artwork or approval is inferred. |
 
 Retain `brand/icons`, `brand/maker-identity`, `pals/catalog`, `pals/presentation-image`, speech/read-aloud controls and the feature asset registries. Pal selection, same-form fallback, transparency masks, source hashes, original drawings and earned ownership remain authoritative there. Presentation must not resolve private artwork by bypassing those owners.
 
-Creative Studio destination examples use `creativeStudioTile`, including the
-gallery and Practice links; its larger introduction and open-scene starter use
-`creativeStudio`. `gemChest` identifies the gems-in-a-box experiment. The former
-generic workbench is retired from this registry. `blocks` remains the existing
-Math/English Practice destination art, with no role as a Creative Studio cover.
+The [December 1 action hierarchy](../decisions/2026-12-01-progressive-child-interface.md) uses `--jems-action-gradient` for the immediate task, with common white secondary and quiet optional controls. Standard child actions use Nunito at least 18px and 48px targets. Home's Invent a game and My Art's Draw here share the same gradient and 20px action label. Save/Done is the primary in the drawing task/result; optional reuse remains secondary. Explicit role adapters avoid turning a Pal portrait or large navigation card into a conventional button. Native button/disclosure labels suppress selection/callouts, while held native gameplay controls own their stricter pointer and context-menu handling. This is a shared action migration, not a claim that all feature templates or specialized styles have been consolidated.
+
+Creative Studio destinations use the dedicated connected-arrow `creativeStudioTile`,
+including the gallery and Practice's creative activity links. Math/English Practice
+uses `practiceTile`, the paired `1 + 1` / `Aa` learning mark. Keep these compact
+symbols distinct from the large `creativeStudio` dragon-and-code introduction and
+open-scene starter. `creativeStudioIntro` retains the first exercise background;
+`gemChest` identifies the gems-in-a-box experiment. Generic `blocks` remains a
+compatibility entry, with no role as a Practice or Creative Studio destination.
+Resolve the two thumbnails through this registry rather than adding page-specific
+copies or shrinking a hero illustration. The [feature thumbnail contract](../brand/README.md#feature-thumbnails)
+records the assets and review status. This asset change uses the existing destination
+component and does not create another button style or alter the #281 action hierarchy.
 
 ## Assemble a page
+
+The ordinary Studio game workspace is a feature-owned composition of these same actions. Its scoped `src/studio/workspace.css` uses the shared font, target, radius and spacing tokens; it does not define another palette or action component. Short Play/Keep/Help/More labels and Game/My ideas navigation replace competing defaults. Optional game/scene/art administration stays in the existing More control. Fitted play and new-idea conversation are deliberately outside this ordinary-layout scope.
+
 
 ```ts
 import {createCollectionPage} from '../../design-system/templates/collection';

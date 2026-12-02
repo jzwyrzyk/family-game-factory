@@ -66,7 +66,7 @@ body.studio-review #page-studio .studio-send-row :is(#studioMic, #studioPrivateM
  border-radius: 13px; box-shadow: none !important; white-space: normal;
 }
 body.studio-review #page-studio .studio-send-row :is(#studioMic, #studioPrivateMic) { grid-column: 1; color: #4b297a; background: #f4edfc; border: 1px solid #bfa6df; }
-body.studio-review #page-studio .studio-send-row #studioTalk { grid-column: 2; color: #fff; background: #4e33a0; border-color: #4e33a0; }
+body.studio-review #page-studio .studio-send-row #studioTalk { grid-column: 2; color: var(--jems-color-surface); background: var(--jems-action-gradient); border-color: var(--jems-action-blue); }
 body.studio-review #page-studio .studio-send-row #studioSend {
  grid-column: 1 / -1; justify-self: stretch; width: 100%; min-height: 52px;
  color: #fff !important; background: #0b1e3b !important; border: 2px solid #0b1e3b !important;

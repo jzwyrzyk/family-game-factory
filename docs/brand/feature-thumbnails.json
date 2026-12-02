@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "date": "2026-12-01",
+  "timeZone": "America/New_York",
+  "status": "candidate-owner-visual-review-pending",
+  "integration": {
+    "selectedPR": 281,
+    "branch": "fix/clearer-practice-and-drawing",
+    "dependency": "ee8b746e2db9331454f6796a60e95a3aa35bb98a",
+    "scope": "Asset-only supplement to the existing shared button and progressive disclosure work."
+  },
+  "method": "Built-in image_gen generation; Practice received a cleanup edit. Deterministic resize and lossless WebP export preserve the chosen artwork and alpha.",
+  "assets": [
+    {
+      "key": "creativeStudioTile",
+      "path": "public/art/creative-studio/create-thumbnail-v1.webp",
+      "sourceName": "exec-1ed3be9f-2f56-42ed-b94a-215aaef587fc.png",
+      "prompt": "Use case: logo-brand. Asset type: production feature thumbnail, compact standalone icon for Creative Studio / Create inside the children's app jems. Create ONE single, beautifully crisp, deliberately designed icon on genuinely transparent background. SUBJECT: exactly TWO connected coding command pieces: left piece royal GEM BLUE #2E6BFF with a large WHITE RIGHT-POINTING arrow; right piece SPARK PURPLE #8B5CF6 with a large WHITE UP-POINTING arrow. The two rounded-square pieces have one simple, readable interlocking tab between them, and sit in a compact friendly slightly rising arrangement. Both white arrow glyphs must be very thick, immediately recognizable, one continuous shape each. Make this a purpose-designed compact symbol, like professionally drawn vector-style editorial icon art; front facing, mostly flat matte shapes with just a very subtle cut-paper edge and tiny edge depth. Shape simplicity is paramount: no scenery, dragon, characters, cubes, LEGO, toy bricks, glossy plastic, floating decorative shapes, stars, gems, pencil, screen, frame, badge, pedestal, outer rounded-square app icon container, captions, letters, logos or watermark. This should feel human-designed and precise, not generic busy AI art. Entire mark with transparent breathing space of approximately 7% on each side; the two-piece assembly fills the remaining square canvas and is readable when reduced to 56x56 pixels. Keep edges clean and uniform, bright pure white arrows with generous internal space, no complicated shading, no gradients, no hard cast shadow or fuzzy halo. Exactly one two-piece symbol, no variations or sheet. Transparent background; high resolution square image.",
+      "referenceImages": [],
+      "approval": "pending",
+      "source": {
+        "sha256": "6704fbcdc5e62ab6d13e48b7785959078814cb6ff51890b673e42309c54aadec",
+        "width": 1254,
+        "height": 1254
+      },
+      "export": {
+        "sha256": "09cde0e11f0744f2ba42470652850f8de288ec6d5de0d772be707f3cdd8ca5fb",
+        "width": 256,
+        "height": 256,
+        "bytes": 22000,
+        "format": "lossless WebP",
+        "hasAlpha": true
+      }
+    },
+    {
+      "key": "practiceTile",
+      "path": "public/art/practice/practice-thumbnail-v1.webp",
+      "sourceName": "exec-242e9703-9105-487e-9edd-e908eac18b95.png",
+      "prompt": "Use case: logo-brand. Asset type: production feature thumbnail, compact standalone icon for Practice inside the children's app jems. Create ONE single carefully designed clean educational mark, on genuinely transparent background. SUBJECT: two broad, flat, overlapping paper practice cards in a compact square arrangement. The upper/front card is a horizontal royal GEM BLUE #2E6BFF rectangle with gently rounded corners and the large thick WHITE exact math expression '1 + 1' (one space each side of plus), completely visible and perfectly readable. Below it and slightly to the right, a SPARK PURPLE #8B5CF6 flat card displays the large thick WHITE exact letters 'Aa', completely visible. The two readable areas must NOT overlap or obscure any glyph; only a small part of blank card margins overlap, forming one tidy connected composition. At 56x56 pixels the math and letters must remain clear. The math and letters ARE the whole idea; two subjects, Math and English. Broad shapes, thick simple round geometric glyphs, no fine lines. Match professionally designed vector-like editorial icon art: front facing, flat matte paper, barely perceptible cut-paper edge, clean geometric forms. No cube geometry, no 3D toy blocks, no LEGO, no book detail, no pencil, no additional symbol, no equals sign, no answer, no tick, no star, no spark, no gem, no face, no characters, no gradients, no glossy material, no artificial glows, no scenery, no overall background plaque, no outer app-icon frame, no labels 'Math' or 'Practice', no logo or watermark. Palette only the blue and purple cards and white glyphs. Whole assembly fills the square canvas within approximately 7% transparent breathing space. Clear edges, precise spacing and elegant minimal design. Exactly one icon composition, no sheets or alternative versions. Transparent background; high resolution square image.",
+      "cleanupPrompt": "Precise production cleanup of this SAME Practice feature icon. Preserve exactly the two connected/overlapping flat cards, blue upper card with the exact white expression '1 + 1' and purple lower card with the exact white letters 'Aa', all glyphs clearly visible. Cleanly remove absolutely ALL stray blue/purple/magenta pixels, noise, detached pigment and edge dust, especially the big splatter below the purple card and spots on both sides. All space OUTSIDE the two simple card shapes must be entirely empty genuine transparent alpha, with absolutely no shadow, texture, glow, fringe or colored residue. Make outlines smooth crisp precise geometric edges. Solid uniform royal blue #2E6BFF and solid uniform purple #8B5CF6 and uniform white typography; no gradients or shading. Preserve friendly thick lettering, exact content and spacing and relative subject arrangement. Whole clean mark centered in a square, consistent 6% transparent padding, no excess margins. Final output one clean production icon, no other objects, labels, captions, ornament or backdrop.",
+      "referenceImages": [
+        "exec-ca760843-1b46-4d8d-a22e-ef5f495b9b29.png"
+      ],
+      "approval": "pending",
+      "source": {
+        "sha256": "4b9ba1ef4831cf635697ddb16dcd94eef88fea5a78229790ece38916b5fd979d",
+        "width": 1254,
+        "height": 1254
+      },
+      "export": {
+        "sha256": "dad237fc695b2fda2c9be1613dfc95ec2ad467f3d663e39a898fe0d40f340dcf",
+        "width": 256,
+        "height": 256,
+        "bytes": 27894,
+        "format": "lossless WebP",
+        "hasAlpha": true
+      }
+    }
+  ],
+  "retained": {
+    "creativeStudio": "public/art/creative-studio/scene-and-code-v1.webp",
+    "creativeStudioIntro": "public/art/creative-studio/intro-backdrop-v1.webp"
+  },
+  "consumerRules": {
+    "sourceOfTruth": "src/design-system/artwork.ts",
+    "decorativeAlt": "",
+    "visibleLabels": "Live destination text",
+    "compact": "Use dedicated symbols, not scaled hero scenes.",
+    "buttons": "Existing PR #281 shared action roles and styles."
+  }
+}

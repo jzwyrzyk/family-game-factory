@@ -8,7 +8,7 @@ export interface ActionOptions {
   icon?: IconName;
   onPress?: () => void;
   disabled?: boolean;
-  /** Compatibility adapter: existing feature styles retain their exact treatment. */
+  /** Specialist card/tool layouts can retain their own feature classes. */
   className?: string;
 }
 /** Native keyboard/touch behavior. No automatic retries, saves, or async authority. */

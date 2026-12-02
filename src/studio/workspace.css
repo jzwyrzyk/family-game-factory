@@ -1,0 +1,71 @@
+@import '../design-system/tokens.css';
+
+/* Ordinary saved-game editing uses the same action roles as fitted play.
+   The feature owns its layout; tokens and native action presentation are shared.
+   New-game conversation and active gameplay retain their focused layouts. */
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) > .studio-heading {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: center; gap: var(--jems-space-3); margin: 0 0 var(--jems-space-3);
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-title-wrap {
+  grid-column: auto; grid-row: auto; min-width: 0;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-title-wrap h1 {
+  margin: 0; font-size: 22px; line-height: 1.25;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) > .studio-topbar {
+  display: block; margin-bottom: var(--jems-space-3);
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-actions {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: stretch; gap: var(--jems-space-2); width: 100%;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-actions > :is(button, details) {
+  min-width: 0; order: 0;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) #studioChange {
+  display: none;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-actions:has(#studioKeep:not([hidden])) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) :is(.studio-back, .studio-actions button, .studio-actions summary, .studio-mobile-tabs button, #studioDoneForNow, #studioBackWorking) {
+  min-height: var(--jems-target-primary); box-sizing: border-box;
+  font: 800 var(--jems-child-label)/1.3 var(--jems-round);
+  padding: var(--jems-space-3); border-radius: var(--jems-radius-control);
+  overflow-wrap: normal;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-actions > button {
+  white-space: nowrap;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-more > summary {
+  justify-content: center; height: 100%;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-more-actions {
+  min-width: 0; width: min(360px, calc(100vw - 32px));
+  max-height: min(60dvh, 560px); overflow-y: auto; overscroll-behavior: contain;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-more-actions :is(button, summary) {
+  width: 100%; white-space: normal; text-align: left;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) :is(.studio-version, .studio-storage, .studio-status, .studio-footnote, .studio-preview-notice) {
+  font-size: var(--jems-child-label); line-height: 1.4; white-space: normal;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-status:empty {
+  display: none;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-more-actions #studioDoneForNow {
+  margin: 0;
+}
+body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-mobile-tabs {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 420px;
+}
+@media (max-width: 640px) {
+  body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-actions:has(#studioKeep:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.studio-review #page-studio:not(.studio-play-mode):not(.studio-creating) .studio-preview-notice {
+    flex-direction: column; align-items: stretch;
+  }
+}

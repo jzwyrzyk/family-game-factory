@@ -11,9 +11,19 @@ const output = path.resolve('test-results/tablet-art-journey');
 const browserOptions = {headless:true, executablePath:process.env.CHROMIUM_PATH, args:['--no-sandbox']};
 const pixel = (canvas,x,y) => canvas.evaluate((c,[x,y])=>Array.from(c.getContext('2d').getImageData(x,y,1,1).data),[x,y]);
 const savedControlsInView = page => page.waitForFunction(()=>{
-  const done=document.querySelector('[data-art-done]'),move=document.querySelector('.art-kept-options #artEditMovement');
-  return [done,move].every(button=>{if(!button)return false;const r=button.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;});
+  const done=document.querySelector('[data-art-done]'),move=document.querySelector('.art-kept-options #artEditMovement'),keep=document.querySelector('.art-kept-options #artKeepDrawing');
+  return [done,move,keep].every(button=>{if(!button)return false;const r=button.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;});
 },undefined,{timeout:5000});
+
+const keptPicture=(page,id)=>page.evaluate(id=>new Promise((resolve,reject)=>{
+  const request=indexedDB.open('family-private-drawings-v1');
+  request.onerror=()=>reject(request.error);
+  request.onsuccess=()=>{
+    const db=request.result,read=db.transaction('drawings').objectStore('drawings').get(id);
+    read.onerror=()=>{db.close();reject(read.error);};
+    read.onsuccess=()=>{db.close();const image=read.result;resolve({...image,bytes:Array.from(new Uint8Array(image.bytes)),preview:undefined});};
+  };
+}),id);
 
 async function touchAt(page,canvas,x,y) {
   await canvas.scrollIntoViewIfNeeded();
@@ -294,6 +304,9 @@ async function visibleJourney(browser) {
     await kept.waitFor({state:'visible'});
     assert.equal(await kept.getByRole('button',{name:'Make it move',exact:true}).isVisible(),true);
     assert.equal(await kept.locator('[data-art-done]').isVisible(),true);
+    const keepDrawing=kept.getByRole('button',{name:'Keep drawing',exact:true});
+    assert.equal(await keepDrawing.isVisible(),true,'continuing the drawing is available without opening More choices');
+    assert.equal(await page.locator('#artDetails .art-more-choices').evaluate(details=>details.open),false);
     assert.equal(await kept.locator('input[type=number]').count(),0,'Save does not require numeric rig settings');
     await savedControlsInView(page);
     const savedLayout=await page.locator('#artDetails').evaluate(pane=>{
@@ -306,6 +319,17 @@ async function visibleJourney(browser) {
     await page.setViewportSize({width:820,height:1180});
     await savedControlsInView(page);
     await page.screenshot({path:path.join(output,'saved-drawing-tablet-portrait.png')});
+
+    const originalId=await page.locator('#artDetails').getAttribute('data-drawing-id'),original=await keptPicture(page,originalId);
+    await keepDrawing.tap();await draw.waitFor({state:'visible'});
+    await touchAt(page,paper,700,120);
+    await draw.locator('[data-save]').tap();await draw.waitFor({state:'detached'});
+    await kept.waitFor({state:'visible'});
+    const revisionId=await page.locator('#artDetails').getAttribute('data-drawing-id'),revision=await keptPicture(page,revisionId);
+    assert.notEqual(revisionId,originalId,'continuing creates a separate kept revision');
+    assert.equal(revision.sourceId,originalId);
+    assert.equal(revision.sourceSha256,original.sha256);
+    assert.deepEqual(await keptPicture(page,originalId),original,'the original pixels and ownership stay unchanged');
     await kept.getByRole('button',{name:'Make it move',exact:true}).click();
     const parts=page.locator('dialog.child-parts');await parts.waitFor({state:'visible'});
     assert.equal(await parts.locator('input[type=number]').count(),0,'the saved-page action opens the simple parts editor');
@@ -313,6 +337,10 @@ async function visibleJourney(browser) {
     await kept.locator('[data-art-done]').click();await kept.waitFor({state:'hidden'});
     assert.equal(await page.locator('dialog[open]').count(),0,'Done completes the journey without movement setup');
     assert.equal(await page.locator('#artDrawButton').isVisible(),true,'Done returns to the usable art library');
+    await page.locator('[data-art-id="'+revisionId+'"]').click();
+    await page.getByRole('button',{name:'Keep drawing',exact:true}).tap();await draw.waitFor({state:'visible'});
+    await draw.locator('[data-exit]').tap();await draw.waitFor({state:'detached'});
+    assert.deepEqual(await keptPicture(page,originalId),original,'opening the saved revision leaves the first drawing intact');
 
     const fixture=await page.evaluate(()=>{
       const canvas=document.createElement('canvas');canvas.width=300;canvas.height=240;
@@ -335,7 +363,7 @@ async function visibleJourney(browser) {
     assert.deepEqual(restored,[255,255,255,255],'Undo cleanup returns the saved original in the real child flow');
     await kept.locator('[data-art-done]').click();
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
-    console.log('PASS tablet art: actual Draw → Save → Done and uploaded paper → automatic cleanup → Undo cleanup');
+    console.log('PASS tablet art: visible Keep drawing, touch Save → reopen → edit → Save → reopen with unchanged original, Done and uploaded paper → automatic cleanup → Undo cleanup');
   } finally {await context.close();await new Promise(resolve=>server.close(resolve));}
 }
 

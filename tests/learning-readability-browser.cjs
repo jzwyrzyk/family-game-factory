@@ -73,6 +73,7 @@ async function checkpointFixture(page) {
 }
 
 async function finishWithHelp(page, selector) {
+  await page.locator(`${selector} .workspace-help-menu > summary`).click();
   await page.locator(`${selector} [data-action="show-solution"]`).click();
   await page.locator(`${selector} [data-action="continue-supported"]`).click();
   await page.waitForFunction(() => !FG.learning.active);
@@ -104,6 +105,7 @@ async function journey(browser, base, device, viewport) {
     assert.ok(exitBounds.y >= 0 && exitBounds.y + exitBounds.height <= viewport.height, 'the initial exit is in view');
     await page.screenshot({ path: `test-results/learning-readable-native-language-${device}.png`, fullPage: false });
     const attempt = await page.evaluate(() => FG.learning.activeAttemptId);
+    await page.locator(`${language} .workspace-help-menu > summary`).click();
     await page.locator(`${language} [data-action="hint"]`).click();
     await assertTextContrast(page, `${language} .language-hint h3, ${language} .language-hint p`, `${device} English hint`);
     await page.screenshot({ path: `test-results/learning-readable-language-hint-${device}.png`, fullPage: false });
@@ -135,6 +137,7 @@ async function journey(browser, base, device, viewport) {
     await openWorkshop(page);
     await checkpointFixture(page);
     await inspectActivity(page, math, `${device} native Math`);
+    await page.locator(`${math} .workspace-help-menu > summary`).click();
     await page.locator(`${math} [data-action="hint"]`).click();
     await assertTextContrast(page, `${math} .math-hint h3, ${math} .math-hint p`, `${device} Math hint`);
     await page.screenshot({ path: `test-results/learning-readable-native-math-${device}.png`, fullPage: false });

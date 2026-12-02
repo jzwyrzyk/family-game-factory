@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateItem, legacyFactItem } from '../src/learning/content';
 import { SKILLS } from '../src/learning/curriculum';
 import { beginAttempt, canAsk, didAsk, ensureLearning, evidenceState, finishAttempt, profileGrade, report,
-  selectItem, submitAnswer, useHint, validateLearning } from '../src/learning/engine';
+  selectItem, submitAnswer, useHint, useVisualModel, validateLearning } from '../src/learning/engine';
 import { createMathAdapter } from '../src/learning/adapter';
 import type { Grade, LearnerProfile, MathItem, Representation } from '../src/learning/types';
 
@@ -15,6 +15,33 @@ const fact = (id = 'mul:8x7', representation: Representation = 'symbolic') => {
   const base = legacyFactItem(id)!;
   return generateItem(base.skillId, { factId: id, representation, random: () => 0.2 });
 };
+test('model disclosure records visual work on the same open attempt without an answer or hint',()=>{
+  const p=learner(),original=fact(),attempt=beginAttempt(p,original,{now:T});
+  assert.equal(attempt.item.representation,'symbolic');
+  useVisualModel(p,attempt.id);useVisualModel(p,attempt.id);
+  assert.equal(ensureLearning(p).attempts.length,1);
+  assert.equal(attempt.item.representation,'visual');
+  assert.equal(attempt.item.id,original.id);
+  assert.equal(attempt.answers.length,0);assert.equal(attempt.hintLevel,0);
+  submitAnswer(p,attempt.id,String(original.answer),T+500);
+  assert.deepEqual(ensureLearning(p).facts['mul:8x7'].independentForms,['visual']);
+  const snapshot=JSON.stringify(attempt);useVisualModel(p,attempt.id);assert.equal(JSON.stringify(attempt),snapshot);
+  assert.equal(validateLearning(p.learning),true);
+});
+test('opening a model after an error preserves a no-fact item evidence identity',()=>{
+  const p=learner(4),item=generateItem('g2-length',{representation:'symbolic',random:()=>.3});
+  assert.equal(item.factId,undefined);
+  const attempt=beginAttempt(p,item,{now:T});
+  submitAnswer(p,attempt.id,String(Number(item.answer)+1),T+100);
+  useVisualModel(p,attempt.id);
+  submitAnswer(p,attempt.id,String(item.answer),T+500);
+  const state=ensureLearning(p),summary=state.facts[item.id];
+  assert.equal(attempt.item.id,item.id);assert.equal(state.attempts.length,1);
+  assert.equal(attempt.answers.length,2);assert.equal(attempt.independent,false);
+  assert.equal(summary.presentations,1);assert.equal(summary.submissions,2);assert.equal(summary.completed,1);
+  assert.equal(state.facts[item.id+':constructed'],undefined);
+  assert.equal(validateLearning(p.learning),true);
+});
 function answer(p: LearnerProfile, item: MathItem, now = T, sessionId = `test-${now}`) {
   const attempt = beginAttempt(p, item, { now, sessionId, gameId: 'dragon', versionId: 'test-a' });
   submitAnswer(p, attempt.id, String(item.answer), now + 500);

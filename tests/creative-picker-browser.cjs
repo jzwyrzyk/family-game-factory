@@ -1,3 +1,4 @@
+const {openArtLibraryOptions}=require('./art-ui.cjs');
 /* Real My Art and scene journeys, synthetic drawings only. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -36,6 +37,7 @@ const {openArtMore}=require('./art-ui.cjs');
     await page.getByRole('combobox',{name:'Artwork collection'}).selectOption('prop');
     await page.getByRole('button',{name:'Save details'}).click();
     await page.waitForFunction(()=>document.querySelector('#artStatus').textContent.includes('details saved'));
+    await openArtLibraryOptions(page);
     await page.locator('#artBrowseAssets').click();
     const picker=page.locator('#page-art-studio dialog[open]');
     await picker.getByRole('searchbox').fill('pebble');

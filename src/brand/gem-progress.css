@@ -31,7 +31,7 @@ body.studio-review #page-studio-library .studio-home-intro p{margin:14px 0 0;fon
 body.studio-review #page-studio-library .studio-home-action{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px}
 body.studio-review #page-studio-library .studio-make-tile{display:flex;width:auto;max-width:100%;min-height:57px;padding:12px 17px;gap:10px;border-radius:15px}
 body.studio-review #page-studio-library .studio-make-tile .studio-make-icon{display:none}
-body.studio-review #page-studio-library .studio-make-tile .studio-make-copy strong{font-size:16px}
+body.studio-review #page-studio-library .studio-make-tile .studio-make-copy strong{font-size:var(--jems-child-body)}
 body.studio-review #page-studio-library .studio-make-tile small{display:none}
 body.studio-review #page-studio-library .studio-hero-sparkles{display:none}
 body.studio-review #page-studio-library .studio-creation-note:empty{display:none}
@@ -62,7 +62,7 @@ body.studio-review #page-studio-library .studio-home-action .studio-creation-not
  body.studio-review #page-studio-library .studio-home-intro p{font-size:12px;margin-top:10px;max-width:260px}
  body.studio-review #page-studio-library .studio-home-action{grid-column:1;grid-row:2;width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
  body.studio-review #page-studio-library .studio-make-tile{min-height:47px;padding:10px 12px}
- body.studio-review #page-studio-library .studio-make-tile .studio-make-copy strong{font-size:13px}
+ body.studio-review #page-studio-library .studio-make-tile .studio-make-copy strong{font-size:var(--jems-child-body)}
  body.studio-review #page-studio-library .studio-make-arrow{font-size:19px}
  body.studio-review #page-studio-library .studio-home-action .studio-creation-note{font-size:10px;max-width:170px}
  body.studio-review #page-studio-library .studio-home-hero::before{background-image:linear-gradient(180deg,#fff 2%,#ffffffb5 35%,transparent 75%),var(--journey-world);background-position:center,right bottom}

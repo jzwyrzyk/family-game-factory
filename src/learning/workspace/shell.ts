@@ -32,8 +32,9 @@ export function createLearningWorkspace(options: LearningWorkspaceOptions) {
 
   const header = element('div', 'workspace-header');
   if (options.onLeave) {
-    const leave = element('button', 'workspace-leave ' + subject + '-leave');
+    const leave = element('button', 'jems-action workspace-leave ' + subject + '-leave');
     leave.type = 'button';
+    leave.dataset.variant = 'quiet';
     leave.dataset.action = 'leave-game';
     setIconLabel(leave, 'arrow', options.leaveLabel ?? 'Back to Games', 'jems-icon--back');
     leave.addEventListener('click', options.onLeave, {signal: options.signal});
@@ -61,6 +62,13 @@ export function createLearningWorkspace(options: LearningWorkspaceOptions) {
   feedback.setAttribute('aria-live', 'polite');
   feedback.setAttribute('aria-atomic', 'true');
   const footer = element('div', 'workspace-footer');
+  const helpMenu = element('details', 'workspace-help-menu');
+  const helpSummary = element('summary', 'jems-action');
+  helpSummary.dataset.variant = 'quiet';
+  setIconLabel(helpSummary, 'help', 'Help');
+  const helpOptions = element('div', 'workspace-help-options');
+  helpMenu.append(helpSummary,helpOptions);
+  footer.append(helpMenu);
   const helpPanel = element('section', 'workspace-help ' + subject + '-hint');
   helpPanel.hidden = true;
   root.append(heading, header, desk, feedback, footer, helpPanel);
@@ -79,8 +87,23 @@ export function createLearningWorkspace(options: LearningWorkspaceOptions) {
     if (state === 'correct') feedback.prepend(createIcon('check'));
   }
   function setHelpState(worked: boolean) {
+    helpMenu.open = false;
     pal?.setState(worked ? 'worked' : 'hint');
   }
-  return {root, title, header, stimulus, work, footer, tools, feedback, helpPanel, connectHelp,
-    setFeedback, setHelpState, dispose};
+  function focusQuestion() {
+    if(!root.isConnected||!root.getClientRects().length)return false;
+    // A short task fits as a whole, including its exit and reader. Only long
+    // tasks should scroll directly to the question inside their actual host.
+    let available=innerHeight;
+    for(let parent=root.parentElement;parent&&parent!==document.body;parent=parent.parentElement){
+      if(/auto|scroll/.test(getComputedStyle(parent).overflowY)&&parent.clientHeight>0){
+        available=Math.min(available,parent.clientHeight);
+      }
+    }
+    const fits=root.getBoundingClientRect().height<=available;
+    (fits?root:title).scrollIntoView({block:fits?'nearest':'start',inline:'nearest',behavior:'instant'});
+    title.focus({preventScroll:true});return document.activeElement===title;
+  }
+  return {root, title, header, stimulus, work, footer, tools, feedback, helpPanel, helpMenu, helpOptions, connectHelp,
+    setFeedback, setHelpState, focusQuestion, dispose};
 }

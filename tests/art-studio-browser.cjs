@@ -1,3 +1,4 @@
+const {openArtLibraryOptions}=require('./art-ui.cjs');
 /* Real production UI with synthetic art. No cloud service or child image. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -203,6 +204,7 @@ async function noOverflow(page,label){assert.ok(await page.evaluate(()=>document
   const family=await count(page);
   assert.deepEqual(family.map(item=>item.semanticIdentity), ['Star machine', 'Star machine', 'Star machine']);
   assert.equal(family.find(item=>item.id===before.id).sha256,before.sha256);
+  await openArtLibraryOptions(page);
   await page.locator('#artSearch').fill('star machine');
   await page.waitForFunction(()=>document.querySelectorAll('.art-card').length===3 && document.getElementById('artGrid').getAttribute('aria-busy')!=='true');
   await page.locator('#artSearch').fill('');
@@ -217,7 +219,7 @@ async function noOverflow(page,label){assert.ok(await page.evaluate(()=>document
   assert.ok(await page.evaluate(()=>window.FG.creation.scene().actors[0].assetId.startsWith('art:rig:')),'the scene uses the selected saved character cutout');
   await page.waitForFunction(()=>document.querySelector('#creationActors canvas'));await page.screenshot({path:path.join(output,'my-art-in-create-and-code.png'),fullPage:true});
   await navigate(page,'#studioNavHome');await page.locator('#studioArt').click();await page.locator('[data-category="all"]').click();
-  await page.locator('.art-library-more summary').click();const download=page.waitForEvent('download');await page.locator('#artExport').click();const artifact=await download;assert.equal(artifact.suggestedFilename(),'my-jems-art.json');const artBundle=JSON.parse(fs.readFileSync(await artifact.path(),'utf8'));assert.equal(artBundle.drawings.length,7);assert.equal(artBundle.drawings.filter(item=>!item.sourceId).length,3,'export includes all three exact uploaded originals');assert.ok(artBundle.rigs.length>=1);
+  await openArtLibraryOptions(page);const download=page.waitForEvent('download');await page.locator('#artExport').click();const artifact=await download;assert.equal(artifact.suggestedFilename(),'my-jems-art.json');const artBundle=JSON.parse(fs.readFileSync(await artifact.path(),'utf8'));assert.equal(artBundle.drawings.length,7);assert.equal(artBundle.drawings.filter(item=>!item.sourceId).length,3,'export includes all three exact uploaded originals');assert.ok(artBundle.rigs.length>=1);
   await page.locator('.art-library-more summary').click();
   await page.setViewportSize({width:390,height:844});await noOverflow(page,'390px library');const closeIcon=await page.getByRole('button',{name:'Close artwork details'}).locator('svg').boundingBox();assert.ok(closeIcon.width>=16&&closeIcon.height>=16,'icon-only close remains visible');await page.screenshot({path:path.join(output,'art-library-phone.png'),fullPage:true});
   await page.setViewportSize({width:320,height:740});await noOverflow(page,'320px library');

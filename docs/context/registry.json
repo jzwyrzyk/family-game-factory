@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T18:28:11.790Z",
-      "sourceDigest": "31941a89e42e1e402dd9a6b4b38950561815462caf0c3965ddcc85c972c023f4",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The repair keeps drawing ownership, explicit Save, immutable originals and the existing download contract.",
+      "reviewedAt": "2026-12-02T04:22:42.735Z",
+      "sourceDigest": "7b1c1c0968636593ce752602ea20665c036b740d699492eefb0ff550e2d50ae7",
+      "reviewOutcome": "updated",
+      "reviewReason": "Documented the ordinary saved-game composition and compact early navigation in architecture and the progressive child-interface decision; ownership, learning and provider boundaries remain unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -348,6 +348,7 @@
       ],
       "sources": [
         "src/main.ts",
+        "src/vite-env.d.ts",
         "src/style.css",
         "src/offline.ts",
         "src/legacy/**",
@@ -366,10 +367,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T12:35:32.623Z",
-      "sourceDigest": "e7cd3d4683f3094d936beff1302c74b563a33b8b1bfd4d0a401c6f2fa9a7da64",
+      "reviewedAt": "2026-12-02T04:22:43.065Z",
+      "sourceDigest": "560b5b96d1889d7e0842042c5643df366a46ac3e559d068426d5785b5746feb3",
       "reviewOutcome": "updated",
-      "reviewReason": "The parent screen now distinguishes a confirmed inactive device session from an unavailable connection and gives the corresponding recovery or retry action.",
+      "reviewReason": "Documented short shared actions, Game/My ideas navigation, optional More tools and visible save errors for ordinary editing, alongside the integrated thumbnail review.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -484,10 +485,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "3c1efa7a785bec3bc072be8f14b5ae8eb8a840e3cdb4b4d15ef68858de15af71",
-      "reviewedAt": "2026-11-30T20:03:54.551Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Document explicit focus on the first new scene after keyboard pagination and forward and backward travel among the saved scene controls.",
+      "sourceDigest": "171d3e48df2e019431825a0cbe06203bc742d7bf4a2e541023e9135a52e45da6",
+      "reviewedAt": "2026-12-02T04:22:43.842Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The scene entry moves into the existing More disclosure; guarded scene conversion, source revision identity and all interpreter/learning semantics remain unchanged. The placement is documented in Play View.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -585,10 +586,10 @@
         "docs/rewards/previews/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "9c6086b08ea638c5a633d0b3f7b994ac36c4ebd6335e8129c153ba7ad8e2ca2c",
-      "reviewedAt": "2026-11-29T03:40:08.882Z",
+      "sourceDigest": "abc6ebd3ef7a90931abf1138f1f0bef94e3d1caccd389c12b1644295d0f8c745",
+      "reviewedAt": "2026-12-02T01:32:45.280Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed guarded learning backup export/import/reset and the migrated rewards browser journey. Architecture and parent/storage contracts now distinguish recovery copies from privacy responses; reward receipts, earning rules, existing backup schema and Adult/family isolation remain unchanged.",
+      "reviewReason": "Reviewed standard reward action role mapping and Help fixture migration. Architecture documents the shared presentation adapter; earning rules, source receipts, ledger persistence, ownership and cosmetic toast suppression remain unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -667,10 +668,10 @@
         "src/archetypes/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-25T20:35:53.062Z",
-      "sourceDigest": "ba9a6743d805944944e22daec9c76063a7814ac413be0c022eaef0c5330d1fd8",
+      "reviewedAt": "2026-12-02T05:19:42.152Z",
+      "sourceDigest": "7330b8c61168cecc1b08f23a9c6b5d8e0e5289ee42c6140ab956d908f23e932d",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed test-only passive ResizeObserver diagnostics, forwarded canvas setters and untouched native lifecycle controls. Updated Play View evidence with per-document assertions and causal old-callback failure; runtime fitting and all gameplay assertions remain unchanged.",
+      "reviewReason": "Inspected all nine baseline pairs and six diffs from verified hosted source 596d9fc, plus the original storyboard, 27 additional state/layout captures and 48 sampled normal-motion frames. Only the intended shared toolbar style materially differs; source art, play area, HUD, progression, saved progress and controls remain coherent. Updated the feature guide and complete artifact/time/checksum receipt, preserved previous history and unchanged comparator tolerances, and retained the original failed conclusion and fresh hosted qualification requirement.",
       "reviewHistory": [
         {
           "sourceCommit": "5dbe8e497862c921e5eed2d075241a772df8e04f",
@@ -752,10 +753,10 @@
         "tests/theme-workspace.test.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T01:56:34.812Z",
-      "sourceDigest": "0098dfac013c0e31853e8d970ade9834a5c9f5d9e7d3a401e25541e7daef26a5",
+      "reviewedAt": "2026-12-02T01:32:46.050Z",
+      "sourceDigest": "6e12fd6cd55e7ba1874ced75afac180cde81ba4f0bb2127cd6a221383ad0e7fb",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented explicit subject entry from Practice, grade and checkpoint continuity, and narrow-screen number-line legibility.",
+      "reviewReason": "Documented text-sufficient make-ten/missing-addend routing, compact numeric responses, shared Help, essential English content and conditional editing controls. Reviewed same-attempt/assistance/focus tests and migration to the single guarded parent form.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-20T19:05:57.591Z",
@@ -1086,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T04:17:50.934Z",
-      "sourceDigest": "e2cba3ae4eb98449ce72c5049cd8af39b306d96757beae77fe6d1d9d144c40c0",
+      "reviewedAt": "2026-12-02T05:24:55.580Z",
+      "sourceDigest": "b92176e6e0063f5cf2c207acb2be1422eb96d30e231e57c30a01df872e727229",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the observed provisioning timeout and narrow signed Ubuntu archive routing. Reviewed source binding, required journey checks and negative fixtures while preserving the complete browser dependency installation and job deadline.",
+      "reviewReason": "Reviewed corrected Q2 navigation helpers, native voice option assertions and approved Mining references together with the installed controls. Evidence guides preserve first-attempt failures, exact source and full hosted qualification; no assertion inventory or threshold changed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1370,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T05:22:39.014Z",
-      "sourceDigest": "27326a855c9770d857dac399a3c711dfa104d250adcc0de9bb1e85efffb936fa",
+      "reviewedAt": "2026-12-02T05:24:56.192Z",
+      "sourceDigest": "ea23618d1a81d04f590008b2af6bab61fb3af272e6fdc2e1c15fafcad5973efa",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound the corrected collated DEV release to checkpoint d770665e and installed controls e28ea125 with exact PR, parent and tree proof. Preserved the frozen ledger, bounded registry and TEST holds, first-attempt full qualification, df96 manifest, stage approvals and recorded failures.",
+      "reviewReason": "Composed corrected checkpoint d770665e with its exact protected release controls and frozen ledger. Preserved Q2 registry policy, histories and unrelated areas while reviewing complete tree composition, DEV-only holds, first-attempt evidence and unchanged staging and approval gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1633,6 +1634,34 @@
           "sourceDigest": "5dad1ce3a18b7391780d19a2fddff607cdf0999b3dbb4b5e453800e50e2640fa",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed exact Cloud Build artifact metadata and sanitized diagnostics alongside the scoped first runtime configuration, worker App verification, and authenticated dispatcher gates."
+        },
+        {
+          "sourceCommit": "d391a0abd103158c9b54d834eea595dfa99039e7",
+          "reviewedAt": "2026-12-01T23:22:22.255Z",
+          "sourceDigest": "89ae2301dc332e1acd0a0a56ae551ad8cfa90671a8bd2d1769791e54e7d68827",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded the owner-approved drawing repair promotion, timed traffic readback for all four DEV revisions, the next release manifest, registry-reader cleanup and pending household acceptance."
+        },
+        {
+          "sourceCommit": "2d0ebe60ecb65f26e58ec282b9a8f8f08685e1a0",
+          "reviewedAt": "2026-12-01T21:19:16.840Z",
+          "sourceDigest": "ed3bcdd2dda0fb5bdf0114519d8f6ee5301667b32b883187a694ed61a1eb9ea1",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded PR281 initial and successor source/tree identities, successful successor Arcade/Early/UI/preview deployment and browser receipts, exact artifacts/digests and scoped synthetic acceptance. Preserved the initial unknown metadata failure and both trusted-device provisioning cancellations. Stable DEV promotion, integration, TEST/production, live-provider/backend, physical audio and owner acceptance remain unestablished."
+        },
+        {
+          "sourceCommit": "81e0cf0cfea4e2f3e926f344237ab254331a2f1a",
+          "reviewedAt": "2026-12-02T01:07:59.160Z",
+          "sourceDigest": "5cafe9fa876e5c366d1bb9481177a6e2c4d5aa416581bc12fd41a7f8a7baa1ba",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled current main's verified PR279 DEV drawing-reopen rollout with PR281's existing early-preview source changes. Preserved the exact deployed source and four-service traffic receipt in DELIVERY-STATE and DEV runtime updates, while keeping the feedback preview, ordinary TEST hold, future DEV image recipe and remaining acceptance separate."
+        },
+        {
+          "sourceCommit": "71b763aaadd8b695767fd88f7afd040b71684c81",
+          "reviewedAt": "2026-12-02T01:42:42.933Z",
+          "sourceDigest": "6cb820d400ff093c2436dfe8c1239d1fdc38f410d7a8b1e2719b642d14840f19",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled PR282's complete historical db130493 and 063061f private-preview receipts with current main's separately verified PR279 stable DEV promotion. Preserved both exact-source delivery review records and every earlier failure, cancellation, artifact and acceptance limit. Explicitly scoped those preview receipts away from mobile-feedback source 81e0cf0; no new hosted success, stable DEV deployment, TEST/production release or owner acceptance is claimed."
         }
       ]
     },
@@ -1656,10 +1685,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-30T01:57:32.918Z",
-      "sourceDigest": "82f12c8e49d9fbfdf1fa2c570fcb78de57da816435f914a972e3d0c58cf54059",
-      "reviewOutcome": "updated",
-      "reviewReason": "Registered and linked the tablet drawing contract and dated owner decision; preserved prior history and documentation-check behavior. Updated offline drawing review guidance to actual Save/Done and its separate private-DEV/device acceptance limits.",
+      "reviewedAt": "2026-12-02T01:32:46.834Z",
+      "sourceDigest": "6b4b35a388b8c6c7af7c32e42b90f12bf56a32282b20daa4db4dbb8ef20ec50f",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Added explicit experience ownership for src/vite-env.d.ts after moving the existing Vite ambient reference out of the deleted duplicate dialog. Existing registry maintenance, coverage and documentation policies remain accurate; new decision is routed through the decision index.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1784,10 +1813,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "0f661d1c55ced88c3aa406881aff6447765ea3504779e4bb4a67d2fd7396c544",
-      "reviewedAt": "2026-12-01T13:06:50.577Z",
+      "sourceDigest": "6cb78c12803f1998793c92d6088847aca21ff1702cac3a64c879fe26c33916dd",
+      "reviewedAt": "2026-12-02T05:16:16.883Z",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The standalone workshop fixture supplies real HTTP 401, 503 and trusted session responses. The parent experience already describes the separate live device check and passphrase and needs no behavioral update.",
+      "reviewReason": "Inspected tests/parent-center-browser.ts against the Parent progress and Parent Center contracts. This delta replaces WebKit-incompatible native option innerText assertions with exact option labels, values, disabled/selected states and the existing unavailable notice. Runtime voice handling, parent settings, profile guards, reports, exports and retained learning evidence do not change.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",
@@ -1825,10 +1854,10 @@
         "tests/problem-solving-*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "8a72a182c8e3971c30d40ee694dbfc588b6c449739e57fe3d3e8acd12bb38da0",
-      "reviewedAt": "2026-11-30T07:24:01.865Z",
+      "sourceDigest": "c43964539528525c8e97b034f7c4ff11a6c1902251049897eaeb7414bb0a8ac9",
+      "reviewedAt": "2026-12-01T20:20:58.610Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the approved Creative Studio entrance and gem-chest ready-gate thumbnail. Reviewed the practice diff: only thumbnail resolution changes; task versions, predictions, choices, rules and retained evidence are identical.",
+      "reviewReason": "Updated the shared-navigation contract and browser cases for unanswered optional Math/English exits. Interrupted source context remains in the journal with no scored observations or reward; actual completed responses and authored problem-solving evidence retain their existing interpretation.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -1893,10 +1922,10 @@
         "public/jems-pals-extra/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "93d372ec168d22127c306f8a1ac5a4285447b0b9cdc6c3e59c8a568b747be233",
-      "reviewedAt": "2026-11-26T22:12:18.465Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Original images and Pal variants match the rehearsal. Header and action consumers now share the design system.",
+      "sourceDigest": "0023d49061230912a03400251d3a7fc18cd10e3bbcfce6926313076ac977dac1",
+      "reviewedAt": "2026-12-01T20:20:59.061Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the Pal README navigation clarification and Gem Pal Studio guide. No character reference, Base/Grown form, approved image, expression, export, identity mapping or art acceptance changes; the only Pal document change describes leaving optional Practice through the existing collection route.",
       "reviewHistory": [
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
@@ -1957,10 +1986,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "585c687d69dc21acc3b703682ba7a90c7e25dcd172ebac43e999e59a6a02cf9f",
-      "reviewedAt": "2026-12-01T18:36:11.041Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "The updated draft guide covers per-mark and whole-page replay, strict pixel equality and original downloads. The same PNG module now serves the editor and isolated validator.",
+      "sourceDigest": "46390bf460c65bc230de9c78f4d4c70d7dc2eb252a7f07f35f282951ca9cdb0b",
+      "reviewedAt": "2026-12-02T04:22:44.430Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Only the existing Use my art entry placement changes for saved-game editing, with new-idea composer placement retained. Original bytes, private ownership, preparation, Keep and recovery contracts are unchanged; Play View documents the placement.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2016,10 +2045,10 @@
         "public/jems-pals-extra/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "2afcca28623722cd2763046b4e27a9c85a467d31281dae2394c500cee690087b",
-      "reviewedAt": "2026-11-30T07:24:46.425Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Current-main fixture waits for the expected Grown Navi portrait to be ready before independently decoding it. The combined integration preserves artwork, earning rules, source identity and visibility assertions; only asynchronous fixture readiness changed.",
+      "sourceDigest": "7b2460f04c16ba0b8ea7b62ed394f9e946301dd15669333b34417a1c367d0bd6",
+      "reviewedAt": "2026-12-02T01:51:48.971Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "Opened the real shared Help disclosure before the decorated Navi hint and preserved assisted-completion, reward, ownership and art checks. Reviewed the shared 48px collection back-target correction; the unchanged full 170-variant fidelity suite now passes exact header alignment and typography on four viewports.",
       "reviewHistory": [
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
@@ -2116,10 +2145,10 @@
         "docs/design-system/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "e539985d64343e7a0770d827fbb45103e397a75d370a310c8e2364374d2abf41",
-      "reviewedAt": "2026-11-30T07:29:04.929Z",
+      "sourceDigest": "922c7a4bb27e12da24453059330ae4c09b7b529eed98dc8e49f2df80674bc5d9",
+      "reviewedAt": "2026-12-02T04:22:44.751Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed Parent Center and art integration plus the shared artwork registry/gallery changes. Existing tokens and layouts remain; Creative Studio links use the approved scene-and-code illustration and the old workbench registry entry is retired. Generic blocks remain on the Math/English Practice card.",
+      "reviewReason": "Documented the ordinary workspace as a feature-owned layout using shared font, target, radius, spacing and action roles; the inventory and child interface contract reflect the short controls and disclosures.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

@@ -824,6 +824,7 @@ async function learningCompletion(journey) {
   assert.equal(await journey.page.locator('#game-mount').evaluate(node => node.inert), true, 'the host owns input during learning');
   await capture(journey.page, 'assembly-completion-host-learning');
   const activity = journey.page.locator('#native-learning-activity .math-activity');
+  await activate(journey, activity.locator('.workspace-help-menu > summary'));
   await activate(journey, activity.locator('[data-action="show-solution"]'));
   await activate(journey, activity.locator('[data-action="continue-supported"]'));
   await journey.page.clock.runFor(1000);

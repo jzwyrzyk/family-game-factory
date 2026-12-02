@@ -35,7 +35,9 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text 
   return result;
 };
 const button = (label: string, key: string, className = 'pals-button') => {
-  const result = createAction({label, className});
+  const standard = className.includes('pals-button');
+  const variant = className.includes('pals-primary') ? 'primary' : className.includes('pals-quiet') ? 'quiet' : 'secondary';
+  const result = createAction({label, className: standard ? 'jems-action ' + className : className, variant});
   result.dataset.palsFocus = key;
   return result;
 };

@@ -21,7 +21,11 @@ let sequence=0;
 const make=<K extends keyof HTMLElementTagNameMap>(tag:K,cls?:string,text?:string):HTMLElementTagNameMap[K]=>{
   const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;
 };
-const button=(text:string,cls?:string,icon?:IconName,iconClass='')=>{const b=make('button',cls,text);b.type='button';if(icon)setIconLabel(b,icon,text,iconClass);return b;};
+const button=(text:string,cls?:string,icon?:IconName,iconClass='')=>{
+  const b=make('button',['jems-action',cls].filter(Boolean).join(' '),text);b.type='button';
+  b.dataset.variant=cls?.includes('language-primary')?'primary':'secondary';
+  if(icon)setIconLabel(b,icon,text,iconClass);return b;
+};
 /** Only the host may mount an educational opportunity or record credit. */
 export function mountLanguageActivity(target:HTMLElement,options:LanguageActivityOptions) {
   const prefix='ela-'+(++sequence),mode=options.mode||options.context?.mode||'checkpoint';
@@ -69,12 +73,12 @@ export function mountLanguageActivity(target:HTMLElement,options:LanguageActivit
     text:()=>directions, label:'Hear directions',canRead:()=>!disposed&&!done&&!locked,
   });
   questionReading.element.classList.add('language-reading-row');
-  shell.header.append(questionReading.element);
+  (early?shell.header:shell.helpOptions).append(questionReading.element);
   const helpControls=make('div','language-help-controls');
   const hintButton=button('Help','language-secondary','help');
   hintButton.dataset.action='hint';
   const showButton=button('Show an example','language-secondary','book');
-  showButton.dataset.action='show-solution';helpControls.append(hintButton,showButton);shell.footer.append(helpControls);
+  showButton.dataset.action='show-solution';helpControls.append(hintButton,showButton);shell.helpOptions.append(helpControls);
   const targetReading=early?null:createReadAloudControl({
     text:()=> [item.question,item.passage,...(item.choices??[]).map(choice=>choice.label)]
       .filter(Boolean).map(part => String(part).replace(/\b(ai|ay|ee|ea|oa|oo|sh|ch|th|wh)\b/gi,
@@ -85,7 +89,7 @@ export function mountLanguageActivity(target:HTMLElement,options:LanguageActivit
   if(targetReading){
     targetReading.button.dataset.action='read-target';
     targetReading.notice.classList.add('language-reading-notice');
-    shell.footer.append(targetReading.element);
+    shell.header.append(targetReading.element);
   }
   shell.connectHelp(hintButton);
   const hintTitle=make('h3');hintTitle.id=prefix+'-hint-title';hintTitle.tabIndex=-1;
@@ -160,6 +164,7 @@ export function mountLanguageActivity(target:HTMLElement,options:LanguageActivit
     // The reviewable response is submitted directly from the visible passage.
   } else if(item.kind==='choice'&&item.choices){
     const grid=make('div','language-choice-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Choose an answer');
+    if(item.choices.every(choice=>choice.label.length<=16))grid.dataset.layout='compact';
     let slot:HTMLElement|undefined, check:HTMLButtonElement|undefined, selected='';
     if(interaction==='fill-gap'||interaction==='punctuation'){
       const text=interaction==='fill-gap'?item.passage!:item.question.split(': ').slice(1).join(': ')+'__';
@@ -220,13 +225,11 @@ export function mountLanguageActivity(target:HTMLElement,options:LanguageActivit
     });
     form.append(label,field,go);work.append(form);
   } else throw Error('Unsupported reviewed language interaction.');
-  // Focus the question, not the input: no surprise software keyboard on tablets.
-  // When My Powers opens a question below the fold, leave room for the
-  // passage or construction controls beneath it on the first screen.
-  const initialBlock = target.closest('#page-lab') && work.getBoundingClientRect().top >= innerHeight ? 'start' : 'nearest';
-  focus(title, initialBlock);
+  // Focus the question without opening the keyboard; keep the entire task in
+  // view when it fits, and the question first when its passage needs scrolling.
+  shell.focusQuestion();
   return {
-    item,attemptId:attempt.id,focus:()=>{focus(title);return true;},
+    item,attemptId:attempt.id,focus:()=>!disposed&&!done&&shell.focusQuestion(),
     dispose(reason:'interrupted'='interrupted'){
       if(disposed)return;disposed=true;
       if(timer)clearTimeout(timer);listeners.abort();

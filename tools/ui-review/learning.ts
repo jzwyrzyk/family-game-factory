@@ -51,13 +51,14 @@ export function openLearningSample(sample:LearningSample, theme:string, grade:nu
     button.click();
   };
   switch(sample.state){
-    case 'hint': action('[data-action="hint"]');break;
-    case 'worked': action('[data-action="show-solution"]');break;
+    case 'hint': action('.workspace-help-menu > summary');action('[data-action="hint"]');break;
+    case 'worked': action('.workspace-help-menu > summary');action('[data-action="show-solution"]');break;
     case 'voice': action('[data-action="read-aloud"]');break;
     case 'tools': {
       const changeEntry=target.querySelector<HTMLButtonElement>('.math-mode-tabs:not([hidden]) button');
       changeEntry?.click();
       action('.learning-scratchpad summary');
+      action('.learning-keypad summary');
       break;
     }
     case 'selected': action('[data-tile]');break;
