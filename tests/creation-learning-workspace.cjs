@@ -40,6 +40,7 @@ async function run() {
         const attemptId=await page.evaluate(()=>FG.learning.activeAttemptId);
         assert.ok(attemptId);
         assert.equal(await dialog.locator('[data-learning-theme="jems"]').count(),1);
+        await dialog.locator('.workspace-help-menu > summary').tap();
         await dialog.locator('[data-action="show-solution"]').tap();
         await dialog.locator('[data-action="continue-supported"]').tap();
         await page.waitForFunction(()=>!FG.learning.active && !document.querySelector('#creationLearning').open);

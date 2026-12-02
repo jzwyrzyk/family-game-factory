@@ -1,3 +1,4 @@
+const {openArtImports}=require('./art-ui.cjs');
 /* Synthetic local game fixture. Build the dedicated creative-art-review mode first. */
 const assert = require('node:assert/strict');
 const { mkdirSync } = require('node:fs');
@@ -29,7 +30,8 @@ async function createFixture(page) {
     return canvas.toDataURL('image/png').split(',')[1];
   });
   const chooser = page.waitForEvent('filechooser');
-  await page.locator('#artUploadButton').click();
+  await openArtImports(page);
+ await page.locator('#artUploadButton').click();
   await (await chooser).setFiles({name:'Pink pebble.png', mimeType:'image/png', buffer:Buffer.from(data,'base64')});
   await finishArtSave(page);
   return data;

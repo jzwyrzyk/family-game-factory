@@ -50,6 +50,7 @@ test('mobile reading passage: heading focused, no overflow, wrong response and g
     assert.equal(await page.locator('.language-hint').isVisible(),true);
     assert.equal((await state(page)).p.language.attempts[0].answers.length,1);
     await page.screenshot({path:'test-results/language-mobile-reading-help.png',fullPage:true});
+    await page.locator('.workspace-help-menu > summary').click();
     await page.locator('[data-action="show-solution"]').click();
     await page.locator('[data-action="continue-supported"]').click();
     const result=await state(page);
@@ -337,4 +338,54 @@ test('identical letters and words can trade locations and still submit a valid s
       assert.ok((await state(page)).results[0].independent);
     }finally{await page.close();}
   }
+});
+
+test('phone English starts with its real task and one reader; extra help does not count as assistance',async()=>{
+  for(const [width,height] of [[320,640],[390,740]] as const){
+    const item=generateLanguageItem('g1-short-i-o-u',{tier:1,random:()=>.1});
+    const page=await mount(item,{width,height});
+    try{
+      assert.equal(await page.locator('.workspace-header [data-action=read-target]').isVisible(),true);
+      assert.equal(await page.getByRole('button',{name:'Hear directions',exact:true}).isVisible(),false);
+      assert.equal(await page.locator('[data-action=hint]').isVisible(),false);
+      assert.equal(await page.locator('[data-action=show-solution]').isVisible(),false);
+      const choices=await page.locator('.language-choice').evaluateAll(nodes=>nodes.map(node=>{
+        const box=node.getBoundingClientRect();return {left:box.left,top:box.top,bottom:box.bottom};
+      }));
+      assert.ok(choices.length>1);assert.equal(choices[0].top,choices[1].top,'short words share a compact row');
+      assert.ok(choices.every(box=>box.top>=0&&box.bottom<height-44));
+      await page.screenshot({path:`test-results/language-minimal-${width}.png`,fullPage:false});
+      const help=page.locator('.workspace-help-menu > summary');
+      await help.tap();
+      assert.equal(await page.getByRole('button',{name:'Hear directions',exact:true}).isVisible(),true);
+      const before=(await state(page)).p.language.attempts[0];
+      assert.equal(before.hintDepth,0);assert.equal(before.readTargetAt,undefined);assert.equal(before.answers.length,0);
+      await help.tap();
+      await page.getByRole('button',{name:item.answer!,exact:true}).tap();
+      await page.waitForFunction(()=>(window as any).results.length===1);
+      assert.equal((await state(page)).results[0].independent,true);
+    }finally{await page.close();}
+  }
+  const item=generateLanguageItem('g3-text-evidence',{tier:1,random:()=>.99}),page=await mount(item,{width:390,height:740});
+  try{
+    assert.equal(await page.locator('.language-passage').isVisible(),true);
+    assert.equal((await page.locator('.language-story-text').textContent())?.trim(),item.passage);
+    assert.equal(await page.locator('[data-action=check-evidence]').isVisible(),true,'an essential reading passage and its answer action stay immediate');
+  }finally{await page.close();}
+});
+
+test('English editing actions appear when they can change the current construction',async()=>{
+  const item=generateLanguageItem('g1-plural-s',{tier:0,random:()=>.99}),page=await mount(item);
+  try{
+    assert.equal(await page.getByRole('button',{name:'Undo last',exact:true}).isVisible(),false);
+    assert.equal(await page.getByRole('button',{name:'Clear',exact:true}).isVisible(),false);
+    await page.locator('.language-tile').first().tap();
+    const undo=page.getByRole('button',{name:'Undo last',exact:true});
+    assert.equal(await undo.isVisible(),true);
+    assert.equal(await page.getByRole('button',{name:'Clear',exact:true}).isVisible(),true);
+    await undo.focus();await page.keyboard.press('Enter');
+    assert.equal(await undo.isVisible(),false);
+    assert.equal(await page.locator('.language-tile').first().evaluate(node=>document.activeElement===node),true);
+    assert.equal((await state(page)).p.language.attempts[0].answers.length,0);
+  }finally{await page.close();}
 });

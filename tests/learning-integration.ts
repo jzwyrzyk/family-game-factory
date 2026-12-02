@@ -48,6 +48,7 @@ function wrongAnswer(item:MathItem):string {
   return candidate;
 }
 async function finishWithHelp(page:Page) {
+  await activity(page).locator('.workspace-help-menu > summary').click();
   await activity(page).locator('[data-action="show-solution"]').click();
   await activity(page).locator('[data-action="continue-supported"]').click();
   await page.waitForFunction(()=>!window.FG.learning.active);
@@ -93,6 +94,7 @@ async function applicationJourney(browser:Browser,base:string,device:typeof devi
         skill:first.skillId,kind:first.answerKind,answer:first.answer,
         candidate:wrongAnswer(first),lastAttempt:savedWrong
       }));assert.equal(savedWrong.answers[0].correct,false);assert.equal(savedWrong.outcome,'open');
+    await activity(page).locator('.workspace-help-menu > summary').click();
     await activity(page).locator('[data-action="hint"]').click();
     const hinted=(await attempts(page)).find((a:any)=>a.id===firstId);assert.equal(hinted.hintLevel,1);
     await page.screenshot({path:`test-results/math-lab-help-${name}.png`,fullPage:true});

@@ -70,6 +70,7 @@
 .language-save-warning { padding:12px; border-radius:12px; color:#753816; background:#fff1dc; }
 @container (max-width:450px) {
   .language-activity:not(.language-early-item) .language-choice-grid { grid-template-columns:1fr; }
+  .language-activity:not(.language-early-item) .language-choice-grid[data-layout="compact"],
   .language-activity[data-interaction="fill-gap"] .language-choice-grid,
   .language-activity[data-interaction="punctuation"] .language-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }

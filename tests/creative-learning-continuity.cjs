@@ -64,7 +64,7 @@ async function prepare(page, base, subject) {
       );
   }, subject);
   await page.goto(base + '?art=1');
-  await page.locator('#artUploadButton').waitFor();
+  await page.locator('#artDrawButton').waitFor();
   assert.equal(
     await page.evaluate(() => FG.store.current().learningSubject),
     subject,
@@ -209,6 +209,7 @@ async function check(page, base, subject, viewport) {
       .getByRole('button', { name: 'Check answer', exact: true })
       .click();
   } else {
+    await dialog.locator('.workspace-help-menu > summary').click();
     await dialog.locator('[data-action="show-solution"]').click();
     await dialog.locator('[data-action="continue-supported"]').click();
   }

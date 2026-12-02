@@ -1,6 +1,6 @@
 import {after,before,test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {build,buildSync} from 'esbuild';
 import {chromium,type Browser,type Page} from 'playwright';
 import {generateItem} from '../src/learning/content';
@@ -15,17 +15,17 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();});
 
-async function mount(item:MathItem,mode:LearningMode='checkpoint',hints=false,challenge=false,layout:{offset?:number;height?:number}={}) {
-  const page=await browser.newPage({viewport:{width:390,height:layout.height||850}});
+async function mount(item:MathItem,mode:LearningMode='checkpoint',hints=false,challenge=false,layout:{offset?:number;height?:number;width?:number;grade?:number;leave?:boolean}={}) {
+  const page=await browser.newPage({viewport:{width:layout.width||390,height:layout.height||850},hasTouch:true});
   await page.route('http://jems.test/**',route=>route.fulfill({contentType:'image/svg+xml',body:readFileSync('public/jems-art/icons/jems-icons.svg','utf8')}));
   await page.setContent(`<base href="http://jems.test/"><style>html{scroll-behavior:smooth}body{margin:0;background:#10132d;font-family:system-ui}button,input{font:inherit}*{box-sizing:border-box}${styles}</style><header style="height:${layout.offset||0}px"></header><main id="mount"></main><footer style="height:200px"></footer>`);
   await page.addScriptTag({content:bundle});
-  await page.evaluate(({item,mode,hints,challenge})=>{
-    const w=window as any;w.profile={id:'test-child',grade:4,age:9,skills:{},hints};w.results=[];w.saves=0;
+  await page.evaluate(({item,mode,hints,challenge,grade,leave})=>{
+    const w=window as any;w.profile={id:'test-child',grade,age:9,skills:{},hints};w.results=[];w.saves=0;
     // Native methods remain self-contained when Playwright serializes this
     // function; tsx's named-arrow transform would reference a Node-only helper.
-    w.activity=w.LearningUITest.mountMathActivity(document.getElementById('mount'),{profile:w.profile,item,mode,legacyIds:true,challenge,onComplete(result:unknown){w.results.push(result);},onSave(){w.saves++;}});
-  },{item,mode,hints,challenge});
+    w.activity=w.LearningUITest.mountMathActivity(document.getElementById('mount'),{profile:w.profile,item,mode,legacyIds:true,challenge,onLeave:leave?function(){w.left=true;}:undefined,onComplete(result:unknown){w.results.push(result);},onSave(){w.saves++;}});
+  },{item,mode,hints,challenge,grade:layout.grade??4,leave:layout.leave??false});
   return page;
 }
 const multiply=()=>generateItem('g3-multiply',{factId:'mul:8x7',representation:'symbolic',random:()=>0});
@@ -47,6 +47,7 @@ test('a below-fold question receives visible heading focus without opening a tex
 test('requested hints expose their reasoning and offer a visible way back to the same answer',async()=>{
   const item=multiply(),page=await mount(item,'checkpoint',false,false,{offset:900,height:568});try{
     const id=await page.locator('.math-activity').getAttribute('data-attempt-id');
+    await page.locator('.workspace-help-menu > summary').click();
     await page.getByRole('button',{name:'Give me a hint',exact:true}).click();
     const help=await page.locator('.math-hint h3').evaluate(node=>{
       const box=node.getBoundingClientRect(),description=document.getElementById(node.getAttribute('aria-describedby')||'');
@@ -97,6 +98,7 @@ test('focus recovery does not revive a disposed activity or steal navigation foc
 
 test('help is available before an error and the successful answer remains assisted',async()=>{
   const page=await mount(multiply());try{
+    await page.locator('.workspace-help-menu > summary').click();
     await page.locator('[data-action=hint]').click();
     assert.equal((await evidence(page)).profile.learning.attempts[0].hintLevel,1);
     await page.fill('#math-answer','56');await page.click('#math-submit');
@@ -266,6 +268,7 @@ test('Math question and help share explicit read-aloud without reading the answe
     await page.locator('[data-action=read-aloud]').click();
     assert.equal(await page.evaluate(()=>(window as any).spoken[0]),item.question);
     assert.equal((await evidence(page)).profile.learning.attempts[0].hintLevel,0);
+    await page.locator('.workspace-help-menu > summary').click();
     await page.getByRole('button',{name:'Give me a hint',exact:true}).click();
     await page.locator('[data-action=read-help]').click();
     assert.ok((await page.evaluate(()=>(window as any).spoken.at(-1))).includes(item.hints[0].text));
@@ -385,5 +388,43 @@ test('closed arithmetic pictures earn only the entry form while essential visual
       assert.equal(await visualPage.locator('.math-model-tools .math-visual').count(),0,skill);
       assert.equal((await evidence(visualPage)).profile.learning.attempts[0].item.representation,'visual',skill);
     }finally{await visualPage.close();}
+  }
+});
+
+test('phone make-ten and missing-addend checkpoints put entry before optional pictures and preserve one attempt',async()=>{
+  mkdirSync('test-results',{recursive:true});
+  for(const [width,height,skill] of [[390,740,'g1-make-ten'],[320,640,'g1-missing-addend']] as const){
+    const item=generateItem(skill,{random:()=>0,representation:'visual'});
+    const page=await mount(item,'checkpoint',false,false,{width,height,grade:1,leave:true});
+    try{
+      const first=(await evidence(page)).profile.learning.attempts[0];
+      assert.equal(first.item.representation,'symbolic');
+      assert.equal(await page.locator('.math-visual').isVisible(),false,'the given equation is sufficient without its optional frame');
+      assert.equal(await page.locator('[data-action=hint]').isVisible(),false);
+      assert.equal(await page.locator('[data-action=show-solution]').isVisible(),false);
+      const entry=await page.locator('#math-answer').boundingBox(),check=await page.locator('#math-submit').boundingBox();
+      assert.ok(entry&&check);assert.ok(entry.y>=0&&entry.y+entry.height<height-44);
+      assert.ok(Math.abs(entry.y-check.y)<2,'entry and Check stay on the same row');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      const help=page.locator('.workspace-help-menu > summary');
+      await help.click();
+      assert.equal((await evidence(page)).profile.learning.attempts[0].hintLevel,0,'disclosing help does not claim assistance');
+      await help.click();
+      await page.screenshot({path:`test-results/math-minimal-${width}.png`,fullPage:false});
+      await page.fill('#math-answer','5');
+      const tools=page.locator('.math-model-tools > summary');
+      await tools.click();
+      await page.locator('[data-model=frames]').waitFor({state:'visible'});
+      assert.equal((await evidence(page)).profile.learning.attempts[0].item.representation,'visual');
+      await tools.click();
+      await page.locator('#math-answer').waitFor({state:'visible'});
+      assert.equal(await page.locator('#math-answer').inputValue(),'5');
+      const current=(await evidence(page)).profile.learning.attempts;
+      assert.equal(current.length,1);assert.equal(current[0].id,first.id);
+      assert.equal(current[0].answers.length,0);assert.equal(current[0].hintLevel,0);
+      await page.fill('#math-answer',String(item.answer));await page.click('#math-submit');
+      await page.waitForFunction(()=>(window as any).results.length===1);
+      assert.equal((await evidence(page)).results[0].outcome,'completed');
+    }finally{await page.close();}
   }
 });

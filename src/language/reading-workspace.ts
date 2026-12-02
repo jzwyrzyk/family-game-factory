@@ -36,14 +36,14 @@ export function mountPassage(target: HTMLElement, item: LanguageItem, signal: Ab
   let selected: HTMLButtonElement | undefined;
   const check = document.createElement('button');
   check.type = 'button';
-  check.className = 'language-primary';
+  check.className = 'jems-action language-primary';check.dataset.variant='primary';
   check.dataset.action = 'check-evidence';
   setIconLabel(check, 'check', selectWord ? 'Check my word' : 'Check my evidence');
   check.disabled = true;
   for (const line of lines) {
     if (selectWord && !item.choices?.some(choice=>choice.value === line)) {text.append(line); continue;}
     const phrase = document.createElement('button');
-    phrase.className = 'language-evidence-line';
+    phrase.className = 'jems-action language-evidence-line';phrase.dataset.variant='secondary';
     phrase.type = 'button';
     phrase.textContent = line;
     phrase.setAttribute('aria-pressed', 'false');
@@ -69,17 +69,19 @@ export function mountBeatCounter(work: HTMLElement, item: LanguageItem, signal: 
   dots.setAttribute('aria-live','polite');
   const tap = document.createElement('button');
   tap.type = 'button';
-  tap.className = 'language-beat-tap';
+  tap.className = 'jems-action language-beat-tap';tap.dataset.variant='secondary';
   setIconLabel(tap, 'add', item.skillId === 'k-ela-segment' ? 'Tap a sound' : 'Tap a beat');
   const undo = document.createElement('button');
   undo.type = 'button';
+  undo.className='jems-action';undo.dataset.variant='quiet';
   setIconLabel(undo, 'undo', 'Undo last');
   const check = document.createElement('button');
   check.type = 'button';
-  check.className = 'language-primary';
+  check.className = 'jems-action language-primary';check.dataset.variant='primary';
   setIconLabel(check, 'check', 'Check');
   check.dataset.action = 'check-beats';
   function draw() {
+    const undoFocused=document.activeElement===undo;
     dots.replaceChildren();
     for(let index=0; index<max; index++) {
       const mark=document.createElement('span');
@@ -89,6 +91,8 @@ export function mountBeatCounter(work: HTMLElement, item: LanguageItem, signal: 
     }
     dots.setAttribute('aria-label',String(count)+' taps');
     undo.disabled = count === 0;
+    undo.hidden = count === 0;
+    if(undo.hidden&&undoFocused)tap.focus({preventScroll:true});
     tap.disabled = count === max;
     check.disabled = count === 0;
   }

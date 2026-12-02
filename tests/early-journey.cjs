@@ -5,7 +5,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const {start}=require('./browser-server.cjs');
-const {exploreWelcome,openProfiles}=require('./studio-entry.cjs');
+const {exploreWelcome}=require('./studio-entry.cjs');
+const {parentSection}=require('./parent-mode-fixture.cjs');
 
 const views=[
  ['tablet-portrait',768,1024,-1],['tablet-landscape',1024,768,0],
@@ -16,22 +17,26 @@ async function capture(page,name){
  await page.screenshot({path:path.join(evidence,name+'.png'),animations:'disabled'});
 }
 async function editGrade(page,value,permitted=true){
- await openProfiles(page);
- await page.click('#learningProfileEdit');
- const offered=await page.locator('#learningProfileGrade option').evaluateAll(nodes=>nodes.map(n=>n.value));
- assert.deepEqual(offered,['-1','0','1','2','3','4']);
- const parentOffered=await page.locator('#parentGrade option').evaluateAll(nodes=>nodes.map(n=>n.value));
- assert.deepEqual(parentOffered,offered,'Parent Controls and compact setup offer the same early-preview grades');
- await page.selectOption('#learningProfileGrade',String(value));
- await page.click('#learningProfileSave');
- if(permitted){
-  await page.waitForFunction(value=>!document.querySelector('#learningProfileDialog').open&&FG.store.current().grade===value,value);
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('family-game-factory-state-v1')).profiles.find(p=>p.id===FG.store.current().id).grade),value);
- }else{
-  await page.locator('#learningProfileError:not([hidden])').waitFor();
-  assert.match(await page.locator('#learningProfileError').innerText(),/Unlock Parent Controls/);
-  await page.click('#learningProfileCancel');
+ const before=await page.evaluate(()=>FG.store.current().grade);
+ if(!permitted){
+  await page.locator('footer [data-page="parent"]').click();
+  await page.locator('#parentUnlock').waitFor({state:'visible'});
+  await page.fill('#parentCenterPassphrase','synthetic-parent-only');
+  await page.locator('#parentUnlock button[type="submit"]').click();
+  await page.waitForFunction(()=>document.getElementById('parentCenterStatus').textContent.includes('Check your parent passphrase'));
+  assert.equal(await page.locator('#familyControls').isVisible(),false,'unverified parent access cannot expose learning controls');
+  assert.equal(await page.evaluate(()=>FG.store.current().grade),before);
+  await page.click('#studioNavHome');return;
  }
+ await parentSection(page,'learning',{settings:true,passphrase:'synthetic-parent-only'});
+ const offered=await page.locator('#parentGrade option').evaluateAll(nodes=>nodes.map(n=>n.value));
+ assert.deepEqual(offered,['-1','0','1','2','3','4'],'the one parent learning form offers the full early-preview range');
+ assert.equal(await page.locator('#studioProfileMenu select').count(),0,'the child explorer menu has no grade editor');
+ await page.selectOption('#parentGrade',String(value));
+ await page.evaluate(()=>{window.earlyParentSaved=false;window.addEventListener('factory-learning-settings',()=>{window.earlyParentSaved=true;},{once:true});});
+ await page.click('#saveParent');
+ await page.waitForFunction(value=>window.earlyParentSaved&&FG.store.current().grade===value&&FG.store.current().learningSetupComplete,value);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('family-game-factory-state-v1')).profiles.find(p=>p.id===FG.store.current().id).grade),value);
 }
 async function solve(page,scope){
  const item=await page.evaluate(()=>FG.learning.activeItem);
@@ -252,6 +257,9 @@ async function run(){
    await page.route('**/factory-config.json',route=>route.fulfill({json:{version:1,mode:'remote',apiBaseUrl:origin+'/fixture',previewOrigin:'http://localhost:'+server.address().port}}));
    await page.route('**/fixture/**',async route=>{
     const url=new URL(route.request().url());
+    if(url.pathname==='/fixture/v1/sessions/status')return route.fulfill({json:{connected:true,trusted:true,adultPilot:{enabled:false}}});
+    if(url.pathname==='/fixture/v1/devices/unlock')return route.fulfill({status:unlocked?200:403,json:unlocked?{unlocked:true,expiresAt:Date.now()+15*60_000}:{errorCode:'INVALID_PARENT_ACCESS'}});
+    if(url.pathname==='/fixture/v1/devices/lock')return route.fulfill({json:{locked:true}});
     if(url.pathname==='/fixture/v1/devices'){verified++;parentReached?.();if(waitForParent)await waitForParent;return route.fulfill({status:unlocked?200:403,json:unlocked?{devices:[]}:{errorCode:'PARENT_REQUIRED'}});}
     if(route.request().method()==='POST'&&/jobs|coach|revisions|actions/.test(url.pathname))paid.push(url.pathname);
     return route.fulfill({status:200,json:{connected:false,trusted:false,projects:[],games:[]}});

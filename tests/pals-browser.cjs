@@ -249,6 +249,7 @@ async function answerMath(page, { palHint = false } = {}) {
   const item = await page.evaluate(() => FG.learning.activeItem);
   assert.ok(item, 'The trusted learning host supplies the active item');
   if (palHint) {
+    await activeMath(page).locator('.workspace-help-menu > summary').click();
     await activeMath(page).locator('[data-pal-hint="navi"]').click();
     const back = activeMath(page).getByRole('button', { name: 'Back to my answer', exact: true });
     if (await back.isVisible()) await back.click();

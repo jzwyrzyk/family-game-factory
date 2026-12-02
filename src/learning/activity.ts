@@ -36,13 +36,16 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   return node;
 }
 function button(text: string, className?: string): HTMLButtonElement {
-  const node = el('button', className, text); node.type = 'button'; return node;
+  const node = el('button', ['jems-action',className].filter(Boolean).join(' '), text);
+  node.type = 'button'; node.dataset.variant = className?.includes('math-primary') ? 'primary' : 'secondary';
+  return node;
 }
 const textArithmeticSkills: Record<string, readonly string[]> = {
   add: ['g1-add-10','g1-add-20','g1-add-tens','g2-add-100','g2-add-1000','g3-add-subtract','g4-add-subtract'],
   subtract: ['g1-subtract-10','g1-subtract-20','g1-subtract-tens','g2-subtract-100','g2-subtract-1000','g3-add-subtract','g4-add-subtract'],
   multiply: ['g3-multiply','g3-multiply-tens','g4-multiply','g3-mass-volume'],
   divide: ['g3-divide'],
+  'missing-addend': ['g1-make-ten','g1-missing-addend'],
 };
 /** These authored templates state every operand in the question. Their picture
  * is optional support, unlike counting, fraction, clock, chart or shape givens. */
@@ -50,7 +53,8 @@ function supplementalArithmeticForm(item: MathItem): 'symbolic'|'story'|undefine
   if(isEarlyGrade(item.grade) || item.answerKind!=='number' || !item.visual
     || !['ten-frame','number-line','array','groups','place-value'].includes(item.visual.kind)
     || !textArithmeticSkills[String(item.parameters.operation)]?.includes(item.skillId)
-    || !Number.isFinite(item.parameters.a) || !Number.isFinite(item.parameters.b))return;
+    || !Number.isFinite(item.parameters.a)
+    || !Number.isFinite(item.parameters.operation==='missing-addend' ? item.parameters.total : item.parameters.b))return;
   return item.skillId==='g3-mass-volume' ? 'story' : 'symbolic';
 }
 /**
@@ -115,11 +119,11 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   blockAnswer.hidden = true;
   const modelTools = supplementalVisual || plan && !requiredModel ? el('details','learning-tool math-model-tools') : null;
   if(modelTools){
-    modelTools.append(el('summary',undefined,'Math tools'));
+    const summary=el('summary','jems-action','Math tools');summary.dataset.variant='quiet';modelTools.append(summary);
     if(supplementalVisual)modelTools.append(shell.stimulus);
     modelTools.append(tabs,interactionArea);
     if(optionalBlocks)modelTools.append(blockAnswer);
-    shell.work.append(answerArea,modelTools);
+    shell.work.append(answerArea);shell.tools.append(modelTools);
   }else{
     shell.work.append(tabs,interactionArea,answerArea);
     if(optionalBlocks)shell.work.append(blockAnswer);
@@ -127,7 +131,7 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   feedback.id=options.legacyIds?'math-feedback':`${prefix}-feedback`;
   const support=el('div','math-support-actions'),hintButton=button('Give me a hint'),showButton=button('Show me how');
   hintButton.dataset.action='hint';showButton.dataset.action='show-solution';
-  support.append(hintButton,showButton);shell.footer.append(support);
+  support.append(hintButton,showButton);shell.helpOptions.append(support);
   shell.connectHelp(hintButton);
   const hintTitle=el('h3'),hintText=el('p'),helpActions=el('div','math-help-actions');
   const hintReading=createReadAloudControl({text:()=>hintTitle.textContent+'. '+hintText.textContent,
@@ -164,8 +168,7 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
     node.focus({preventScroll:true});return document.activeElement===node;
   }
   function focusQuestion() {
-    if(done||!reveal(title,'start'))return false;
-    title.focus({preventScroll:true});return document.activeElement===title;
+    return !disposed&&!done&&shell.focusQuestion();
   }
   function returnToAnswer() {
     const area=!blockAnswer.hidden?blockAnswer:answerArea.hidden?interactionArea:answerArea;
@@ -250,7 +253,7 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
     form.append(inputLabel,input,submitButton);
     if(item.answerKind==='number'||item.answerKind==='fraction') {
       const pad=createNumericKeypad(input,item.answerKind,listeners.signal);
-      form.append(pad);
+      shell.tools.append(pad);
     }
   }
   if(!early && !options.challenge) shell.tools.append(createScratchpad(listeners.signal));

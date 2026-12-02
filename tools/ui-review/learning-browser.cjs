@@ -106,6 +106,8 @@ async function main() {
         assert(state,'Tile selection responds to touch');
       } else {
         const hint=activity.locator('[data-action="hint"]');
+        const help=activity.locator('.workspace-help-menu > summary');
+        if(await help.count())await help.tap();
         await hint.tap();
         assert(await activity.locator('.math-hint:visible,.language-hint:visible').count(),device+' hint opens');
       }
@@ -137,6 +139,7 @@ async function main() {
       }
       if(sample.state==='save-failure'){
         assert(await app().locator('#lab-question .learning-save-warning:visible').count());
+        await activity.locator('.workspace-help-menu > summary').click();
         await activity.locator('[data-action="hint"]').click();
         assert.equal(await app().locator('#lab-question .learning-save-warning:visible').count(),0,'Successful local save clears host warning');
       }

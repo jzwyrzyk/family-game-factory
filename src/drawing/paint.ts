@@ -136,10 +136,10 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   try { showedHelp=localStorage.getItem(helpKey)==='seen'; } catch { /* Optional guidance never blocks art. */ }
   dialog.innerHTML = `<header class="dp-head">
     <h2>${source || recovered?'Keep drawing':'My drawing'}</h2>
-    <div class="dp-head-actions"><button type="button" data-undo>${iconMarkup('undo')} Undo</button>
-    <button type="button" data-redo>${iconMarkup('retry')} Redo</button>
-    <button type="button" data-save>${iconMarkup('save')} Save</button>
-    <button type="button" data-exit aria-label="Close drawing page">${iconMarkup('close')} Close</button></div>
+    <div class="dp-head-actions"><button type="button" class="jems-action" data-variant="secondary" data-undo>${iconMarkup('undo')} Undo</button>
+    <button type="button" class="jems-action" data-variant="secondary" data-redo>${iconMarkup('retry')} Redo</button>
+    <button type="button" class="jems-action" data-variant="primary" data-save>${iconMarkup('save')} Save</button>
+    <button type="button" class="jems-action" data-variant="quiet" data-exit aria-label="Close drawing page">${iconMarkup('close')} Close</button></div>
   </header>
   <div class="dp-work">
     <aside class="dp-tools" aria-label="Art supplies">

@@ -63,11 +63,20 @@ async function shellJourney(browser, base, viewport) {
     await page.locator('#studioWelcome').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#studioNavHome').isVisible(), false);
     assert.equal(await page.locator('#studioNavCreate').isVisible(), false);
-    await page.locator('#studioProfileMenu summary').click();
+    assert.equal(await page.locator('#profile-choices').isVisible(), false, 'other explorers are hidden by default');
+    assert.equal(await page.locator('#learningProfileSummary').count(), 0, 'the header does not duplicate parent learning settings');
+    const name = await page.locator('#studioProfileSummary .studio-profile-name').evaluate(node => ({text: node.textContent, clipped: node.scrollWidth > node.clientWidth + 1, font: parseFloat(getComputedStyle(node).fontSize)}));
+    assert.equal(name.text, 'Explorer 1'); assert.equal(name.clipped, false, 'the active name is readable instead of an ellipsis'); assert.ok(name.font >= 18);
+    await page.locator('#studioProfileMenu > summary').focus();
+    await page.keyboard.press('Enter');
     const choices = await page.locator('#studioProfileMenu .profile-choices').boundingBox();
     assert.ok(choices && choices.x >= 0 && choices.x + choices.width <= viewport.width + 1,
       'first-visit profile choices remain inside the viewport beside Menu');
-    await page.locator('#studioProfileMenu summary').click();
+    assert.doesNotMatch(await page.locator('#profile-choices').innerText(), /Grade|Gentle|learning level/, 'the chooser contains explorers, not parent learning controls');
+    if (viewport.width === 390) await page.screenshot({path: 'test-results/explorer-switch-phone.png', fullPage: false});
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#studioProfileMenu').evaluate(node => node.open), false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'studioProfileSummary', 'Escape closes profiles and restores the current explorer');
     await drawer(page);
     assert.equal(await page.locator('#studioMenuParentSession').isVisible(), true);
     assert.equal(await page.locator('#studioMenuParent').isVisible(), true);
@@ -94,7 +103,9 @@ async function shellJourney(browser, base, viewport) {
     await page.locator('#studioProfileMenu summary').click();
     assert.equal(await page.locator('#studioProfileMenu').evaluate(element => element.open), true,
       'the compact navigation never obstructs the profile control');
-    await page.locator('#studioProfileMenu summary').click();
+    await page.mouse.click(2, viewport.height / 2);
+    assert.equal(await page.locator('#studioProfileMenu').evaluate(node => node.open), false, 'tapping away dismisses the explorer menu');
+    await page.screenshot({path: `test-results/current-explorer-${viewport.width}.png`, fullPage: false});
 
     await drawer(page);
     for (const id of SECONDARY) assert.equal(await page.locator('#' + id).isVisible(), ['studioNavNotifications','studioNavScenes','studioNavJourney','studioNavPowers'].includes(id), `${id} follows consolidated navigation`);
@@ -173,6 +184,10 @@ async function saveGuardJourney(browser, base) {
     const draft = 'Fixture: keep these new words when navigation cannot save.';
     await page.fill('#studioPrompt', draft);
     await page.waitForFunction(() => document.getElementById('studioDraftStatus').textContent.includes('Could not save'));
+    await openProfiles(page);
+    await page.locator('#profile-choices .profile-choice').nth(1).click();
+    assert.equal(await page.evaluate(() => FG.store.current().id), 'player1', 'switching explorer obeys the same unsaved-work guard');
+    assert.equal(await page.locator('#studioProfileMenu').evaluate(node => node.open), false, 'a refused switch still closes the chooser');
     await navigate(page, '#studioNavJourney');
     assert.equal(await page.locator('#page-studio').isVisible(), true, 'the drawer route obeys the existing save guard');
     assert.equal(await page.inputValue('#studioPrompt'), draft, 'an unsuccessful route retains the exact unsaved words');
@@ -188,7 +203,7 @@ async function saveGuardJourney(browser, base) {
 }
 
 (async () => {
-  const server = start(); let browser;
+  const server = start(process.env.TEST_BUILD_DIR || 'dist'); let browser;
   fs.mkdirSync('test-results', { recursive: true });
   try {
     browser = await chromium.launch({

@@ -120,7 +120,7 @@ window.__reviewNavigate=async action=>{
  else if(action==='create')click('studioNavCreate');
  else if(action==='creations'){FG.studio.home();click('studioSavedIdeas');}
  else if(action==='coding')FG.creation.open();
- else if(action==='creative-picker'){await FG.artStudio.open();click('artBrowseAssets');}
+ else if(action==='creative-picker'){await FG.artStudio.open();document.querySelector('.art-library-options').open=true;click('artBrowseAssets');}
  else if(action==='world-builder')await window.__reviewCreative('world-plate-forest');
  else if(action.startsWith('creative:'))await window.__reviewCreative(action.slice(9));
  else if(action==='art')await FG.artStudio.open();
@@ -152,7 +152,7 @@ window.__reviewNavigate=async action=>{
  else if(action==='profiles'){FG.studio.home();document.getElementById('studioProfileMenu').open=true;}
  else if(action==='notifications')click('studioNavNotifications');
  else if(action==='help')click('studioJourneyHelp');
- else if(action==='learning-setup'){FG.studio.home();document.getElementById('studioProfileMenu').open=true;click('learningProfileEdit');}
+ else if(action==='learning-setup'){await enterParent();FG.parentDashboard.openTab('settings');}
  else if(action.startsWith('legacy-')){FG.app.page(action.slice(7));if(action==='legacy-game')FG.app.openGame('buckets');}
  else if(action.startsWith('game:')){FG.studio.home();const game=action.split(':')[1];let b=document.querySelector(`[data-starter="${game}"]`);if(!b){FG.app.page('creations');b=document.querySelector(`[data-starter="${game}"]`);}if(b)b.click();else FG.app.openGame(game);}
  else if(action==='welcome')FG.studio.home();

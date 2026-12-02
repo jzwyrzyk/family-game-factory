@@ -26,7 +26,7 @@ const node = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
   const element = document.createElement(tag); element.className = className; element.textContent = text; return element;
 };
 const button = (id: string, label: string, icon: Parameters<typeof setIconLabel>[1], className = 'studio-button') => {
-  const element = createAction({label, icon, className}); element.id = id; return element;
+  const element = createAction({label, icon, className, variant: className.includes('studio-primary') ? 'primary' : 'secondary'}); element.id = id; return element;
 };
 
 /** Views of the notebook projection. This component never creates, selects,

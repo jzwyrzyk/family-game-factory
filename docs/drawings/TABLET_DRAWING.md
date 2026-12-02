@@ -6,6 +6,8 @@
 
 **My Art → Draw here → Save → Done.** Saving is a complete outcome. The child can instead choose **Make it move** from the saved picture. Naming, categorization, background correction, animation and a new game are optional.
 
+The December 1 mobile refinement makes **Draw here** the first blue-to-purple action, matching Home's Invent a game. **Add a picture** reveals upload and camera; **More art options** reveals collection administration. The saved-art shelf remains visible. In the canvas Save uses the shared primary action; after saving Done is primary, Keep drawing remains beside it, and Make it move is secondary. The disclosures change presentation only; the existing import, owner, draft and exact-art authorities still perform every operation.
+
 The canvas starts with **Draw, Erase and Fill**, five visible brush sizes and one 14-color palette. Shapes, stamps and selection appear only when their picker is opened. One Draw tool replaces the old Pencil/Crayon/Brush/Marker choice; those original tools remain supported in saved editable files. Undo and Redo are labeled actions beside the main task. Drawing options contain naming, page background and other secondary controls.
 
 The first-use invitation is short: make an outline, then fill it. Help and read-aloud remain available without requiring a copied exercise. Main controls use large touch targets and readable text. The canvas occupies the usable viewport; rotation changes presentation, not stored source dimensions or marks.

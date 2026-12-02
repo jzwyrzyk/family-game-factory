@@ -7,7 +7,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { start } = require('../tests/browser-server.cjs');
 const { exploreWelcome, openProfiles, navigate } = require('../tests/studio-entry.cjs');
-const { openArtMore, openDrawingOptions, finishArtSave } = require('../tests/art-ui.cjs');
+const { openArtMore, openArtLibraryOptions, openDrawingOptions, finishArtSave } = require('../tests/art-ui.cjs');
 
 const output = path.resolve(process.env.UNIVERSE_EVIDENCE || 'test-results/connected-universe');
 const checks = [];
@@ -108,6 +108,7 @@ async function makeRock(page) {
   await page.getByLabel('Artwork collection', { exact: true }).selectOption('prop');
   await page.getByRole('button', { name: 'Save details', exact: true }).click();
   await page.waitForFunction(() => document.getElementById('artStatus').textContent === 'Artwork details saved.');
+  await openArtLibraryOptions(page);
   await page.locator('#artSearch').fill('Moon rock');
   await page.waitForFunction(id => {
     const cards = document.querySelectorAll('.art-card');
@@ -356,6 +357,7 @@ async function journey(page, base) {
   }
   await uploadPaperHills(page);
   await finishArtSave(page);
+  await openArtLibraryOptions(page);
   await page.locator('#artSearch').fill('Moon rock');
   await page.locator('.art-card').filter({ hasText: 'Pebble with a gem' }).click();
   const revisedRig = await animate(page, gem, 'Spin');

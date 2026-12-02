@@ -35,7 +35,7 @@ async function capture(frame, name) {
 async function verifyLandscape(page, frame) {
   await page.selectOption('#device','desktop');
   await page.selectOption('#destination','art');
-  await frame.locator('#artUploadButton').waitFor({state:'visible'});
+  await frame.locator('#artDrawButton').waitFor({state:'visible'});
   const data = await frame.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 1200; c.height = 300;
     const brush = c.getContext('2d');
