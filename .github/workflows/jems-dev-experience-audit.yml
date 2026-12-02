@@ -1,0 +1,43 @@
+name: Jems DEV experience evidence audit
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'public/**', 'server/**', 'tests/**', 'scripts/**', 'ops/**', 'docs/development/**', 'docs/family-beta/**', 'docs/storage/**', 'docs/game-art/**', 'AGENTS.md', 'PRODUCT-DOCTRINE.md', 'ARCHITECTURE-CURRENT.md', 'DELIVERY-STATE.md', 'package*.json', 'index.html', 'vite.config.ts', '.github/workflows/**']
+  pull_request:
+    paths: ['src/**', 'public/**', 'server/**', 'tests/**', 'scripts/**', 'ops/**', 'docs/development/**', 'docs/family-beta/**', 'docs/storage/**', 'docs/game-art/**', 'AGENTS.md', 'PRODUCT-DOCTRINE.md', 'ARCHITECTURE-CURRENT.md', 'DELIVERY-STATE.md', 'package*.json', 'index.html', 'vite.config.ts', '.github/workflows/**']
+permissions:
+  contents: read
+concurrency:
+  group: dev-experience-audit-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  evidence-gap-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the requirement inventory and rejection cases
+        run: |
+          python3 scripts/environments/dev_experience.py --check-catalog
+          python3 -m unittest discover -s tests -p 'test_environment_dev_experience.py'
+      - name: Publish unresolved experience scope independently of build success
+        shell: bash
+        run: |
+          set -euo pipefail
+          audit_status=0
+          python3 scripts/environments/dev_experience.py --markdown > "$RUNNER_TEMP/dev-experience.md" || audit_status=$?
+          test "$audit_status" -eq 2
+          cat "$RUNNER_TEMP/dev-experience.md" >> "$GITHUB_STEP_SUMMARY"
+          audit_status=0
+          python3 scripts/environments/dev_experience.py > "$RUNNER_TEMP/dev-experience.json" || audit_status=$?
+          test "$audit_status" -eq 2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dev-experience-unverified-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/dev-experience.md
+            ${{ runner.temp }}/dev-experience.json
+          if-no-files-found: error
+          retention-days: 30

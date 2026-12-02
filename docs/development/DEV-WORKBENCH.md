@@ -2,6 +2,11 @@
 
 The November 28 release instruction retains static PR previews and adds the existing isolated DEV runtime to the consolidated #226 application. This supersedes the activation instructions of public #106. Private worker #16 remains the clean DEV export preparation. Neither source preparation nor fixture success establishes a deployed or authorized paid service.
 
+Use the [complete-experience inventory and gap audit](DEV-EXPERIENCE-ACCEPTANCE.md)
+for every full-DEV completion claim. It keeps household, private-family,
+live-provider, recovery and actual-device proof distinct. Chat/read-aloud funding,
+early-grade selectors and a successful image promotion cannot close that inventory.
+
 ## Isolation and ordinary development
 
 A stable `jems-dev-app` serves the current application behind native Cloud Run IAP. Every request requires a verified, explicitly listed adult Google identity. Its same-origin proxy preserves trusted-device sessions and forwards the signed IAP assertion to the independent DEV gateway. It strips unrelated credentials and cannot proxy worker callbacks. Gateway and preview verify their exact service origins and project metadata before opening DEV storage. There is no offline cache of the authenticated shell and no child-data or production-data import.

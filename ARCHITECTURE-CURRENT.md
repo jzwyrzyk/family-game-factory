@@ -91,6 +91,14 @@ The isolated TEST candidate connects the existing family gateway, household, unt
 
 ## Operational access and recovery
 
+The [DEV experience gap audit](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
+indexes the existing household, private-family and external-release contracts.
+Its read-only PR/main job publishes missing evidence separately from successful
+builds. The local checker binds declared proofs to the complete observed release
+identity but cannot authenticate them: functional acceptance and mutation
+authority always remain false. A protected receipt adapter is still required;
+the audit does not change image promotion or TEST/PROD authority.
+
 The PR #222 source candidate keeps direct managed identity qualification fail-closed
 while independent GitHub diagnostics and nonproduction setup advance. Broker setup
 requires source/archive/build/image provenance and accepts only Cloud Build's exact

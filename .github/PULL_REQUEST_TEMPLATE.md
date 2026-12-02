@@ -33,6 +33,7 @@ For a creative asset change, identify the original-byte authority, pinned revisi
 - Before/after screenshots, when relevant:
 - Owner visual/interactive acceptance and exact reviewed source, or pending:
 - Known limitations and integration readiness:
+- Full DEV experience audit and remaining proof by surface (see `docs/development/DEV-EXPERIENCE-ACCEPTANCE.md`; source-check success is not functional acceptance):
 - TEST release identity / included changes / deployed UAT evidence, when available:
 - Remaining production approval, deployment verification or recovery evidence:
 

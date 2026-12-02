@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T14:40:51.406Z",
-      "sourceDigest": "eb417c9381c896df8012f3e3708ace978463c56acffbb89fdf82421fa8cf4b0a",
+      "reviewedAt": "2026-12-02T21:59:55.861Z",
+      "sourceDigest": "08f1ff2c2cfa15f701ab475210c251a429e8f4467456d9a63a8a152ec86a83b8",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Only the architecture summary corrects stale merged Parent experience wording. Product doctrine, child ownership, privacy, storage behavior and approval policy are unchanged; source integration remains distinct from live activation.",
+      "reviewReason": "The early experiment shelf now explains its existing Grade 1 content boundary and routes younger learners to guarded local scene creation. Child ownership, exact art, parent authority and learning evidence in the doctrine remain unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T15:39:40.127Z",
-      "sourceDigest": "0f558bbb522b73349295d653011672b4dea3126b6a0042d17e510dffe77be7fc",
+      "reviewedAt": "2026-12-02T21:59:56.424Z",
+      "sourceDigest": "516e15e9430372e987727bdf28bf879b2af02cb268e4edc9e9a2b99a538ccdcf",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact composition of frozen storage diagnostics and protected successor controls. Canonical validation and environment documents retain every storage assertion, bounded failure receipt, registry history and fail-closed TEST hold; hosted checkpoint results remain separate from future synchronized-source qualification.",
+      "reviewReason": "Reviewed failure-before-fix and successful Parent Center browser recovery, early-grade scene alternative and typography, and the declared-proof rejection tests. The new DEV evidence audit documents local fixture versus live/device/provenance limits and leaves all acceptance authority false.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T15:39:40.327Z",
-      "sourceDigest": "34c581b9b6287efb91ed528787af94cc4b2191af54525f13b6a97ab7ba8093fd",
+      "reviewedAt": "2026-12-02T21:59:57.010Z",
+      "sourceDigest": "14cc77a5b96f74af54b9e9d5eacf53b19be44de32bef72ea71458d606ad28a10",
       "reviewOutcome": "updated",
-      "reviewReason": "Synchronized frozen checkpoint 4ccf778 with protected controls merge 1a6b760 using the reviewed two-parent composition. Recovery and operations documents preserve the original failed main receipt, exact-source first-push gates, df96 predecessor and independent release approvals; no runtime deployment, TEST or paid activation is claimed.",
+      "reviewReason": "Reviewed the read-only DEV experience workflow, complete-tuple gap checker and catalogue against existing production receipt authentication. Documentation separates persistent DEV from PR previews, records unresolved capability paths and retains the protected image-only updater and TEST/PROD holds.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1685,10 +1685,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:46.834Z",
-      "sourceDigest": "6b4b35a388b8c6c7af7c32e42b90f12bf56a32282b20daa4db4dbb8ef20ec50f",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Added explicit experience ownership for src/vite-env.d.ts after moving the existing Vite ambient reference out of the deleted duplicate dialog. Existing registry maintenance, coverage and documentation policies remain accurate; new decision is routed through the decision index.",
+      "reviewedAt": "2026-12-02T21:59:57.661Z",
+      "sourceDigest": "38d29d59902757bf045e1543fa0ccd8635132114bef0ed9940549e7853fd304c",
+      "reviewOutcome": "updated",
+      "reviewReason": "AGENTS, the documentation index and PR template now require the cross-feature DEV gap report before completeness claims. Explicit exit/status semantics prevent a source-check success or submitted all-success JSON from becoming authenticated acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1813,10 +1813,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "6cb78c12803f1998793c92d6088847aca21ff1702cac3a64c879fe26c33916dd",
-      "reviewedAt": "2026-12-02T05:16:16.883Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Inspected tests/parent-center-browser.ts against the Parent progress and Parent Center contracts. This delta replaces WebKit-incompatible native option innerText assertions with exact option labels, values, disabled/selected states and the existing unavailable notice. Runtime voice handling, parent settings, profile guards, reports, exports and retained learning evidence do not change.",
+      "sourceDigest": "4ad54d98e3b45e405a558ad8a8062af6c2ccc77618c237b7aed57db75afc67d4",
+      "reviewedAt": "2026-12-02T21:59:58.243Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "The child-help safe-exit retry preserves the adult gate, one handoff and exact draft/scene/art data after a real notebook write failure. The Parent experience review records this correction separately from live or physical-device acceptance.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",
@@ -1854,10 +1854,10 @@
         "tests/problem-solving-*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "c43964539528525c8e97b034f7c4ff11a6c1902251049897eaeb7414bb0a8ac9",
-      "reviewedAt": "2026-12-01T20:20:58.610Z",
+      "sourceDigest": "b4d081cf0feab9ace94eedf2f6525bee9620dd12686e48fdbb6093d5bc3aaa69",
+      "reviewedAt": "2026-12-02T21:59:58.769Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated the shared-navigation contract and browser cases for unanswered optional Math/English exits. Interrupted source context remains in the journal with no scored observations or reward; actual completed responses and authored problem-solving evidence retain their existing interpretation.",
+      "reviewReason": "Early learners now get an honest Grade 1 experiment availability message, device-only reading and guarded Make a scene plus return. Shared action typography is preserved; no task admission, grade, subject or evidence authority changes.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",

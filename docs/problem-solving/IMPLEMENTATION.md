@@ -36,6 +36,14 @@ First exposure is limited to retained, known task history; when history is unkno
 
 The practice families are `robot-stop`, `gem-delivery` and `ready-gate`, each with `g1-2` and `g3-4` variants. Prediction responses are preserved as unobserved APS markers. `evaluatePracticeChoice` checks useful test selection, matching the selected trial's result and selecting a functionally suitable next plan. It does not infer causal justification from a correct revision. A first encounter with a task ID is not proof of novel skill or transfer, especially when a related family/variant has been seen.
 
+Pre-K and Kindergarten have no admitted experiment tasks. Their reachable shelf
+explains that these experiments begin in Grade 1 and offers **Make a scene**
+through the existing guarded Creation entry, plus the ordinary Creative Studio
+return. It provides explicit device-only reading without changing the grade,
+parent subject setting, learning evidence or AI guidance authority. Direct links
+cannot admit an older-grade task. The early-journey browser regression covers
+both early grades, the scene/return path and retained Grade 1 task availability.
+
 ## Storage and recovery
 
 The initial bounded policy keeps at most 200 completed episodes per owner: the earliest 12 retained episodes and the latest 188 once the cap is reached. It records the number discarded from the middle. These are storage windows, not a baseline, normative sample requirement or statistical confidence threshold. The workspace also bounds owners, drafts, observations per episode and serialized size through `PROBLEM_SOLVING_LIMITS`.

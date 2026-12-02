@@ -1,6 +1,8 @@
 #page-problem-solving{--ps-ink:#18314e;--ps-muted:#5b6a7e;--ps-purple:#7136c9;--ps-line:#e6dfef;--ps-mint:#dff5eb;color:var(--ps-ink);padding:16px 0 46px}
 #page-problem-solving [hidden]{display:none!important}
-#page-problem-solving button{font:inherit;cursor:pointer;touch-action:manipulation}
+#page-problem-solving button{cursor:pointer;touch-action:manipulation}
+#page-problem-solving button:not(.jems-action):not(.jems-read-aloud-button){font:inherit}
+#page-problem-solving #psNoExperiments{font-size:var(--jems-child-body)}
 #page-problem-solving button:focus-visible,#page-problem-solving h2:focus-visible{outline:3px solid #195fd0;outline-offset:4px}
 #page-problem-solving button:disabled{cursor:default;opacity:.6}
 /* Seven destinations share a full navigation row, with two rows on phones. */

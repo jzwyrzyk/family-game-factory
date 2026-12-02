@@ -79,6 +79,14 @@ These links describe where the reviewed behavior is implemented and exercised. T
 
 ## Current disposition of all 37 findings
 
+The December 2 child-help correction keeps the save-first exit guard while
+allowing an explicit **For parents** action to retry after a failed save. It waits
+for an existing attempt, protects the dialog during retry navigation, and only
+hands off once the retry succeeds; the adult gate remains required. Its browser
+regression injects a real notebook write failure, restores storage and checks
+exact draft/scene/art preservation plus one parent Help entry. This source
+correction does not establish deployed or physical-device acceptance.
+
 This is the November 28, 2026 draft disposition, based on the implementation owners above and the executed synthetic journeys below. **Source implemented** means the described code path exists and has the stated fixture evidence. **Partial** identifies remaining product, usability or fulfillment scope. **Operating evidence open** requires actual decisions, people, provider settings or deployed execution. None of these labels means the family beta is activated or ready for external children.
 
 | Findings | Draft disposition | What this draft handles; what still needs evidence |

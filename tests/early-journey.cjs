@@ -16,6 +16,42 @@ const evidence=process.env.EARLY_EVIDENCE_DIR||'test-results/early-journey';
 async function capture(page,name){
  await page.screenshot({path:path.join(evidence,name+'.png'),animations:'disabled'});
 }
+async function earlyExperimentShelf(page,name,grade){
+ const before=await page.evaluate(()=>({grade:FG.store.current().grade,subject:FG.store.current().learningSubject,
+  records:localStorage.getItem('family-game-factory-problem-solving-v1')}));
+ assert.equal(before.grade,grade);
+ await page.click('#creationTryIdea');
+ await page.locator('#psNoExperiments').waitFor({state:'visible'});
+ assert.equal(await page.locator('[data-ps-task]').count(),0,'early learners do not receive Grade 1 experiments');
+ assert.match(await page.locator('#psNoExperiments').textContent(),/start in Grade 1/);
+ assert.doesNotMatch(await page.locator('#psBody').textContent(),/Pick one to begin/,'an empty shelf does not promise a missing choice');
+ await page.locator('#psMakeScene').scrollIntoViewIfNeeded();
+ const access=await page.locator('#psMakeScene').evaluate(button=>{
+  const bounds=button.getBoundingClientRect(),hit=document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  return {height:bounds.height,width:bounds.width,visible:bounds.x>=0&&bounds.right<=innerWidth&&bounds.y>=0&&bounds.bottom<=innerHeight,
+   reachable:button.contains(hit),font:parseFloat(getComputedStyle(document.getElementById('psNoExperiments')).fontSize),
+   actionFont:parseFloat(getComputedStyle(button).fontSize),
+   readerFont:parseFloat(getComputedStyle(document.querySelector('#psBody [data-action="read-aloud"]')).fontSize)};
+ });
+ assert.ok(access.visible&&access.reachable&&access.height>=48&&access.width>=48,'the age-appropriate route has a visible usable touch target');
+ assert.ok(access.font>=20,'the availability instruction remains readable');
+ assert.ok(access.actionFont>=18&&access.readerFont>=18,'the page preserves shared action and reading typography');
+ await page.locator('#psBody [data-action="read-aloud"]').click();
+ await page.locator('#psBody .jems-reading-notice').filter({hasText:'Voice is not ready here'}).waitFor();
+ if(name==='tablet-portrait'||name==='phone')await capture(page,name+'-experiment-alternative');
+ await page.click('#psMakeScene');
+ await page.locator('#creationFreeShelf').waitFor({state:'visible'});
+ assert.equal(await page.locator('[data-creation-starter="blank"]').isVisible(),true,'Make a scene opens the working local scene chooser');
+ // A saved/deep link cannot bypass the same grade restriction. Its ordinary
+ // back action still returns to Creative Studio without making an experiment.
+ await page.evaluate(()=>FG.problemSolving.open('robot-stop-g1-2'));
+ await page.locator('#psNoExperiments').waitFor({state:'visible'});
+ assert.equal(await page.locator('[data-ps-choice]').count(),0);
+ await page.click('#psHome');
+ await page.locator('#creationWelcome').waitFor({state:'visible'});
+ assert.deepEqual(await page.evaluate(()=>({grade:FG.store.current().grade,subject:FG.store.current().learningSubject,
+  records:localStorage.getItem('family-game-factory-problem-solving-v1')})),before,'the alternative preserves grade, subject and learning evidence');
+}
 async function editGrade(page,value,permitted=true){
  const before=await page.evaluate(()=>FG.store.current().grade);
  if(!permitted){
@@ -272,6 +308,13 @@ async function run(){
     assert.equal(await page.evaluate(()=>FG.store.current().grade),1);
     unlocked=true;
     if(name==='tablet-portrait'){
+     await page.evaluate(()=>FG.problemSolving.open());
+     await page.locator('[data-ps-task="robot-stop-g1-2"]').waitFor({state:'visible'});
+     assert.equal(await page.locator('[data-ps-task]').count(),3,'Grade 1 retains its three supported experiments');
+     assert.equal(await page.locator('#psNoExperiments').count(),0);
+     await page.click('#studioNavHome');
+    }
+    if(name==='tablet-portrait'){
      let release;const admitted=new Promise(resolve=>{parentReached=resolve;});const prior=verified;waitForParent=new Promise(resolve=>{release=resolve;});
      await page.evaluate(()=>{window.staleSave=FG.store.changeLearningProfile({grade:4}).then(()=>true,()=>false);});
      await Promise.race([admitted,page.waitForTimeout(8000)]);parentReached=null;
@@ -290,6 +333,7 @@ async function run(){
     if(name==='phone')await capture(page,'phone-handoff');
     await page.locator('#earlyCreationHandoff').getByRole('button',{name:'Create a scene'}).click();
     if(await page.locator('#creationIntroduction').isVisible())await page.click('#creationIntroSkip');
+    await earlyExperimentShelf(page,name,grade);
     await page.click('#creationFreeMode');
     await page.click('[data-creation-starter="blank"]');
     await page.locator('[data-move-direction="right"]').click();

@@ -5,6 +5,8 @@ import { createIcon, iconMarkup, setIconLabel, type IconName } from '../brand/ic
 import { assertPracticeContinuation, evaluatePracticeChoice, getPracticeTask, practiceTasksForGrade, runPracticeScene, runPracticeTest, runPracticeRevision, validatePracticeDraft, type PracticeChoice, type PracticePhase, type PracticeScene, type PracticeTask, type PracticeTrial } from './practice';
 import './style.css';
 import {createFriendlyNarrator} from '../speech/friendly-narrator';
+import {createReadAloudControl} from '../speech/read-aloud-control';
+import {createAction} from '../design-system/components/action';
 
 type Host = { enter(): boolean|Promise<boolean>; home(): void };
 const node = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') => {
@@ -25,6 +27,7 @@ export function installProblemSolvingPractice(host: Host) {
   document.querySelector('main')!.append(page);
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => page.querySelector<T>('#' + id)!;
   let active: ProblemSolvingDraft | null = null, visible = false, activeOwner = '', revisionRetry = false;
+  let shelfReading: ReturnType<typeof createReadAloudControl> | undefined;
   let readingEpisode = '', readingPhase: PracticePhase | 'result' | 'finished' = 'finished';
   const narrator = createFriendlyNarrator(() => isCurrent() && !FG.learning?.active
     && active?.episode.id === readingEpisode && phaseNow() === readingPhase);
@@ -34,7 +37,7 @@ export function installProblemSolvingPractice(host: Host) {
     const capturedOwner=owner(),failed=(error:unknown)=>{if(owner()===capturedOwner)status((error as Error).message,true);};
     try { const result=fn();if(result)void result.catch(failed); } catch(error) { failed(error); }
   };
-  const stopSpeech = () => narrator.cancel();
+  const stopSpeech = () => { narrator.cancel(); shelfReading?.stop(); };
   function assertCurrent() {
     if (!isCurrent()) throw Error('Open this idea in your own profile.');
     if (FG.learning?.active) { FG.learning.focus?.(); throw Error('Finish your learning activity, or choose My Games to leave.'); }
@@ -105,14 +108,34 @@ export function installProblemSolvingPractice(host: Host) {
     save({ episode, stepIndex: 0 }, true); revisionRetry = false; renderActive(true);
   }
   function renderShelf() {
-    stopSpeech(); active = null; revisionRetry = false; page.dataset.phase = 'shelf'; status('');
+    stopSpeech(); shelfReading?.dispose(); shelfReading = undefined;
+    active = null; revisionRetry = false; page.dataset.phase = 'shelf'; status('');
     $('psHeading').textContent = 'Try an experiment.'; $('psSubtitle').textContent = 'Wonder a little. Try something. See what changes.';
     const body = $('psBody'); body.replaceChildren();
     const intro = node('div', 'ps-shelf-intro');
+    const tasks = practiceTasksForGrade(FG.store.current().grade);
+    if (!tasks.length) {
+      const capturedOwner = owner();
+      const current = () => isCurrent() && owner() === capturedOwner && !active && page.dataset.phase === 'shelf';
+      $('psSubtitle').textContent = 'Make something move.';
+      const message = node('p', '', 'These experiments start in Grade 1. You can make a scene today.');
+      message.id = 'psNoExperiments';
+      intro.append(image('./jems-art/character_spark_wave.webp', 'ps-companion'), message);
+      const makeScene = createAction({label:'Make a scene', variant:'primary', icon:'grid', onPress:()=>act(async()=>{
+        if (!current()) return;
+        assertCurrent(); stopSpeech(); await FG.creation.openMake();
+      })});
+      makeScene.id = 'psMakeScene';
+      shelfReading = createReadAloudControl({text:()=>message.textContent || '', deviceOnly:true,
+        canRead:()=>current() && !FG.learning?.active});
+      body.append(intro, makeScene, shelfReading.element);
+      $('psHeading').focus({preventScroll:true});
+      return;
+    }
     intro.append(image('./jems-art/character_spark_wave.webp', 'ps-companion'), node('p', '', 'A small adventure for your next big idea. Pick one to begin.'));
     body.append(intro);
     const cards = node('div', 'ps-cards');
-    for (const task of practiceTasksForGrade(FG.store.current().grade)) {
+    for (const task of tasks) {
       const draft = store().draft(owner(), task.id), card = button('', 'ps-card'); card.dataset.psTask = task.id;
       card.append(image(task.thumbnail, 'ps-card-art'));
       const copy = node('span', 'ps-card-copy'), action = node('b', '', draft ? 'Continue my idea ' : 'Let’s try '); action.append(createIcon('arrow'));
