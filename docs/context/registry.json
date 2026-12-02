@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T15:39:40.327Z",
-      "sourceDigest": "34c581b9b6287efb91ed528787af94cc4b2191af54525f13b6a97ab7ba8093fd",
+      "reviewedAt": "2026-12-02T17:39:14.670Z",
+      "sourceDigest": "2ec2ea8b378a67e2e5f85595c504bf09c137955572a034c497a7baafbb3aa8e0",
       "reviewOutcome": "updated",
-      "reviewReason": "Synchronized frozen checkpoint 4ccf778 with protected controls merge 1a6b760 using the reviewed two-parent composition. Recovery and operations documents preserve the original failed main receipt, exact-source first-push gates, df96 predecessor and independent release approvals; no runtime deployment, TEST or paid activation is claimed.",
+      "reviewReason": "Recorded exact-A five-image verification and immutable receipt generations, bound the existing-helper owner cleanup handoff, and linked prepared unexecuted browser acceptance. Retained owner-reported renewal, prior expired plan, restricted network and human IAP boundaries, with cleanup, runtime release and permanent automation still pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
