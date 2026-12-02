@@ -1372,7 +1372,7 @@
       ],
       "reviewAfterDays": 7,
       "reviewedAt": "2026-12-02T14:14:46Z",
-      "sourceDigest": "ea23618d1a81d04f590008b2af6bab61fb3af272e6fdc2e1c15fafcad5973efa",
+      "sourceDigest": "29cab085b44cb1cb7bb4be360ecd45eded9a96643ed415689356663de2916783",
       "reviewOutcome": "updated",
       "reviewReason": "Reviewed exact #281/#286 merge, first-attempt PR and protected-main workflow jobs, cancelled WebKit recovery, TEST hold, previous stable DEV receipt and unchanged worker pins; preserved historical reviews and current release authority.",
       "reviewHistory": [
