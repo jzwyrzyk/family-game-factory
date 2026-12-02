@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T04:22:42.735Z",
-      "sourceDigest": "7b1c1c0968636593ce752602ea20665c036b740d699492eefb0ff550e2d50ae7",
-      "reviewOutcome": "updated",
-      "reviewReason": "Documented the ordinary saved-game composition and compact early navigation in architecture and the progressive child-interface decision; ownership, learning and provider boundaries remain unchanged.",
+      "reviewedAt": "2026-12-02T14:40:51.406Z",
+      "sourceDigest": "eb417c9381c896df8012f3e3708ace978463c56acffbb89fdf82421fa8cf4b0a",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Only the architecture summary corrects stale merged Parent experience wording. Product doctrine, child ownership, privacy, storage behavior and approval policy are unchanged; source integration remains distinct from live activation.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T14:46:11.710Z",
-      "sourceDigest": "d426891ed7dee42680a16e6f4af2cd6c2be96f0288169f0f75418016be81ff1d",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Inspected the environment API fixture: its existing assertions remain exact while the new source-ancestry query receives its own endpoint-bound synthetic comparison. This changes no workflow, suite command, acceptance assertion or CI evidence rule; the evidence guide is carried exactly from the separately frozen diagnostic checkpoint.",
+      "reviewedAt": "2026-12-02T15:39:40.127Z",
+      "sourceDigest": "0f558bbb522b73349295d653011672b4dea3126b6a0042d17e510dffe77be7fc",
+      "reviewOutcome": "updated",
+      "reviewReason": "Reviewed the exact composition of frozen storage diagnostics and protected successor controls. Canonical validation and environment documents retain every storage assertion, bounded failure receipt, registry history and fail-closed TEST hold; hosted checkpoint results remain separate from future synchronized-source qualification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T14:46:12.195Z",
-      "sourceDigest": "16e00ef3de97c72ecb00db2aa22c655f6eabe254610ee3853d1137afa72fc5ef",
+      "reviewedAt": "2026-12-02T15:39:40.327Z",
+      "sourceDigest": "34c581b9b6287efb91ed528787af94cc4b2191af54525f13b6a97ab7ba8093fd",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed exact PR287 checkpoint ancestry, separate nine-path controls, complete tree union and three carried documents. Updated runtime runbook and canonical environment contract to disclose the recovery-lineage TEST hold and separately authorized policy successor needed to resume TEST. Preserved first-main-push gates, existing dispatcher, df96 predecessor and all failure receipts; no installation or deployment is claimed.",
+      "reviewReason": "Synchronized frozen checkpoint 4ccf778 with protected controls merge 1a6b760 using the reviewed two-parent composition. Recovery and operations documents preserve the original failed main receipt, exact-source first-push gates, df96 predecessor and independent release approvals; no runtime deployment, TEST or paid activation is claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
