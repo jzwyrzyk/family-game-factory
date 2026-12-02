@@ -20,6 +20,11 @@ Math and English put the task before its supplementary tools. Keep the number an
 
 Prevent selection and browser callouts on control labels, and suppress context menus on held native game buttons. A long press, cancellation, release outside a button and a fresh press must produce the correct game consequences. Do not disable ordinary passage selection, editable text, scrolling or browser zoom to fix a control.
 
+### Ordinary saved-game editing
+
+Ordinary saved-game editing follows the same hierarchy as fitted play. Keep short **Play**, contextual **Keep**, **Help** and **More** actions; **Game** and **My ideas** provide the visible panel choice on phone and desktop. The selected task owns the primary treatment: Keep for an unkept candidate, Play for the ordinary game panel, and the existing conversation actions while working on an idea. The existing More disclosure contains Tests & versions, artwork, separate-scene tools, Done for now and saved-version details. Keep real save errors visible outside that disclosure and retain the existing guarded return paths. The early learner's compact navigation label remains **Create**; the full grown-up instruction belongs in the hero, menu and handoff.
+
+
 ### Creation is a guided conversation
 
 The owner's [creation refinement and November 21 clarification](../decisions/2026-11-20-guided-chat-creation.md) make the ordinary new-game screen **a conversation coach, one input and useful action buttons**. The coach responds to what the child actually says and asks one useful open question when more understanding is needed. The child supplies the creative answer through typing or reviewed dictation. Do not offer suggested-answer chips, a menu of feelings or styles, or a **Choose the rest** shortcut. Buttons support actions such as Send, Speak and the eventual explicit Build; they do not supply the child's game design.

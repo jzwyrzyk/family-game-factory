@@ -52,6 +52,9 @@ operating acceptance.
 
 ## Unified Learning Workspace
 
+The ordinary saved-game workspace composes its existing guarded actions and panel selection through `src/studio/workspace.css`, using the shared action tokens. Fitted play and new-game creation keep their existing focused layouts. Scene/art/version tools and saved-version details share the existing More disclosure; Game/My ideas remain reachable at every width. These presentation changes do not add a persistence, routing or learning authority.
+
+
 The [shared action layer](src/design-system/components/action.css) owns standard host-button typography, borders, targets and the blue-to-purple primary gradient. Existing guarded feature factories map ordinary actions to primary, secondary or quiet roles. Specialist Pal portraits, answer states, game controls and drawing canvases retain their owners. The child header presents only the current explorer and a disclosed switch list; the single learning editor is reached through the existing guarded Parent Center. [Progressive child interface decision](docs/decisions/2026-12-01-progressive-child-interface.md).
 
 The trusted Math and English activity entry points present a common light workspace. The active profile supplies its age band. The authored item supplies its stimulus, answer contract and subject-specific interactions. Host adapters handle admission, saves, interruption, profile scope, pause and continuation. A child can change tools or revise an answer within the same attempt. Dark game-result surfaces retain their own styles. [Learning workspace standard](docs/learning/LEARNING_WORKSPACE_STANDARD.md) · [Child interface](docs/brand/CHILD_INTERFACE.md)

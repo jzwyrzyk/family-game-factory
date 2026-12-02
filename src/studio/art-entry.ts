@@ -25,18 +25,14 @@ export function installArtEntryPoints({homeAction,libraryTools,open,chooseGameAr
   picture.setAttribute('aria-label','Use my art');
   const playable=button('studioChooseGamePicture','Use my picture');
   playable.onclick=chooseGameArt;
-  const composer=byId('studioExtraTools'),gameHelp=byId('studioHelp');
-  gameHelp.after(picture,playable);
+  const composer=byId('studioExtraTools'),gameTools=byId('studioMore').querySelector('.studio-more-actions')!;
+  gameTools.append(picture,playable);
   return {
     setCreating(creating:boolean){
       // Creation has one optional tool section. Reuse the same guarded art
       // entrance there, preserving the callback and the current draft.
       if(creating){if(picture.parentElement!==composer)composer.prepend(picture);}
-      else {
-        const playMenu=byId('page-studio').classList.contains('studio-play-mode')?byId('studioMore').querySelector('.studio-more-actions'):null;
-        if(playMenu){if(picture.parentElement!==playMenu)playMenu.append(picture);}
-        else if(picture.parentElement!==gameHelp.parentElement)gameHelp.after(picture);
-      }
+      else if(picture.parentElement!==gameTools)gameTools.append(picture);
       if(picture.nextElementSibling!==playable)picture.after(playable);
     },
   };

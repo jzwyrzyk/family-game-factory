@@ -33,6 +33,7 @@ import {familyFetch} from '../builder/session';
 import {profileStorage} from '../adult-pilot/storage';
 import './style.css';
 import './modernization.css';
+import './workspace.css';
 import { destinationTile, installJourneySections, installPracticePage } from './world-navigation';
 import '../brand/jems.css';
 import '../brand/playful.css';
@@ -174,10 +175,10 @@ export async function installStudio(){
  }
 
  const page=el('section','page hidden');page.id='page-studio';
- page.innerHTML=`<div class="studio-heading"><button type="button" class="studio-back" id="studioHome">${iconMarkup('arrow','jems-icon--back')} My Games</button><div class="studio-title-wrap"><h1 id="studioTitle" tabindex="-1">Let's make something.</h1></div><span class="studio-storage" id="studioStorage">Saved on this device</span></div>
- <div class="studio-topbar"><div class="studio-version"><span class="studio-dot" aria-hidden="true"></span><span id="studioVersion">New idea</span></div><div class="studio-actions"><button id="studioPlay" class="studio-button studio-primary">${iconMarkup('play')} Play</button><button id="studioKeep" class="studio-button studio-keep" disabled hidden>${iconMarkup('star')} Make this my main game</button><button id="studioHelp" class="studio-button">${iconMarkup('help')} How to play</button><details id="studioMore" class="studio-more"><summary>More game tools</summary><div class="studio-more-actions"><button id="studioUndo" class="studio-button" disabled>${iconMarkup('undo')} Undo</button><button id="studioRedo" class="studio-button" disabled>${iconMarkup('undo','jems-icon--mirror')} Redo</button><button id="studioCompare" class="studio-button">${iconMarkup('grid')} Tests & versions</button><button id="studioCopy" class="studio-button">${iconMarkup('save')} Save as a different game</button></div></details></div></div>
+ page.innerHTML=`<div class="studio-heading"><button type="button" class="studio-back jems-action" data-variant="quiet" id="studioHome">${iconMarkup('arrow','jems-icon--back')} My Games</button><div class="studio-title-wrap"><h1 id="studioTitle" tabindex="-1">Let's make something.</h1></div><span class="studio-storage" id="studioStorage">Saved on this device</span></div>
+ <div class="studio-topbar"><div class="studio-version"><span class="studio-dot" aria-hidden="true"></span><span id="studioVersion">New idea</span></div><div class="studio-actions"><button id="studioPlay" class="studio-button studio-primary">${iconMarkup('play')} Play</button><button id="studioKeep" class="studio-button studio-keep studio-primary" aria-label="Keep as my main game" disabled hidden>${iconMarkup('star')} Keep</button><button id="studioHelp" class="studio-button" aria-label="Help: how to play">${iconMarkup('help')} Help</button><details id="studioMore" class="studio-more"><summary class="jems-action" aria-label="More game tools">More</summary><div class="studio-more-actions"><button id="studioUndo" class="studio-button" disabled>${iconMarkup('undo')} Undo</button><button id="studioRedo" class="studio-button" disabled>${iconMarkup('undo','jems-icon--mirror')} Redo</button><button id="studioCompare" class="studio-button">${iconMarkup('grid')} Tests & versions</button><button id="studioCopy" class="studio-button">${iconMarkup('save')} Save as a different game</button></div></details></div></div>
  <div id="studioStatus" class="studio-status" role="status" aria-live="polite" aria-atomic="true"></div><button id="studioReady" class="studio-button studio-ready" hidden>${iconMarkup('play')} Try your ready test</button>
- <nav class="studio-mobile-tabs" aria-label="Studio panels"><button data-studio-tab="game" aria-pressed="true" aria-controls="studioCanvas">${iconMarkup('play')} Game</button><button data-studio-tab="talk" aria-pressed="false" aria-controls="studioConversation">${iconMarkup('edit')} My ideas</button><button data-studio-tab="versions" aria-pressed="false" aria-controls="studioVersions">${iconMarkup('grid')} My tests</button></nav>
+ <nav class="studio-mobile-tabs" aria-label="Studio panels"><button data-studio-tab="game" aria-pressed="true" aria-controls="studioCanvas">${iconMarkup('play')} Game</button><button data-studio-tab="talk" aria-pressed="false" aria-controls="studioConversation">${iconMarkup('edit')} My ideas</button></nav>
  <div class="studio-workspace" data-mobile-panel="game"><div id="studioCanvas" class="studio-canvas-column"><section id="studioHelpPanel" class="studio-help" aria-labelledby="studioHelpTitle" hidden><h2 id="studioHelpTitle" tabindex="-1">How to play</h2><p id="studioHelpGoal"></p><p id="studioHelpControls"></p><details><summary>More controls</summary><p id="studioHelpKeyboard"></p></details><button id="studioCloseHelp" class="studio-button">Got it</button></section><div id="studioPreviewNotice" class="studio-preview-notice" hidden>Trying a different version. Your main game is safe. <button id="studioBackWorking">Back to my main game</button></div><div id="studioGameHost" class="studio-game-host" tabindex="-1" aria-label="Current game"><div id="studioEmpty" class="studio-empty"><img class="jems-empty-workbench" src="./jems-art/spot_first_idea.webp" width="1536" height="1024" alt="" aria-hidden="true" decoding="async"><h2>Every great game starts with an idea.</h2><p>Tell jems what you imagine, or choose a game to change.</p><button class="studio-button" id="studioChooseStarter">Choose a starting game</button></div><div id="studioRemoteHost" hidden></div></div><details id="studioMathOptions" class="studio-math-options"><summary>Learning in this game</summary><div id="studioGameSubject" class="studio-game-subject" hidden><strong>Next learning subject</strong><div class="learning-subject-switch" role="group" aria-label="Next game practice subject"><button type="button" id="studioGameMath" aria-pressed="true">${iconMarkup('grid')} Math</button><button type="button" id="studioGameLanguage" aria-pressed="false">${iconMarkup('book')} English</button></div><small>Finish any open question before switching.</small></div><div id="studioMathMode"></div></details><p class="studio-footnote" id="studioPlayNote">Your ideas save on this device.</p></div>
  <aside id="studioConversation" class="studio-conversation" aria-label="Your game ideas"><div class="studio-helper-heading"><span class="studio-helper-icon" aria-hidden="true">${['wave','think','rest'].map(pose=>`<img class="jems-helper-mark" data-helper-pose="${pose}" src="./jems-art/character_spark_${pose}.webp" width="1254" height="1254" alt="" decoding="async">`).join('')}</span><div><h2>jems · Your idea partner</h2><p id="studioAvailability">Checking available tools…</p></div></div><div id="studioMessages" class="studio-messages" role="log" aria-label="Project conversation" aria-live="polite" aria-relevant="additions text"></div><div id="studioReflection" class="studio-reflection" hidden><p id="studioReflectionQuestion">What was fun or tricky?</p><div><button id="studioReflectAnswer" class="studio-chip">Share a thought</button><button id="studioReflectSkip" class="studio-chip">Keep playing</button></div></div><form id="studioPromptForm" class="studio-prompt"><label for="studioPrompt" id="studioPromptLabel" tabindex="-1">What should happen next?</label><textarea id="studioPrompt" rows="3" maxlength="2000" placeholder="Tell me what you imagine…" required></textarea><div id="studioSuggestions" class="studio-suggestions"></div><div class="studio-send-row"><span id="studioDraftStatus" role="status" aria-live="polite">Your ideas save as you type</span><button id="studioTalk" class="studio-button studio-primary" type="button" aria-label="Send your written message to jems">${iconMarkup('send')} Send to jems</button><button id="studioSend" class="studio-button" type="submit">${iconMarkup('arrow')} Try a change</button></div><div class="studio-voice-row"><button id="studioMic" class="studio-button" type="button" aria-pressed="false" aria-label="Speak to jems using the microphone when supported">${iconMarkup('mic')} Speak</button><button id="studioVoicePack" class="studio-button" type="button" hidden>Install voice pack</button><button id="studioHear" class="studio-button" type="button" disabled>${iconMarkup('volume')} Hear reply</button><span id="studioVoiceStatus" role="status" aria-live="polite">Tap Speak, review the words, then press Send to jems.</span></div><p class="studio-voice-note">Speak uses private on-device recognition when supported or a parent-approved private transcription service. A short recording may be sent for transcription, but never automatically to the game builder. Review the words before choosing Send to jems. You can always type.</p><div class="studio-build-controls"><button id="studioCancel" class="studio-button" type="button" hidden>${iconMarkup('stop')} Cancel build</button><button id="studioRetry" class="studio-button" type="button" hidden>${iconMarkup('retry')} Try build again</button></div></form></aside></div>
  <section id="studioVersions" class="studio-versions" aria-labelledby="studioVersionsTitle" hidden><div class="studio-section-heading"><div><h2 id="studioVersionsTitle" tabindex="-1">My tests & versions</h2><p>Try your ideas. You choose which one becomes your main game.</p></div><button class="studio-button" id="studioCloseVersions">Back to game</button></div><div id="studioVersionCards" class="studio-version-cards"></div></section>
@@ -198,7 +199,13 @@ export async function installStudio(){
  const doneForNow=iconEl('button','studio-button','save','Done for now') as HTMLButtonElement;
  doneForNow.id='studioDoneForNow';doneForNow.type='button';
  doneForNow.onclick=()=>act(async ()=>{(await home());status('Your idea is saved.');});
- page.querySelector('.studio-heading')!.append(doneForNow);
+ const gameTools=$('studioMore').querySelector<HTMLElement>('.studio-more-actions')!;
+ // Optional actions and saved-version details share the same disclosure in play
+ // and ordinary editing. Their existing guarded callbacks remain authoritative.
+ gameTools.append(doneForNow,page.querySelector('.studio-version')!,$('studioStorage'));
+ page.querySelectorAll<HTMLButtonElement>('.studio-mobile-tabs button').forEach(button=>button.classList.add('jems-action'));
+ $('studioCompare').setAttribute('aria-controls','studioVersions');
+ $('studioCompare').setAttribute('aria-pressed','false');
  // One child-facing journey: an idea-first workspace, a composer with attached
  // actions, and a separate status card that only represents observed build states.
  const creationHero=el('section','studio-creation-hero');
@@ -656,7 +663,7 @@ export async function installStudio(){
    tip='waiting';copy=unknownJobs.has(s.id)?{title:'Your idea is safe',description:'We are checking the connection. The build may still be working; you can keep playing.'}:GUIDE_TIPS.waiting;
    action={label:'Play while I wait',run:()=>act(()=>playWhileBuilding(current()))};
   }else if(s.candidate&&showing==='candidate'&&panel==='game'){
-   tip='keep';copy=hasGame?GUIDE_TIPS.keep:{title:'Your first playable version',description:'Give it a try. If you like it, choose Make this my main game. You can change it again later.'};
+   tip='keep';copy=hasGame?GUIDE_TIPS.keep:{title:'Your first playable version',description:'Give it a try. If you like it, choose Keep. You can change it again later.'};
   }else if(!hasGame&&!s.candidate){
    tip='idea';copy=GUIDE_TIPS.idea;
    if(s.job?.status==='failed')copy={title:'Your idea is still here',description:'The build did not finish. Your words are saved. You can change your idea or choose Try build again.'};
@@ -856,6 +863,11 @@ export async function installStudio(){
   catch(error){if(sameView(s,at)){$('studioDraftStatus').textContent='Could not save. Keep this page open.';$('studioStorage').textContent='Could not save — keep this page open';}throw error;}
   finally{draftWrites--;}
  }
+ function refreshWorkspaceActions(){
+  const keeping=!$('studioKeep').hidden;
+  $('studioPlay').classList.toggle('studio-primary',!keeping&&panel!=='talk');
+  $('studioKeep').classList.add('studio-primary');
+ }
  async function setTab(tab:'game'|'talk'|'versions'){
   const authorized=creationAction();
   if(tab!=='game'&&guardMath())return false;
@@ -865,7 +877,10 @@ export async function installStudio(){
    ++viewIntent;(await flushDraft());if(tab==='talk'&&!authorized())return false;
    if(mounted||iframe){disposeGame(true);showStudio();pausedForTools=true;status('Your game is waiting. Your build is saved; action games start a new round when you return.');}
   }
-  panel=tab;if(tab==='talk'){clearRewardCelebration();document.getElementById('jems-delight-host')?.replaceChildren();}document.body.classList.toggle('studio-designing',tab==='talk');
+  panel=tab;page.dataset.studioPanel=tab;
+  $('studioCompare').setAttribute('aria-pressed',String(tab==='versions'));
+  refreshWorkspaceActions();
+  if(tab==='talk'){clearRewardCelebration();document.getElementById('jems-delight-host')?.replaceChildren();}document.body.classList.toggle('studio-designing',tab==='talk');
   $('page-studio').querySelector('.studio-workspace')!.setAttribute('data-mobile-panel',tab);
   document.querySelectorAll('[data-studio-tab]').forEach(b=>b.setAttribute('aria-pressed',String((b as HTMLElement).dataset.studioTab===tab)));
   if(tab==='versions'){$('studioVersions').hidden=false;renderVersions();focusView($('studioVersionsTitle'));}else $('studioVersions').hidden=true;
@@ -997,7 +1012,7 @@ export async function installStudio(){
   if(title)title.textContent=early?FAMILY_CREATION_LABEL:'Invent a game';
   if(copy)copy.textContent=early?'Invite your grown-up':'Start with your own idea';
   for(const [id,label] of [['studioNavCreate','Create'],['studioMenuCreate','Invent a game']]){
-    const control=document.getElementById(id);if(control)setIconLabel(control,early?'parent':'add',early?FAMILY_CREATION_LABEL:label);
+    const control=document.getElementById(id);if(control)setIconLabel(control,early?'parent':'add',early&&id!=='studioNavCreate'?FAMILY_CREATION_LABEL:label);
   }
  }
  let libraryRender=0;
@@ -1209,7 +1224,7 @@ export async function installStudio(){
   ideaSparks.hidden=!creating;
   if(!creating)ideaSparks.open=false;
   if(creating){$('studioTitle').textContent='Invent a game';if(doneForNow.parentElement!==extraTools)extraTools.append(doneForNow);}
-  else if(doneForNow.parentElement!==page.querySelector('.studio-heading'))page.querySelector('.studio-heading')!.append(doneForNow);
+  else if(doneForNow.parentElement!==gameTools)gameTools.append(doneForNow);
   $('studioAvailability').textContent=coachConnectionCopy(configReady?coachConnection:'checking');
   connectionHint.textContent=!configReady||coachConnection==='checking'?'Checking chat…':coachConnection==='sign-in'?'Chat needs a grown-up to reconnect.':['limited','unavailable'].includes(coachConnection)?'Chat is disconnected. Your idea is saved.':'';
   connectionHint.hidden=!connectionHint.textContent;
@@ -1223,7 +1238,7 @@ export async function installStudio(){
   $('studioConversation').dataset.helperState=s.design?.paused||progress?.phase==='cancelled'?'rest':'wave';
   
   $<HTMLButtonElement>('studioPlay').disabled=!(working||s.remoteId||s.candidate);
-  $<HTMLButtonElement>('studioKeep').disabled=!s.candidate||showing!=='candidate'||saving||!!s.candidate.remoteId&&!previewLearning?.ready;$('studioKeep').hidden=!s.candidate||showing!=='candidate';$('studioReady').hidden=!readyExperiment(s);setIconLabel($('studioReady'),'play',s.projectId||s.remoteId?'Try your ready test':'Play my game');$<HTMLButtonElement>('studioHelp').disabled=!(s.projectId||s.remoteId||s.candidate);setIconLabel($('studioPlay'),'play',pausedForTools?'Back to my game':'Play');
+  $<HTMLButtonElement>('studioKeep').disabled=!s.candidate||showing!=='candidate'||saving||!!s.candidate.remoteId&&!previewLearning?.ready;$('studioKeep').hidden=!s.candidate||showing!=='candidate';$('studioReady').hidden=!readyExperiment(s);setIconLabel($('studioReady'),'play',s.projectId||s.remoteId?'Try your ready test':'Play my game');$<HTMLButtonElement>('studioHelp').disabled=!(s.projectId||s.remoteId||s.candidate);setIconLabel($('studioPlay'),'play','Play');$('studioPlay').setAttribute('aria-label',pausedForTools?'Play my game':'Play');refreshWorkspaceActions();
   $<HTMLButtonElement>('studioUndo').disabled=!s.candidate&&!working?.parentId&&!s.remoteId;
   $<HTMLButtonElement>('studioRedo').disabled=!!s.candidate||(!s.undone&&!working);
   copyRecovery.hidden=!s.pendingCopy;checkCopy.disabled=saving;
@@ -1365,7 +1380,7 @@ export async function installStudio(){
       const achievement=gemAchievement(before,notebook.get(s.id,s.owner));if(achievement){updateProfile();celebrateProgress(achievement);}
       // Keep the concurrent AI build and its exact starting revision.
        (await clearConsumedDraft());
-      (await message(s,'helper',`${intent.summary}. This is a test. Play it before choosing Make this my main game.`));await playCandidate();return;
+      (await message(s,'helper',`${intent.summary}. This is a test. Play it before choosing Keep.`));await playCandidate();return;
     }
     if(intent.kind!=='generation-needed'){(await message(s,'helper',intent.message));render();return;}
   }
@@ -2065,7 +2080,7 @@ export async function installStudio(){
  const destinations=el('nav','jems-destinations');destinations.id='studioDestinations';destinations.setAttribute('aria-label','Your Jems world');
  destinations.append(
   destinationTile('studioJourneyTile','My Journey','Pals, gems & achievements',hostArtworkPath('firstIdea'),()=>act(()=>openJourney())),
-  destinationTile('studioPracticeTile','Practice','Play with numbers or words.',hostArtworkPath('blocks'),()=>act(()=>openPractice())),
+  destinationTile('studioPracticeTile','Practice','Play with numbers or words.',hostArtworkPath('practiceTile'),()=>act(()=>openPractice())),
   destinationTile('studioArt','My Art','Draw it. Make it yours.',hostArtworkPath('companionWave'),()=>act(()=>artStudio.open())),
   destinationTile('studioScenes','Creative Studio','Make scenes. Code what moves.',hostArtworkPath('creativeStudioTile'),()=>creation.open())
  );
@@ -2083,7 +2098,7 @@ export async function installStudio(){
  window.addEventListener('factory-open-parent-connection',event=>{
   event.preventDefault();act(async ()=>(await openParent(true)));
  });
- $('studioHelp').after(sceneButton);
+ gameTools.append(sceneButton);
  sceneButton.onclick=()=>act(async()=>{
   if(guardMath())return;const s=current(),capturedOwner=owner(),capturedEpoch=epoch;
   const remoteId=showing==='candidate'?s.candidate?.remoteId:showing==='history'?remoteViewedId:s.remoteId;

@@ -55,9 +55,9 @@ export function installPlayView(page: HTMLElement, host: HTMLElement) {
     }
     for (const [selector, label, aria] of [
       ['#studioChange', 'Change', 'Talk or change my game'],
-      ['#studioHelp', 'Help', 'How to play'],
+      ['#studioHelp', 'Help', 'Help: how to play'],
       ['#studioMore > summary', 'More', 'More game tools'],
-      ['#studioKeep', 'Keep', 'Make this my main game'],
+      ['#studioKeep', 'Keep', 'Keep as my main game'],
     ]) {
       const element = page.querySelector<HTMLElement>(selector);
       if (!element) continue;

@@ -183,10 +183,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:43.919Z",
-      "sourceDigest": "64b7622b438df7b4bd5b86cc12a95402904ff957b081acde3690ae2471e71ee6",
+      "reviewedAt": "2026-12-02T04:22:42.735Z",
+      "sourceDigest": "7b1c1c0968636593ce752602ea20665c036b740d699492eefb0ff550e2d50ae7",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the owner-requested minimum necessary child view, parent-owned grade configuration, shared blue-purple next action, and held-control behavior in doctrine and the December 1 decision.",
+      "reviewReason": "Documented the ordinary saved-game composition and compact early navigation in architecture and the progressive child-interface decision; ownership, learning and provider boundaries remain unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -367,10 +367,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:44.211Z",
-      "sourceDigest": "bc03553f819a5fe8cc2d4e42368fd86e76e64d0c73f6a3b2b778e79ecfe5ba12",
+      "reviewedAt": "2026-12-02T04:22:43.065Z",
+      "sourceDigest": "560b5b96d1889d7e0842042c5643df366a46ac3e559d068426d5785b5746feb3",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed explorer chooser dismissal and save guards, single parent learning editor, compact native checkpoints and Art entry. Updated Child Interface, homepage, architecture and drawing contracts; routed the restored project-wide Vite client declaration.",
+      "reviewReason": "Documented short shared actions, Game/My ideas navigation, optional More tools and visible save errors for ordinary editing, alongside the integrated thumbnail review.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -485,10 +485,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "651a4bf70b4ccf2499e4d62f16e490c9c8441c63b8747e4a4a910eacb322413e",
-      "reviewedAt": "2026-12-02T01:32:45.001Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the shared Creation button font and primary-action styling plus disclosed Help fixture changes. Architecture records standard controls versus specialist canvas/program authority; scene formats, interpreter, Keep and original-art pins are unchanged.",
+      "sourceDigest": "171d3e48df2e019431825a0cbe06203bc742d7bf4a2e541023e9135a52e45da6",
+      "reviewedAt": "2026-12-02T04:22:43.842Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The scene entry moves into the existing More disclosure; guarded scene conversion, source revision identity and all interpreter/learning semantics remain unchanged. The placement is documented in Play View.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:51:48.544Z",
-      "sourceDigest": "32838615960c84367ab0813d2c4441d7c70211bc9a0f39095878019edbfa9031",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed all seven first-attempt hosted failures: six obsolete disclosure/toolbar fixture paths and one real shared-header alignment mismatch. Migrated actual Help/library/exit interactions, supplied the production leave contract to direct checkpoint fixtures, retained stale-control and zero-credit assertions, and kept exact header equality. All seven affected full browser commands passed locally; no workflow, shard, timeout or gate changed.",
+      "reviewedAt": "2026-12-02T04:22:44.097Z",
+      "sourceDigest": "f78ff2350baa8a6095dad59d4512455dbcdf9cfdbf0f47e2c4a3a66c4798167f",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Three existing creation browser fixtures now open the visible More disclosure before scene entry; assertions, command inventory, CI policy and acceptance boundaries are unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T01:07:59.160Z",
-      "sourceDigest": "5cafe9fa876e5c366d1bb9481177a6e2c4d5aa416581bc12fd41a7f8a7baa1ba",
+      "reviewedAt": "2026-12-02T04:22:45.002Z",
+      "sourceDigest": "09524dfa57f5ba274259890b998a9932d5819472f3ce85a12c166ed703097bde",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled current main's verified PR279 DEV drawing-reopen rollout with PR281's existing early-preview source changes. Preserved the exact deployed source and four-service traffic receipt in DELIVERY-STATE and DEV runtime updates, while keeping the feedback preview, ordinary TEST hold, future DEV image recipe and remaining acceptance separate.",
+      "reviewReason": "Recorded the authorized combined release scope, exact prior early-mode and thumbnail/workspace observations, and final timeout scope for the old trusted-device run; successor hosted integration and deployment remain unclaimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1641,6 +1641,27 @@
           "sourceDigest": "89ae2301dc332e1acd0a0a56ae551ad8cfa90671a8bd2d1769791e54e7d68827",
           "reviewOutcome": "updated",
           "reviewReason": "Recorded the owner-approved drawing repair promotion, timed traffic readback for all four DEV revisions, the next release manifest, registry-reader cleanup and pending household acceptance."
+        },
+        {
+          "sourceCommit": "2d0ebe60ecb65f26e58ec282b9a8f8f08685e1a0",
+          "reviewedAt": "2026-12-01T21:19:16.840Z",
+          "sourceDigest": "ed3bcdd2dda0fb5bdf0114519d8f6ee5301667b32b883187a694ed61a1eb9ea1",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded PR281 initial and successor source/tree identities, successful successor Arcade/Early/UI/preview deployment and browser receipts, exact artifacts/digests and scoped synthetic acceptance. Preserved the initial unknown metadata failure and both trusted-device provisioning cancellations. Stable DEV promotion, integration, TEST/production, live-provider/backend, physical audio and owner acceptance remain unestablished."
+        },
+        {
+          "sourceCommit": "81e0cf0cfea4e2f3e926f344237ab254331a2f1a",
+          "reviewedAt": "2026-12-02T01:07:59.160Z",
+          "sourceDigest": "5cafe9fa876e5c366d1bb9481177a6e2c4d5aa416581bc12fd41a7f8a7baa1ba",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled current main's verified PR279 DEV drawing-reopen rollout with PR281's existing early-preview source changes. Preserved the exact deployed source and four-service traffic receipt in DELIVERY-STATE and DEV runtime updates, while keeping the feedback preview, ordinary TEST hold, future DEV image recipe and remaining acceptance separate."
+        },
+        {
+          "sourceCommit": "71b763aaadd8b695767fd88f7afd040b71684c81",
+          "reviewedAt": "2026-12-02T01:42:42.933Z",
+          "sourceDigest": "6cb820d400ff093c2436dfe8c1239d1fdc38f410d7a8b1e2719b642d14840f19",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled PR282's complete historical db130493 and 063061f private-preview receipts with current main's separately verified PR279 stable DEV promotion. Preserved both exact-source delivery review records and every earlier failure, cancellation, artifact and acceptance limit. Explicitly scoped those preview receipts away from mobile-feedback source 81e0cf0; no new hosted success, stable DEV deployment, TEST/production release or owner acceptance is claimed."
         }
       ]
     },
@@ -1965,10 +1986,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "3973331fc5ea91635b04a1e342f17c3ea31f17d521ad351e790b5044a56532f4",
-      "reviewedAt": "2026-12-02T01:33:28.003Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Updated My Art and tablet drawing contracts for Draw here primary, disclosed imports/library management, short empty state, shared Save/Done actions and retained Keep drawing. Reviewed import, archive/restore, saved replay and native Rally pin paths without changing original-byte or revision authority.",
+      "sourceDigest": "46390bf460c65bc230de9c78f4d4c70d7dc2eb252a7f07f35f282951ca9cdb0b",
+      "reviewedAt": "2026-12-02T04:22:44.430Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Only the existing Use my art entry placement changes for saved-game editing, with new-idea composer placement retained. Original bytes, private ownership, preparation, Keep and recovery contracts are unchanged; Play View documents the placement.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2124,10 +2145,10 @@
         "docs/design-system/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "8c2303f9576b1f88c4b5995f49020a2bb72a6727b1a6490a79dde58db19fcf99",
-      "reviewedAt": "2026-12-02T01:51:49.878Z",
+      "sourceDigest": "922c7a4bb27e12da24453059330ae4c09b7b529eed98dc8e49f2df80674bc5d9",
+      "reviewedAt": "2026-12-02T04:22:44.751Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Aligned every collection back action to the existing 48px primary target after computed geometry proved Journey/Practice were 44px while migrated Pals/Rewards were 48px. Updated the guide; retained exact cross-page heading/font equality assertions and passed the full fidelity suite, design contracts and four design tests.",
+      "reviewReason": "Documented the ordinary workspace as a feature-owned layout using shared font, target, radius, spacing and action roles; the inventory and child interface contract reflect the short controls and disclosures.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

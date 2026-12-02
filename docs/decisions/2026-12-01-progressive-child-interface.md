@@ -15,6 +15,13 @@
 7. A held native game button must control the game without invoking browser text selection, dragging its icon or opening a context menu. Suppress those behaviors only on control labels/native game buttons. Preserve ordinary text selection, editable text, keyboard input, pointer capture, cancellation, release outside the button and a fresh subsequent press.
 8. My Art starts with Draw here, then a disclosed Add a picture and the existing saved drawings. More art options contains search, categories, selection, archive, transfer and backups. Save/Done is the clear primary within its own stage; Keep drawing stays beside Done and Make it move remains optional.
 
+## Collated ordinary workspace and thumbnails
+
+The owner's subsequent thumbnail-chat review and instruction to collate, merge and release to DEV exposed the ordinary saved-game workspace as another consumer of this principle. It had competing actions and small navigation labels outside fitted play. The same release moves optional scene/art/version actions and saved-version details into the existing More disclosure, uses short readable task actions, and keeps Game/My ideas reachable on phone and desktop. This uses existing controller callbacks and shared action tokens. The compact early-profile Create label is retained so the longer grown-up handoff wording cannot overflow the global navigation.
+
+The dedicated connected-arrow Create and `1 + 1` / `Aa` Practice thumbnails are incorporated from PR #284 through the existing artwork registry. They preserve the large Creative Studio hero and add no second button implementation.
+
+
 ## Alternatives considered
 
 Keeping the old large Math picture and shrinking labels would preserve clutter and violate readable child typography. Hiding every picture would remove information needed by early learners and diagram-dependent tasks, so the implementation uses explicit item contracts. A second profile submenu would add an unnecessary step; the current-explorer control opens the switch list directly. Keeping two learning editors would preserve duplicate parent configuration in a child menu. Applying a gradient to every button or Pal portrait would erase useful hierarchy, so standard actions receive explicit roles while specialist controls retain their presentation.

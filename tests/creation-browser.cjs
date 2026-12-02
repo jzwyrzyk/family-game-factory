@@ -174,7 +174,7 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
         // Unsupported games offer a separate scene before the click, not a failed conversion.
         for(const unsupported of ['factory','hill']){
           await activate('#creationHome');await activate(`[data-starter="${unsupported}"]`);
-          if(!await page.locator('#studioMakeScene').isVisible())await activate('#studioChange');
+          if(!await page.locator('#studioMakeScene').isVisible())await activate('#studioMore > summary');
           assert.equal((await page.locator('#studioMakeScene').textContent()).trim(),'Start a separate scene');
           const nativeBefore=await page.evaluate(()=>({games:localStorage.getItem('family-game-factory-workspace-v2'),scenes:FG.creation.export()}));
           await activate('#studioMakeScene');
@@ -193,7 +193,7 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
         assert.ok(gameSession?.projectId);
         const gameBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem('family-game-factory-workspace-v2')));
         const gameEntry=gameBefore.projects.find(project=>project.id===gameSession.projectId);
-        if(!await page.locator('#studioMakeScene').isVisible())await activate('#studioChange');
+        if(!await page.locator('#studioMakeScene').isVisible())await activate('#studioMore > summary');
         await activate('#studioMakeScene');await page.waitForSelector('#page-creation:not(.hidden)');
         const fromGame=await scene();
         assert.equal(fromGame.provenance.sourceGameId,'dragon');
@@ -206,7 +206,7 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
         const gameAfter=await page.evaluate(()=>JSON.parse(localStorage.getItem('family-game-factory-workspace-v2')));
         assert.deepEqual(gameAfter,gameBefore,'Making and viewing a scene does not rewrite the saved game');
         const sourceSceneCount=(await workspace()).projects.length;
-        if(!await page.locator('#studioMakeScene').isVisible())await activate('#studioChange');
+        if(!await page.locator('#studioMakeScene').isVisible())await activate('#studioMore > summary');
         await activate('#studioMakeScene');
         assert.equal((await scene()).id,fromGame.id,'The same source revision reopens its scene rather than creating a duplicate');
         assert.equal((await workspace()).projects.length,sourceSceneCount);
