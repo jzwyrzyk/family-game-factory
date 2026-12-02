@@ -10,13 +10,19 @@ from dev_contract import fingerprint, require, service
 BASE_GENERATION = '1796099212986783'
 PROOF = 'drawingSaveRelease'
 REOPEN_PROOF = 'drawingReopenRelease'
+FEEDBACK_PROOF = 'mobileFeedbackRelease'
+GUARDED_PROOFS = (REOPEN_PROOF, FEEDBACK_PROOF)
+PROOFS = (PROOF, *GUARDED_PROOFS)
 REOPEN_PREVIOUS = 'da181678b59aaa522bf20342a326743db97de724'
 REOPEN_PREVIOUS_GENERATION = '1796140435626022'
 REOPEN_PREVIOUS_MANIFEST = '074e67d24d8be06b02a6301e631cbde6d506d419deccd9cf82fab656e838cf4a'
+FEEDBACK_PREVIOUS = 'df96ff7c28aa23c39c3436b63ab71fe23daf0325'
+FEEDBACK_PREVIOUS_GENERATION = '1796164463981564'
+FEEDBACK_PREVIOUS_MANIFEST = '60dd5b7f0198568efb287fbba4a63e1195dcbce085b909ef16c401c2633c8307'
 
 
 def marker(evidence, candidate):
-    names = [key for key in (PROOF, REOPEN_PROOF) if isinstance(evidence, dict) and key in evidence]
+    names = [key for key in PROOFS if isinstance(evidence, dict) and key in evidence]
     if not names:
         return None
     require(len(names) == 1 and evidence[names[0]] == candidate, 'DEV_DRAWING_RELEASE_EVIDENCE_CHANGED')
@@ -29,7 +35,7 @@ def qualified(proof, candidate):
         require(proof.get('sourceHeadSha') == proof.get('testedSha') == candidate
                 and type(proof.get('runAttempt')) is int and proof['runAttempt'] == 1,
                 'DEV_DRAWING_RELEASE_EVIDENCE_CHANGED')
-    if name == REOPEN_PROOF:
+    if name in GUARDED_PROOFS:
         regressions = proof.get('drawingReopenRegressions')
         require(isinstance(regressions, dict) and regressions.get('suiteId') == images.REOPEN_SUITE
                 and all(images.ci_evidence.positive(proof.get(k)) for k in ('runId', 'receiptArtifactId'))
@@ -43,9 +49,10 @@ def qualified(proof, candidate):
 
 
 def verify_baseline_input(request, previous, name):
-    expected = ((REOPEN_PREVIOUS, REOPEN_PREVIOUS_GENERATION, REOPEN_PREVIOUS_MANIFEST) if name == REOPEN_PROOF
-                else (revisions.CANDIDATE, BASE_GENERATION, revisions.MANIFEST_SHA))
-    require(name in (PROOF, REOPEN_PROOF) and request['previousManifestKind'] == 'update'
+    expected = {PROOF: (revisions.CANDIDATE, BASE_GENERATION, revisions.MANIFEST_SHA),
+                REOPEN_PROOF: (REOPEN_PREVIOUS, REOPEN_PREVIOUS_GENERATION, REOPEN_PREVIOUS_MANIFEST),
+                FEEDBACK_PROOF: (FEEDBACK_PREVIOUS, FEEDBACK_PREVIOUS_GENERATION, FEEDBACK_PREVIOUS_MANIFEST)}.get(name)
+    require(expected is not None and request['previousManifestKind'] == 'update'
             and (request['previousCandidate'], request['previousManifestGeneration'],
                  request['previousManifestSha256']) == expected
             and (previous['sourceSha'], fingerprint(previous)) == (expected[0], expected[2]),
@@ -139,7 +146,7 @@ def bind_intent(cloud, request, record, manifest, *, read_json):
 
 
 def stage(manifest, cloud, previous, receipts, *, reserve, proof):
-    require(proof in (PROOF, REOPEN_PROOF), 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
+    require(proof in PROOFS, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
     require(not release.transition(manifest, previous), 'DEV_DRAWING_IMAGE_ONLY_REQUIRED')
     inventory = release.preflight(manifest, cloud, receipts)
     require(all(service(c) in inventory for c in release.ORDER), 'DEV_DRAWING_EXISTING_SERVICES_REQUIRED')

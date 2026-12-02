@@ -191,6 +191,13 @@ def verify_update_candidate(request, api=None):
         # Both the old and repaired applications are intentionally held out of TEST.
         # The operator must specifically retain the repaired application, including file modes.
         candidate_files, current = (environment_github._files(api, item) for item in (candidate, source))
+        if environment_github.dev_feedback.MODULE in candidate_files:
+            require(environment_github.is_mobile_feedback_merge(api, candidate)
+                    and environment_github.dev_feedback.operator_matches(environment_github, api, candidate, source,
+                                                                         candidate_files, current),
+                    'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
+            protected.current_main(source)
+            return 'release'
         delta = environment_github._file_delta(candidate_files, current)
         # An application repair can own a previously operational document.
         # The later operator must retain every reviewed repair path as well.
@@ -320,10 +327,14 @@ def repaired_ci(request, api):
         if environment_github.is_drawing_save_merge(api, candidate):
             proof['drawingSaveRelease'] = candidate
         else:
-            require(ci_evidence.positive(proof.get('receiptArtifactId'))
-                    and environment_github.is_drawing_reopen_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+            require(ci_evidence.positive(proof.get('receiptArtifactId')), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+            if environment_github.is_drawing_reopen_merge(api, candidate):
+                name = 'drawingReopenRelease'
+            else:
+                require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+                name = 'mobileFeedbackRelease'
             proof['drawingReopenRegressions'] = drawing_reopen_regressions(api, workflow_runs[ci_evidence.WORKFLOW], proof)
-            proof['drawingReopenRelease'] = candidate
+            proof[name] = candidate
     return proof
 
 
