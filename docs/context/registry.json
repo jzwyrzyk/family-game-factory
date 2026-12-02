@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T05:24:55.580Z",
-      "sourceDigest": "b92176e6e0063f5cf2c207acb2be1422eb96d30e231e57c30a01df872e727229",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed corrected Q2 navigation helpers, native voice option assertions and approved Mining references together with the installed controls. Evidence guides preserve first-attempt failures, exact source and full hosted qualification; no assertion inventory or threshold changed.",
+      "reviewedAt": "2026-12-02T14:46:11.710Z",
+      "sourceDigest": "d426891ed7dee42680a16e6f4af2cd6c2be96f0288169f0f75418016be81ff1d",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Inspected the environment API fixture: its existing assertions remain exact while the new source-ancestry query receives its own endpoint-bound synthetic comparison. This changes no workflow, suite command, acceptance assertion or CI evidence rule; the evidence guide is carried exactly from the separately frozen diagnostic checkpoint.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T05:24:56.192Z",
-      "sourceDigest": "ea23618d1a81d04f590008b2af6bab61fb3af272e6fdc2e1c15fafcad5973efa",
+      "reviewedAt": "2026-12-02T14:46:12.195Z",
+      "sourceDigest": "16e00ef3de97c72ecb00db2aa22c655f6eabe254610ee3853d1137afa72fc5ef",
       "reviewOutcome": "updated",
-      "reviewReason": "Composed corrected checkpoint d770665e with its exact protected release controls and frozen ledger. Preserved Q2 registry policy, histories and unrelated areas while reviewing complete tree composition, DEV-only holds, first-attempt evidence and unchanged staging and approval gates.",
+      "reviewReason": "Reviewed exact PR287 checkpoint ancestry, separate nine-path controls, complete tree union and three carried documents. Updated runtime runbook and canonical environment contract to disclose the recovery-lineage TEST hold and separately authorized policy successor needed to resume TEST. Preserved first-main-push gates, existing dispatcher, df96 predecessor and all failure receipts; no installation or deployment is claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
