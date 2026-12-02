@@ -208,3 +208,186 @@ def static_hold(g, api, source, parents, current):
     if application.get(anchor) != before.get(anchor) and current.get(anchor) == application.get(anchor):
         raise g.GitHubError("DEV_FEEDBACK_RELEASE_UNVERIFIED")
     return control_continuation(g, api, source, current)
+
+
+# Additive admission for the source-bound storage diagnostic successor. The
+# original PR281 constants and verifiers above remain historical authorities.
+# The diagnostic checkpoint retains its first failed documentation receipt in
+# exact ancestry. Its application merge needs fresh first-push release evidence.
+SUCCESSOR_BASE = "969da4ea7a9128709310d57957e6140b952a8b15"
+SUCCESSOR_BASE_TREE = "2af9f4f7987d0724fad8575f6d7eb9f3e5513061"
+SUCCESSOR_PR = 287
+SUCCESSOR_BRANCH = "codex/dev-release-recovery-20261202"
+SUCCESSOR_INITIAL_HEAD = "af2885e8798421421e54c05483345d31de343e7e"
+SUCCESSOR_INITIAL_TREE = "5a76fafa5ac4874a814f6552dc043de60d4aa90d"
+SUCCESSOR_HEAD = "4ccf7786248d622a286b0556a4c7c031b39eeb8e"
+SUCCESSOR_TREE = "fd61904c5867e5c0fe498c23967a6fe887e80d11"
+SUCCESSOR_CONTROL_BRANCH = "ops/dev-trusted-storage-successor"
+SUCCESSOR_CARRIED = frozenset({
+    LEDGER, "docs/evidence/README.md",
+    "docs/operations/DEV-RELEASE-RECOVERY-2026-12-02.md",
+})
+SUCCESSOR_APPLICATION_PATHS = frozenset({
+    ".github/workflows/trusted-device-security.yml", "tests/storage-native-ui.cjs",
+    "ARCHITECTURE-CURRENT.md", "docs/README.md", "docs/drawings/ART_STUDIO.md",
+    REGISTRY, *SUCCESSOR_CARRIED,
+})
+SUCCESSOR_CONTROL_PATHS = frozenset({
+    MODULE, "scripts/ops/test_dev_feedback_successor.py", "tests/test_environment_github.py", REGISTRY,
+    "docs/operations/DEV-RUNTIME-UPDATES.md", "docs/development/DEV-TEST-PROD.md", *SUCCESSOR_CARRIED,
+})
+
+# Keep old entry points independently callable for historical verification. The
+# public entry points below dispatch by immutable ancestry, never by a receipt's
+# asserted release type, an arbitrary branch, or a mutable application allowlist.
+legacy_is_merge = is_merge
+legacy_verify_merge = verify_merge
+legacy_operator_matches = operator_matches
+legacy_static_hold = static_hold
+
+
+def successor_base(g, api):
+    require(g, g.ci_evidence.commit(api, SUCCESSOR_BASE)["tree"]["sha"] == SUCCESSOR_BASE_TREE,
+            "SUCCESSOR_BASE_TREE_CHANGED")
+    require(g, legacy_verify_merge(g, api, SUCCESSOR_BASE), "SUCCESSOR_BASE_UNVERIFIED")
+
+
+def successor_checkpoint(g, api):
+    require(g, type(SUCCESSOR_PR) is int and SUCCESSOR_PR > PR
+            and all(isinstance(value, str) and g.SHA.fullmatch(value) for value in
+                    (SUCCESSOR_HEAD, SUCCESSOR_TREE, SUCCESSOR_INITIAL_HEAD, SUCCESSOR_INITIAL_TREE)),
+            "SUCCESSOR_CHECKPOINT_NOT_FROZEN")
+    successor_base(g, api)
+    require(g, g._commit_parents(api, SUCCESSOR_HEAD) == [SUCCESSOR_INITIAL_HEAD]
+            and g._commit_parents(api, SUCCESSOR_INITIAL_HEAD) == [SUCCESSOR_BASE]
+            and g.ci_evidence.commit(api, SUCCESSOR_INITIAL_HEAD)["tree"]["sha"] == SUCCESSOR_INITIAL_TREE
+            and g.ci_evidence.commit(api, SUCCESSOR_HEAD)["tree"]["sha"] == SUCCESSOR_TREE,
+            "SUCCESSOR_CHECKPOINT_CHANGED")
+    original, application = (g._files(api, sha) for sha in (SUCCESSOR_BASE, SUCCESSOR_HEAD))
+    delta = g._file_delta(original, application)
+    require(g, set(delta) == SUCCESSOR_APPLICATION_PATHS
+            and all(after is not None and after[:2] == ("100644", "blob")
+                    and (before is None or before[:2] == ("100644", "blob"))
+                    for before, after in delta.values()), "SUCCESSOR_APPLICATION_PATHS_CHANGED")
+    require(g, not ((SUCCESSOR_CONTROL_PATHS & SUCCESSOR_APPLICATION_PATHS)
+                   - SUCCESSOR_CARRIED - {REGISTRY}), "SUCCESSOR_CONTROL_OVERLAP")
+    return original, application
+
+
+def successor_control(g, api, installed, original=None, application=None):
+    if original is None or application is None:
+        original, application = successor_checkpoint(g, api)
+    parents = g._commit_parents(api, installed)
+    require(g, len(parents) == 2 and parents[0] == SUCCESSOR_BASE
+            and g._commit_parents(api, parents[1]) == [SUCCESSOR_BASE],
+            "SUCCESSOR_CONTROL_PARENTS_CHANGED")
+    candidates = [pr for pr in api.pages(f"{g.PREFIX}/commits/{installed}/pulls")
+                  if isinstance(pr, dict) and pr.get("merge_commit_sha") == installed
+                  and pr.get("head", {}).get("ref") == SUCCESSOR_CONTROL_BRANCH]
+    require(g, len(candidates) == 1, "SUCCESSOR_CONTROL_PR_UNVERIFIED")
+    record = g._repair_pr(api, candidates[0].get("number"), SUCCESSOR_CONTROL_BRANCH)
+    require(g, record["number"] != SUCCESSOR_PR and record["base"]["sha"] == SUCCESSOR_BASE
+            and record["head"]["sha"] == parents[1] and record["merge_commit_sha"] == installed,
+            "SUCCESSOR_CONTROL_PR_UNVERIFIED")
+    current = g._files(api, installed)
+    delta = g._file_delta(original, current)
+    require(g, set(delta) == SUCCESSOR_CONTROL_PATHS and current == g._files(api, parents[1])
+            and all(after is not None and after[:2] == ("100644", "blob")
+                    and (before is None or before[:2] == ("100644", "blob"))
+                    for before, after in delta.values())
+            and all(current[path] == application[path] for path in SUCCESSOR_CARRIED),
+            "SUCCESSOR_CONTROL_FILES_CHANGED")
+    registry_matches(g, api, original, current)
+    require(g, g._repair_pr(api, record["number"], SUCCESSOR_CONTROL_BRANCH) == record,
+            "SUCCESSOR_CONTROL_PR_CHANGED")
+    return record, current
+
+
+def successor_shape(g, api, candidate):
+    parents = g._commit_parents(api, candidate)
+    return (len(parents) == 2 and g._commit_parents(api, parents[1])[:1] == [SUCCESSOR_HEAD])
+
+
+def successor_verify_merge(g, api, candidate):
+    record = g._repair_pr(api, SUCCESSOR_PR, SUCCESSOR_BRANCH)
+    installed, sync = record["base"]["sha"], record["head"]["sha"]
+    require(g, record["merge_commit_sha"] == candidate
+            and g._commit_parents(api, candidate) == [installed, sync]
+            and g._commit_parents(api, sync) == [SUCCESSOR_HEAD, installed],
+            "SUCCESSOR_MERGE_PARENTS_CHANGED")
+    original, application = successor_checkpoint(g, api)
+    control_record, protected = successor_control(g, api, installed, original, application)
+    current = g._files(api, candidate)
+    require(g, current == g._files(api, sync), "SUCCESSOR_MERGE_TREE_CHANGED")
+    registry_matches(g, api, application, current)
+    expected = dict(protected)
+    for path, (_, after) in g._file_delta(original, application).items():
+        if path != REGISTRY:
+            expected[path] = after
+    expected[REGISTRY] = current[REGISTRY]
+    require(g, current == expected, "SUCCESSOR_MERGE_TREE_CHANGED")
+    require(g, g._repair_pr(api, SUCCESSOR_PR, SUCCESSOR_BRANCH) == record
+            and g._repair_pr(api, control_record["number"], SUCCESSOR_CONTROL_BRANCH) == control_record,
+            "SUCCESSOR_PR_CHANGED")
+    return True
+
+
+def successor_operator_matches(g, api, candidate, source, candidate_files=None, current=None):
+    require(g, g._descends_from(api, source, candidate), "SUCCESSOR_OPERATOR_ANCESTRY_CHANGED")
+    candidate_files = candidate_files if candidate_files is not None else g._files(api, candidate)
+    current = current if current is not None else g._files(api, source)
+    if candidate_files.get(REGISTRY) != current.get(REGISTRY):
+        registry_matches(g, api, candidate_files, current)
+    # Every frozen diagnostic/application document is owned by the successor,
+    # even when its general pathname is otherwise operational.
+    owned = SUCCESSOR_APPLICATION_PATHS - {REGISTRY, LEDGER}
+    return all(g._dev_only_operation_path(path) and path not in owned
+               for path in g._file_delta(candidate_files, current))
+
+
+def successor_static_hold(g, api, source, parents, current):
+    """The approved recovery lineage cannot fall through into ordinary TEST."""
+    original, application = successor_checkpoint(g, api)
+    if g._descends_from(api, source, SUCCESSOR_HEAD):
+        record = g._repair_pr(api, SUCCESSOR_PR, SUCCESSOR_BRANCH)
+        merged = record["merge_commit_sha"]
+        successor_verify_merge(g, api, merged)
+        require(g, successor_operator_matches(g, api, merged, source, current=current),
+                "SUCCESSOR_OPERATOR_CHANGED_APPLICATION")
+        return True
+    cursor = source
+    for _ in range(CONTROL_HISTORY_LIMIT):
+        lineage = g._commit_parents(api, cursor)
+        if len(lineage) == 2 and lineage[0] == SUCCESSOR_BASE:
+            _, protected = successor_control(g, api, cursor, original, application)
+            require(g, successor_operator_matches(g, api, cursor, source, protected, current),
+                    "SUCCESSOR_CONTROL_CHANGED_APPLICATION")
+            return True
+        if not lineage or lineage[0] == SUCCESSOR_BASE:
+            break
+        cursor = lineage[0]
+    raise g.GitHubError("DEV_FEEDBACK_SUCCESSOR_CONTROL_LINEAGE_UNVERIFIED")
+
+
+def is_merge(g, api, candidate):
+    if successor_shape(g, api, candidate):
+        return g._repair_pr(api, SUCCESSOR_PR, SUCCESSOR_BRANCH)["merge_commit_sha"] == candidate
+    return legacy_is_merge(g, api, candidate)
+
+
+def verify_merge(g, api, candidate):
+    if successor_shape(g, api, candidate):
+        return successor_verify_merge(g, api, candidate)
+    return legacy_verify_merge(g, api, candidate)
+
+
+def operator_matches(g, api, candidate, source, candidate_files=None, current=None):
+    if successor_shape(g, api, candidate):
+        return successor_operator_matches(g, api, candidate, source, candidate_files, current)
+    return legacy_operator_matches(g, api, candidate, source, candidate_files, current)
+
+
+def static_hold(g, api, source, parents, current):
+    if source != SUCCESSOR_BASE and g._descends_from(api, source, SUCCESSOR_BASE):
+        return successor_static_hold(g, api, source, parents, current)
+    return legacy_static_hold(g, api, source, parents, current)
