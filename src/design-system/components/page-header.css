@@ -13,7 +13,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: var(--jems-target-secondary);
+  min-height: var(--jems-target-primary);
   padding: 0 4px 0 0;
   margin: 0;
   border: 0;

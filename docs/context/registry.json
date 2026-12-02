@@ -1087,10 +1087,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:46.447Z",
-      "sourceDigest": "14c81b94e5ec97f9552d38378976065531a057aa35f76828d76282dfad34cc4d",
+      "reviewedAt": "2026-12-02T01:51:48.544Z",
+      "sourceDigest": "32838615960c84367ab0813d2c4441d7c70211bc9a0f39095878019edbfa9031",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed new mobile geometry, actual gameplay consequences, shared-action contrast, profile/name guards and real disclosure interactions. Architecture and feature contracts state coverage limits; no command inventory, shard, workflow, timeout or release gate changed.",
+      "reviewReason": "Reviewed all seven first-attempt hosted failures: six obsolete disclosure/toolbar fixture paths and one real shared-header alignment mismatch. Migrated actual Help/library/exit interactions, supplied the production leave contract to direct checkpoint fixtures, retained stale-control and zero-credit assertions, and kept exact header equality. All seven affected full browser commands passed locally; no workflow, shard, timeout or gate changed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2024,10 +2024,10 @@
         "public/jems-pals-extra/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "03c4bf51980d2be0c630e88c225ad01e8c424243368dc7ab703749898c4fd274",
-      "reviewedAt": "2026-12-02T01:32:47.732Z",
+      "sourceDigest": "7b2460f04c16ba0b8ea7b62ed394f9e946301dd15669333b34417a1c367d0bd6",
+      "reviewedAt": "2026-12-02T01:51:48.971Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed ordinary Pal button role mapping and excluded the specialist portrait playground from action styling. Architecture retains specialist art and ownership; all eight Pal browser groups passed, with roster, masks, rewards and Base/Grown progression unchanged.",
+      "reviewReason": "Opened the real shared Help disclosure before the decorated Navi hint and preserved assisted-completion, reward, ownership and art checks. Reviewed the shared 48px collection back-target correction; the unchanged full 170-variant fidelity suite now passes exact header alignment and typography on four viewports.",
       "reviewHistory": [
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
@@ -2124,10 +2124,10 @@
         "docs/design-system/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "334f82a7555862f327a724293bec5a682e93daf0ea2cc710530e1bfbf2cfff3d",
-      "reviewedAt": "2026-12-02T01:32:48.214Z",
+      "sourceDigest": "8c2303f9576b1f88c4b5995f49020a2bb72a6727b1a6490a79dde58db19fcf99",
+      "reviewedAt": "2026-12-02T01:51:49.878Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented shared gradient, typography, borders, targets and explicit standard-action adapters in the guide and migration inventory. Reviewed composed Art/Home/learning controls and specialist exceptions; remaining template migration and physical-device acceptance are explicit.",
+      "reviewReason": "Aligned every collection back action to the existing 48px primary target after computed geometry proved Journey/Practice were 44px while migrated Pals/Rewards were 48px. Updated the guide; retained exact cross-page heading/font equality assertions and passed the full fidelity suite, design contracts and four design tests.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

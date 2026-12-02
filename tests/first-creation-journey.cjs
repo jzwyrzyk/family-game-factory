@@ -22,6 +22,10 @@ async function moreChoices(page){
  if(!await details.evaluate(node=>node.open))await details.locator(':scope > summary').click();
 }
 async function doneForNow(page){
+ // A required checkpoint owns the visible exit while its duplicate game
+ // header is collapsed. Leave through that same host-owned learning action.
+ const learningExit=page.locator('#stage-overlay .learning-workspace [data-action="leave-game"]');
+ if(await learningExit.isVisible()){await learningExit.click();return;}
  // The fitted play view exposes My Games as its visible, host-owned exit.
  // Done for now remains in the conversation tools outside an active game.
  if(await page.locator('#page-studio').evaluate(node=>node.classList.contains('studio-play-mode'))){
@@ -255,9 +259,11 @@ async function firstImprovement(browser,url,device,viewport){
   // The host owns an ordinary required activity, including its interruption.
   const attempt=await page.evaluate(()=>{
    const host=document.getElementById('stage-overlay'),target=document.createElement('div');
+   // Match the native host's checkpoint container and visible exit contract.
+   target.className='learning-modal-card';
    host.replaceChildren(target);host.classList.remove('hidden');FG.store.current().mathWindow=[];
    const n=FG.studio.exportNotebook(),s=n.sessions.find(x=>x.id===n.active[FG.store.current().id]);
-   FG.learning.checkpoint(target,{gameId:'buckets',projectId:s.id,versionId:'first-journey-guard'},()=>{},{roundId:'first-journey-guard'});
+   FG.learning.checkpoint(target,{gameId:'buckets',projectId:s.id,versionId:'first-journey-guard'},()=>{},{roundId:'first-journey-guard',onLeave:()=>document.getElementById('homeBtn').click()});
    return {id:FG.learning.activeAttemptId,owner:FG.store.current().id};
   });
   assert.ok(attempt.id);

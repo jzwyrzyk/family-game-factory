@@ -130,35 +130,29 @@ async function localJourney(browser,url,device,viewport){
   await page.click('#studioReturnToPlay');await expectBudget(page,10);
   assert.equal(await mainId(page),promotedMain,'only the earlier play view changes; the main pointer remains promoted');
 
-  // The real checkpoint closes secondary tools. The child cannot reopen them
-  // over math; the visible Help and Change actions must preserve this task.
+  // The real checkpoint closes and hides game editing tools so the question
+  // owns the visible workspace. Queued activations must still preserve it.
   await more(page);await page.clock.runFor(91_000);await page.waitForSelector('#stage-overlay .math-activity');
   const attempt=await page.evaluate(()=>({id:FG.learning.activeAttemptId,owner:FG.store.current().id}));assert.ok(attempt.id);
   assert.equal(await page.locator('#studioMore').evaluate(node=>node.open),false);
-  await page.locator('#studioMore > summary').click();assert.equal(await page.locator('#studioMore').evaluate(node=>node.open),false,'More game tools cannot reopen over required math');
-  assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),attempt.id);
-  const guarded=['#studioHelp','#studioChange'];
-  for(const selector of guarded){
-   await page.click(selector);
-   assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),attempt.id,`${selector} preserves the same attempt`);
-   assert.equal(await page.locator('#stage-overlay .math-activity').isVisible(),true,`${selector} cannot hide required math`);
-   assert.equal(await page.locator('#studioCopyDialog').evaluate(node=>node.open),false);
-   assert.equal(await page.locator('#studioHelpPanel').isVisible(),false);
-  }
+  for(const selector of ['#studioHome','#studioMore > summary','#studioHelp','#studioChange'])
+   assert.equal(await page.locator(selector).isVisible(),false,`${selector} does not compete with the active question`);
   // Explicit stale-control race fixture: a previously queued activation reaches
   // a now-hidden control. This is not presented as an ordinary child click.
-  for(const id of ['studioCompare','studioCopy']){
-   await page.evaluate(id=>document.getElementById(id).click(),id);
-   assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),attempt.id);
-   assert.equal(await page.locator('#stage-overlay .math-activity').isVisible(),true);
+  for(const selector of ['#studioMore > summary','#studioHelp','#studioChange','#studioCompare','#studioCopy']){
+   await page.evaluate(selector=>document.querySelector(selector).click(),selector);
+   assert.equal(await page.evaluate(()=>FG.learning.activeAttemptId),attempt.id,`${selector} preserves the same attempt`);
+   assert.equal(await page.locator('#stage-overlay .math-activity').isVisible(),true,`${selector} cannot hide required math`);
+   assert.equal(await page.locator('#studioMore').evaluate(node=>node.open),false,'More game tools cannot reopen over required math');
    assert.equal(await page.locator('#studioCopyDialog').evaluate(node=>node.open),false);
+   assert.equal(await page.locator('#studioHelpPanel').isVisible(),false);
   }
   const question=await page.locator('#stage-overlay .math-activity h2').evaluate(node=>{const box=node.getBoundingClientRect();return {focused:document.activeElement===node,visible:box.top>=0&&box.bottom<=innerHeight};});
   assert.deepEqual(question,{focused:true,visible:true});
   await journeyScreenshot(page,device,'required-math');
   // The play menu stays blocked during a required question. Leave through the
   // visible host exit before choosing a sibling in the ordinary profile menu.
-  await page.click('#studioHome');assert.equal(await page.evaluate(()=>FG.learning.active),false);
+  await page.locator('#stage-overlay .learning-workspace [data-action="leave-game"]').click();assert.equal(await page.evaluate(()=>FG.learning.active),false);
   await player(page,1);
   const abandoned=await page.evaluate(({owner,id})=>{
    const record=FG.store.data.profiles.find(profile=>profile.id===owner).learning.attempts.find(item=>item.id===id);

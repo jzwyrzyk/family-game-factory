@@ -20,7 +20,7 @@ If feedback applies to every header or control, change its shared implementation
 | Production export | Contract and consumers |
 | --- | --- |
 | `createCollectionHeader` / `createCollectionPage` | Existing or new collection page, live heading/description/back/progress elements. Shared width, edge and header. Journey, My Pals, Gems, Powers, My Creations, Notifications. Retains IDs, focusability and callbacks. |
-| `createPageHeader` | Narrow presentation primitive used by the template. Legacy `brand/page-header` delegates to the template for active-branch compatibility. |
+| `createPageHeader` | Narrow presentation primitive used by the template. Collection back actions share a 48px target so heading baselines stay aligned across feature action adapters. Legacy `brand/page-header` delegates to the template for active-branch compatibility. |
 | `createDashboardCard` | One native button, artwork slot and live detail text. Journey and the gallery use the same implementation. |
 | `createDestinationCard` | Native illustrated navigation card; existing Home and Powers consumers. Host owns its route and supplied image. |
 | `createContextNavigation` | Named navigation group with current-page indication; Journey sections. These are navigation buttons, not fake ARIA tabs. |
