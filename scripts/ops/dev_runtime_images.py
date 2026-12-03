@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/environments'))
 import ci_evidence
 import github as environment_github
+import dev_source_objects
 
 PR = 226
 NATIVE_CHECK = {'context': 'auth-contract', 'integration_id': 15368}
@@ -161,14 +162,25 @@ def verify_current(request):
 class DrawingSourceReads(environment_github.GitHub):
     """Reuse content-addressed Git objects between the repeated source gates of one process."""
 
-    @lru_cache(maxsize=96)
-    def _object(self, endpoint):
+    retry_unavailable_reads = True
+    OBJECT = re.compile(re.escape(environment_github.PREFIX) + r'/git/(commits|blobs|trees)/([a-f0-9]{40})(\?recursive=1)?')
+
+    def __init__(self, root=ROOT):
+        self.root = root
+
+    @lru_cache(maxsize=192)
+    def _object(self, endpoint, collection, oid):
+        local = dev_source_objects.read(self.root, collection, oid)
+        if local is not None:
+            return local
         return super().request(endpoint)
 
     def request(self, endpoint, method='GET', data=None):
-        route = re.escape(environment_github.PREFIX) + r'/git/(?:(?:commits|blobs)/[a-f0-9]{40}|trees/[a-f0-9]{40}\?recursive=1)'
-        if method == 'GET' and data is None and re.fullmatch(route, endpoint):
-            return deepcopy(self._object(endpoint))
+        match = self.OBJECT.fullmatch(endpoint)
+        if method == 'GET' and data is None and match:
+            collection, oid, recursive = match.groups()
+            if (collection == 'trees') == bool(recursive):
+                return deepcopy(self._object(endpoint, collection, oid))
         return super().request(endpoint, method, data)
 
 

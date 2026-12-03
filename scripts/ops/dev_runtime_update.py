@@ -198,7 +198,7 @@ def load_inputs(cloud, target, request):
 
 
 def require_guarded_source(name, candidate, error='DEV_DRAWING_REOPEN_MERGE_REQUIRED'):
-    api = environment_github.GitHub()
+    api = image_ops.source_api(candidate)
     if name == drawing.REOPEN_PROOF:
         require(environment_github.is_drawing_reopen_merge(api, candidate), error)
         return
