@@ -1,3 +1,5 @@
+import {familyCoachDigest,selectedCoachEnvironment} from './dev-coach-policy.mjs';
+import {devServiceOrigin} from '../dev-access';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import type {GatewayConfig} from '../gateway';
 import type {PreviewRouting} from './preview';
@@ -33,15 +35,25 @@ export function familyDevAccess(role:Role, settings:ClosedGatewaySettings|Family
   !audience||!new RegExp('^/projects/'+target.projectNumber+'/global/backendServices/[1-9][0-9]{0,19}$').test(audience)||
   typeof subject!=='string'||!(/^[\w:.@-]{1,200}$/).test(subject)||preview?.householdViewer)
   throw Error('DEV_FAMILY_BINDING_REQUIRED');
+ const allocation=gateway?.beta?.devCoachAllocation;
+ const funded=!!allocation;
+ if(funded){
+  const values=selectedCoachEnvironment(env);
+  if(allocation.source!==gateway?.approvedSha||allocation.familyId!==familyId||gateway.coachPrivateOrigin!==devServiceOrigin(target,'coach')||
+   Number(values.FACTORY_COACH_MAX_MICRO_USD)>allocation.maxMicroUsd||
+   allocation.policySha256!==env.JEMS_DEV_FAMILY_COACH_POLICY_SHA256||familyCoachDigest(allocation,gateway.beta!.providerEvidence,values)!==allocation.policySha256)
+   throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
+ }
+ if(!funded&&env.JEMS_DEV_FAMILY_COACH_POLICY_SHA256!==undefined)throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
  if(gateway&&(gateway.beta?.administrator.audience!==audience||gateway.active!==false||gateway.approval?.enabled!==false||
-  gateway.premiumApproval||gateway.testExecution||gateway.beta?.workerRoute||gateway.beta?.providerEvidence.length||
+  gateway.premiumApproval||gateway.testExecution||gateway.beta?.workerRoute||!funded&&gateway.beta?.providerEvidence.length||
   gateway.workerRepository||gateway.workerApprovedSha||gateway.workerWorkflow||gateway.workerRepositoryId||
   gateway.githubPrivateKey||gateway.githubPrivateKeyFile||gateway.githubAppId||gateway.githubInstallationId||
   gateway.devAccess||gateway.testTrial||gateway.householdPrivateHost||gateway.schedulerEmail!==env.JEMS_DEV_FAMILY_SCHEDULER||
   (gateway.schedulerEmail!==undefined&&gateway.schedulerEmail!==target.schedulerIdentity)||
-  (gateway.artworkRecovery?.enabled||gateway.beta?.continuity?.backupSchedule?.enabled)&&!gateway.schedulerEmail||gateway.coachPrivateOrigin||gateway.householdRecovery||gateway.householdBudgetBinding||
+  (gateway.artworkRecovery?.enabled||gateway.beta?.continuity?.backupSchedule?.enabled)&&!gateway.schedulerEmail||!funded&&gateway.coachPrivateOrigin||gateway.householdRecovery||gateway.householdBudgetBinding||
   gateway.artworkRecovery?.enabled&&gateway.artworkRecovery.bucket!==target.recoveryBucket||
-  Object.entries(env).some(([name,value])=>value==='true'&&/^FACTORY_.*(?:APPROVED|PILOT_MODE)$/.test(name))))
+  Object.entries(env).some(([name,value])=>value==='true'&&/^FACTORY_.*(?:APPROVED|PILOT_MODE)$/.test(name)&&!(funded&&Object.hasOwn(selectedCoachEnvironment(env),name)))))
   throw Error('DEV_FAMILY_ACTIVATION_HELD');
  return {role,scheduler:gateway?.schedulerEmail,hub:new URL(hubOrigin).host,workshop:env.JEMS_DEV_FAMILY_HOST,preview:new URL(previewOrigin).host,administrator:{audience,subject}};
 }

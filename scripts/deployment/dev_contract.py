@@ -106,7 +106,7 @@ def required_secrets(m: dict) -> tuple[str, ...]:
 
 def validate(raw: object, *, release: bool = False) -> dict:
     m = record(raw, {"version", "environment", "projectId", "projectNumber", "region", "sourceSha",
-        "allowedAdults", "worker", "budget", "images", "secretVersions", "iap", "coachEnvironment", "generationEnabled"}, "manifest")
+        "allowedAdults", "worker", "budget", "images", "secretVersions", "iap", "coachEnvironment", "generationEnabled"} | ({"familyCoach"} if isinstance(raw, dict) and "familyCoach" in raw else set()), "manifest")
     reject_production(m)
     require(m["version"] == 1 and type(m["version"]) is int and m["environment"] == "development", "DEV_MANIFEST_REQUIRED")
     require(type(m["generationEnabled"]) is bool, "Explicit DEV generation activation boolean required")
@@ -179,6 +179,22 @@ def validate(raw: object, *, release: bool = False) -> dict:
             require(value == m["projectId"], "Speech must use the separate DEV project")
         if key in ("FACTORY_COACH_AUDIO_MAX_MICRO_USD", "FACTORY_NARRATION_MAX_MICRO_USD"):
             require(bool(re.fullmatch(r"[0-9]+", value)) and 1000 <= int(value) <= min(100_000, b["totalMicroUsd"]), "Bounded DEV speech cap required")
+    if "familyCoach" in m:
+        f = record(m["familyCoach"], {"policySha256", "termsSha256", "ownerApprovalSha256", "maxMicroUsd", "expiresAt", "familyId", "month"}, "familyCoach")
+        require(m["projectId"] == "jems-jzw-dev" and m["projectNumber"] == "300049441641" and m["region"] == "us-east5" and
+                all(isinstance(f[key], str) and re.fullmatch(r"[0-9a-f]{64}", f[key]) for key in ("policySha256", "termsSha256", "ownerApprovalSha256")) and
+                isinstance(f["familyId"], str) and bool(re.fullmatch(r"[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", f["familyId"])) and
+                isinstance(f["month"], str) and bool(re.fullmatch(r"[0-9]{4}-(?:0[1-9]|1[0-2])", f["month"])) and
+                all(m["coachEnvironment"].get("FACTORY_COACH_" + key) == "true" for key in ("APPROVED", "ZDR_VERIFIED", "PRIVACY_APPROVED", "SAFEGUARDS_APPROVED", "PRIVATE_EXECUTION_APPROVED")),
+                "Explicit supervised family Coach binding required")
+        number(f["maxMicroUsd"], b["maxCoachTurnMicroUsd"], b["totalMicroUsd"], "familyCoach.maxMicroUsd")
+        number(f["expiresAt"], 1, b["expiresAt"], "familyCoach.expiresAt")
+        keys = ("APPROVED", "PRIVACY_APPROVED", "SAFEGUARDS_APPROVED", "ZDR_VERIFIED", "PRIVATE_EXECUTION_APPROVED",
+                "MODEL", "MAX_MICRO_USD", "INPUT_PRICE", "OUTPUT_PRICE", "PRICES_REVIEWED", "INPUT_CHARS", "OUTPUT_TOKENS")
+        effective = {**m["coachEnvironment"], "FACTORY_COACH_MAX_MICRO_USD": str(b["maxCoachTurnMicroUsd"])}
+        require(all("FACTORY_COACH_" + key in effective for key in keys) and
+                fingerprint({"FACTORY_COACH_" + key:effective["FACTORY_COACH_" + key] for key in keys}) == f["termsSha256"],
+                "Private Coach effective terms differ from the supervised policy")
     return m
 
 

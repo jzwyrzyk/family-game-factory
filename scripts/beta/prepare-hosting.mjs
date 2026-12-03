@@ -1,3 +1,4 @@
+import {familyCoachEnvironment} from '../../server/beta/dev-coach-policy.mjs';
 import {familyDevTarget} from '../../server/beta/dev-family-target.mjs';
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -24,6 +25,7 @@ export function isPersistentFamilyDev(c){
 }
 export function familyDevEnvironment(c,role){
  return {
+  ...(role==='gateway'&&c.familyCoach?{...familyCoachEnvironment(c.familyCoach.environment),JEMS_DEV_FAMILY_COACH_POLICY_SHA256:c.familyCoach.policySha256}:{}),
   JEMS_DEV_FAMILY_HUB:'https://'+c.hub,JEMS_DEV_FAMILY_PREVIEW:'https://'+c.preview,
   JEMS_DEV_FAMILY_HOST:'f-'+c.syntheticFamilyId+'.'+c.hub,
   JEMS_DEV_FAMILY_IAP_AUDIENCE:'/projects/'+c.projectNumber+'/global/backendServices/'+c.iapBackendIds[role],
@@ -32,6 +34,11 @@ export function familyDevEnvironment(c,role){
 }
 function checkFamilyDev(c){
  assert(c.project===familyDevTarget.projectId&&c.projectNumber===familyDevTarget.projectNumber&&c.region===familyDevTarget.region&&c.environment==='dev','Persistent DEV family project binding required');
+ if(c.familyCoach!==undefined){
+  exact(c.familyCoach,['policySha256','environment']);
+  assert(typeof c.familyCoach.policySha256==='string'&&/^[a-f0-9]{64}$/.test(c.familyCoach.policySha256),'DEV family Coach policy digest required');
+  familyCoachEnvironment(c.familyCoach.environment);
+ }
  assert(c.recoveryScheduler===undefined||typeof c.recoveryScheduler==='boolean','Explicit DEV recovery scheduler required');
  exact(c.iapBackendIds,['gateway','preview']);
  assert(Object.values(c.iapBackendIds).every(id=>typeof id==='string'&&/^[1-9]\d{0,19}$/.test(id))&&c.iapBackendIds.gateway!==c.iapBackendIds.preview,'Two distinct numeric IAP backend IDs required');
@@ -44,7 +51,7 @@ function checkFamilyDev(c){
 }
 export function hostingPlan(c){
  const privateDev=isPersistentFamilyDev(c);
- exact(c,['environment','project','projectNumber','region','hub','preview',...(privateDev?['syntheticFamilyId','iapBackendIds',...(Object.hasOwn(c,'recoveryScheduler')?['recoveryScheduler']:[])]:['household']),'gatewayImage','previewImage','services','backends',...(!privateDev&&Object.hasOwn(c,'testTrial')?['testTrial']:[])]);
+ exact(c,['environment','project','projectNumber','region','hub','preview',...(privateDev?['syntheticFamilyId','iapBackendIds',...(Object.hasOwn(c,'recoveryScheduler')?['recoveryScheduler']:[]),...(Object.hasOwn(c,'familyCoach')?['familyCoach']:[])]:['household']),'gatewayImage','previewImage','services','backends',...(!privateDev&&Object.hasOwn(c,'testTrial')?['testTrial']:[])]);
  if(privateDev)checkFamilyDev(c);
  const paid=fundedTrial(c);
  assert(['dev','test'].includes(c.environment)&&projectPattern.test(c.project)&&c.project!=='family-game-factory-jzw'&&/^\d{6,16}$/.test(c.projectNumber)&&c.projectNumber!=='1054529152893','Dedicated nonproduction project and environment required');

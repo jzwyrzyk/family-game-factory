@@ -1,3 +1,4 @@
+import {activeAllocation,allocationPath,sameAllocation,type AllocationRecord} from './dev-allocation';
 import {privacyStatus} from '../privacy/parent-consent';
 import {pendingReservations} from './portability';
 import {currentArtLearner,assertLearnerWrite,attributeLearnerJobs,reconcileGuidedJobs} from './guidance';
@@ -28,6 +29,11 @@ export class FamilyDirectory {
   const p=await tx.get<Policy>(this.root)??closedPolicy();
   if(p.version!==1||!['invitations','participation','stop'].every(k=>typeof p[k as keyof Policy]==='boolean')||
     !Number.isSafeInteger(p.monthlyLimit)||p.monthlyLimit<0)throw Error('INVALID_PLATFORM_POLICY');
+  if(this.config.devSyntheticFamilyId){
+   const a=this.config.devCoachAllocation;
+   if(!a||!await activeAllocation(tx,a))return {...p,stop:true,monthlyLimit:0};
+   return {...p,monthlyLimit:Math.min(p.monthlyLimit,a.maxMicroUsd)};
+  }
   return p;
  }
  withFamily<T>(id:string,op:(tx:Documents,f:Family,p:Policy)=>Promise<T>){
@@ -57,10 +63,25 @@ export class FamilyDirectory {
   const administrationBefore=JSON.stringify(administration());
   const consentChoices=()=>JSON.stringify((s.parentPrivacyChoices??[]).map(c=>[c.id,c.revokedAt??null]));
   const priorConsent=consentChoices();
+  const devAllocation=this.config.devCoachAllocation;
+  const priorCoach=devAllocation?new Set(s.coachReceipts?.filter(r=>r.state==='running').map(r=>r.id+'/'+r.reservationId)):undefined;
   const count=s.jobs.length;if(write){assertLearnerWrite(f,s,this.config);reconcileGuidedJobs(f,s,this.config);}const result=update(s);if(write)attributeLearnerJobs(f,s,count);
   if(write){
+   let commitAdmission:(()=>void)|undefined;
    assertOwnership();
    if(priorConsent!==consentChoices())stopJobs(s);
+   if(devAllocation&&priorCoach){
+    const running=(s.coachReceipts??[]).filter(r=>r.state==='running'),added=running.filter(r=>!priorCoach.has(r.id+'/'+r.reservationId));
+    if(added.length){
+     const record=await tx.get<AllocationRecord>(allocationPath(devAllocation));
+     const amount=added[0].reserved,admitted=record?.admitted??0;
+     if(running.length!==1||!uuid(added[0].reservationId)||record?.state!=='reserved'||!sameAllocation(record.allocation,devAllocation)||now>=devAllocation.expiresAt||
+      !Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(admitted)||admitted<0||admitted+amount>devAllocation.maxMicroUsd)throw Error('SPENDING_CUTOFF');
+     // Count admitted maxima permanently, including failed or uncertain calls.
+     // Defer the write until after the global usage document has been read.
+     commitAdmission=()=>tx.set(allocationPath(devAllocation),{...record,admitted:admitted+amount});
+    }
+   }
    const ledger=s.ledgers[f.id],used=ledger.used-before.used,reserved=ledger.reserved-before.reserved;
    if(ledger.month!==period||ledger.allowance!==f.allowance||!Number.isSafeInteger(ledger.reserved)||!Number.isSafeInteger(ledger.used)||
     ledger.reserved<0||used<0)throw Error('INVALID_LEDGER');
@@ -72,6 +93,7 @@ export class FamilyDirectory {
     tx.set(globalPath,next);
     tx.set(this.path(f.id)+'/usage/'+period,{used:ledger.used,reserved:ledger.reserved});
    }
+   commitAdmission?.();
    for(const job of s.jobs.slice(count)){
     if(job.familyId!==f.id||!uuid(job.id))throw Error('JOB_OWNER_MISMATCH');
     tx.create(this.root+'/jobs/'+job.id,{familyId:f.id});

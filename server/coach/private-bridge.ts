@@ -39,7 +39,7 @@ export function metadataIdentityToken(transport:typeof fetch=fetch):IdentityToke
 }
 export class PrivateCoachBridge implements CoachProvider{
  readonly endpoint:string;
- constructor(origin:string,private identity:IdentityTokenSource=metadataIdentityToken(),private transport:typeof fetch=fetch,private fixture=false,development?:DevCloudTarget){
+ constructor(origin:string,private identity:IdentityTokenSource=metadataIdentityToken(),private transport:typeof fetch=fetch,private fixture=false,development?:DevCloudTarget,private familyPolicy?:string){
   this.endpoint=privateCoachOrigin(origin,process.env,development);
   if(this.fixture&&process.env.K_SERVICE!=='jems-test-gateway')throw Error('TEST_FIXTURE_BOUNDARY_REQUIRED');
  }
@@ -50,7 +50,7 @@ export class PrivateCoachBridge implements CoachProvider{
   try{
    const token=await this.identity(this.endpoint,signal);
    const response=await this.transport(this.endpoint+(this.fixture?'/v1/private-coach/synthetic/status':'/v1/private-coach/status'),{
-    method:'GET',headers:{Authorization:'Bearer '+token,'X-Factory-Request':'1'},
+    method:'GET',headers:{...(this.familyPolicy?{'X-Jems-Family-Coach-Policy':this.familyPolicy}:{}),Authorization:'Bearer '+token,'X-Factory-Request':'1'},
     redirect:'error',cache:'no-store',signal
    });
    if(!response.ok||Number(response.headers.get('content-length')||0)>1000)return false;
@@ -65,7 +65,7 @@ export class PrivateCoachBridge implements CoachProvider{
   if(serialized.length>24000)throw Error('INVALID_REQUEST');
   const token=await this.identity(this.endpoint,signal);
   const response=await this.transport(this.endpoint+(this.fixture?'/v1/private-coach/synthetic':'/v1/private-coach/complete'),{
-   method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Factory-Request':'1'},
+   method:'POST',headers:{...(this.familyPolicy?{'X-Jems-Family-Coach-Policy':this.familyPolicy}:{}),Authorization:'Bearer '+token,'Content-Type':'application/json','X-Factory-Request':'1'},
    body:JSON.stringify(this.fixture?{version:1,scenario:'moon-hopper'}:{version:1,context}),redirect:'error',cache:'no-store',signal
   });
   if(response.status===403||response.status===401)throw Error('COACH_UNAVAILABLE');

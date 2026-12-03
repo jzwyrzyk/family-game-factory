@@ -7,7 +7,7 @@ export interface DevTestGrant {
  id:string;familyId:string;deviceId:string;subjectHash:string;policyId:string;
  createdAt:number;expiresAt:number;revokedAt?:number;
 }
-export interface DevSpend {admittedMicroUsd:number}
+export interface DevSpend {admittedMicroUsd:number;familyAllocation?:string}
 const activeDevice=(state:PipelineState,familyId:string,deviceId:string,now:number)=>state.devices?.some(d=>
  d.id===deviceId&&d.familyId===familyId&&d.revokedAt===undefined&&d.expiresAt>now&&d.lastSeenAt+90*86400000>now)===true;
 export const hasAdultSession=(session:VerifiedSession)=>session.adultSessionId!==undefined||session.adultProfileId!==undefined;
@@ -59,7 +59,7 @@ function admitted(state:PipelineState){
 }
 export function devCapacityAvailable(state:PipelineState,policy:DevAccessPolicy|undefined,amount:number){
  if(!policy)return true;requireDevPolicy(policy);
- if(Date.now()>=policy.allowanceExpiresAt||!Number.isSafeInteger(amount)||amount<0)return false;
+ if(state.devSpend?.familyAllocation||Date.now()>=policy.allowanceExpiresAt||!Number.isSafeInteger(amount)||amount<0)return false;
  if(state.jobs.some(j=>['draft','queued','building','testing'].includes(j.status))||
   state.coachReceipts?.some(r=>r.state==='running')||state.audioReceipts?.some(r=>r.state==='running')||state.narrationReceipts?.some(r=>r.state==='running'))return false;
  try{return admitted(state)+amount<=policy.maxTotalMicroUsd;}catch{return false;}
@@ -76,7 +76,7 @@ export function reserveDevSpend(state:PipelineState,policy:DevAccessPolicy|undef
  * No second operation is admitted; the family and lineage gates remain upstream. */
 export function reserveDevRepair(state:PipelineState,policy:DevAccessPolicy|undefined,job:Job,amount:number):boolean {
  if(!policy)return true;requireDevPolicy(policy);
- if(!state.jobs.includes(job)||!job.premiumPolicy||!hasAdultJob(job)||
+ if(state.devSpend?.familyAllocation||!state.jobs.includes(job)||!job.premiumPolicy||!hasAdultJob(job)||
   !['building','testing'].includes(job.status)||Date.now()>=policy.allowanceExpiresAt||
   !Number.isSafeInteger(amount)||amount<=0)return false;
  try{const total=admitted(state)+amount;if(total>policy.maxTotalMicroUsd)return false;

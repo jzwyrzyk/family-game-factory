@@ -82,3 +82,8 @@ Prices are integer micro-USD per million tokens and must have been owner-reviewe
 - Data controls: https://developers.openai.com/api/docs/guides/your-data
 - Responses structured outputs: https://developers.openai.com/api/docs/guides/structured-outputs
 - Approval of the project's educational direction comes from the owner conversation, not the API documentation.
+
+
+### Supervised synthetic DEV conversation
+
+An optional release binds the existing private executor to the dedicated family gateway for conversation only. It requires exact pricing and model settings, current family-specific privacy, safeguards and ZDR approval, signed service identity and an unexpired reviewed policy. The gateway's ordinary family session verifies the trusted device, externally verified guardian scope and owner Coach consent. Pre-K and Kindergarten also require the live profile-bound parent guidance grant. The application keeps each family turn within the amount reserved from the household's cumulative DEV allowance. The protected transfer and settlement procedure is in the [private DEV workshop contract](../../infra/nonproduction/family-beta/DEV.md).

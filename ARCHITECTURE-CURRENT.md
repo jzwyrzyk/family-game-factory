@@ -8,6 +8,8 @@ The browser routes Back, Forward and reload through the existing feature owners.
 
 The candidate builds on the existing protected generation, preview and recovery services. Ordinary game assets and original child pixels have separate delivery paths. An authorized viewer needs the exact owner and version for the selected picture. A parent-approved recovery point must retain playable revisions as well as the notebook references that reopen them. [Generated game art](docs/game-art/README.md) · [Storage and recovery](docs/storage/ROLLOUT.md)
 
+The private synthetic-family gateway defaults to zero spending. Its optional supervised Coach conversation can draw one bounded allocation from the existing household allowance. The operator reserves those funds before admission, current guardian and learner checks bind each turn, and settlement closes admission before releasing unused monthly funds. The worker still requires a reviewed family callback path that preserves sandbox isolation. [Private DEV operating contract](infra/nonproduction/family-beta/DEV.md)
+
 The DEV application and the private operational controller have independent release identities. The proposed machine observer reads static application files through IAP and exercises a disposable local drawing. The application continues to require its existing human authorization for service calls. The source audit, protected receipt reader, provider settlement and physical-device observations each cover a different part of the experience. [DEV acceptance contract](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
 
 ## Family production development candidate

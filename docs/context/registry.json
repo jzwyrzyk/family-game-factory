@@ -814,10 +814,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:13:35.913Z",
-      "sourceDigest": "4e031dfe9875f2fdde6a6a24bb53a56b3903f7a051ced98bfb7290ec17de4062",
+      "reviewedAt": "2026-12-03T05:37:15.600Z",
+      "sourceDigest": "117e74fa9660dbc0d29c64443ca6f96fd9fef8ab2d2bc975ddc25d0e340281ba",
       "reviewOutcome": "updated",
-      "reviewReason": "The architecture and private hosting contracts distinguish the synthetic family router, exact signed IAP identities, keyless static reads and revision-bound generated playback.",
+      "reviewReason": "Bound the private synthetic family Coach gateway and executor identities to exact reviewed terms and documented operation.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -928,10 +928,10 @@
         "docs/issue-28/*.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-29T03:40:09.731Z",
-      "sourceDigest": "200e26dd48f31a19c248b3cd277eeccc70ba4c47d1103017af106cd35d0be6a6",
+      "reviewedAt": "2026-12-03T05:37:16.279Z",
+      "sourceDigest": "6330007560e59b42aeadcd06f3ed0e13122819d1cbd9202b6296edc4e6dae542",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed current parent-session validation inside receipt erasure transactions and the separate existing operator CLI path. Architecture and parent/privacy contracts explain that Parent Mode neither enables private coaching nor grants Adult Private; provider approval and paid-request limits are unchanged.",
+      "reviewReason": "Documented the supervised DEV conversation scope, verified guardian and Coach consent, profile grants and cumulative turn reservation.",
       "reviewHistory": [
         {
           "sourceCommit": "212209dbc11be8d1a3dd0ac7de678497ed7bea80",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:29.544Z",
-      "sourceDigest": "d08fe7fab005d3a67550d2a6c05daae00a9e825002670eaab931f40274df57bd",
+      "reviewedAt": "2026-12-03T05:37:16.771Z",
+      "sourceDigest": "57dfb3100574d8355e5390c0d254120cc6fb0db0d3fe647ad93ea1ab073f2eca",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV evidence reader brackets observations with four-service readback and keeps 41 proof cells scoped. Hosted regressions now cover the recovery proxy and independent native-art replay.",
+      "reviewReason": "Verified separate signed household and family callers, a denied mismatched audience, interrupted funding recovery and a settled supervised turn.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T05:32:32.377Z",
-      "sourceDigest": "864414ed7788401b1fb2abbaa54c11f2238b1aee7bf58a26c3238c5cfc9588f2",
+      "reviewedAt": "2026-12-03T05:38:56.440Z",
+      "sourceDigest": "a5e8dbca3ef5af7e0dc8029cae851556b6f4460df5e3b72b7deb426233827905",
       "reviewOutcome": "updated",
-      "reviewReason": "The delivery ledger records the first #292 hosted failures and the separate source-bound controller. Operational installation, activation and all authenticated journey evidence retain their own gates.",
+      "reviewReason": "Recorded the observed second-candidate WebKit and family results and the distinct supervised Coach preparation, protected installation, provider activation and worker callback obligations.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

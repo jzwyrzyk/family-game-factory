@@ -17,7 +17,7 @@ import {protectedHousehold,type HouseholdHost} from './beta/owner-host';
 import {betaHosting} from './beta/hosting';
 import {assertRunJob} from './beta/worker';
 import type {Repository} from './pipeline/types';
-import {CoachService} from './coach/service';
+import {approved as coachApproved,CoachService} from './coach/service';
 import {reconcilePaidReceipts} from './coach/receipts';
 import {PrivateCoachBridge,PrivateSpeechBridge,privateCoachOrigin} from './coach/private-bridge';
 import {CoachAudioService,speechConfig,type SpeechProvider} from './coach/speech';
@@ -114,7 +114,9 @@ export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,
  // keyless: only the independently approved private generation environment
  // is permitted to execute model calls.
  if(process.env.FACTORY_COACH_API_KEY||process.env.FACTORY_OPENAI_API_KEY||process.env.FACTORY_COACH_PRIVATE_OPENAI_API_KEY)throw Error('MODEL_KEY_FORBIDDEN_IN_GATEWAY');
- const coachTarget=config.coachPrivateOrigin?privateCoachOrigin(config.coachPrivateOrigin,process.env,devTarget):null;
+ const familyCoach=tenantRepo&&config.beta?.devCoachAllocation;
+ const coachDevTarget=familyCoach?familyDevTarget:devTarget;
+ const coachTarget=config.coachPrivateOrigin?privateCoachOrigin(config.coachPrivateOrigin,process.env,coachDevTarget):null;
  if(coachTarget&&[config.appOrigin,config.gatewayOrigin,config.previewOrigin].includes(coachTarget))throw Error('COACH_EXECUTOR_MUST_BE_SEPARATE');
  const environment=tenantRepo?{...process.env,FACTORY_ADULT_PILOT_MODE:'false',FACTORY_PREMIUM_BUILDER_APPROVED:'false'}:process.env;
  const adult=adultPilotFlags(environment);
@@ -155,14 +157,14 @@ export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,
  const verifier=new GitHubOIDCVerifier({audience:config.gatewayOrigin,repository:target.repository,repositoryId:target.repositoryId,workflow:target.workflow,approvedSha:target.approvedSha,privateWorker,testExecution:policy,...(dev?{development:{owner:dev.workerOwner,ownerId:dev.workerOwnerId}}:{})});
  const worker=workerHandler(coordinator,verifier),http={protectedHousehold:!!config.householdPrivateHost,sessionKey:config.sessionKey,previewKey:config.previewKey,appOrigin:config.appOrigin,previewOrigin:config.previewOrigin,dispatch:async(id:string)=>{await coordinator.enqueue(id);await coordinator.tick();},poll:()=>coordinator.tick()};
  const coachService=new CoachService(repo,{...coachConfig(environment),...(fixture?{fixtureExpiresAt:policy!.expiresAt,maxTurnMicroUsd:1}:{}),requireVerifiedParentPrivacy:!adult.enabled,devTestPolicy:dev},
-   coachTarget?new PrivateCoachBridge(coachTarget,undefined,undefined,fixture,devTarget):undefined);
+   coachTarget?new PrivateCoachBridge(coachTarget,undefined,undefined,fixture,coachDevTarget,familyCoach?.policySha256):undefined);
  const coach=coachHandler(coachService,{appOrigin:config.appOrigin,sessionKey:config.sessionKey},repo);
  const offlineSpeech:SpeechProvider={readiness:async()=>false,transcribe:async()=>{throw Error('AUDIO_UNAVAILABLE');}};
  const audio=speechHttpHandler(new CoachAudioService(repo,{...speechConfig(environment),requireVerifiedParentPrivacy:!adult.enabled,devTestPolicy:dev},
-   coachTarget?new PrivateSpeechBridge(coachTarget,undefined,undefined,devTarget):offlineSpeech),{appOrigin:config.appOrigin,sessionKey:config.sessionKey},repo);
+   coachTarget&&!familyCoach?new PrivateSpeechBridge(coachTarget,undefined,undefined,devTarget):offlineSpeech),{appOrigin:config.appOrigin,sessionKey:config.sessionKey},repo);
  const offlineNarration:NarrationProvider={readiness:async()=>false,read:async()=>{throw Error('NARRATION_UNAVAILABLE');}};
  const narration=narrationHttpHandler(new NarrationService(repo,{...narrationConfig(environment),requireVerifiedParentPrivacy:!adult.enabled,devTestPolicy:dev},
-   coachTarget?new PrivateNarrationBridge(coachTarget,undefined,undefined,devTarget):offlineNarration),{appOrigin:config.appOrigin,sessionKey:config.sessionKey},repo);
+   coachTarget&&!familyCoach?new PrivateNarrationBridge(coachTarget,undefined,undefined,devTarget):offlineNarration),{appOrigin:config.appOrigin,sessionKey:config.sessionKey},repo);
  const api=apiHandler(service,http,repo),sessions=sessionHandler(repo,{hostCookies:!!config.householdPrivateHost,appOrigin:config.appOrigin,familyId:config.familyId,sessionKey:config.sessionKey}),trusted=trustedDeviceHandler(repo,{appOrigin:config.appOrigin,familyId:config.familyId,sessionKey:config.sessionKey,adultPilot:adult,firstParty:!!tenantRepo,hostCookies:!!config.householdPrivateHost,eraseCoachReceipts:session=>coachService.eraseFamilyReceipts(session)});
  const schedulerKeys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
  const householdRecovery=(()=>{
@@ -250,6 +252,7 @@ export async function privateBetaGateway(config:GatewayConfig,surface?:Surface){
     config.gatewayOrigin!==beta.hubOrigin||config.localFile||!config.projectId||!config.artifactBucket||
     new URL(config.previewOrigin).hostname.endsWith('.'+new URL(beta.hubOrigin).hostname)||
     (config.active&&!beta.workerRoute)||config.sessionKey.length<32||config.previewKey.length<32||config.sessionKey===config.previewKey)throw Error('BETA_CONFIGURATION_REQUIRED');
+ if(beta.devCoachAllocation&&!coachApproved(coachConfig(process.env)))throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
  const db=databaseFor(config);
  const d=new FamilyDirectory(firestoreStore(db),beta,workspace=>new GcsPrivateArtifacts(config.artifactBucket!,workspace),artifactEncoding(config),
   policy?.providerMode==='fixture'?{familyId:beta.testReset!.familyId,expiresAt:policy.expiresAt}:undefined);

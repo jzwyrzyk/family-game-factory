@@ -115,3 +115,24 @@ test('optional recovery routes one signed scheduler endpoint while browser, work
  await request('POST','/v1/internal/dispatch',bearer);
  assert.deepEqual(forwarded,['/v1/internal/dispatch']); // The signature belongs to the existing scheduler handler.
 });
+
+test('both immutable mount and protected runtime values must agree before family Coach can open',async()=>{
+ const {familyCoachDigest}=await import('../server/beta/dev-coach-policy.mjs');
+ const {betaNotice}=await import('../server/beta/model');
+ const expires=new Date();expires.setUTCMonth(expires.getUTCMonth()+1,1);expires.setUTCHours(0,0,0,0);
+ const values=Object.fromEntries(Object.entries({APPROVED:'true',PRIVACY_APPROVED:'true',SAFEGUARDS_APPROVED:'true',ZDR_VERIFIED:'true',PRIVATE_EXECUTION_APPROVED:'true',
+  MODEL:'fixture',MAX_MICRO_USD:'10000',INPUT_PRICE:'10',OUTPUT_PRICE:'10',PRICES_REVIEWED:new Date().toISOString(),INPUT_CHARS:'16000',OUTPUT_TOKENS:'800'}).map(([k,v])=>['FACTORY_COACH_'+k,v]));
+ const evidence=[{scope:'conversation' as const,provider:'openai' as const,notice:betaNotice,expiresAt:expires.getTime(),privacyDigest:'a'.repeat(64),safetyDigest:'b'.repeat(64),zdrApproved:true}];
+ const allocation={familyId,month:new Date().toISOString().slice(0,7),source,maxMicroUsd:10000,expiresAt:expires.getTime(),
+  ownerApprovalSha256:'1'.repeat(64),householdManifestSha256:'2'.repeat(64),policySha256:''};
+ allocation.policySha256=familyCoachDigest(allocation,evidence,values);
+ const protectedDescriptor={...descriptor,familyCoach:{policySha256:allocation.policySha256,environment:values}},privateInputs={...inputs,supervisedCoach:{evidence,allocation}};
+ const {gateway}=renderDevFamilySettings(protectedDescriptor,source,privateInputs);
+ assert.equal(gateway.coachPrivateOrigin,'https://jems-dev-coach-300049441641.us-east5.run.app');assert.equal(gateway.active,false);
+ assert.equal('githubPrivateKey' in gateway,false);
+ assert.throws(()=>renderDevFamilySettings(descriptor,source,privateInputs));
+ assert.throws(()=>renderDevFamilySettings(protectedDescriptor,source,inputs));
+ assert.throws(()=>renderDevFamilySettings(protectedDescriptor,source,{...privateInputs,supervisedCoach:{evidence,allocation:{...allocation,maxMicroUsd:20000}}}));
+ for(const override of [{FACTORY_COACH_ZDR_VERIFIED:'false'},{FACTORY_COACH_MODEL:'changed'},{FACTORY_NARRATION_APPROVED:'true'},{FACTORY_ACTIONS_APPROVED:'true'}])
+  assert.throws(()=>renderDevFamilySettings({...protectedDescriptor,familyCoach:{...protectedDescriptor.familyCoach,environment:{...values,...override}}},source,privateInputs));
+});

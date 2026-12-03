@@ -1,3 +1,4 @@
+import {activeAllocation} from './dev-allocation';
 import {storageDomains} from '../../src/storage/sync-contract';
 import {randomUUID} from 'node:crypto';
 import {checkParentPassphrase,type FamilyParentAuth} from '../trusted-devices';
@@ -152,7 +153,10 @@ export class BetaAdministration {
    if(action==='platform'){
     exact(params,['invitations','participation','stop','monthlyCents']);if(target!=='platform')throw Error('INVALID_REQUEST');
     const policy:Policy={version:1,invitations:bool(params.invitations),participation:bool(params.participation),stop:bool(params.stop),monthlyLimit:cents(params.monthlyCents)};
-    if(this.d.config.devSyntheticFamilyId&&(!policy.stop||policy.monthlyLimit!==0))throw Error('INVALID_AMOUNT');
+    if(this.d.config.devSyntheticFamilyId&&(!policy.stop||policy.monthlyLimit!==0)){
+     const a=this.d.config.devCoachAllocation;
+     if(!a||policy.monthlyLimit>a.maxMicroUsd||!await activeAllocation(tx,a,now))throw Error('INVALID_AMOUNT');
+    }
     if(policy.participation&&!(await tx.get(this.d.root+'/metadata/household')))throw Error('HOUSEHOLD_MAPPING_REQUIRED');
     tx.set(this.d.root,policy);
    }else if(action==='create'){
@@ -184,6 +188,7 @@ export class BetaAdministration {
     }else if(action==='policy'){
      exact(params,['capabilities','monthlyCents','paused','generationPaused']);exact(params.capabilities,[...scopes]);
      const caps=Object.fromEntries(scopes.map(k=>[k,bool((params.capabilities as Record<string,unknown>)[k])])) as Record<Capability,boolean>;
+     if(this.d.config.devCoachAllocation&&(caps.generation||caps.remoteSpeech||cents(params.monthlyCents)>this.d.config.devCoachAllocation.maxMicroUsd))throw Error('FEATURE_RELEASE_REQUIRED');
      if(caps.adultPrivate||caps.adultImport)throw Error('FEATURE_RELEASE_REQUIRED');
      const paused=bool(params.paused),generationPaused=bool(params.generationPaused);
      if(paused||generationPaused||!caps.generation)await this.d.inWorkspace(tx,f,p,s=>stopJobs(s),true);
