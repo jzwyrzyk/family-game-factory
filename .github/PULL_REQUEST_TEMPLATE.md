@@ -24,6 +24,18 @@ For a creative asset change, identify the original-byte authority, pinned revisi
 
 <!-- Learning changes use docs/learning/LEARNING_WORKSPACE_STANDARD.md. Identify the skill family, profile band, response serialization and evidence impact. Link a rendered child interaction, accessible tap/keyboard route and a retry/help/return case. Report which delivery gates and real-device observations remain open. -->
 
+### Page navigation and recovery
+
+<!-- For new or changed UI, follow docs/design-system/PAGE_NAVIGATION.md. Link the affected page/state records, including applicable role/grade/flag variants. Mark each applicable check only after observing the behavior; explain not-applicable cases and list untested states in the evidence table. Documentation-only changes may state not applicable. This checklist is not a claim that a comprehensive automated gate exists. -->
+
+- Page/state records and applicable role/grade/flag matrix:
+- [ ] Normal entry, meaningful onward action and every offered Back/Close/Cancel/Done action reach their declared result.
+- [ ] Browser Back/Forward, refresh and supported direct entry preserve context or provide a working fallback.
+- [ ] Unsaved work, save failure, leave/reopen and profile changes preserve the correct owner's content and existing guards.
+- [ ] Dialog dismissal, keyboard focus/return and scrolling work; touch exits remain reachable with 48px child targets at affected sizes.
+- [ ] Applicable fullscreen/embedded, loading/error/offline, denied and expired-session states retain a safe exit and truthful recovery.
+- [ ] Exact-source behavioral evidence and remaining untested conditions are recorded; no unresolved P0/P1 navigation finding remains in the affected journey.
+
 ## Preview and acceptance
 
 <!-- Follow docs/development/DEV-TEST-PROD.md. Applicable application changes need an interactive private DEV preview; documentation-only changes may state not applicable. Automated status must bind the current PR head and actual deployment receipt. A merged PR is not necessarily deployed. -->

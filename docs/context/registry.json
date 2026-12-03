@@ -113,7 +113,10 @@
     "docs/decisions/2026-11-28-family-production-readiness.md",
     "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
     "docs/drawings/TABLET_DRAWING.md",
-    "docs/decisions/2026-11-29-tablet-drawing.md"
+    "docs/decisions/2026-11-29-tablet-drawing.md",
+    "docs/design-system/PAGE_NAVIGATION.md",
+    "docs/design-system/navigation-inventory.json",
+    "docs/design-system/navigation-audit-2026-12-02/README.md"
   ],
   "linkCheckPatterns": [
     "README.md",
@@ -160,7 +163,10 @@
     "docs/learning/*.md",
     "docs/evidence/learning-workspace/*.md",
     "docs/creative-universe/*.md",
-    "docs/family-beta/**/*.md"
+    "docs/family-beta/**/*.md",
+    "docs/design-system/README.md",
+    "docs/design-system/PAGE_NAVIGATION.md",
+    "docs/design-system/navigation-audit-2026-12-02/*.md"
   ],
   "areas": [
     {
@@ -1072,7 +1078,10 @@
         "docs/family-beta/PRODUCTION-*.md",
         "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
         "docs/storage/ARTWORK-CONTINUITY.md",
-        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
+        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
+        "docs/design-system/README.md",
+        "docs/design-system/PAGE_NAVIGATION.md",
+        "docs/design-system/navigation-audit-2026-12-02/*.md"
       ],
       "sources": [
         "tests/**",
@@ -1084,7 +1093,9 @@
         "scripts/connected-universe-browser.cjs",
         "infra/production/public-front-door/**",
         "server/Dockerfile.artwork-gateway",
-        "server/Dockerfile.artwork-gateway.dockerignore"
+        "server/Dockerfile.artwork-gateway.dockerignore",
+        "scripts/check-navigation.mjs",
+        "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
       "reviewedAt": "2026-12-02T21:59:56.424Z",
@@ -1345,7 +1356,10 @@
         "docs/family-beta/PRODUCTION-*.md",
         "docs/family-beta/PUBLIC-DOMAIN-RELEASE.md",
         "docs/storage/ARTWORK-CONTINUITY.md",
-        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
+        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
+        "docs/design-system/README.md",
+        "docs/design-system/PAGE_NAVIGATION.md",
+        "docs/design-system/navigation-audit-2026-12-02/*.md"
       ],
       "sources": [
         ".github/workflows/**",
@@ -2142,13 +2156,15 @@
         "tools/design-system/**",
         "scripts/check-design-system.mjs",
         "scripts/tests/check-design-system.test.mjs",
-        "docs/design-system/**"
+        "docs/design-system/**",
+        "scripts/check-navigation.mjs",
+        "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "922c7a4bb27e12da24453059330ae4c09b7b529eed98dc8e49f2df80674bc5d9",
-      "reviewedAt": "2026-12-02T04:22:44.751Z",
+      "sourceDigest": "40b2cb54ef2d592f83146d8d25bc93a124512ae335720e6ba4bb9ed4a6b5e2c3",
+      "reviewedAt": "2026-12-02T22:09:48.438Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the ordinary workspace as a feature-owned layout using shared font, target, radius, spacing and action roles; the inventory and child interface contract reflect the short controls and disclosures.",
+      "reviewReason": "Reviewed navigation standard, 175-record inventory and fixed-source audit; normalized final document endings without changing evidence or behavior.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

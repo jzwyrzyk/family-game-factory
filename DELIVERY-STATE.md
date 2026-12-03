@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 2 · Navigation completeness audit and development standard
+
+UAT feedback identified missing or unreliable ways to leave pages. The [navigation audit](docs/design-system/navigation-audit-2026-12-02/README.md) reviews source `4db5dbe5347089fab716d08341765c7e79b2ba12`, maps every existing UI-review action and inspects normal entry/return for all 16 main DOM page containers on DEV displaying `4db5dbe53470`. Browser Back/Forward failed to retain the internal page sequence. Source inspection identifies additional save-dependent exits, unfinished-draft loss and conditional family/public recovery gaps; trusted-role and injected-failure acceptance remains open.
+
+The [page navigation standard](docs/design-system/PAGE_NAVIGATION.md), [declared inventory](docs/design-system/navigation-inventory.json), PR checklist and coverage checker are prepared together. Coverage completeness is separate from behavior: the strict inventory check retains known gaps and blocked states, and no whole-application UAT pass is claimed. This candidate changes documentation and validation tooling, not application navigation. It does not repair, merge, deploy, activate a provider or supersede existing release qualification and household acceptance boundaries. See the audit's live observations, pipeline disposition and validation record for exact scope.
+
 ## December 2 · Integrated DEV recovery and qualification hold
 
 Independent reconciliation confirms [PR #281](https://github.com/jzwyrzyk/family-game-factory/pull/281) merged at `969da4ea7a9128709310d57957e6140b952a8b15`, tree `2af9f4f7987d0724fad8575f6d7eb9f3e5513061`. Supporting #282/#284 and controls #285/#286 are merged. This supersedes the earlier unmerged status below without rewriting its historical receipts.
