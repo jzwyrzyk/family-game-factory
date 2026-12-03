@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T11:39:21.610Z",
-      "sourceDigest": "f215d81d66af1c20d06f07596b24b3b69fa10b32f84f4d1f4dd5c5010eef067f",
+      "reviewedAt": "2026-12-03T14:14:07.806Z",
+      "sourceDigest": "b66935918412fd586007821c9464b297413c1d4acc6d91154950d700c76b427e",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the first hosted image-packaging failure and validated the corrected source archive, narrow Docker inputs and funding regressions.",
+      "reviewReason": "Reviewed the frozen provider and family application with the installed DEV controls. The runtime guide records the protected #295 and #294 order, the required #292 promotion evidence and the separate provider and TEST gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
