@@ -27,6 +27,8 @@ The historical published image was built on November 17 from application source 
 
 ## Cloud-to-cloud replacement publisher
 
+The hosted publisher stages committed files using the sandbox input list in the reviewed source's `scripts/deployment/build.py`. This keeps the local and hosted builds aligned when the Dockerfile adds a dependency, including the shared art-role catalog on source versions that import it. The offline regression exercises the hosted staging step and checks every literal Dockerfile copy against the resulting directory.
+
 Because local computer uploads to Cloud Shell are blocked, a separate **manual** GitHub Actions workflow [`sandbox-publish.yml`](../../.github/workflows/sandbox-publish.yml) builds the immutable reviewed S on a GitHub-hosted Docker runner and publishes to the existing GHCR sandbox package. No Docker install, cloud IAM permission, or source-file upload is required in Cloud Shell.
 
 Its release boundary:

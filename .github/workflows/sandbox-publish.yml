@@ -63,16 +63,8 @@ jobs:
           spec.loader.exec_module(publisher)
           stage = Path(os.environ['STAGE_DIR'])
           stage.mkdir()
-          scope = ['.dockerignore','server/sandbox',
-                   'server/agent/game-assets.cjs',
-                   'server/quality/game-quality-evidence.cjs']
-          publisher.stage_sources(root,stage,source,scope)
-          required = ['.dockerignore','server/sandbox/Dockerfile',
-                      'server/sandbox/worker.cjs',
-                      'server/sandbox/source-validator.cjs',
-                      'server/sandbox/quality-capture.cjs',
-                      'server/agent/game-assets.cjs',
-                      'server/quality/game-quality-evidence.cjs']
+          publisher.stage_sources(root, stage, source, publisher.SANDBOX_SCOPE)
+          required = ['.dockerignore', *publisher.REQUIRED_SANDBOX_FILES]
           if any(not (stage/name).is_file() for name in required):
               raise SystemExit('REVIEWED_SANDBOX_INPUTS_INCOMPLETE')
           print('COMMITTED_SANDBOX_INPUTS_VERIFIED')

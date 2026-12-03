@@ -2,7 +2,10 @@
 from pathlib import Path
 import importlib.util
 import json
+import os
 import subprocess
+import tempfile
+import textwrap
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,6 +115,20 @@ class ManualSandboxPublisherTests(unittest.TestCase):
         self.assertIn('< "$RUNNER_TEMP/jems-sandbox-wire-input.json"',text)
         self.assertLess(text.index('SANDBOX_ENVELOPE_WIRE_CONTRACT_PASSED'),
                         text.index('docker push "$tag"'))
+
+    def test_hosted_stage_includes_every_committed_docker_copy_input(self):
+        step = self.source().split('      - name: Stage only committed, reviewed sandbox inputs\n', 1)[1]
+        shell = textwrap.dedent(step.split('        run: |\n', 1)[1].split('      - name:', 1)[0])
+        source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        spec = importlib.util.spec_from_file_location('sandbox_build', ROOT / 'scripts/deployment/build.py')
+        publisher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(publisher)
+        with tempfile.TemporaryDirectory() as runner_temp:
+            env = {**os.environ, 'RUNNER_TEMP': runner_temp, 'REVIEWED_SANDBOX_SHA': source}
+            subprocess.run(['bash', '-eu', '-c', shell], cwd=ROOT, env=env,
+                           check=True, capture_output=True, timeout=30)
+            context = Path(runner_temp) / 'jems-sandbox-staged'
+            publisher.verify_copy_inputs(context, context / 'server/sandbox/Dockerfile')
 
     def test_local_builder_has_required_source_files(self):
         spec=importlib.util.spec_from_file_location('build',ROOT/'scripts/deployment/build.py')
