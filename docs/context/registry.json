@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:48:40.187Z",
-      "sourceDigest": "68928ff0ee4c86f47d76d1bcc03d78f8bbd68f0ff301931604da431457d419ad",
+      "reviewedAt": "2026-12-03T23:08:11.862Z",
+      "sourceDigest": "102b2d638d8910629d506f12f052aad477457b4e4c63bba7cfdbb187fbc1ebe0",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the current-readiness, attended Studio and private two-device recovery evidence boundaries. Include the initial stacked documentation failure and corrected R01 check. The operational and physical live proofs remain outstanding.",
+      "reviewReason": "Reviewed both immutable image generations and five digests, original failed pre-cloud prepare, independent exact-source replay and successful fresh protected prepare with zero runtime changes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
