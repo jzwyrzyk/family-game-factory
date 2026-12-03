@@ -156,3 +156,30 @@ class TransportTests(unittest.TestCase):
         build.verify_result(result,REQUEST,PIN,expected)
         del rows['services']['images']['sandbox']
         with self.assertRaisesRegex(ERROR,'IMAGES'):build.verify_result(result,REQUEST,PIN,expected)
+
+    def test_witness_and_invoker_have_distinct_immutable_identities(self):
+        root=build.images.ROOT
+        workflow=(root/build.images.WORKFLOW_PATH).read_text()
+        pin=build.witness_pin()
+        self.assertIn('uses: '+build.planner.REPOSITORY+'/'+proof.WITNESS+'@'+pin,workflow)
+        native=(root/proof.WITNESS).read_text()
+        self.assertNotIn('google-github-actions/auth',native)
+        self.assertNotIn('environment:',native)
+        self.assertIn('github.ref_protected',native)
+        self.assertIn('ref: ${{ steps.identity.outputs.sha }}',native)
+        self.assertIn('DEV fixed build route is held.',workflow)
+        self.assertLess(workflow.index('Check the installed DEV build route'),workflow.index('Authenticate the fixed DEV job invoker'))
+
+    def test_completed_valid_request_allows_successor_in_following_minute(self):
+        store=Mock()
+        previous=tx.slot(NOW-timedelta(minutes=1))
+        current=tx.slot(NOW)
+        rows={previous:{'name':previous,'timeCreated':(NOW-timedelta(minutes=1)).isoformat()},
+              current:{'name':current,'timeCreated':NOW.isoformat()}}
+        store.metadata.side_effect=rows.get
+        self.assertEqual(tx.current_request(store,NOW,lambda item:item['name']==previous),rows[current])
+
+    def test_prepared_source_is_alpha_numeric_and_no_override_is_allowed(self):
+        for value in ('HOLD','','main',SHA+' ','A'*40):
+            with self.assertRaises(ERROR):build.pinned_source({build.SOURCE:value})
+        self.assertEqual(build.pinned_source({build.SOURCE:SHA}),SHA)

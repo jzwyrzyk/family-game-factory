@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
+      "reviewedAt": "2026-12-03T22:40:52.429Z",
+      "sourceDigest": "a9862dcdab924ff98c1d79c07fbdb09b78bd5a947f9f8753fb498b9e814c09d0",
       "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewReason": "The original CI receipt content is independently checked by the fixed DEV executor. The evidence guide now identifies both original group generations, the signed native witness, replay and repeat-operation qualification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:59:43.814Z",
-      "sourceDigest": "0e31aaa02a8426f3d3239540c6f704e15829f8e188d337c8a3a39d6254ef67fa",
+      "reviewedAt": "2026-12-03T22:43:04.584Z",
+      "sourceDigest": "1ee5cb52161a563e7b628df386cf48a31ba3dd2f7331d02139d6aa6757c6d236",
       "reviewOutcome": "updated",
-      "reviewReason": "Describe the retained release permissions, independent configuration custody and two fixed finite financial jobs in the prepared provider path. The genuine promoted predecessor and its sealed readbacks are still required before installing the exact successor.",
+      "reviewReason": "The protected workflow selects the verified fixed executor after the privileged installation and published digest readback. The release contract documents native witness trust, scoped access, costs, enablement and suspension.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

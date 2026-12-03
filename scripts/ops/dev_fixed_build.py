@@ -195,8 +195,7 @@ def load_archives(store, api, value, parser):
         name = 'dev-image-plan-' + value['planRunId'] if kind == 'plan' else 'arcade-validation-' + sha + '-1'
         need(meta.get('name') == name, 'FIXED_BUILD_ARTIFACT_NAME')
         data[kind] = raw
-    api.ci_item, api.ci_bytes = value['artifacts']['ci'], data['ci']
-    return transport.plan_document(data['plan'])
+    return transport.plan_document(data['plan']), data['ci']
 
 
 def verify_run(get, request):
@@ -246,9 +245,9 @@ def fetch_witness(api, value):
     raise ValueError('FIXED_BUILD_NATIVE_WITNESS_TIMED_OUT')
 
 
-def validate_ci(api, value, statement):
+def validate_ci(api, value, statement, ci_archive):
     ci = images.ci_evidence
-    raw = transport.single_file(api.ci_bytes, 'validation-evidence.json', ci.MAX_RECEIPT)
+    raw = transport.single_file(ci_archive, 'validation-evidence.json', ci.MAX_RECEIPT)
     receipt = ci.parse_json(raw)
     candidate = ci.commit(api, value['candidate'])
     trusted = ci.commit(api, value['operatorSource'])
@@ -258,7 +257,7 @@ def validate_ci(api, value, statement):
                                ci.timestamp(statement['ciStarted']), ci.timestamp(statement['ciCompleted']))
 
 
-def execute(env, parser, store, root, source, execution):
+def execute(parser, store, root, source, execution):
     meta, value = pinned_request(store, parser, source, utc())
     request = {'source': value['operatorSource'], 'candidate': value['candidate'], 'run': value['submitRunId'],
                'planRun': value['planRunId'], 'planSha256': value['planSha256']}
@@ -291,8 +290,9 @@ def execute(env, parser, store, root, source, execution):
     workflow = images.WORKFLOW_PATH
     need(transport.git(root, 'rev-parse', source + ':' + workflow) ==
          transport.git(root, 'rev-parse', request['source'] + ':' + workflow), 'FIXED_BUILD_CALLER_WORKFLOW_CHANGED')
-    transported = parser.plan(load_archives(store, api, value, parser), value, meta, now=utc())
-    validate_ci(api, value, statement)
+    plan_bytes, ci_bytes = load_archives(store, api, value, parser)
+    transported = parser.plan(plan_bytes, value, meta, now=utc())
+    validate_ci(api, value, statement, ci_bytes)
     created = datetime.fromisoformat(statement['created'])
     reproduced = images.plan(TARGET, request, created, root)
     need(transported == reproduced and planner.digest(reproduced) == request['planSha256'] and
@@ -330,7 +330,7 @@ def worker(env):
     need(transport.digest(parser_path.read_bytes()) == PARSER_SHA256, 'FIXED_BUILD_PARSER_CHANGED')
     import dev_build_request as parser
     with tempfile.TemporaryDirectory(prefix='jems-fixed-build-') as root:
-        execute(env, parser, transport.Storage(transport.EXECUTOR), Path(root), source, execution)
+        execute(parser, transport.Storage(transport.EXECUTOR), Path(root), source, execution)
 
 
 if __name__ == '__main__':

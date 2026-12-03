@@ -1,5 +1,11 @@
 # Synthetic validation evidence
 
+
+## Fixed DEV build evidence
+
+Use the existing DEV release receipts for the fixed keyless build route. The public `Verify fixed DEV build execution and immutable image receipts` step reports the execution and plan digest after checking the request-bound result and all five immutable image names. The private result identifies both build IDs and exact verified receipt generations. Bind each group to its create-only intent, execution, request generation and independently signed witness object. A local package, controlled signature test, source workflow, component CI result or cloud deployment cannot complete this operating journey. Record the enabled installation, actual denied override/direct-build requests, protected release, replay and cancellation results, cost/identity readback and a second authorized release without administrator renewal. [Release contract](../operations/DEV-RUNTIME-UPDATES.md#fixed-keyless-dev-image-builds)
+
+
 ## December 2 protected-main storage interruption
 
 The first diagnostic successor `af2885e8798421421e54c05483345d31de343e7e` failed [documentation run `46904966499`](https://github.com/jzwyrzyk/family-game-factory/actions/runs/46904966499) because its product review said **updated** while the changed architecture summary is a product source, not a routed normative product document. The correction records **unchanged** with the specific reason that product doctrine, behavior and approval policy are preserved. The source fingerprint was already correct. No checker, routed contract or runtime change is used to suppress the failure; the original failed receipt remains.

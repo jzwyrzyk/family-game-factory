@@ -5,7 +5,6 @@ from functools import lru_cache
 import hashlib
 import io
 import json
-from pathlib import Path
 import re
 import subprocess
 import time
@@ -135,8 +134,6 @@ class PublicReads(images.environment_github.GitHub):
     """Cloud-only. No GitHub credential or signed download URL crosses the trust boundary."""
     def __init__(self, root):
         self.root = root
-        self.ci_item = None
-        self.ci_bytes = None
 
     @lru_cache(maxsize=192)
     def immutable(self, kind, sha):
@@ -177,7 +174,4 @@ class PublicReads(images.environment_github.GitHub):
              'CURRENT_PROTECTED_MAIN_REQUIRED')
 
     def download(self, artifact_id, destination):
-        need(self.ci_item and str(artifact_id) == self.ci_item['id'] and self.ci_bytes is not None,
-             'FIXED_BUILD_FOREIGN_ARCHIVE')
-        with Path(destination).open('xb') as out:
-            out.write(self.ci_bytes)
+        raise ValueError('FIXED_BUILD_DIRECT_ARTIFACT_DOWNLOAD_FORBIDDEN')
