@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T12:35:17.095Z",
-      "sourceDigest": "fd0cf1309911b4b41aed3f36e437ccc2a6e8840b069bc13f113d9d4de4a0a96c",
+      "reviewedAt": "2026-12-03T13:20:51.829Z",
+      "sourceDigest": "b76f8230c9ba61774e2db678811d38164887736c5510563d95cc8243f03028a6",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled the design-intent application delivery record with the protected release controls installed by PR #293. Reviewed exact source and native artwork and recovery evidence requirements, protected DEV qualification and the continuing TEST hold.",
+      "reviewReason": "Recorded the exact protected application and release-control merges, first-push qualification and TEST hold, independently reproduced five-image plan, outstanding live evidence and supplementary browser observations.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
