@@ -19,6 +19,7 @@ import sys
 import urllib.parse
 
 import dev_api_enablement as protected
+import dev_approved_runtime_baseline as approved
 import dev_foundation_plan as planner
 import dev_foundation_apply as access
 import dev_runtime_images as image_ops
@@ -125,7 +126,10 @@ def qualify_source(request, api=None):
     api = api or image_ops.source_api(request['candidate'])
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
         proof = image_ops.repaired_ci(request, api)
-        require(drawing.APPROVED_PROOF not in proof, 'DEV_APPROVED_PROMOTED_DESIGN_BASELINE_REQUIRED')
+        if drawing.APPROVED_PROOF in proof:
+            approved.reviewed()
+            # Funding uses its independently reviewed provider release-state and financial controls.
+            require(not request['operation'].startswith('provider-'), 'DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED')
         return proof
     rules = json.loads((image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
     policy = environment_github.required_checks(rules)
@@ -204,9 +208,8 @@ def require_guarded_source(name, candidate, error='DEV_DRAWING_REOPEN_MERGE_REQU
         return
     require(environment_github.is_mobile_feedback_merge(api, candidate), error)
     actual = image_ops.feedback_marker(api, candidate)
-    # The subsequent private-family application needs its own independently
-    # verified promoted design predecessor. No receipt exists at installation.
-    require(actual != drawing.APPROVED_PROOF, 'DEV_APPROVED_PROMOTED_DESIGN_BASELINE_REQUIRED')
+    if actual == drawing.APPROVED_PROOF:
+        approved.reviewed()
     require(actual == name, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
 
 
@@ -294,12 +297,16 @@ def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=
     require(drawing.marker(receipt, request['candidate']) == drawing_stage,
             'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
     if drawing_stage in drawing.GUARDED_PROOFS:
+        if drawing_stage == drawing.APPROVED_PROOF:
+            approved.require_receipt(record)
         require(request['operation'] == 'rollback' or record['ciEvidence'] == current_proof,
                 'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
         bind_reopen_prepare(cloud, request, manifest, record['ciEvidence'])
         for component in release.ORDER:
             before = receipt['before'][component]
-            name = drawing.revision_name(previous, component)
+            name = drawing.baseline_revision(previous, component)
+            if drawing_stage == drawing.APPROVED_PROOF:
+                approved.match_service(component, before)
             require(before['revision'] == name and before['traffic'] == {name: 100},
                     'DEV_DRAWING_SERVING_BASELINE_CHANGED')
     if drawing_stage:
@@ -317,6 +324,8 @@ def bind_reopen_prepare(cloud, request, manifest, proof):
         require(generation is not None, 'DEV_DRAWING_PREPARE_EVIDENCE_REQUIRED')
         return read_json(cloud, RECEIPTS + path, generation)
     prepared = read_current('prepared')
+    if drawing.marker(proof, request['candidate']) == drawing.APPROVED_PROOF:
+        approved.require_receipt(prepared)
     require(prepared.get('status') == 'DEV_UPDATE_PREPARED' and prepared.get('inputs') == descriptor(request)
             and prepared.get('ciEvidence') == proof and prepared.get('rollbackAfterPromotionAllowed') is False
             and prepared.get('manifestGeneration') == cloud.receipt_generation(key + 'manifest.json') == request['manifestGeneration']
@@ -388,6 +397,8 @@ def execute(cloud, target, request, proof=None):
                 objects[name] = {'generation': generation, 'sha256': planner.digest(value)}
                 if name != 'manifest' and (reopen or drawing.marker(value.get('ciEvidence'), request['candidate']) in drawing.GUARDED_PROOFS):
                     require(reopen and value.get('inputs') == descriptor(request), 'DEV_UPDATE_OBSERVED_INTENT_MISMATCH')
+                    if expected_proof == drawing.APPROVED_PROOF:
+                        approved.require_receipt(value)
                     if not name.startswith('rollback-'):
                         require(drawing.qualified(value.get('ciEvidence'), request['candidate']) == expected_proof,
                                 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
@@ -404,7 +415,10 @@ def execute(cloud, target, request, proof=None):
     previous, manifest, receipts = load_inputs(cloud, target, request)
     drawing_release = drawing.qualified(proof, request['candidate'])
     expected_proof = drawing.predecessor_marker(request['previousCandidate'])
-    require(drawing_release != drawing.APPROVED_PROOF, 'DEV_APPROVED_PROMOTED_DESIGN_BASELINE_REQUIRED')
+    if drawing_release == drawing.APPROVED_PROOF:
+        approved.reviewed()
+        if phase in ('prepare', 'stage'):
+            approved.verify_capture(cloud, target, image_ops.source_api(approved.APPLICATION))
     if phase != 'rollback' and (expected_proof or drawing_release in drawing.GUARDED_PROOFS):
         require(drawing_release in drawing.GUARDED_PROOFS,
                 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
@@ -422,6 +436,8 @@ def execute(cloud, target, request, proof=None):
     evidence = {'source': request['source'], 'run': request['run'], 'inputs': descriptor(request),
                 'ciEvidence': proof, 'rollbackAfterPromotionAllowed': False,
                 'recoveryPolicy': RECOVERY_POLICY, 'paidAIVerified': False}
+    if drawing_release == drawing.APPROVED_PROOF or (phase == 'rollback' and expected_proof == drawing.APPROVED_PROOF):
+        evidence['designBaselineSha256'] = approved.reviewed()['sha256']
     if phase == 'prepare':
         verify_baseline(previous, cloud, drawing_release=drawing_release)
         release.verify_build_receipts(manifest, cloud, receipts)

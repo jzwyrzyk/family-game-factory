@@ -189,6 +189,16 @@ python3 scripts/ops/dev_promoted_design_baseline.py verify promoted-design-basel
 
 Verification reopens the generation-pinned canonical objects, checks the original #287 predecessor, reconstructs the image-only manifest, binds the prepare, stage and promotion intents to their final receipts, and rereads all four live service configurations, ready revisions, IAM policies and traffic. The exporter and direct readback must produce the same baseline. Protected review must then bind the verified baseline digest and exact receipts before any #294 update or provider operation can use it. The installed #295 runtime gate, TEST hold and PROD prerequisites continue to apply.
 
+### Enrolling the #294 runtime consumer
+
+The consumer starts closed. Its release inputs come from the reviewed protected source. The capture envelope belongs at `ops/release-initiation/dev-approved-design-baseline.json`, and its independently verified baseline SHA-256 belongs in `REVIEWED_SHA256` in `scripts/ops/dev_approved_runtime_baseline.py`. A request, environment variable or digest inside the envelope cannot install this pin.
+
+After the real #292 promotion and owner-reviewed inspection, compare the exported SHA-256 and original job references in the protected control review. Qualify the final controller tree and protected PR as a #294 operator before use. Enrolling a digest or editing a protected runtime script through an ordinary operational commit fails #294 source verification.
+
+At #294 prepare and stage, the controller compares the fixed envelope to independently authenticated #292 sealed writes, original job approvals and all four current services. It checks the exact predecessor manifest generation and digest. A service whose image remained unchanged in #292 uses the specific older revision in its captured service row. Before any stage or traffic mutation, the original workflow checks the actual service, image, UID, runtime fingerprint, generation and traffic. Subsequent #294 receipts bind the same reviewed baseline SHA-256. Inspection and pre-promotion retirement retain the sealed stage checks. A promotion intent closes retirement.
+
+Provider preflight remains held for the independent #294 release and financial controls, including the genuine #294 promotion and its live readback. Keep TEST and PROD under their established release requirements.
+
 ## Approved authority and observed installation
 
 On November 30 the owner explicitly approved the exact updater environment, DEV trust/evidence additions, private dispatcher source and six pins, and a build-access renewal of no more than four hours followed by reader cleanup. At about 16:42 UTC, environment `jems-dev-runtime-update` (ID `28989906079`) passed a fresh readback: sole reviewer `jzwyrzyk` (`356692244`), `prevent_self_review=true`, `can_admins_bypass=false`, selected branch `main` only (one branch, zero tags), and the two exact bot variables below. No environment secret was added.

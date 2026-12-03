@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:36:52.772Z",
-      "sourceDigest": "afc17e1127839fb5ace91a1f8b0e3b1e25b7d018b6eb5147fa4f9b788aa7439f",
+      "reviewedAt": "2026-12-03T14:51:13.170Z",
+      "sourceDigest": "54cb1c9b656a6d284fab09199cd86d4deb551faa1f79ca79ed35f833fd73ac0b",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed exact GitHub and sealed-cloud promotion evidence, including the independently pinned digest, unchanged service images, TEST hold and required future installation of the verified #292 baseline for #294.",
+      "reviewReason": "Reviewed the source-pinned promotion evidence and independent service checks, interrupted and retired stages, sealed digest readback, and the separate gate on provider funds after the real #294 release.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
