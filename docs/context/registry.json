@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T06:42:45.058Z",
-      "sourceDigest": "3f8beac43a1bd24241e27990d6474b5e09032a69e46ee918fc4b99014472661e",
+      "reviewedAt": "2026-12-03T12:35:17.095Z",
+      "sourceDigest": "fd0cf1309911b4b41aed3f36e437ccc2a6e8840b069bc13f113d9d4de4a0a96c",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded real hosted two-device WebKit recovery, the passing storage suite and subsequent private renewal and Chromium reload failures.",
+      "reviewReason": "Reconciled the design-intent application delivery record with the protected release controls installed by PR #293. Reviewed exact source and native artwork and recovery evidence requirements, protected DEV qualification and the continuing TEST hold.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
