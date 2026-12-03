@@ -3,6 +3,11 @@
 name: Observe private household DEV readiness
 on:
   workflow_dispatch:
+    inputs:
+      attend_studio:
+        description: Observe the enrolled synthetic operator using an already approved, funded Studio
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -22,7 +27,7 @@ jobs:
     runs-on:
       group: jems-dev-household-acceptance
       labels: [self-hosted, jems-dev-household-acceptance]
-    timeout-minutes: 18
+    timeout-minutes: ${{ inputs.attend_studio && 44 || 18 }}
     steps:
       - name: Check independent source pins
         shell: bash
@@ -56,6 +61,10 @@ jobs:
       - name: Install the integrity-locked artifact SDK
         working-directory: controller/.github/actions/retain-workshop
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the locked browser client for attended Studio
+        if: ${{ inputs.attend_studio }}
+        working-directory: probe
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Capture the current release and four readiness responses
         working-directory: probe
         shell: bash
@@ -83,6 +92,47 @@ jobs:
           JEMS_WORKSHOP_PRIVATE: ${{ github.event.repository.private }}
           JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PROBE }}
           JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
+      - name: Observe the attended household Studio journey
+        if: ${{ inputs.attend_studio }}
+        working-directory: probe
+        env:
+          JEMS_DEV_READINESS_PROBE_SHA: ${{ vars.DEV_READINESS_PROBE_SHA }}
+          JEMS_DEV_READINESS_FINANCE_PINS: ${{ vars.DEV_READINESS_FINANCE_PINS }}
+          JEMS_DEV_READINESS_WORKER_CONFIG_SHA256: ${{ vars.DEV_READINESS_WORKER_CONFIG_SHA256 }}
+          JEMS_DEV_APPROVED_MANIFEST_SHA256: ${{ vars.DEV_READINESS_MANIFEST_SHA256 }}
+          JEMS_DEV_STUDIO_SOURCE_SHA: ${{ vars.DEV_STUDIO_APPROVED_SOURCE_SHA }}
+          JEMS_DEV_STUDIO_WORKER_SHA: ${{ vars.DEV_STUDIO_APPROVED_WORKER_SHA }}
+          JEMS_DEV_STUDIO_PROFILE_SHA256: ${{ vars.DEV_STUDIO_SYNTHETIC_PROFILE_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=/run/jems-dev-acceptance
+          export JEMS_DEV_APP_BUILD_RECEIPT="$dir/app-verified.json" JEMS_DEV_SERVICES_BUILD_RECEIPT="$dir/services-verified.json"
+          export JEMS_DEV_READINESS_FINANCE_RECEIPT="$dir/finance-readback.json"
+          JEMS_UAT_IAP_TOKEN="$(cat "$dir/iap-token")"
+          JEMS_DEV_TRUSTED_SESSION="$(cat "$dir/synthetic-session")"
+          export JEMS_UAT_IAP_TOKEN JEMS_DEV_TRUSTED_SESSION
+          output="$(mktemp -d "$RUNNER_TEMP/jems-studio.XXXXXX")"
+          echo "JEMS_STUDIO_OUTPUT=$output" >> "$GITHUB_ENV"
+          python3 -B scripts/environments/dev_studio_evidence.py --readiness "$JEMS_READINESS_OUTPUT/readiness.json" > "$output/studio.json"
+      - name: Retain the separate attended Studio observation
+        if: ${{ inputs.attend_studio }}
+        uses: ./controller/.github/actions/retain-workshop
+        env:
+          JEMS_WORKSHOP_KIND: attended-studio
+          JEMS_WORKSHOP_SOURCE_SHA: ${{ vars.DEV_STUDIO_APPROVED_SOURCE_SHA }}
+          JEMS_STUDIO_WORKER_SHA: ${{ vars.DEV_STUDIO_APPROVED_WORKER_SHA }}
+          JEMS_WORKSHOP_PRIVATE: ${{ github.event.repository.private }}
+          JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PROBE }}
+          JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
+      - name: Remove the temporary Studio observation
+        if: ${{ always() && env.JEMS_STUDIO_OUTPUT != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${JEMS_STUDIO_OUTPUT%/*}" == "$RUNNER_TEMP" && "${JEMS_STUDIO_OUTPUT##*/}" == jems-studio.* ]]
+          rm -f -- "$JEMS_STUDIO_OUTPUT/studio.json"
+          rmdir -- "$JEMS_STUDIO_OUTPUT"
       - name: Remove local receipt
         if: ${{ always() && env.JEMS_READINESS_OUTPUT != '' }}
         shell: bash

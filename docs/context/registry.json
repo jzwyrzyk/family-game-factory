@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T15:18:18.250Z",
-      "sourceDigest": "c26b69ddaf64ebbbb80a50091f9f79031e7395bdc6eaef3d8fa22002ef0c8e34",
+      "reviewedAt": "2026-12-03T15:40:42.309Z",
+      "sourceDigest": "968d24e344ecf6cd0e107eb2e5308cf0ab7bc4a28e621b06cb2646dcb90764da",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented strict financial journal and readiness retention on the protected operator, alongside the Android observer using the same credential-free preparation path.",
+      "reviewReason": "The protected Studio workflow verifies the only opt-in input and both finite first-party receipt steps. Reviewed the expanded regression against the documented attended journey and held acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:18:18.550Z",
-      "sourceDigest": "9e3dcd10ab69efdbe062afcfe42a3a4c810226881f86b402161818cbc805d453",
+      "reviewedAt": "2026-12-03T15:40:07.930Z",
+      "sourceDigest": "badc3c352ba693d329e92ac7daaa2a73bd8dcf417120614229675c58d295c846",
       "reviewOutcome": "updated",
-      "reviewReason": "Integrated the restricted first-party receipt installation for both Android and household readiness, preserving separate live operator enrollment and evidence prerequisites.",
+      "reviewReason": "Reviewed the proposed private household receipt intake and independent promotion, worker and allowance dependencies. The DEV guide records the first-attempt operator, immutable source pins, fresh readback and held live exercise.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
