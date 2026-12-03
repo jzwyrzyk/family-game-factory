@@ -108,6 +108,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/provider_activation.py
+            /scripts/provider_finance.py
+            /scripts/provider_finance_job.cjs
             /approvals/2026-12-03-adult-synthetic-dev.json
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -135,9 +137,21 @@ jobs:
           create_credentials_file: true
           export_environment_variables: true
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
+      - name: Issue short-lived authority for the two fixed DEV financial jobs
+        id: finance
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
+        with:
+          workload_identity_provider: projects/300049441641/locations/global/workloadIdentityPools/jems-dev-operations/providers/github-dev-runtime-update
+          service_account: jems-dev-provider-finance-caller@jems-jzw-dev.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 1800s
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email
+          create_credentials_file: false
+          export_environment_variables: false
       - name: Run the verified phase and report the immutable private journal reference
         env:
           GH_TOKEN: ${{ github.token }}
+          JEMS_DEV_PROVIDER_FINANCE_TOKEN: ${{ steps.finance.outputs.access_token }}
           JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN: ${{ steps.reader.outputs.token }}
         run: python3 -B protected-controller/scripts/ops/dev_provider_controller.py execute
       - name: Revoke the selected-repository token
