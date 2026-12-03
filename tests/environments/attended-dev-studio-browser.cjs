@@ -1,0 +1,127 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const {start} = require('../browser-server.cjs');
+const {hopper} = require('../../server/testing/generated-fixtures.ts');
+const {renderGenerated} = require('../../server/sandbox/preview.cjs');
+const compiled = require('esbuild').transformSync(hopper.source, {format:'iife',globalName:'GameModule'});
+const {navigate, exploreWelcome, sendChildMessage} = require('../studio-entry.cjs');
+const {observe, STEPS, sha} = require('./attended-dev-studio.cjs');
+
+const evidence = {action:'Tap to jump.', consequence:'Falling returns my fox to the cloud.',
+  experience:'I want it to feel playful and brave.', world:'A pink sky and soft cartoon clouds.',
+  goal:'Bring five stars to the house.', visualStyle:'soft cartoon clouds', mood:'playful and brave'};
+const messages = ['I want a fox to bring stars home.', Object.values(evidence).join(' ')];
+async function fixture(page, app, preview, variant) {
+  let turns = 0, kept = false;
+  await page.route('**/factory-config.json', r => r.fulfill({json:{version:1,mode:'remote',apiBaseUrl:app,previewOrigin:preview}}));
+  await page.route(app + '/v1/**', async r => {
+    const path = new URL(r.request().url()).pathname;
+    let value;
+    if (path === '/v1/sessions/status') value = {connected:true,trusted:true,expiresAt:Date.now()+60000};
+    if (path === '/v1/coach') {
+      const ready = ++turns === 2;
+      value = {mode:'model',reply:{move:ready?'listen':'clarify',text:'I heard your idea.',
+        question:ready?null:'What happens when the fox jumps?',suggestions:[],proposedChange:null,
+        planSuggestions:[],childDecisions:[],evidenceIds:[],creationReadiness:{ready,
+          evidence:ready?evidence:Object.fromEntries(Object.keys(evidence).map(k=>[k,''])),
+          unresolved:ready?[]:['What happens when your fox jumps?']}}};
+    }
+    if (path === '/v1/jobs') value = {jobId:'synthetic-job',status:'queued',adapter:variant==='mock'?'mock':'metered-api'};
+    if (path === '/v1/jobs/synthetic-job') value = {jobId:'synthetic-job',status:'ready',revisionId:'synthetic-revision',adapter:'metered-api'};
+    if (path.endsWith('/preview')) value = {artifactId:'synthetic-artifact',url:preview+'/synthetic-preview',
+      revisionId:'synthetic-revision',projectId:'synthetic-project',expiresAt:Date.now()+60000,kind:'generated-module-v1',adapter:'metered-api'};
+    if (path.endsWith('/keep')) {kept=true;value={ok:true};}
+    await r.fulfill({status:value?200:404,json:value||{errorCode:'NOT_FOUND'}});
+  });
+  await page.route(preview+'/**', async r=>{
+    const channel = new URL(r.request().url()).searchParams.get('channel');
+    const rendered = renderGenerated({...hopper, compiled:{code:compiled.code}},'synthetic-artifact',channel);
+    await r.fulfill({contentType:'text/html',body:rendered.html});
+  });
+  return () => kept;
+}
+async function exercise(browser, server, variant) {
+  const context = await browser.newContext({viewport:{width:1360,height:900},serviceWorkers:'block'});
+  const page = await context.newPage();
+  const app='http://127.0.0.1:'+server.address().port, preview='https://studio-preview.test';
+  const kept = await fixture(page,app,preview,variant);
+  let result;
+  try {
+    await page.goto(app+'/arcade/?studio=1');
+    await page.waitForFunction(()=>window.FG?.studio);await exploreWelcome(page);
+    await navigate(page,'#studioNavCreate');
+    const profile = await page.evaluate(()=>FG.store.current().id);
+    const observed = new Set();
+    const notify = stage => { observed.add(stage); };
+    result = observe(page,{app,preview,profileSha256:sha(profile),timeoutMs:35000,progress:notify})
+      .then(report=>({report}),error=>({error}));
+    async function stage(name) {
+      for(let i=0;i<200;i++) {
+        if(observed.has(name)) return;
+        const done=await Promise.race([result,new Promise(r=>setTimeout(()=>r(null),50))]);
+        if(done) throw done.error || new Error('UNEXPECTED_EARLY_RECEIPT');
+      }
+      throw new Error('CONTROLLED_OPERATOR_DID_NOT_REACH_'+name);
+    }
+    await stage('armed');
+    await sendChildMessage(page,messages[0]);await stage('connected-reply');
+    await sendChildMessage(page,messages[1]);await stage('ready-for-explicit-build');
+    if (variant==='untrusted') {
+      await page.locator('#studioSend').evaluate(b=>b.click());
+      await page.waitForSelector('#studioBuildHandoffPlay');
+      await page.click('#studioBuildHandoffPlay');
+      assert.ok((await result).error);return;
+    }
+    await page.click('#studioSend');
+    if (variant==='mock') { assert.ok((await result).error); return; }
+    await stage('ready-to-play');
+    await page.click('#studioBuildHandoffPlay');
+    const play = async () => {
+      await page.locator('#studioRemoteHost iframe:not([inert])').waitFor();
+      const f=page.frameLocator('#studioRemoteHost iframe');
+      await f.locator('#start').press('Enter');
+      await f.locator('#game[data-frames]').waitFor({timeout:5000});
+      // Movement exercises the rendered game without winning Moon Hopper and opening its learning checkpoint.
+      await f.locator('[data-control=right]').press('Enter');
+      await f.locator('#game[data-changed]:not([data-changed="1"])').waitFor();
+    };
+    await play();await stage('played');
+    await page.click('#studioKeep');await stage('kept');assert.ok(kept());
+    await page.click('#studioHome');await stage('reload-shelf');
+    await page.reload();await stage('reopen-saved-card');
+    await page.locator('.studio-saved-open').first().click();
+    await page.frameLocator('#studioRemoteHost iframe').locator('#start').waitFor();
+    if(variant==='changed') {
+      await page.locator('#studioMessages').evaluate(el => {
+        const saved=JSON.parse(el.dataset.signature);
+        saved[0][1] = 'Different synthetic message with the same retained ID';
+        el.dataset.signature=JSON.stringify(saved);
+      });
+    }
+    await play();
+    if(variant==='changed') {
+      assert.match((await result).error.message,/SAVED_TURNS_CHANGED/);return;
+    }
+    const done=await result;if(done.error)throw done.error;
+    assert.deepEqual(done.report.steps,STEPS);assert.equal(done.report.turns,2);
+    assert.deepEqual(Object.keys(done.report).sort(),['finishedAt','startedAt','steps','turns','workerJob']);
+  } finally { await context.close(); if(result) await result; }
+}
+async function main() {
+  const server = start();
+  try {
+    const browser = await chromium.launch({headless: true, executablePath: process.env.CHROMIUM_PATH || undefined});
+    try {
+      for (const variant of ['pass', 'mock', 'untrusted', 'changed']) {
+        await exercise(browser, server, variant);
+        console.log('Controlled Studio observation:', variant);
+      }
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

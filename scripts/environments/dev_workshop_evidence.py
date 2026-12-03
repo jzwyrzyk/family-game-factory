@@ -62,7 +62,7 @@ def authenticate_workshop(api, producer, run_id, *, application_sha, current_ent
 
 
 def read_workshop_run(api, producer, run_id, *, application_sha, current_entry_sha256, now, job_matches,
-                      verify_report, artifact_prefix, member):
+                      verify_report, artifact_prefix, member, max_duration_ms=240_000):
     """Fetch the original bounded artifact for a validated workflow and exact successful probe step."""
     need = audit.require
     need(re.fullmatch(r"[\w.-]+/[\w.-]+", producer.repository)
@@ -115,7 +115,7 @@ def read_workshop_run(api, producer, run_id, *, application_sha, current_entry_s
     # GitHub step timestamps may truncate fractional seconds. The observation
     # must still be inside this particular probe step, before artifact creation.
     need(audit.integer(report["startedAt"]) and audit.integer(report["finishedAt"])
-         and report["finishedAt"] - report["startedAt"] <= 240_000
+         and report["finishedAt"] - report["startedAt"] <= max_duration_ms
          and millis(run.get("run_started_at")) <= millis(steps[0].get("started_at")) <= report["startedAt"] <= report["finishedAt"]
          < millis(steps[0].get("completed_at")) + 1000 and report["finishedAt"] < created + 1000 and report["finishedAt"] <= now,
          "Workshop observation outside verified job")

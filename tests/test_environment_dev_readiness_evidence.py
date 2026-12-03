@@ -156,10 +156,15 @@ class ReadinessTests(unittest.TestCase):
                       "REVIEWED_PROBE: INSTALL_REVIEWED_PUBLIC_PROBE_SHA", 'test "$(git -C probe rev-parse HEAD)" = "$REVIEWED_PROBE"',
                       "--capture-readiness", "uses: ./controller/.github/actions/retain-workshop"):
             self.assertIn(value, template)
-        self.assertNotIn("inputs:", template)
+        dispatch = template.split("  workflow_dispatch:\n", 1)[1].split("permissions:", 1)[0]
+        self.assertEqual([line.strip() for line in dispatch.splitlines() if line.startswith("      ") and not line.startswith("        ")], ["attend_studio:"])
+        self.assertIn("        type: boolean\n        default: false", dispatch)
         self.assertNotIn("id-token:", template)
         import re
-        self.assertEqual(re.findall(r"(?m)^\s*uses: (\S+)",template), ["./controller/.github/actions/retain-workshop"])
+        self.assertEqual(re.findall(r"(?m)^\s*uses: (\S+)",template), ["./controller/.github/actions/retain-workshop"] * 2)
+        attended = template.split("- name: Retain the separate attended Studio observation", 1)[1].split("- name:", 1)[0]
+        self.assertIn("if: ${{ inputs.attend_studio }}", attended)
+        self.assertIn("JEMS_WORKSHOP_KIND: attended-studio", attended)
 
     def test_worker_variables_require_all_effective_settings_and_protected_hash(self):
         w = self.m["worker"]

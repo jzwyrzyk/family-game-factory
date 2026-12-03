@@ -24,6 +24,7 @@ import dev_experience as audit
 import dev_workshop_evidence as workshop
 import dev_android_evidence as android
 import dev_readiness_evidence as funded
+import dev_studio_evidence as studio
 import dev_readiness_identity as identity
 from production_gate import json_bytes
 from github import GitHub
@@ -245,6 +246,7 @@ class WorkshopActions:
 def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=None, producer=None,
             actions=None, worker_api=None, android_run=None, android_producer=None, android_actions=None,
             capture_probe=None, readiness_run=None, readiness_producer=None, readiness_actions=None, runtime=None,
+            studio_run=None, studio_producer=None, studio_actions=None, studio_worker_get=None,
             clock=lambda: time.time_ns() // 1_000_000):
     validate(manifest, release=True)
     audit.require(fingerprint(manifest) == installed_manifest_sha256 and manifest["projectId"] == "jems-jzw-dev"
@@ -257,6 +259,9 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
     worker = worker_identity(manifest["worker"], worker_api) if worker_api else None
     entry = entry_identity(site, source)
     complete = capture_probe is not None or readiness_run is not None
+    audit.require(studio_run is None or (readiness_run is not None and audit.integer(studio_run) and
+                  studio_producer is not None and studio_actions is not None and studio_worker_get is not None),
+                  "Attended Studio requires a fresh independent household readiness proof")
     if complete:
         audit.require(runtime is not None and worker is not None and site.session is not None
                       and not (capture_probe is not None and readiness_run is not None),
@@ -336,6 +341,12 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
         audit.require(now <= last < proof["expiresAt"] and last - started < 300_000,
                       "Receipt or independent readback expired during intake")
         release_digest = audit.validate_identity(expected)
+        if studio_run is not None:
+            observed_studio = studio.authenticate(studio_actions, studio_producer, studio_run, release=expected, entry=entry,
+                settings=settings["settingsSha256"], sandbox=proof["sandboxBuild"], get=studio_worker_get, now=last)
+            check_current()
+            audit.require(clock() < proof["expiresAt"], "Fresh readiness expired during Studio receipt intake")
+            verified.append(observed_studio)
         verified.append(proof)
     catalog = audit.catalog()
     inventory = [{"requirement": row["id"], "surface": row["surface"], "proof": kind, "requires": NEEDS[kind],
@@ -356,6 +367,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, help="Private reviewed DEV manifest")
     parser.add_argument("--read-worker", action="store_true", help="Use existing private worker contents-read access to check its pinned refs")
+    parser.add_argument("--studio-run", type=int, help="Original attended Studio run, with a separate current --readiness-run")
     parser.add_argument("--workshop-run", type=int, help="First-attempt run ID from the independently pinned private machine workshop")
     parser.add_argument("--android-run", type=int, help="First-attempt run ID from the independently installed physical tablet producer")
     mode = parser.add_mutually_exclusive_group()
@@ -383,13 +395,21 @@ def main():
             readiness_producer = funded.Producer(os.environ["JEMS_DEV_READINESS_CONTROLLER_SHA"], os.environ["JEMS_DEV_READINESS_PROBE_SHA"],
                                                  int(os.environ["JEMS_DEV_READINESS_RUNNER_ID"]), int(os.environ["JEMS_DEV_READINESS_RUNNER_GROUP_ID"]))
             readiness_actions = WorkshopActions(readiness_producer, args.readiness_run)
+        studio_producer = studio_actions = None
+        if args.studio_run is not None:
+            audit.require(readiness_producer is not None, "Fresh --readiness-run is required")
+            studio_producer = studio.Producer(readiness_producer.controller_sha, readiness_producer.probe_sha,
+                                              readiness_producer.runner_id, readiness_producer.runner_group_id)
+            studio_actions = WorkshopActions(studio_producer, args.studio_run)
         result = collect(manifest, os.environ["JEMS_DEV_APPROVED_MANIFEST_SHA256"], OperatorReadback(manifest), site,
                          workshop_run=args.workshop_run, producer=producer, actions=actions,
                          android_run=args.android_run, android_producer=android_producer, android_actions=android_actions,
                          worker_api=read_worker_github if args.read_worker or complete else None,
                          runtime=funded.Runtime(read_worker_setting, github_get) if complete else None,
                          capture_probe=os.environ["JEMS_DEV_READINESS_PROBE_SHA"] if args.capture_readiness else None,
-                         readiness_run=args.readiness_run, readiness_producer=readiness_producer, readiness_actions=readiness_actions)
+                         readiness_run=args.readiness_run, readiness_producer=readiness_producer, readiness_actions=readiness_actions,
+                         studio_run=args.studio_run, studio_producer=studio_producer, studio_actions=studio_actions,
+                         studio_worker_get=lambda path: github_json(path, 2 * 1024 * 1024))
         print(json.dumps(result, indent=2))
         return 0 if args.capture_readiness or result["functionalAcceptanceVerified"] else 2
     except (ValueError, KeyError, TypeError, AttributeError, OverflowError, DevError, OSError, subprocess.SubprocessError, http.client.HTTPException, zipfile.BadZipFile, tarfile.TarError):
