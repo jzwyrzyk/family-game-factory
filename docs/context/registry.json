@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T15:14:28.228Z",
-      "sourceDigest": "fd4dcfef9ea49f1dc7c4c3533c33fcb6f94a39a12e9f0302fb1b3029e511ade5",
+      "reviewedAt": "2026-12-03T15:17:20.438Z",
+      "sourceDigest": "2946fca516c45b7afe31ca9885a494280a140bf4388eb9d6ca8d5f26cf23f4a2",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented proof of the protected financial readback through its native approvals, hosted execution step, emitted reference and immutable sanitized bytes.",
+      "reviewReason": "Documented the enrollment and first-party artifact capture plus strict field-level retention checks for the private household readiness report.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:14:28.549Z",
-      "sourceDigest": "859f7f52c2b279202ca8c6b39419fef3a6359d2edec23dde9a979671ece5138c",
+      "reviewedAt": "2026-12-03T15:17:20.760Z",
+      "sourceDigest": "0099b52d8a44213c5bdf2be1bc3e44705a6d049bb7bc3f64113fa9c68b635a63",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented handing off the protected financial inspection journal so the enrolled readiness runner never needs raw database permissions or financial credentials.",
+      "reviewReason": "Documented credential-free public source retrieval and the private first-party receipt retention performed on the enrolled observation host.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

@@ -34,13 +34,28 @@ jobs:
           [[ "$REVIEWED_PROBE" =~ ^[0-9a-f]{40}$ && "$PROBE" == "$REVIEWED_PROBE" ]]
           [[ "$GITHUB_WORKFLOW_SHA" == "$CONTROLLER" && "$RUNNER_ENVIRONMENT" == self-hosted ]]
           [[ "$GITHUB_WORKFLOW_REF" == family-game-factory-lab/jems-release-dispatch-dev/.github/workflows/dev-household-readiness.yml@refs/heads/main ]]
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: jzwyrzyk/family-game-factory
-          ref: ${{ env.REVIEWED_PROBE }}
-          fetch-depth: 0
-          persist-credentials: false
-          path: probe
+      - name: Fetch the approved public probe without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$GITHUB_WORKSPACE" == "$PWD" && "$GITHUB_REF_PROTECTED" == true ]]
+          mkdir probe
+          echo JEMS_CREATED_PROBE=1 >> "$GITHUB_ENV"
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
+          git -C probe -c core.hooksPath=/dev/null init --quiet
+          git -C probe -c core.hooksPath=/dev/null -c credential.helper= fetch --quiet --no-tags https://github.com/jzwyrzyk/family-game-factory.git "+refs/heads/main:refs/remotes/origin/main" "$REVIEWED_PROBE"
+          git -C probe -c core.hooksPath=/dev/null checkout --quiet --detach "$REVIEWED_PROBE"
+          test "$(git -C probe rev-parse HEAD)" = "$REVIEWED_PROBE"
+      - name: Fetch the approved first-party receipt action
+        env:
+          JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PROBE }}
+          JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
+          SOURCE_READ_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 -I -B probe/scripts/environments/prepare_attended_workshop.py
+      - name: Install the integrity-locked artifact SDK
+        working-directory: controller/.github/actions/retain-workshop
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Capture the current release and four readiness responses
         working-directory: probe
         shell: bash
@@ -62,12 +77,12 @@ jobs:
           output="$(mktemp -d "$RUNNER_TEMP/jems-readiness.XXXXXX")"
           echo "JEMS_READINESS_OUTPUT=$output" >> "$GITHUB_ENV"
           python3 scripts/environments/dev_journey_evidence.py --manifest "$dir/manifest.json" --capture-readiness > "$output/readiness.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: dev-household-readiness-${{ github.run_id }}-1
-          path: ${{ env.JEMS_READINESS_OUTPUT }}/readiness.json
-          if-no-files-found: error
-          retention-days: 2
+      - name: Retain the bounded private observation
+        uses: ./controller/.github/actions/retain-workshop
+        env:
+          JEMS_WORKSHOP_PRIVATE: ${{ github.event.repository.private }}
+          JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PROBE }}
+          JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
       - name: Remove local receipt
         if: ${{ always() && env.JEMS_READINESS_OUTPUT != '' }}
         shell: bash
@@ -76,3 +91,11 @@ jobs:
           [[ "${JEMS_READINESS_OUTPUT%/*}" == "$RUNNER_TEMP" && "${JEMS_READINESS_OUTPUT##*/}" == jems-readiness.* ]]
           rm -f -- "$JEMS_READINESS_OUTPUT/readiness.json"
           rmdir -- "$JEMS_READINESS_OUTPUT"
+      - name: Remove this job's disposable checkouts
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PWD" == "$GITHUB_WORKSPACE" && "$PWD" != / ]]
+          if [[ "${JEMS_CREATED_CONTROLLER:-}" == 1 ]]; then rm -rf -- "$GITHUB_WORKSPACE/controller"; fi
+          if [[ "${JEMS_CREATED_PROBE:-}" == 1 ]]; then rm -rf -- "$GITHUB_WORKSPACE/probe"; fi

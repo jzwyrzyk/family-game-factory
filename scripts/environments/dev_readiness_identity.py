@@ -102,7 +102,10 @@ def frontend(manifest, site):
 
 
 def month_at(now):
-    return datetime.datetime.fromtimestamp(now / 1000, datetime.timezone.utc).strftime("%Y-%m")
+    try:
+        return datetime.datetime.fromtimestamp(now / 1000, datetime.timezone.utc).strftime("%Y-%m")
+    except (ValueError, OverflowError, OSError):
+        raise audit.AuditError("Invalid UTC timestamp") from None
 
 
 def month_expires(now):

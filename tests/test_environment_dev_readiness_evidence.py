@@ -61,7 +61,8 @@ class ReadinessTests(unittest.TestCase):
             self.site.data[route] = {"available": True, **row}
         self.runtime = Mock()
         self.runtime.current.return_value = ({"settingsSha256": "e"*64, "sandboxSourceSha": self.m["sourceSha"]},
-                                           {"month": identity.month_at(NOW), "allowanceMicroUsd": 1000, "documentSha256": "a"*64})
+                                           {"month": identity.month_at(NOW), "allowanceMicroUsd": 1000, "inspectedAt": NOW-45_000,
+                                            "readbackRunId": 20, "readbackJobId": 30, "generation": "123", "sha256": "a"*64})
         self.runtime.immutable.return_value = ("f"*64, {"buildId": BUILD, "statementSha256": "b"*64})
         self.api = Actions(self.collect(capture_probe=PROBE))
 
@@ -71,6 +72,24 @@ class ReadinessTests(unittest.TestCase):
         with patch.object(reader, "worker_identity", return_value=self.m["worker"]["sha"]):
             return reader.collect(self.m, reader.fingerprint(self.m), self.cloud, self.site, worker_api=Mock(),
                                   runtime=self.runtime, clock=lambda: NOW-20_000 if capture_probe else now, **args)
+
+    def test_offline_retention_rejects_unexpected_or_unbounded_fields_before_upload(self):
+        self.assertIsNone(evidence.validate_for_retention(self.api.data, PROBE))
+        for section in ("release", "retainedAllowance", "statuses", "sandboxBuild"):
+            report=copy.deepcopy(self.api.data)
+            report[section]["text"] = "unexpected"
+            with self.subTest(section=section), self.assertRaises(ValueError):
+                evidence.validate_for_retention(report, PROBE)
+        for target, name, value in (("retainedAllowance","month","unknown"),
+                                    ("retainedAllowance","inspectedAt",True),("sandboxBuild","buildId","unbounded")):
+            report=copy.deepcopy(self.api.data)
+            report[target][name] = value
+            with self.subTest(field=name), self.assertRaises(ValueError):
+                evidence.validate_for_retention(report, PROBE)
+        report=copy.deepcopy(self.api.data)
+        report["statuses"]["conversation"]["mode"]="fixture"
+        with self.assertRaises(ValueError):
+            evidence.validate_for_retention(report, PROBE)
 
     def test_typed_observation_through_original_zip_closes_only_one_cell(self):
         out = self.collect()
@@ -120,7 +139,7 @@ class ReadinessTests(unittest.TestCase):
 
     def test_changing_release_during_capture_and_during_artifact_intake(self):
         old = self.runtime.current.return_value
-        changed = (old[0], {**old[1], "documentSha256": "b"*64})
+        changed = (old[0], {**old[1], "sha256": "b"*64})
         for probe in (PROBE, None):
             with self.subTest(probe=probe), self.assertRaisesRegex(ValueError, "funding changed"):
                 self.runtime.current.side_effect = [old, changed]
@@ -134,13 +153,13 @@ class ReadinessTests(unittest.TestCase):
         template = (ROOT / "scripts/environments/templates/dev-household-readiness.yml").read_text()
         for value in (PRIVATE.repository, str(PRIVATE.repository_id), PRIVATE.workflow, PRIVATE.job, PRIVATE.probe_step,
                       "labels: [self-hosted, jems-dev-household-acceptance]", "github.ref_protected", "github.run_attempt == '1'",
-                      "REVIEWED_PROBE: INSTALL_REVIEWED_PUBLIC_PROBE_SHA", "persist-credentials: false",
-                      "--capture-readiness", "dev-household-readiness-${{ github.run_id }}-1"):
+                      "REVIEWED_PROBE: INSTALL_REVIEWED_PUBLIC_PROBE_SHA", 'test "$(git -C probe rev-parse HEAD)" = "$REVIEWED_PROBE"',
+                      "--capture-readiness", "uses: ./controller/.github/actions/retain-workshop"):
             self.assertIn(value, template)
         self.assertNotIn("inputs:", template)
         self.assertNotIn("id-token:", template)
         import re
-        self.assertTrue(all(re.fullmatch(r"[a-f0-9]{40}", ref) for ref in re.findall(r"uses: [^@]+@(\S+)", template)))
+        self.assertEqual(re.findall(r"(?m)^\s*uses: (\S+)",template), ["./controller/.github/actions/retain-workshop"])
 
     def test_worker_variables_require_all_effective_settings_and_protected_hash(self):
         w = self.m["worker"]

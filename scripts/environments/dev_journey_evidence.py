@@ -140,27 +140,30 @@ def entry_identity(site, source):
 def readiness(site):
     states = {}
     for name, route in STATUS.items():
-        row = json_bytes(site.get(route))
-        audit.require(isinstance(row, dict) and type(row.get("available")) is bool, "Invalid capability status")
-        available = row["available"]
-        if name == "generation":
-            audit.keys(row, {"available", "reason"} | ({"modelPolicy"} if "modelPolicy" in row else set()), "generation")
-            reason = row["reason"]
-            audit.require(reason == "READY" if available else reason in ("UNAVAILABLE", "ALLOWANCE_REQUIRED"),
-                          "Invalid generation status")
-            if "modelPolicy" in row:
-                model = row["modelPolicy"]
-                audit.keys(model, {"configuredVersion", "activeVersion"} | ({"reason"} if isinstance(model, dict) and "reason" in model else set()), "model policy")
-                audit.require(model["configuredVersion"] in ("legacy", "adult-astra-high-v1")
-                              and model["activeVersion"] == (model["configuredVersion"] if available else None)
-                              and ("reason" not in model or not available and model["reason"] == "MODEL_POLICY_UNAVAILABLE"),
-                              "Invalid generation policy")
-        else:
-            audit.keys(row, {"available", "mode"}, name)
-            mode = {"conversation": "model", "dictation": "private", "narration": "natural"}[name]
-            audit.require(row["mode"] == (mode if available else "unavailable"), "Fixture or mismatched provider mode")
-        states[name] = row
+        states[name] = validate_status(name, json_bytes(site.get(route)))
     return states
+
+
+def validate_status(name, row):
+    audit.require(isinstance(row, dict) and type(row.get("available")) is bool, "Invalid capability status")
+    available = row["available"]
+    if name == "generation":
+        audit.keys(row, {"available", "reason"} | ({"modelPolicy"} if "modelPolicy" in row else set()), "generation")
+        reason = row["reason"]
+        audit.require(reason == "READY" if available else reason in ("UNAVAILABLE", "ALLOWANCE_REQUIRED"),
+                      "Invalid generation status")
+        if "modelPolicy" in row:
+            model = row["modelPolicy"]
+            audit.keys(model, {"configuredVersion", "activeVersion"} | ({"reason"} if isinstance(model, dict) and "reason" in model else set()), "model policy")
+            audit.require(model["configuredVersion"] in ("legacy", "adult-astra-high-v1")
+                          and model["activeVersion"] == (model["configuredVersion"] if available else None)
+                          and ("reason" not in model or not available and model["reason"] == "MODEL_POLICY_UNAVAILABLE"),
+                          "Invalid generation policy")
+    else:
+        audit.keys(row, {"available", "mode"}, name)
+        mode = {"conversation": "model", "dictation": "private", "narration": "natural"}[name]
+        audit.require(row["mode"] == (mode if available else "unavailable"), "Fixture or mismatched provider mode")
+    return row
 
 
 def worker_identity(worker, github):

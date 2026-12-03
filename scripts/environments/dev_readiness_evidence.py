@@ -1,6 +1,7 @@
 """Capture or verify the single household current-readiness cell on the installed private operator."""
 from dataclasses import dataclass
 import os
+import re
 
 import dev_experience as audit
 import dev_readiness_identity as identity
@@ -63,28 +64,62 @@ def release_fields(expected, manifest):
 def observation(release, entry, worker, funding, status, start, finish, probe, sandbox):
     audit.require(audit.hexadecimal(probe, 40) and all(row["available"] is True for row in status.values())
                   and set(status) == {"conversation", "generation", "dictation", "narration"}, "Four live capabilities required")
-    return {"version": 1, "scope": SCOPE, **CELL, "sourceSha": release["sourceSha"], "probeSha": probe,
+    report = {"version": 1, "scope": SCOPE, **CELL, "sourceSha": release["sourceSha"], "probeSha": probe,
             "entrySha256": entry, "release": release, "releaseIdentitySha256": audit.validate_identity(release),
             "workerSettingsSha256": worker["settingsSha256"], "retainedAllowance": funding,
             "statuses": status, "startedAt": start, "finishedAt": finish, "sandboxBuild": sandbox}
+    validate_for_retention(report, probe)
+    return report
+
+
+def validate_for_retention(report, probe_sha):
+    """Reject out-of-contract fields before private upload. This offline check has no evidence authority."""
+    from dev_journey_evidence import STATUS, validate_status
+    from dev_images import UUID
+    audit.keys(report, {"version", "scope", *CELL, "sourceSha", "probeSha", "entrySha256", "release",
+                        "releaseIdentitySha256", "workerSettingsSha256", "retainedAllowance", "statuses",
+                        "startedAt", "finishedAt", "sandboxBuild"}, "sanitized readiness observation")
+    release = report["release"]
+    release_digest = audit.validate_identity(release)
+    start, finish = report["startedAt"], report["finishedAt"]
+    audit.require(audit.integer(start) and audit.integer(finish) and start <= finish < release["allowanceExpiresAt"]
+                  and finish - start <= 240_000, "Invalid readiness interval")
+    audit.require(type(report["version"]) is int and report["version"] == 1 and report["scope"] == SCOPE
+                  and all(report[k] == v for k,v in CELL.items()) and release["familyReleaseIdentitySha256"] is None
+                  and release["sourceSha"] == report["sourceSha"] and audit.hexadecimal(probe_sha, 40)
+                  and report["probeSha"] == probe_sha and report["releaseIdentitySha256"] == release_digest
+                  and all(audit.hexadecimal(report[k], 64) for k in ("entrySha256", "workerSettingsSha256")),
+                  "Invalid household readiness identity")
+    audit.keys(report["statuses"], set(STATUS), "four capability responses")
+    for name, row in report["statuses"].items():
+        validate_status(name, row)
+    audit.require(all(row["available"] is True for row in report["statuses"].values()), "Four available modes required")
+    sandbox = report["sandboxBuild"]
+    audit.keys(sandbox, {"buildId", "statementSha256"}, "signed build")
+    audit.require(isinstance(sandbox["buildId"], str) and UUID.fullmatch(sandbox["buildId"])
+                  and audit.hexadecimal(sandbox["statementSha256"], 64), "Invalid signed build identity")
+    result = report["retainedAllowance"]
+    audit.keys(result, {"month", "allowanceMicroUsd", "inspectedAt", "readbackRunId", "readbackJobId", "generation", "sha256"},
+               "sanitized allowance inspection")
+    audit.require(all(audit.integer(result[k]) for k in ("allowanceMicroUsd", "inspectedAt", "readbackRunId", "readbackJobId"))
+                  and result["allowanceMicroUsd"] <= 50_000_000 and result["inspectedAt"] <= finish
+                  and result["month"] == identity.month_at(result["inspectedAt"]) == identity.month_at(start) == identity.month_at(finish)
+                  and isinstance(result["generation"], str) and re.fullmatch(funding.NUM, result["generation"])
+                  and audit.hexadecimal(result["sha256"], 64), "Invalid retained allowance identity")
 
 
 def authenticate(api, producer, run_id, *, expected, entry, worker, funding, status, now):
-    from dev_images import UUID
     audit.require(type(producer) is Producer and audit.integer(producer.runner_id) and audit.integer(producer.runner_group_id, 2)
                   and audit.hexadecimal(producer.probe_sha, 40), "Independently installed private producer required")
 
     def check(report, _, source, current_entry):
         # Only the two heavy immutable measurements (complete serving inventory and signed sandbox
         # build) are taken from the protected source. Fresh local readbacks bind the same live tuple.
+        validate_for_retention(report, producer.probe_sha)
         release = {**expected, "frontendSha256": report["release"]["frontendSha256"]}
         sandbox = report["sandboxBuild"]
-        audit.keys(sandbox, {"buildId", "statementSha256"}, "signed build")
-        audit.require(isinstance(sandbox["buildId"], str) and UUID.fullmatch(sandbox["buildId"])
-                      and audit.hexadecimal(sandbox["statementSha256"], 64), "Invalid signed build identity")
         wanted = observation(release, current_entry, worker, funding, status, report["startedAt"], report["finishedAt"],
                              producer.probe_sha, sandbox)
-        audit.require(audit.integer(report["startedAt"]), "Invalid observation time")
         expires = min(report["startedAt"] + 300_000, release["allowanceExpiresAt"], identity.month_expires(report["startedAt"]))
         audit.require(type(report.get("version")) is int and audit.digest(report) == audit.digest(wanted)
                       and source == release["sourceSha"] and now < expires,
