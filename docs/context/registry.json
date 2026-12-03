@@ -1467,10 +1467,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T13:07:24.296Z",
-      "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+      "reviewedAt": "2026-12-03T14:22:12Z",
+      "sourceDigest": "cc1ab8ec8b9a914ad335de3c4e7c39ee6ae32cb6c0dad83d8489317cf07d9ce2",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate.",
+      "reviewReason": "Reviewed #287 actual promotion, #292/#293/#295 exact merge states, #292 first main-push receipts, #295 image plan with skipped build and held TEST, native history/recovery and bounded Coach policy, 22-journey gap catalogue and both private worker workflow pins. Corrected canonical delivery and environment evidence without treating CI, source policy or a plan as authenticated acceptance or activation. Preserved both parent review histories. Exact delivery digest from documentation run 47125790734; all 18 checker tests passed and only the changed delivery digest required reconciliation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1821,6 +1821,13 @@
           "sourceDigest": "29cab085b44cb1cb7bb4be360ecd45eded9a96643ed415689356663de2916783",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed exact #281/#286 merge, first-attempt PR and protected-main workflow jobs, cancelled WebKit recovery, TEST hold, previous stable DEV receipt and unchanged worker pins; preserved historical reviews and current release authority."
+        },
+        {
+          "sourceCommit": "6cb2fae81844001054134e660293149df19aa68d",
+          "reviewedAt": "2026-12-03T13:07:24.296Z",
+          "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate."
         }
       ]
     },
