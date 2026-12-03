@@ -4,7 +4,6 @@ import calendar
 from concurrent.futures import ThreadPoolExecutor
 import datetime
 import hashlib
-import http.client
 from pathlib import Path
 import re
 import resource
@@ -109,34 +108,6 @@ def month_at(now):
 def month_expires(now):
     year, month = map(int, month_at(now).split("-"))
     return calendar.timegm((year + (month == 12), month % 12 + 1, 1, 0, 0, 0)) * 1000
-
-
-def retained_allowance(manifest, fingerprint, now):
-    month = month_at(now)
-    document = "projects/jems-jzw-dev/databases/(default)/documents/factoryWorkspaces/dev-synthetic/providerAllowances/" + month + "-" + fingerprint
-    fields = ("manifestSha256", "capabilities", "month", "allowance")
-    token = subprocess.check_output(["gcloud", "auth", "print-access-token", "--quiet"], stderr=subprocess.DEVNULL, timeout=20).decode().strip()
-    audit.require(re.fullmatch(r"[a-zA-Z0-9._~-]{20,8192}", token), "Existing operator credential required")
-    conn = http.client.HTTPSConnection("firestore.googleapis.com", timeout=15)
-    try:
-        conn.request("GET", "/v1/" + document + "?" + "&".join("mask.fieldPaths=" + f for f in fields),
-                     headers={"Authorization": "Bearer " + token})
-        response = conn.getresponse()
-        audit.require(response.status == 200, "Retained allowance unavailable")
-        raw = response.read(8193)
-        audit.require(len(raw) <= 8192, "Unexpected allowance response")
-        row = json_bytes(raw)
-    finally:
-        conn.close()
-    audit.require(row.get("name") == document, "Foreign allowance")
-    values = row["fields"]
-    audit.keys(values, set(fields), "allowance")
-    limit = values["allowance"].get("integerValue")
-    audit.require(isinstance(limit, str) and re.fullmatch(r"[1-9][0-9]{0,8}", limit)
-                  and int(limit) <= manifest["budget"]["totalMicroUsd"] and now < manifest["budget"]["expiresAt"]
-                  and values["month"] == {"stringValue": month} and values["manifestSha256"] == {"stringValue": fingerprint}
-                  and values["capabilities"] == {"stringValue": "full-synthetic-ai"}, "Wrong allowance scope or expiry")
-    return {"month": month, "allowanceMicroUsd": int(limit), "documentSha256": audit.digest(row)}
 
 
 def signed_sandbox(cloud, image, build_id):

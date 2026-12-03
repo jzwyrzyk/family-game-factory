@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T15:06:09.159Z",
-      "sourceDigest": "f9a24dd3cddb9390a76ff25ed9513ae5f6340eb8a477305a3ad3a9a837b596c3",
+      "reviewedAt": "2026-12-03T15:14:28.228Z",
+      "sourceDigest": "fd4dcfef9ea49f1dc7c4c3533c33fcb6f94a39a12e9f0302fb1b3029e511ade5",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented authenticated household readiness capture and tested its private runner, exact source and allowance, five-minute lifetime and remaining forty DEV acceptance cells.",
+      "reviewReason": "Documented proof of the protected financial readback through its native approvals, hosted execution step, emitted reference and immutable sanitized bytes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:06:09.446Z",
-      "sourceDigest": "352edd42e4e6e2d2d5f02d8307a0aafaaba1182d0fc6b61ab6d893670d43a025",
+      "reviewedAt": "2026-12-03T15:14:28.549Z",
+      "sourceDigest": "859f7f52c2b279202ca8c6b39419fef3a6359d2edec23dde9a979671ece5138c",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented private installation and evidence intake for the read-only household readiness observer while keeping release and mutation controls separate.",
+      "reviewReason": "Documented handing off the protected financial inspection journal so the enrolled readiness runner never needs raw database permissions or financial credentials.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

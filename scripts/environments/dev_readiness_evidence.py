@@ -4,6 +4,7 @@ import os
 
 import dev_experience as audit
 import dev_readiness_identity as identity
+import dev_readiness_funding as funding
 import dev_workshop_evidence as workshop
 
 SCOPE = "persistent-dev-household-readiness"
@@ -24,14 +25,15 @@ class Producer:
 
 
 class Runtime:
-    def __init__(self, worker_get):
+    def __init__(self, worker_get, github_get):
         self.worker_get = worker_get
+        self.github_get = github_get
 
     def current(self, manifest, manifest_digest, now):
         worker = identity.worker_settings(manifest, self.worker_get)
         audit.require(worker["settingsSha256"] == os.environ["JEMS_DEV_READINESS_WORKER_CONFIG_SHA256"],
                       "Worker differs from the separately approved configuration")
-        return worker, identity.retained_allowance(manifest, manifest_digest, now)
+        return worker, funding.load(manifest, manifest_digest, now, self.github_get)
 
     def immutable(self, manifest, cloud, site, worker):
         # The private build receipts are untrusted locators. Verify both original Cloud Builds,

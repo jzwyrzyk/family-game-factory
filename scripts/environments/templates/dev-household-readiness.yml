@@ -46,6 +46,7 @@ jobs:
         shell: bash
         env:
           JEMS_DEV_READINESS_PROBE_SHA: ${{ vars.DEV_READINESS_PROBE_SHA }}
+          JEMS_DEV_READINESS_FINANCE_PINS: ${{ vars.DEV_READINESS_FINANCE_PINS }}
           JEMS_DEV_READINESS_WORKER_CONFIG_SHA256: ${{ vars.DEV_READINESS_WORKER_CONFIG_SHA256 }}
           JEMS_DEV_APPROVED_MANIFEST_SHA256: ${{ vars.DEV_READINESS_MANIFEST_SHA256 }}
         run: |
@@ -54,6 +55,7 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$REVIEWED_PROBE" ]]
           dir=/run/jems-dev-acceptance
           export JEMS_DEV_APP_BUILD_RECEIPT="$dir/app-verified.json" JEMS_DEV_SERVICES_BUILD_RECEIPT="$dir/services-verified.json"
+          export JEMS_DEV_READINESS_FINANCE_RECEIPT="$dir/finance-readback.json"
           JEMS_UAT_IAP_TOKEN="$(cat "$dir/iap-token")"
           JEMS_DEV_TRUSTED_SESSION="$(cat "$dir/synthetic-session")"
           export JEMS_UAT_IAP_TOKEN JEMS_DEV_TRUSTED_SESSION

@@ -159,27 +159,7 @@ class ReadinessTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             identity.worker_settings(self.m, make_get([{"name": "JEMS_DEV_ENABLED", "value": "false"}]))
         with patch.dict("os.environ", {"JEMS_DEV_READINESS_WORKER_CONFIG_SHA256": "8"*64}), self.assertRaises(ValueError):
-            evidence.Runtime(make_get([])).current(self.m, "d"*64, NOW)
-
-    def test_funding_read_is_exact_document_masked_and_cannot_accept_other_scope(self):
-        month, digest = identity.month_at(NOW), reader.fingerprint(self.m)
-        key = "projects/jems-jzw-dev/databases/(default)/documents/factoryWorkspaces/dev-synthetic/providerAllowances/" + month + "-" + digest
-        row = {"name": key, "fields": {"month":{"stringValue":month},"allowance":{"integerValue":"1000"},
-               "capabilities":{"stringValue":"full-synthetic-ai"},"manifestSha256":{"stringValue":digest}}}
-        with patch.object(identity.subprocess, "check_output", return_value=b"a"*40), patch.object(identity.http.client, "HTTPSConnection") as net:
-            conn = net.return_value
-            response = conn.getresponse.return_value
-            response.status = 200
-            response.read.return_value = json.dumps(row).encode()
-            self.assertEqual(identity.retained_allowance(self.m, digest, NOW)["allowanceMicroUsd"], 1000)
-            call = conn.request.call_args
-            self.assertTrue(call.args[1].startswith("/v1/" + key+"?mask.fieldPaths="))
-            self.assertEqual((call.args[0], net.call_args.args), ("GET", ("firestore.googleapis.com",)))
-            row["fields"]["capabilities"] = {"stringValue": "chat-read-aloud"}
-            response.read.return_value = json.dumps(row).encode()
-            with self.assertRaises(ValueError):
-                identity.retained_allowance(self.m, digest, NOW)
-
+            evidence.Runtime(make_get([]), Mock()).current(self.m, "d"*64, NOW)
 
 class IdentityTests(unittest.TestCase):
     def test_image_members_and_actual_served_bytes_include_runtime_overrides(self):

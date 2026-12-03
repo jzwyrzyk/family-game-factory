@@ -384,7 +384,7 @@ def main():
                          workshop_run=args.workshop_run, producer=producer, actions=actions,
                          android_run=args.android_run, android_producer=android_producer, android_actions=android_actions,
                          worker_api=read_worker_github if args.read_worker or complete else None,
-                         runtime=funded.Runtime(read_worker_setting) if complete else None,
+                         runtime=funded.Runtime(read_worker_setting, github_get) if complete else None,
                          capture_probe=os.environ["JEMS_DEV_READINESS_PROBE_SHA"] if args.capture_readiness else None,
                          readiness_run=args.readiness_run, readiness_producer=readiness_producer, readiness_actions=readiness_actions)
         print(json.dumps(result, indent=2))
