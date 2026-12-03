@@ -1,5 +1,7 @@
 # Jems current architecture
 
+The DEV journey collector authenticates a bounded operations receipt against the serving release. The operational controller retains the detailed access qualification privately.
+
 The browser owns play, local creation and the learning host. The family gateway owns authorization and durable job admission. A separate preview origin runs generated content. The private worker and private coach have independent credentials, consent and spending boundaries. The family beta adds per-family workspaces and isolated origins. [Family architecture](docs/family-beta/ARCHITECTURE.md) · [Deployment and acceptance](DELIVERY-STATE.md)
 
 ## DEV integration candidate

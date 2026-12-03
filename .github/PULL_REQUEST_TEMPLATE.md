@@ -66,6 +66,8 @@ For a creative asset change, identify the original-byte authority, pinned revisi
 
 <!-- State implemented/merged/deployed/activated/verified separately. Link an existing rollout/rollback plan only when this PR affects a release. Describe remaining work, owner/dependency and current release scope; future research does not automatically ship. Reuse existing authorization instead of requesting it again. -->
 
+- For DEV operational changes, record current qualification status and remaining approvals. Keep enrollment and detailed evidence private.
+
 - Current disposition and remaining acceptance:
 - Deployment/configuration/worker-pin implications, if any:
 - Follow-up issue(s), if needed:
