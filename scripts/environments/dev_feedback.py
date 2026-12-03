@@ -283,12 +283,19 @@ DESIGN_BASE = "4db5dbe5347089fab716d08341765c7e79b2ba12"
 DESIGN_BASE_TREE = "1d9a3debf3ed8182079af04ab0074e6a58ed9cb6"
 DESIGN_BRANCH = "integrate/dev-design-intent"
 DESIGN_CONTROL_BRANCH = "prepare/dev-design-intent-release"
+DESIGN_CONTROL_PR = 293
+DESIGN_CONTROL_CHECKPOINT = "98c0a1a2183214971cdcd07634621c164fa14a2c"
+DESIGN_CONTROL_CHECKPOINT_TREE = "82d6a434607c03c7ab55177ef647e371c05c15bf"
+DESIGN_INITIAL_CONTROL_PATHS = frozenset({
+    MODULE, REGISTRY, "scripts/ops/test_dev_design_qualification.py", "docs/operations/DEV-RUNTIME-UPDATES.md",
+})
 DESIGN_PR = 292
-DESIGN_HEAD = "69ead0558722c1b815de2a65e5818a2746c8a5a5"
-DESIGN_TREE = "839896f3451a3e78363f51d0a1a670056f78eac4"
-DESIGN_DELTA = "d940cf9ba97a0b0fed06b18f85b0dd6f40149907d48836e99e5c954d055876cb"
+DESIGN_HEAD = "6de6e61e5b914e15a8819022f0544fc251eca609"
+DESIGN_TREE = "bd443e8e367281000cd706e6c4251ae5748919bd"
+DESIGN_DELTA = "d2198d320dd2785dbaaf556bfbc8c3220f7c39bcc52d6204e2fbc7db039fb26c"
 DESIGN_CONTROL_PATHS = frozenset({
-    MODULE, REGISTRY, "scripts/ops/test_dev_design_qualification.py",
+    MODULE, REGISTRY, "scripts/ops/dev_runtime_images.py", "scripts/ops/test_dev_design_qualification.py",
+    "scripts/ops/test_dev_feedback_images.py",
     "docs/operations/DEV-RUNTIME-UPDATES.md",
 })
 
@@ -318,6 +325,7 @@ def design_checkpoint(g, api):
         ".github/workflows/trusted-device-security.yml", ".github/workflows/ui-review.yml",
         "scripts/environments/build_plan.py", "scripts/environments/dev-experience.json",
         "scripts/environments/dev_experience.py", "scripts/environments/dev_workshop_evidence.py",
+        "scripts/environments/dev_journey_evidence.py",
     }
     protected_files = (DESIGN_CONTROL_PATHS - {REGISTRY}) | {"scripts/deployment/reviewed-dev-runtime-policy.json"}
     require(g, not any(path in protected_files or (path.startswith(("scripts/ops/", "ops/", ".github/workflows/",
@@ -353,15 +361,28 @@ def release_control(g, api, release, installed, original=None, application=None)
     if original is None or application is None:
         original, application = release.checkpoint(g, api)
     parents = g._commit_parents(api, installed)
-    require(g, len(parents) == 2 and parents[0] == release.base
-            and g._commit_parents(api, parents[1]) == [release.base],
-            "SUCCESSOR_CONTROL_PARENTS_CHANGED")
+    require(g, len(parents) == 2 and parents[0] == release.base, "SUCCESSOR_CONTROL_PARENTS_CHANGED")
+    design = release.control_branch == DESIGN_CONTROL_BRANCH
+    expected_parent = DESIGN_CONTROL_CHECKPOINT if design else release.base
+    require(g, g._commit_parents(api, parents[1]) == [expected_parent], "SUCCESSOR_CONTROL_PARENTS_CHANGED")
+    if design:
+        require(g, g._commit_parents(api, expected_parent) == [release.base]
+                and g.ci_evidence.commit(api, expected_parent)["tree"]["sha"] == DESIGN_CONTROL_CHECKPOINT_TREE,
+                "DESIGN_CONTROL_CHECKPOINT_CHANGED")
+        first = g._files(api, expected_parent)
+        initial_delta = g._file_delta(original, first)
+        require(g, set(initial_delta) == DESIGN_INITIAL_CONTROL_PATHS
+                and all(after is not None and after[:2] == ("100644", "blob")
+                        and (before is None or before[:2] == ("100644", "blob"))
+                        for before, after in initial_delta.values()), "DESIGN_CONTROL_CHECKPOINT_FILES_CHANGED")
+        registry_matches(g, api, original, first)
     candidates = [pr for pr in api.pages(f"{g.PREFIX}/commits/{installed}/pulls")
                   if isinstance(pr, dict) and pr.get("merge_commit_sha") == installed
                   and pr.get("head", {}).get("ref") == release.control_branch]
     require(g, len(candidates) == 1, "SUCCESSOR_CONTROL_PR_UNVERIFIED")
     record = g._repair_pr(api, candidates[0].get("number"), release.control_branch)
-    require(g, record["number"] != release.pr and record["base"]["sha"] == release.base
+    require(g, (not design or record["number"] == DESIGN_CONTROL_PR)
+            and record["number"] != release.pr and record["base"]["sha"] == release.base
             and record["head"]["sha"] == parents[1] and record["merge_commit_sha"] == installed,
             "SUCCESSOR_CONTROL_PR_UNVERIFIED")
     current = g._files(api, installed)

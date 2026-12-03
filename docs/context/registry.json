@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T05:15:25.581Z",
-      "sourceDigest": "06274e836fc494693789eeb191b110d386c5db11f61aeaf748e2197f56bcacc3",
+      "reviewedAt": "2026-12-03T06:44:34.635Z",
+      "sourceDigest": "2b7276eb009a82ad948c73b344348cf057b3610d94edec9e944f8d21ebba290e",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the protected DEV controller, immutable design-intent source, static TEST hold, first-push evidence and independent approvals in the runtime update runbook.",
+      "reviewReason": "Reviewed PR 292 immediate browser reload and guardian-lock verification, all application file modes and blobs against protected main, the pinned device and artwork evidence, and the original controller checkpoint. Updated the exact candidate and the operations record.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

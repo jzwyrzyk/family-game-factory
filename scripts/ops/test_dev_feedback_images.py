@@ -16,6 +16,8 @@ class FeedbackImageEvidence(unittest.TestCase):
     def setUp(self):
         reopen.DrawingReopenImageTests.setUp(self)
         self.reopen.return_value = False
+        # This fixture represents the historical mobile merge, before the design checkpoint.
+        self.records[f'{previous.PREFIX}/git/commits/{previous.REPAIR}'] = {'sha': previous.REPAIR, 'parents': []}
         self.feedback = self.enterContext(patch.object(images.environment_github, 'is_mobile_feedback_merge', return_value=True))
 
     def test_exact_feedback_marker_retains_every_digest_bound_journey(self):

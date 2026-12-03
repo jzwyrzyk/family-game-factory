@@ -34,6 +34,17 @@ NATIVE_STORAGE_STEP = 'WebKit transactional storage and complete recovery'
 PRIVATE_ENTRY_STEP = 'Chromium and WebKit private entry and responsive acceptance'
 ARTWORK_STEP = 'WebKit automatic artwork copies and interrupted outbox'
 PARENT_RECOVERY_STEP = 'Parent journeys, guarded backups and privacy request recovery'
+DESIGN_ARTWORK_STEP = 'Verify exact native artwork and WebKit derivative replay'
+# These reviewed inputs select the newly enrolled device test inside the existing
+# WebKit storage step. Its shell aggregates every exit code; there is no per-command artifact.
+DESIGN_STORAGE_INPUTS = {
+    NATIVE_WORKFLOW: 'f5bbfdbc062447b251d91289427f8cb45f4969e3',
+    'tests/beta-generated-recovery.test.ts': '094a9176e9cbcbe966a49a895496904d7ca2e21b',
+    'tests/beta-family-cloud-browser.ts': 'eefe23cfa5960cf98ef621cac717072c5405c606',
+}
+DESIGN_ART_SUITE = 'browser-generated'
+DESIGN_ART_COMMANDS = (('node', '--import', 'tsx', 'tests/connected-game-art-browser.cjs'),
+                       ('node', '--import', 'tsx', 'tests/art-slot-worker-browser.ts'))
 REOPEN_SUITE = 'creation-art'
 REOPEN_COMMANDS = (('node', 'tests/sketch-recovery.cjs'), ('node', 'tests/crayon-revision-browser.cjs'))
 ENVIRONMENT = 'jems-dev-runtime-images'
@@ -245,8 +256,8 @@ def repaired_webkit_step(row, job, run, step_name):
             'stepNumber': step['number'], 'stepName': step_name}
 
 
-def drawing_reopen_regressions(api, run, proof):
-    """Select the two successful art commands inside the already verified first-push receipt.
+def drawing_regressions(api, run, proof, design):
+    """Select release-specific artwork commands from the verified first-push receipt.
 
     The pinned sketch-recovery entry point awaits the accelerated Chromium regression.
     Re-read the same content-addressed aggregate without scheduling another CI run.
@@ -265,17 +276,23 @@ def drawing_reopen_regressions(api, run, proof):
             and receipt['identity'].get('sourceTree') == proof['sourceTree']
             and isinstance(proof.get('buildSha256'), str) and ci_evidence.DIGEST.fullmatch(proof['buildSha256'])
             and receipt.get('buildSha256') == proof['buildSha256'], 'DEV_IMAGE_REOPEN_RECEIPT_MISMATCH')
-    suites = receipt.get('suites')
-    selected = [row for row in suites if isinstance(row, dict) and row.get('id') == REOPEN_SUITE] if isinstance(suites, list) else []
-    require(len(selected) == 1 and selected[0].get('status') == 'success'
-            and selected[0].get('sourceSha') == candidate and selected[0].get('buildSha256') == proof['buildSha256']
-            and isinstance(selected[0].get('commands'), list), 'DEV_IMAGE_REOPEN_ART_SUITE_UNVERIFIED')
-    for command in REOPEN_COMMANDS:
-        matches = [item for item in selected[0]['commands'] if isinstance(item, dict) and item.get('command') == list(command)]
-        require(len(matches) == 1 and type(matches[0].get('exitCode')) is int and matches[0]['exitCode'] == 0,
-                'DEV_IMAGE_REOPEN_ART_COMMAND_UNVERIFIED')
-    return {'suiteId': REOPEN_SUITE, 'commands': [list(command) for command in REOPEN_COMMANDS],
-            'runId': run['id'], 'receiptArtifactId': artifact['id'], 'receiptArchiveSha256': artifact['digest']}
+    def select(suite, commands, error):
+        suites = receipt.get('suites')
+        selected = [row for row in suites if isinstance(row, dict) and row.get('id') == suite] if isinstance(suites, list) else []
+        require(len(selected) == 1 and selected[0].get('status') == 'success'
+                and selected[0].get('sourceSha') == candidate and selected[0].get('buildSha256') == proof['buildSha256']
+                and isinstance(selected[0].get('commands'), list), error + '_SUITE_UNVERIFIED')
+        for command in commands:
+            matches = [item for item in selected[0]['commands'] if isinstance(item, dict) and item.get('command') == list(command)]
+            require(len(matches) == 1 and type(matches[0].get('exitCode')) is int and matches[0]['exitCode'] == 0,
+                    error + '_COMMAND_UNVERIFIED')
+        return {'suiteId': suite, 'commands': [list(command) for command in commands],
+                'runId': run['id'], 'receiptArtifactId': artifact['id'], 'receiptArchiveSha256': artifact['digest']}
+
+    result = {'drawingReopenRegressions': select(REOPEN_SUITE, REOPEN_COMMANDS, 'DEV_IMAGE_REOPEN_ART')}
+    if design:
+        result['designConnectedArt'] = select(DESIGN_ART_SUITE, DESIGN_ART_COMMANDS, 'DEV_IMAGE_DESIGN_ART')
+    return result
 
 
 def repaired_ci(request, api):
@@ -292,6 +309,7 @@ def repaired_ci(request, api):
     prefix = environment_github.PREFIX
     rows = api.pages(f'{prefix}/commits/{candidate}/check-runs?filter=all', 'check_runs')
     workflow_runs = {}
+    native = None
     for requirement in [*policy, NATIVE_CHECK]:
         name = requirement['context']
         matches = [r for r in rows if r.get('name') == name and r.get('head_sha') == candidate
@@ -315,6 +333,7 @@ def repaired_ci(request, api):
         current = workflow_runs[workflow]
         require(current['id'] == run_id, 'DEV_IMAGE_REPAIR_CHECK_RUN_MISMATCH')
         if requirement == NATIVE_CHECK:
+            native = row, job, current
             proof = {**proof, 'nativeWebKitStorage': repaired_webkit_step(row, job, current, NATIVE_STORAGE_STEP)}
             if candidate != environment_github.DEV_ARTWORK_BASE:
                 proof['privateEntryWebKit'] = repaired_webkit_step(row, job, current, PRIVATE_ENTRY_STEP)
@@ -328,12 +347,21 @@ def repaired_ci(request, api):
             proof['drawingSaveRelease'] = candidate
         else:
             require(ci_evidence.positive(proof.get('receiptArtifactId')), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+            design = False
             if environment_github.is_drawing_reopen_merge(api, candidate):
                 name = 'drawingReopenRelease'
             else:
                 require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
                 name = 'mobileFeedbackRelease'
-            proof['drawingReopenRegressions'] = drawing_reopen_regressions(api, workflow_runs[ci_evidence.WORKFLOW], proof)
+                feedback = environment_github.dev_feedback
+                design = feedback.release_shape(environment_github, api, feedback.design_release(), candidate)
+            if design:
+                files = environment_github._files(api, candidate)
+                require(all(files.get(path) == ('100644', 'blob', sha) for path, sha in DESIGN_STORAGE_INPUTS.items()),
+                        'DEV_IMAGE_DESIGN_STORAGE_SELECTION_CHANGED')
+                proof['designOriginalArtworkWebKit'] = repaired_webkit_step(*native, DESIGN_ARTWORK_STEP)
+                proof['designTwoDeviceWebKit'] = {**proof['nativeWebKitStorage'], 'selectedInputs': dict(DESIGN_STORAGE_INPUTS)}
+            proof.update(drawing_regressions(api, workflow_runs[ci_evidence.WORKFLOW], proof, design))
             proof[name] = candidate
     return proof
 
