@@ -14,7 +14,7 @@ O5 adds externally authored, source-anchored functional probes that press the *a
 
 - server/sandbox/intent-playtest-v2.cjs drives the existing sandboxed v2 preview using real desktop mouse/buttons and mobile touch. It checks displayed keyed commands, real movement, physical bodies and joints, bounded outcomes and replay; it rejects missing/offscreen/zero-sized "success" markers.
 - Unknown requirements produce **not-tested**, not pass. A plan that only waits or checks decorative labels cannot substitute for actual input-effect evidence. Tests return safe IDs rather than logging child prompts/source.
-- tests/intent-playtest-browser.ts verifies an authored sticker/Launch game, robot-grid game and real physical car on desktop and mobile. It also verifies broken-launch, ignored-robot-controls and nonphysical-car counterparts FAIL. These are reviewed source fixtures, not paid model output.
+- tests/intent-playtest-browser.ts verifies an authored sticker/Launch game, robot-grid game and real physical car on desktop and mobile. The car must move right with the wheels still joined, then win by reaching the star on the next drive. It also verifies broken-launch, ignored-robot-controls and nonphysical-car counterparts FAIL. These are reviewed source fixtures, not paid model output.
 
 ### Internal-only optional test plan
 
