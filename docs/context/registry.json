@@ -814,8 +814,8 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:37:15.600Z",
-      "sourceDigest": "117e74fa9660dbc0d29c64443ca6f96fd9fef8ab2d2bc975ddc25d0e340281ba",
+      "reviewedAt": "2026-12-03T05:58:20.542Z",
+      "sourceDigest": "e49e9c2bddc2f4b2d089ea5dddb25b9c92904df276fb3f3bfa9043704c19c684",
       "reviewOutcome": "updated",
       "reviewReason": "Bound the private synthetic family Coach gateway and executor identities to exact reviewed terms and documented operation.",
       "reviewHistory": [
@@ -1101,8 +1101,8 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:37:16.771Z",
-      "sourceDigest": "57dfb3100574d8355e5390c0d254120cc6fb0db0d3fe647ad93ea1ab073f2eca",
+      "reviewedAt": "2026-12-03T05:58:21.022Z",
+      "sourceDigest": "015bdadf473dad729e2f8c5e059a63abf99178843f5ca2585cfe015b4cd3eaaf",
       "reviewOutcome": "updated",
       "reviewReason": "Verified separate signed household and family callers, a denied mismatched audience, interrupted funding recovery and a settled supervised turn.",
       "reviewHistory": [
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T05:38:56.440Z",
-      "sourceDigest": "a5e8dbca3ef5af7e0dc8029cae851556b6f4460df5e3b72b7deb426233827905",
+      "reviewedAt": "2026-12-03T05:58:21.782Z",
+      "sourceDigest": "e269b9003977e33826322bfc008c3e35f4821dcba6f1b15baf0584267ac44732",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the observed second-candidate WebKit and family results and the distinct supervised Coach preparation, protected installation, provider activation and worker callback obligations.",
+      "reviewReason": "Documented reviewed allocation preparation, isolated IAM readback, operator settlement, recovery from partial transfer, and pending hosted qualification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

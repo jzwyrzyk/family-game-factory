@@ -12,7 +12,7 @@ const label=(name:string,caption:string,type='text',attrs='')=>`<label>${caption
 const pass=(newPass=false)=>label('passphrase',newPass?'Choose your parent passphrase':'Parent passphrase','password','minlength="12" maxlength="128" autocomplete="'+(newPass?'new-password':'current-password')+'"');
 const code=(name:string,caption:string)=>label(name,caption,'password','maxlength="100" autocomplete="off" spellcheck="false"');
 const check=(name:string,caption:string)=>`<label class="check"><input type="checkbox" name="${name}" required><span>${caption}</span></label>`;
-const form=(id:string,body:string,action:string)=>`<form method="post" id="${id}">${body}<button class="primary">${action}</button></form>`;
+const form=(id:string,body:string,action:string,waitForHandler=false)=>`<form method="post" id="${id}">${body}<button type="submit" class="primary"${waitForHandler?' data-await-handler disabled':''}>${action}</button></form>`;
 const link=(href:string,label:string,cls='secondary')=>`<a class="${cls}" href="${href}">${label}</a>`;
 const terms='<p class="links"><a href="/privacy">Privacy notice</a> · <a href="/terms">Pilot participation terms</a></p>';
 export function publicPage(path:string,config:Pick<BetaConfig,'operatorContact'>,family:boolean,options:{interactive?:boolean}={}):string|undefined{
@@ -37,7 +37,8 @@ export function publicPage(path:string,config:Pick<BetaConfig,'operatorContact'>
   art=true;title='Parents, a quick check before we play!';body='<h1>'+title+'</h1><p>Jems is an experimental AI-powered learning and game creation experience available to invited families.</p>'+terms+
    form('ack',check('adult','I am an adult parent or legal guardian authorized to participate in this pilot.')+
     check('supervise',"I will supervise my child's use and understand that AI-generated content may contain errors.")+
-    check('avoidIdentifying','I will avoid entering personal or identifying information about my child.')+pass(),'Enter Jems')+
+    check('avoidIdentifying','I will avoid entering personal or identifying information about my child.')+pass(),'Enter Jems',true)+
+    '<noscript><p>Enable JavaScript to confirm the family acknowledgement and enter play.</p></noscript>'+
     '<p>'+link('/grown-ups','For parents: family, privacy and help','textlink')+'</p>';
  }else if(path==='/renew-participation'){
   title='Review the updated family notices';body='<h1>'+title+'</h1><p>Your saved work stays here. Review the current notices to continue. Optional remote processing stays off until its separate choices are verified again.</p>'+terms+

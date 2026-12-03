@@ -9,7 +9,11 @@ export async function request(path,data){
 }
 function act(fn){return async event=>{event?.preventDefault();const btn=event?.submitter??event?.currentTarget;if(btn)btn.disabled=true;
  try{status('');await fn();}catch(e){status(e.message);}finally{if(btn)btn.disabled=false;}};}
-function bind(id,fn){const el=$(id);if(el)el.onsubmit=act(()=>fn(el,new FormData(el)));}
+function bind(id,fn){
+ const el=$(id);if(!el)return;
+ el.onsubmit=act(()=>fn(el,new FormData(el)));
+ const submit=el.querySelector('[data-await-handler]');if(submit)submit.disabled=false;
+}
 const here=location.pathname;
 if(here==='/acknowledge'&&location.hash==='#parent-lock-unconfirmed')status('Parent controls closed here. Reconnect to confirm the online lock.');
 let exportEpoch=0;

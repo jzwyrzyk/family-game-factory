@@ -6,7 +6,7 @@ import {createServer,type ServerOptions} from 'node:https';
 import type {AddressInfo} from 'node:net';
 import {randomUUID} from 'node:crypto';
 import {build} from 'esbuild';
-import {chromium,webkit} from 'playwright';
+import {chromium,webkit,type Response} from 'playwright';
 import {betaFixture,fixtureKey,parent} from './beta-fixture';
 import {familyOrigin,betaNotice,defaultCapabilities} from '../server/beta/model';
 import {requirePlay} from '../server/beta/access';
@@ -25,6 +25,7 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
  const fixture=(await build({stdin:{contents:"export {familyFetch} from './src/builder/session'; export {selectItem} from './src/learning/engine'; export {selectLanguageItem} from './src/language/engine';",resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',write:false})).outputFiles[0].text;
  const surface=betaHosting('test-results/early-family-build',d.config,'https://preview.example');
  let pendingConfig:Promise<void>|undefined,heldConfigRequests=0,fixtureRequests=0,releaseConfig=()=>{};
+ let pendingEntryModule:Promise<void>|undefined,releaseEntryModule=()=>{};
  let pendingStatus:Promise<void>|undefined,releaseStatus=()=>{},statusReadsSeen=()=>{};
  const artworkStatus='/v1/artwork/status',serviceStatus=['/v1/builder/status','/v1/coach/status'];
  const heldStatusPaths:string[]=[],statusPaths=[...serviceStatus,artworkStatus].sort();
@@ -36,6 +37,7 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    if(context.capabilities&&context.path==='/play/synthetic-fixture.js'){
     fixtureRequests++;res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'});res.end(fixture);return true;
    }
+   if(context.path==='/entry.js'&&pendingEntryModule){await pendingEntryModule;if(res.destroyed)return true;}
    const gate=context.path==='/play/factory-config.json'?pendingConfig:undefined;
    if(gate){heldConfigRequests++;await gate;if(res.destroyed)return true;}
    return surface(req,res,context);
@@ -82,11 +84,30 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    })();`});
    page.on('pageerror',error=>{browserErrors.push(error.message);networkEvents.push({event:'pageerror',url:page.url(),message:error.message});});
    page.on('framenavigated',frame=>{if(frame===page.mainFrame())networkEvents.push({event:'navigation',url:frame.url()});});
-   const readinessRequest=(url:string)=>statusPaths.some(path=>url===origin+path);
+   page.on('crash',()=>networkEvents.push({event:'crash',url:page.url()}));
+   const admissionPaths=['/entry.js','/entry/status','/entry/acknowledge','/acknowledge','/play/'];
+   const observed=(url:string)=>[...admissionPaths,...statusPaths].some(path=>url===origin+path);
+   // Keep only responses to these synthetic endpoints; never record credentials or request bodies.
+   const observedResponses:Response[]=[];
+   const nextResponse=(after:number,path:string,method:string)=>{
+    const matches=(response:Response)=>response.url()===origin+path&&response.request().method()===method;
+    return observedResponses.slice(after).find(matches)??page.waitForResponse(matches);
+   };
+   const enterAcknowledgedPlay=async()=>{
+    const after=observedResponses.length;
+    await page.getByRole('button',{name:'Enter Jems'}).click();
+    const receipt=await nextResponse(after,'/entry/acknowledge','POST');
+    assert.equal(receipt.status(),200,'The server accepted this acknowledgement in the current family session.');
+    const play=await nextResponse(after,'/play/','GET');
+    assert.equal(play.status(),200,'The new acknowledgement admits the protected play document.');
+    assert.equal(play.request().isNavigationRequest(),true);
+    await page.waitForURL(origin+'/play/');
+    return after;
+   };
    let otherArtworkRequests=0;
-   page.on('request',request=>{const endpoint=new URL(request.url());if(endpoint.origin===origin&&endpoint.pathname.startsWith('/v1/artwork/')&&endpoint.pathname!==artworkStatus)otherArtworkRequests++;if(readinessRequest(request.url()))networkEvents.push({event:'request',url:request.url(),page:page.url()});});
-   page.on('requestfailed',request=>{if(readinessRequest(request.url()))networkEvents.push({event:'requestfailed',url:request.url(),page:page.url(),failure:request.failure()});});
-   page.on('response',response=>{if(readinessRequest(response.url()))networkEvents.push({event:'response',url:response.url(),status:response.status()});});
+   page.on('request',request=>{const endpoint=new URL(request.url());if(endpoint.origin===origin&&endpoint.pathname.startsWith('/v1/artwork/')&&endpoint.pathname!==artworkStatus)otherArtworkRequests++;if(observed(request.url()))networkEvents.push({event:'request',url:request.url(),page:page.url()});});
+   page.on('requestfailed',request=>{if(observed(request.url()))networkEvents.push({event:'requestfailed',url:request.url(),page:page.url(),failure:request.failure()});});
+   page.on('response',response=>{if(observed(response.url())){observedResponses.push(response);networkEvents.push({event:'response',url:response.url(),status:response.status()});}});
    const holdReadiness=async()=>{
     // Startup can already have sent its single automatic artwork status read.
     // Let that real response finish before holding the next one; otherwise a
@@ -125,8 +146,16 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    for(const pair of family.cookies.split('; ')){const at=pair.indexOf('=');await ctx.addCookies([{name:pair.slice(0,at),value:pair.slice(at+1),url:origin,secure:true,httpOnly:true,sameSite:'Strict'}]);}
    await page.goto(origin+'/grown-ups');await page.getByLabel('Parent passphrase').fill(parent);await page.getByRole('button',{name:'Unlock family controls'}).click();
    await page.getByRole('button',{name:'Add an explorer'}).waitFor();
-   await page.goto(origin+'/acknowledge');await page.getByLabel('Parent passphrase').fill(parent);for(const checkbox of await page.getByRole('checkbox').all())await checkbox.check();
-   await page.getByRole('button',{name:'Enter Jems'}).click();await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
+   pendingEntryModule=new Promise<void>(resolve=>{releaseEntryModule=resolve;});
+   await page.goto(origin+'/acknowledge',{waitUntil:'commit'});
+   const enter=page.getByRole('button',{name:'Enter Jems'});
+   await enter.waitFor();assert.equal(await enter.isDisabled(),true,'The acknowledgement cannot submit before its authenticated handler is ready.');
+   await page.getByLabel('Parent passphrase').fill(parent);for(const checkbox of await page.getByRole('checkbox').all())await checkbox.check();
+   await page.getByLabel('Parent passphrase').press('Enter');
+   assert.equal(page.url(),origin+'/acknowledge');
+   assert.equal(observedResponses.filter(response=>response.request().method()==='POST'&&response.url().endsWith('/acknowledge')).length,0);
+   releaseEntryModule();pendingEntryModule=undefined;
+   await enterAcknowledgedPlay();await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
    assert.deepEqual(await page.evaluate(()=>(window as any).FG.store.familyProfiles().map((p:any)=>p.id)),profiles);
    let creativeRequests=0;page.on('request',request=>{if(/\/v1\/(?:jobs|revisions|coach)(?:\/|$)/.test(new URL(request.url()).pathname)&&request.method()==='POST')creativeRequests++;});
    for(const [index,grade] of [-1,0,1,2,3,4].entries()){
@@ -160,9 +189,9 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    assert.ok(outgoingEvents.some((event:any)=>event.event==='pagehide'&&event.trusted),'The actual navigation dispatched a trusted pagehide.');
    releaseReadiness();
    await page.getByLabel('Parent passphrase').fill(parent);for(const checkbox of await page.getByRole('checkbox').all())await checkbox.check();
-   const freshArtwork=page.waitForResponse(response=>response.url()===origin+artworkStatus);
-   await Promise.all([...serviceStatus.map(path=>page.waitForResponse(response=>response.url()===origin+path&&response.status()===404)),freshArtwork,page.getByRole('button',{name:'Enter Jems'}).click()]);
-   const fresh=await freshArtwork;
+   const returned=await enterAcknowledgedPlay();
+   for(const path of serviceStatus){const response=await nextResponse(returned,path,'GET');assert.equal(response.status(),404);}
+   const fresh=await nextResponse(returned,artworkStatus,'POST');
    assert.equal(fresh.status(),200,'The replacement document obtains fresh authorized same-origin artwork status.');
    const art=await fresh.json();
    assert.equal(art.consented,false,'This family never authorized artwork copies.');
@@ -194,7 +223,7 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    // mount and supervise this learner. Neither guidance nor its navigation may
    // depend on the asynchronous builder connection panel being installed.
    pendingConfig=new Promise<void>(resolve=>{releaseConfig=resolve;});
-   await page.reload();await page.waitForURL('**/acknowledge');await page.getByLabel('Parent passphrase').fill(parent);for(const checkbox of await page.getByRole('checkbox').all())await checkbox.check();await page.getByRole('button',{name:'Enter Jems'}).click();await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
+   await page.reload();await page.waitForURL('**/acknowledge');await page.getByLabel('Parent passphrase').fill(parent);for(const checkbox of await page.getByRole('checkbox').all())await checkbox.check();await enterAcknowledgedPlay();await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
    assert.ok(heldConfigRequests>0,'The builder configuration request is deliberately pending.');
    assert.equal(await page.locator('#builderConnection').count(),0,'Remote connection controls must still be waiting for configuration.');
    assert.equal(await page.locator('#parentPanel-settings #parentGuidanceStart').count(),1,'Guidance must mount with local Parent settings.');
@@ -247,7 +276,7 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
     await writeFile('test-results/family-beta/'+engine+'-beta-early-failure.json',JSON.stringify(diagnostics,null,2));
     await page.screenshot({path:'test-results/family-beta/'+engine+'-beta-early-failure.png',fullPage:true}).catch(()=>{});
     throw error;
-   }finally{releaseConfig();releaseStatus();}
+   }finally{releaseEntryModule();releaseConfig();releaseStatus();}
   }finally{await browser.close();}
  }finally{await tunnel.close();server.closeAllConnections();await new Promise<void>(ok=>server.close(()=>ok()));}
 }

@@ -1,5 +1,6 @@
 /* Real built storage-preview Studio; synthetic local players, no providers. */
 const assert=require('node:assert/strict'),{chromium,webkit}=require('playwright');
+const {reloadPreparedStudio}=require('./prepared-studio-reload.cjs');
 const {clickFittedControl}=require('./studio-fitted-input.cjs');
 const {start}=require('./browser-server.cjs'),{exploreWelcome,openProfiles,waitForRestoredStudio}=require('./studio-entry.cjs');
 const {installNativeResizeTrace,installNativeResizeErrorCapture}=require('./native-resize-trace.cjs');
@@ -74,7 +75,7 @@ async function checkUnwrappedNativeLifecycle(context,url,viewport){
  page.on('pageerror',error=>errors.push({phase,message:error.message}));
  page.on('console',message=>{if(message.text().startsWith('JEMS_NATIVE_RESIZE_CONTROL ')){const detail=JSON.parse(message.text().slice('JEMS_NATIVE_RESIZE_CONTROL '.length));errors.push({phase,message:detail.message});console.error(JSON.stringify({phase,viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1'}),message.text());}});
  await page.addInitScript(installNativeResizeErrorCapture);
- await page.route('**/v1/jobs**',route=>{throw Error('Unexpected paid request '+route.request().url());});
+ page.on('request',request=>{if(/^\/v1\/jobs(?:\/|$)/.test(new URL(request.url()).pathname))errors.push('Unexpected job request');});
  await page.goto(url);await page.waitForFunction(()=>FG.studio&&FG.factory);
  // The previous page's exact saved game and prepared authorities remain in this
  // context. This page has never wrapped ResizeObserver, RAF or canvas setters.
@@ -101,14 +102,16 @@ async function checkUnwrappedNativeLifecycle(context,url,viewport){
  console.log(JSON.stringify({browser:process.env.STORAGE_BROWSER??'chromium',viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1',checks:['native unwrapped observer/frame control','four actual saved Rally garage/viewport/Change/Back/Home cycles','exact kept mechanic after every remount']}));await page.close();
 }
 (async()=>{
- const server=start(process.env.STUDIO_BUILD_DIR||'test-results/storage-preview'),browser=await (process.env.STORAGE_BROWSER==='webkit'?webkit:chromium).launch({...(process.env.STORAGE_BROWSER==='webkit'?{}:{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}),headless:true});
+ const root=process.env.STUDIO_BUILD_DIR||'test-results/storage-preview';
+ assert.equal(JSON.parse(require('node:fs').readFileSync(require('node:path').join(root,'factory-config.json'),'utf8')).mode,'unavailable','this local test requires a disconnected workshop');
+ const server=start(root),browser=await (process.env.STORAGE_BROWSER==='webkit'?webkit:chromium).launch({...(process.env.STORAGE_BROWSER==='webkit'?{}:{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}),headless:true});
  try{
   for(const viewport of [{width:1400,height:960},{width:390,height:844}]){
    const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];let phase='startup';
    page.on('pageerror',error=>{errors.push(error.message);console.error('Native Studio page error',JSON.stringify({phase,viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1',message:error.message}));});page.on('dialog',dialog=>dialog.accept());
    page.on('console',message=>{if(message.text().startsWith('JEMS_NATIVE_RESIZE_TRACE ')){const detail=JSON.parse(message.text().slice('JEMS_NATIVE_RESIZE_TRACE '.length));errors.push('Native resize ErrorEvent: '+detail.message);console.error(JSON.stringify({phase,viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1'}),message.text());}});
    await page.addInitScript(installNativeResizeTrace);
-   await page.route('**/v1/jobs**',route=>{throw Error('Unexpected paid request '+route.request().url());});
+   page.on('request',request=>{if(/^\/v1\/jobs(?:\/|$)/.test(new URL(request.url()).pathname))errors.push('Unexpected job request');});
    await page.goto(`http://127.0.0.1:${server.address().port}/arcade/?studio=1`);await page.waitForFunction(()=>FG.studio&&FG.factory);await exploreWelcome(page);
    await checkPlaySubscriptions(page,false);
    await page.evaluate(()=>{FG.store.changeProfile({rate:1});FG.store.current().mathWindow=[Date.now()];FG.store.save();});
@@ -134,7 +137,7 @@ async function checkUnwrappedNativeLifecycle(context,url,viewport){
    assert.deepEqual(await page.evaluate(()=>window.__hillResizeEffects),[],'prepared Keep and copy do not write canvas dimensions during observer delivery');
    phase='reload kept copy';
    const copyId=await page.evaluate(async()=>{const book=await FG.studio.captureNotebook();return book.active[FG.store.current().id];});
-   await page.reload();await waitForRestoredStudio(page,copyId);
+   await reloadPreparedStudio(page,{action:'reopen kept copy',viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1'},()=>waitForRestoredStudio(page,copyId));
    await page.locator('#studioTitle').filter({hasText:'Indexed road trip'}).waitFor();
    await checkPlaySubscriptions(page,false);
    // The restored editor waits for a deliberate Play. Return to My Games to
