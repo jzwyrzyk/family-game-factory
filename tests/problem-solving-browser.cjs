@@ -81,11 +81,23 @@ async function narrationJourney(browser,url){
   assert.equal((await draft()).episode.observations.some(item=>item.responseId==='narration:interpret'),false,'waiting audio cannot credit the former profile');
   assert.equal(await page.evaluate(()=>window.__psAudio.every(audio=>audio.paused&&audio.src==='')),true);
   assert.equal(await page.evaluate(()=>window.__psRevoked.length),4,'completion, Stop, phase change and profile change release their audio');
-  // Host entry now awaits durable scene/notebook writes. A rejected async
-  // flush stays a visible save failure rather than an unhandled page exception.
-  await page.evaluate(async()=>{await FG.studio.flushDraft();window.__restorePracticeFlush=FG.creation.flush;FG.creation.flush=async()=>{throw Error('Synthetic scene flush did not save');};FG.problemSolving.open();});
-  await page.waitForFunction(()=>document.getElementById('psStatus').textContent==='Synthetic scene flush did not save');
-  await page.evaluate(()=>{FG.creation.flush=window.__restorePracticeFlush;delete window.__restorePracticeFlush;});
+  // The experiment entry uses the visible scene exit guard. Its error belongs
+  // to the current screen, where the child can read it and retry the same action.
+  await navigate(page,'#studioNavScenes');
+  const tryIdea=page.getByRole('button',{name:/^Try an experiment/});
+  await page.evaluate(()=>{
+   window.__restoreSceneExit=FG.creation.readyToLeave;
+   FG.creation.readyToLeave=async()=>{throw Error('Synthetic scene exit could not save');};
+  });
+  await tryIdea.tap();
+  const exitError=page.getByRole('alert').filter({hasText:'Synthetic scene exit could not save'});
+  await exitError.waitFor();
+  assert.ok(await exitError.evaluate(node=>{const b=node.getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight;}),'save recovery is inside the current viewport');
+  assert.equal(await page.locator('#page-creation').isVisible(),true,'failed exit retains the originating screen');
+  assert.equal(await page.locator('#page-problem-solving').isVisible(),false,'the destination waits for scene recovery');
+  await page.evaluate(()=>{FG.creation.readyToLeave=window.__restoreSceneExit;delete window.__restoreSceneExit;});
+  await tryIdea.tap();await page.locator('#page-problem-solving').waitFor({state:'visible'});
+  assert.equal(await page.getByRole('alert').filter({hasText:'Synthetic scene exit could not save'}).isVisible(),false);
   assert.equal(requests.length,4);assert.equal(statuses,4);assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
   console.log('PASS APS mocked narration: explicit Read/Play/Stop, one synthesis per read, actual-start evidence, visible hint and phase/profile cleanup');
   return {device:'touch-narration-fixture',status:'passed',syntheticNarrationRequests:requests.length,liveProviderCalls:0};

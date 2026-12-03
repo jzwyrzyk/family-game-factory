@@ -32,7 +32,8 @@ Routine preview creation, updating, cleanup, deployment, verification, diagnosti
 
 | Environment | Website and purpose | Data, identity and inference |
 | --- | --- | --- |
-| DEV | One private Cloud Run origin per applicable PR; stable for that PR, visibly identified by PR and source | Separate nonproduction project; synthetic local profiles; ordinary preview build has disconnected remote AI. Deterministic provider fixtures and any live-provider lane must be explicitly identified. No production data, tokens or deployment role |
+| DEV PR preview | One private Cloud Run origin per applicable PR; stable for that PR, visibly identified by PR and source | Separate nonproduction project; synthetic local profiles; ordinary preview build has disconnected remote AI. Deterministic provider fixtures and any live-provider lane must be explicitly identified. No production data, tokens or deployment role |
+| Persistent DEV | Stable private adult-authorized live-AI workbench alongside PR previews | Separate DEV data, workers, identities and explicit retained allowances. Full experience acceptance includes the isolated synthetic private-family path and the [cross-feature proof inventory](DEV-EXPERIENCE-ACCEPTANCE.md); a household-only or provider-disabled deployment remains incomplete |
 | TEST | One permanent, private, bookmarkable integration website | Isolated gateway, generated-game preview, private coach, Firestore, artifacts, worker identities and provider allowances; repeatable synthetic profiles. A static frontend alone does not satisfy TEST |
 | PROD | Existing stable family application | Existing identities, family data, budgets, private worker and sandbox boundaries; only exact approved, verified releases |
 

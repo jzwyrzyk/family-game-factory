@@ -28,13 +28,13 @@
 .jems-guide-card .jems-guide-copy h2 {
   margin: 0 0 4px;
   color: var(--jems-ink, #0b1e3b);
-  font: 850 15px/1.35 var(--jems-round, system-ui);
+  font: 850 var(--jems-type-section)/1.35 var(--jems-round, system-ui);
   letter-spacing: -.15px;
 }
 .jems-guide-card .jems-guide-copy p {
   margin: 0;
   color: #455574;
-  font: 400 13px/1.55 var(--jems-body, system-ui);
+  font: 400 var(--jems-child-body)/1.55 var(--jems-body, system-ui);
   overflow-wrap: anywhere;
 }
 .jems-guide-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -46,7 +46,7 @@
   border-radius: 10px;
   color: #3157ab;
   background: transparent;
-  font: 750 13px/1.4 var(--jems-body, system-ui);
+  font: 750 var(--jems-child-label)/1.4 var(--jems-body, system-ui);
   cursor: pointer;
 }
 .jems-guide-card .jems-guide-controls .jems-guide-action { background: #fff; border-color: #b7c9ec; }

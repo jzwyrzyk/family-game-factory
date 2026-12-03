@@ -29,7 +29,7 @@ export interface PrivateSpeechHooks {
  onRecordingStart?():void;
  onAvailability?(ready:boolean):void;
  /** The host owns visual branding; recording and consent stay in this adapter. */
- renderButton?:(state:'idle'|'recording'|'finishing',label:string)=>void;
+ renderButton?:(state:'idle'|'starting'|'recording'|'finishing',label:string)=>void;
 }
 export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
  let allowUntil=0,allowedScope='',seq=0,approved=false,finishing=false;
@@ -37,8 +37,9 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
  let chunks:Blob[]=[],bytes=0,timeout:ReturnType<typeof setTimeout>|undefined;
  let request:AbortController|null=null,recording=false;
  const status=(text:string)=>{h.status.textContent=text;};
- const labelButton=(state:'idle'|'recording'|'finishing')=>{
-  const label=state==='idle'?'Speak':state==='recording'?'Finish speaking':'Cancel transcription';
+ let starting=false;
+ const labelButton=(state:'idle'|'starting'|'recording'|'finishing')=>{
+  const label=state==='idle'?'Speak':state==='starting'?'Cancel microphone':state==='recording'?'Finish speaking':'Cancel transcription';
   if(h.renderButton)h.renderButton(state,label);else h.button.textContent=label;
  };
  const button=(active:boolean)=>{
@@ -53,7 +54,7 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
  function cleanup(){
   clearTimeout(timeout);timeout=undefined;
   for(const track of stream?.getTracks()||[])try{track.stop();}catch{/* device already stopped */}
-  stream=null;recorder=null;chunks=[];bytes=0;recording=false;finishing=false;button(false);
+  stream=null;recorder=null;chunks=[];bytes=0;recording=false;finishing=false;starting=false;button(false);
  }
  function cancel(){
   seq++;request?.abort();request=null;
@@ -63,7 +64,7 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
   cleanup();
  }
  async function refresh(){
-  if(recording||request)return;
+  if(starting||recording||request)return;
   const at=++seq,scope=h.scope(),controller=new AbortController();
   if(!scope||!h.canListen()){
    approved=false;h.button.hidden=true;h.onAvailability?.(false);return;
@@ -86,7 +87,8 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
   if(!selectedMime||!navigator.mediaDevices?.getUserMedia){
    status('Private speech recording is unavailable on this device. You can type or use keyboard dictation.');return;
   }
-  const current=++seq;
+  const current=++seq;starting=true;labelButton('starting');
+  status('Getting the microphone ready. You can cancel.');
   try{
    // Cached UI visibility is not authorization. Check the live family scope
    // immediately before requesting microphone access; revocation must win.
@@ -111,7 +113,7 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
    let next:RecorderLike;
    try{next=new Recorder(media,{mimeType:selectedMime});}
    catch{media.getTracks().forEach(t=>t.stop());status('Recording is not supported on this device.');return;}
-   stream=media;recorder=next;recording=true;finishing=false;chunks=[];bytes=0;button(true);
+   stream=media;recorder=next;starting=false;recording=true;finishing=false;chunks=[];bytes=0;button(true);
    status('Recording this one thought. Tap Finish speaking to review your words. Nothing is sent to jems yet.');
    next.ondataavailable=event=>{
     if(current!==seq||recorder!==next)return;
@@ -141,6 +143,8 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
    timeout=setTimeout(()=>{if(current===seq&&recording)finish();},12000);
   }catch{
    if(current===seq){cleanup();status('Microphone permission was not granted or this device cannot record.');}
+  }finally{
+   if(current===seq&&starting){starting=false;button(false);}
   }
  }
  function finish(){
@@ -153,6 +157,6 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
  if(typeof window.addEventListener==='function')window.addEventListener('pagehide',cancel);
  if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
- h.button.onclick=()=>{if(recording)finish();else if(request){cancel();status('Transcription canceled.');}else void begin();};
- return {refresh,cancel,active:()=>recording||!!request};
+ h.button.onclick=()=>{if(starting){cancel();status('Microphone canceled.');}else if(recording)finish();else if(request){cancel();status('Transcription canceled.');}else void begin();};
+ return {refresh,cancel,active:()=>starting||recording||!!request};
 }

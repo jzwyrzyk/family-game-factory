@@ -5,11 +5,11 @@ import {resolve} from 'node:path';
 import {chromium,webkit,type BrowserType} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import {crc32} from '../src/drawing/png-crc';
-import {ChromiumNativeArtworkVerifier,inspectArtworkPng,admitArtwork} from '../server/beta/native-art';
+import {BrowserNativeArtworkVerifier,inspectArtworkPng,admitArtwork} from '../server/beta/native-art';
 import {png,sha} from './artwork-copy-fixture';
 import {maxSheetBytes,maxPointsPerMark,type Sheet} from '../src/drawing/workspace-engine';
 import type {CrayonSource} from '../src/drawing/crayon-source';
-const fixtureVerifier=()=>new ChromiumNativeArtworkVerifier({syntheticUnsandboxed:true,executablePath:process.env.CHROMIUM_PATH??chromium.executablePath()});
+const fixtureVerifier=()=>new BrowserNativeArtworkVerifier({syntheticUnsandboxed:true,executablePath:process.env.CHROMIUM_PATH??chromium.executablePath()});
 
 test('native replay independently rejects a forged raster paired with a valid blank source',async()=>{
  const verifier=fixtureVerifier();const good=png(),bad=png(true,true);
@@ -18,7 +18,7 @@ test('native replay independently rejects a forged raster paired with a valid bl
 });
 test('unknown metadata, compressed trailing data and absent validator fail closed',async()=>{
  const bytes=png(),withTail=Buffer.concat([bytes,Buffer.from('extra identifying metadata')]);assert.throws(()=>inspectArtworkPng(withTail),/ARTWORK_SOURCE_REJECTED/);
- const verifier=new ChromiumNativeArtworkVerifier({executablePath:'/does-not-exist/artwork-chromium',syntheticUnsandboxed:true});await assert.rejects(admitArtwork(bytes,[],verifier),/ARTWORK_VALIDATOR_UNAVAILABLE/);
+ const verifier=new BrowserNativeArtworkVerifier({executablePath:'/does-not-exist/artwork-chromium',syntheticUnsandboxed:true});await assert.rejects(admitArtwork(bytes,[],verifier),/ARTWORK_VALIDATOR_UNAVAILABLE/);
 });
 async function browserOriginal(kind:BrowserType,sheet:Sheet){
  const compiled=await build({stdin:{contents:"import {renderPaper,prepareStamps,sheetSize} from './src/drawing/workspace-engine'; window.paper={renderPaper,prepareStamps,sheetSize};",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
@@ -50,11 +50,14 @@ test('expanded editable drawings share the same bounded source budget with famil
  const tooLarge=Buffer.concat([bytes.subarray(0,33),chunk,bytes.subarray(oldChunkEnd)]);
  assert.throws(()=>inspectArtworkPng(tooLarge),/ARTWORK_SOURCE_REJECTED/);
 });
-for(const kind of [chromium,webkit])test('records exact original/source replay compatibility for '+kind.name(),async t=>{
+for(const kind of [chromium,webkit])test('admits exact original/source replay for '+kind.name(),async t=>{
  const sheet:Sheet={version:1,transparent:false,marks:[{tool:'crayon',color:'#6942c9',size:14,points:[{x:40,y:60,p:0.3},{x:80,y:95,p:0.7},{x:150,y:50,p:0.4}]},{tool:'circle',color:'#002d61',size:8,points:[{x:250,y:80},{x:400,y:250}]},{tool:'stamp',stamp:'gold',color:'#ffffff',size:40,points:[{x:600,y:100},{x:760,y:250}]}]};
  const original=await browserOriginal(kind,sheet),fingerprint=sha(original),verifier=fixtureVerifier();
- let result='accepted';try{await admitArtwork(original,[],verifier);}catch(error){if(kind===chromium)throw error;assert.match((error as Error).message,/ARTWORK_SOURCE_(MISMATCH|REJECTED)/);result=(error as Error).message;}
- assert.equal(sha(original),fingerprint,'A compatibility failure never rewrites/strips the original or its editable bytes.');t.diagnostic(kind.name()+': '+result+'; exact original '+fingerprint);
+ const admission=await admitArtwork(original,[],verifier);
+ assert.equal(admission.kind,'validated-native-sheet');
+ assert.equal(admission.sha256,fingerprint);
+ assert.equal(sha(original),fingerprint,'Admission preserves the original and editable bytes.');
+ t.diagnostic(kind.name()+': accepted exact original '+fingerprint);
 });
 
 async function legacyOriginal(source:CrayonSource,forged=false){
@@ -72,4 +75,29 @@ test('legacy binary native sources retain exact 64/32-coordinate rasters and bla
  const fingerprint=sha(historic);await admitArtwork(historic,[],verifier,'crayon');assert.equal(sha(historic),fingerprint);
  await assert.rejects(admitArtwork(await legacyOriginal(source,true),[],verifier,'crayon'),/ARTWORK_SOURCE_MISMATCH/);
  const blank=await legacyOriginal({transparent:true,strokes:[]});assert.equal((await admitArtwork(blank,[],verifier,'crayon')).kind,'validated-native-crayon');
+});
+
+test('only fixed full-precision RGB(A) WebKit metadata selects its exact replay',async()=>{
+ const original = png();
+ const afterSource = 33 + 12 + original.readUInt32BE(33);
+ const chunk = (channels:number[]) => {
+  const bytes=Buffer.alloc(12+channels.length);
+  bytes.writeUInt32BE(channels.length);
+  bytes.write('sBIT',4);
+  Buffer.from(channels).copy(bytes,8);
+  bytes.writeUInt32BE(crc32(bytes.subarray(4,-4)),bytes.length-4);
+  return bytes;
+ };
+ const withBits = (...chunks:Buffer[]) => Buffer.concat([original.subarray(0,afterSource),...chunks,original.subarray(afterSource)]);
+ const full = chunk([8,8,8,8]);
+ assert.equal(inspectArtworkPng(original).engine,'chromium');
+ const calls:string[]=[];
+ const exact = withBits(full);
+ await assert.rejects(admitArtwork(exact,[],{verify:async(_bytes,_source,engine)=>{
+  calls.push(engine!);throw Error('ARTWORK_SOURCE_MISMATCH');
+ }}),/ARTWORK_SOURCE_MISMATCH/);
+ assert.deepEqual(calls,['webkit']);
+ for(const invalid of [withBits(chunk([8,8,8,7])),withBits(chunk([8,8,8])),withBits(full,full)]){
+  assert.throws(()=>inspectArtworkPng(invalid),/ARTWORK_SOURCE_REJECTED/);
+ }
 });

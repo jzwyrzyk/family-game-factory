@@ -203,9 +203,15 @@ async function tryArticulatedWings(page,server,touch,device=touch?'tablet':'desk
    await drag(painter.locator('[data-paper]'),{x:.3,y:.3},{x:.55,y:.6});await painter.locator('[data-undo]').click();assert.equal(await painter.locator('[data-save]').isDisabled(),true);await painter.locator('[data-redo]').click();await painter.locator('[data-options] > summary').click();await painter.locator('[data-title]').fill('A silly paper robot');await painter.locator('[data-save]').click();await painter.waitFor({state:'detached'});
    await page.waitForFunction(()=>document.querySelectorAll('#drawingList article').length===2);assert.equal(await page.getByText('A silly paper robot',{exact:true}).count(),1);
    const finalSource=(await readArt(page,'drawings')).find(d=>d.id===source.id);assert.equal(finalSource.sha256,source.sha256,'original artwork hash never changes');
-   await openCar();await lab.locator('[data-piece-name]').fill('My route-safe body');await lab.locator('[data-piece-name]').press('Tab');
-   await page.evaluate(()=>FG.app.page('lab'));await lab.waitFor({state:'detached'});
-   assert.equal((await readArt(page,'drafts')).find(d=>d.sourceId===source.id).assembly.pieces[0].name,'My route-safe body','same-owner navigation flushes the edited draft before closing');
+   await openCar();const pieceName=lab.locator('[data-piece-name]');await pieceName.fill('My route-safe body');
+   // Commit the name and attempt navigation in the same event turn, before
+   // IndexedDB can acknowledge the autosave. An unfinished edit owns the exit.
+   assert.equal(await pieceName.evaluate(input=>{input.blur();return FG.app.page('lab');}),false);
+   const recovery=lab.locator('[data-movement-recovery]');await recovery.waitFor({state:'visible'});
+   await recovery.getByRole('button',{name:'Try saving again'}).click();await lab.waitFor({state:'detached'});
+   assert.equal((await readArt(page,'drafts')).find(d=>d.sourceId===source.id).assembly.pieces[0].name,'My route-safe body','the recovery action closes only after preserving the edited draft');
+   await openCar();await page.evaluate(()=>FG.app.page('lab'));await lab.waitFor({state:'detached'});
+   await page.locator('#page-lab').waitFor({state:'visible'});
    await shelf();
    await openCar();const protectedDrafts=await readArt(page,'drafts');const switched=await page.evaluate(()=>{
     const previews=[...document.querySelectorAll('#drawingList img')].map(image=>image.src),revoked=[],revoke=URL.revokeObjectURL;

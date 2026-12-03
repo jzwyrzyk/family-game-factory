@@ -1,0 +1,11 @@
+{
+  "player": "Main player",
+  "character": "Other character",
+  "vehicle": "Vehicle",
+  "challenge": "Challenge character",
+  "collectible": "Collectible",
+  "obstacle": "Obstacle",
+  "decoration": "Decoration",
+  "background": "Background",
+  "environment": "World object"
+}

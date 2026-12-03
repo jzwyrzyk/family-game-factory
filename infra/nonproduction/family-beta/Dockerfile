@@ -16,6 +16,7 @@ COPY --from=builder --chown=node:node /source/node_modules ./node_modules
 COPY --from=builder --chown=node:node /source/dist-family-beta ./dist-family-beta
 COPY --chown=node:node package.json ./
 COPY --from=builder --chown=node:node /source/server ./server
+COPY --chown=node:node src/game-art/roles.ts src/game-art/role-labels.json ./src/game-art/
 COPY --chown=node:node src/runtime/types.ts src/runtime/manifests.ts ./src/runtime/
 COPY --chown=node:node src/brand/about-jems.ts ./src/brand/
 COPY --chown=node:node src/builder/submission.ts ./src/builder/

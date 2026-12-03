@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "date": "2026-12-02",
+  "sourceSha": "4db5dbe5347089fab716d08341765c7e79b2ba12",
+  "visibleReleaseMarker": "4db5dbe53470",
+  "origin": "https://jems-dev-app-300049441641.us-east5.run.app/",
+  "environment": "Authenticated cloud Chromium, default desktop viewport, synthetic local Explorer 1; no trusted family or parent grant.",
+  "method": "Direct UI actions and accessibility-state observations. Recorded observations, not a saved automated test run.",
+  "scope": "Normal entry/return for all 16 main DOM page containers. State-family variants, access combinations and failure cases are not thereby passed.",
+  "observations": [
+    {
+      "id": "LIVE-01",
+      "surface": "First visit and Home",
+      "steps": "Choose Spark; use jems Home control.",
+      "observed": "Home appears with onward destinations and focused heading.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-02",
+      "surface": "My Art and blank drawing",
+      "steps": "Home \u2192 My Art \u2192 Draw here \u2192 Close \u2192 My Games.",
+      "observed": "Drawing opens and closes; focus returns to Draw here; Home is reachable. No edited drawing save/failure case exercised.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-03",
+      "surface": "Optional Practice",
+      "steps": "Home \u2192 Practice \u2192 Math Start; leave unanswered by switching to English \u2192 Start \u2192 Back to games.",
+      "observed": "Both activity surfaces open and Home is reachable without answering. Creative writing and all grade bands were not exercised.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-04",
+      "surface": "Journey, Pals and Gems",
+      "steps": "Home \u2192 My Journey \u2192 My Pals \u2192 Gems \u2192 Back to My Journey.",
+      "observed": "All three pages appear and the explicit return works. No Pal was chosen or grown; no pending save was induced.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-05",
+      "surface": "Browser history",
+      "steps": "After the Journey \u2192 Pals \u2192 Gems \u2192 Journey sequence, press browser Back, then Forward.",
+      "observed": "Back leaves Jems for the prior about:blank document. Forward reloads Home instead of restoring the internal destination.",
+      "result": "failed",
+      "issue": "N-01"
+    },
+    {
+      "id": "LIVE-06",
+      "surface": "Notifications",
+      "steps": "Menu \u2192 Notifications (empty) \u2192 My Games.",
+      "observed": "Empty page opens and returns to Home. No active job or notification action tested.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-07",
+      "surface": "Saved ideas and versions collection",
+      "steps": "Home \u2192 Saved ideas & versions \u2192 My Creations \u2192 My Games.",
+      "observed": "Collection opens and returns. Version restore/commit not exercised.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-08",
+      "surface": "Creative introduction and reasoning chooser",
+      "steps": "Home \u2192 Creative Studio \u2192 Skip \u2192 Try experiment \u2192 Creative Studio return.",
+      "observed": "Introduction can be skipped; problem-solving chooser opens and returns. No reasoning challenge completed.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-09",
+      "surface": "Creative scene and expanded view",
+      "steps": "Make scene \u2192 Dragon starter \u2192 Fullscreen \u2192 Exit view \u2192 My Scenes \u2192 My Games.",
+      "observed": "Scene opens; browser falls back to Expanded view; Exit view works; saved scene shelf and Home appear. Native fullscreen was not exercised.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-10",
+      "surface": "Locked Parent Center",
+      "steps": "For parents \u2192 locked entrance \u2192 Back to jems.",
+      "observed": "Locked entrance returns to Home. No parent unlock, setting change or remote-lock failure tested.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-11",
+      "surface": "Invent a game with unavailable service",
+      "steps": "Invent a game \u2192 conversation \u2192 My Games.",
+      "observed": "Chat reports that a grown-up must reconnect; normal return works with no message/build submitted.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-12",
+      "surface": "Studio game and Help",
+      "steps": "Gem Factory \u2192 Help \u2192 Got it \u2192 My Games.",
+      "observed": "Game host and help open; help dismisses; Home returns. No game completion or required checkpoint tested.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-13",
+      "surface": "Navigation menu",
+      "steps": "Home \u2192 Menu \u2192 Escape.",
+      "observed": "Menu dismisses; focus returns to Menu trigger; background is interactive.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-14",
+      "surface": "Retained legacy home",
+      "steps": "Open documented ?arcade=1 entry in the current tab.",
+      "observed": "Legacy Home opens with Play/Create/Remix/My Creations/Practice and Open current Jems link.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-15",
+      "surface": "Retained idea wizard",
+      "steps": "Create \u2192 Next with empty idea \u2192 type synthetic test phrase \u2192 Next \u2192 Back \u2192 Play \u2192 Create.",
+      "observed": "Required-field validation keeps the field usable; Next reaches step 2; Back retains text; Play exits; same-document reentry retains text. Test phrase cleared afterward. Finish, reload and failed save not tested.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-16",
+      "surface": "Retained Remix",
+      "steps": "Legacy Home \u2192 Remix \u2192 Play.",
+      "observed": "Remix page opens with its controls and returns to Home. No remix mutation or submission made.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-17",
+      "surface": "Retained gameplay",
+      "steps": "Legacy Home \u2192 Bubble Gum Builders \u2192 Back to Play.",
+      "observed": "Game page opens and explicit Back returns to legacy Home. No checkpoint or completion tested.",
+      "result": "passed"
+    },
+    {
+      "id": "LIVE-18",
+      "surface": "Return from retained entry",
+      "steps": "Open current Jems link.",
+      "observed": "First locator click left the URL unchanged and the URL wait timed out. One direct UI retry navigated to current Home. Cause of the first no-op is undetermined; no persistent defect or first-attempt pass claimed.",
+      "result": "passed-after-retry"
+    },
+    {
+      "id": "LIVE-19",
+      "surface": "Concurrent-tab writer guard",
+      "steps": "Open a second Jems tab while the first is open.",
+      "observed": "One Jems tab at a time notice blocks concurrent editing and offers Try this tab. Second tab closed; navigation continued in the first. Retry takeover path not tested.",
+      "result": "observed"
+    }
+  ],
+  "notExercised": [
+    "Local automated Chromium fault tests: socket permission blocked; extra sandbox permission automatically rejected.",
+    "Authenticated trusted-family/parent/operator actions and household-transfer deployment states.",
+    "Offline, storage rejection, never-settling storage, expired-session fault injection.",
+    "Paid generation, remote transcription, remote game preview and uncertain job reconciliation.",
+    "Every grade/skill variant, required learning checkpoint, game completion and reward result.",
+    "Physical touch devices, screen readers, actual browser zoom and native fullscreen."
+  ],
+  "acceptance": "Not a complete UAT pass; known gaps and blocked cases remain."
+}

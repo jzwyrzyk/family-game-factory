@@ -155,7 +155,9 @@ async function main(){
    // new profile's separate reading or starting the former profile's recorder.
    permission=new Promise(resolve=>{allow=resolve;});
    await speech.refresh();button.onclick?.();await tick();
-   speech.cancel();scope='other-player:game-two';
+   assert.equal(button.textContent,'Cancel microphone','permission waiting has a visible cancel action');
+   assert.equal(speech.active(),true,'a pending capture owns the microphone control');
+   button.onclick?.();scope='other-player:game-two';
    laterMessage.speak('The other player chose this reading.');
    const stopsBefore=trackStops;
    allow(stream);await tick();

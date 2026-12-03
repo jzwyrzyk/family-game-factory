@@ -62,6 +62,13 @@ operator did not receive the code, they deliberately issue a new invitation;
 the existing replacement authority invalidates the old code. No command, email
 or paid operation is automatically repeated under a new identity.
 
+The recovery dialog keeps the check result or error inside its live status.
+Close or Escape returns keyboard focus to **Check pending command** so the
+operator can reopen the same receipt. Cancel in the confirmation dialog returns
+focus to the original action. The synthetic authenticated operator browser
+fixture exercises a lost response, a failed receipt check and recovery under
+the original command identity.
+
 ### Receipt bounds and the expiry fence
 
 Receipts are bounded metadata, with a source default of 90 days. This is an

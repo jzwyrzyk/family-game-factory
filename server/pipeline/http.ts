@@ -1,4 +1,4 @@
-import {ownerPreviewGrant} from '../beta/owner-preview';
+import {ownerPreviewGrant,claimOwnerArtPreview} from '../beta/owner-preview';
 import {isGeneratedGame} from '../agent/generated';
 import {validateSavedCreationManifest} from '../../src/creation/projects';
 import {renderGenerated} from '../sandbox/preview.cjs';
@@ -39,7 +39,7 @@ export function apiHandler(service:JobService,config:HttpConfig,repo?:Repository
    if(lookup&&request.method==='GET')return json(response,200,await service.lookupSubmission(session,lookup[1],new URL(request.url!,'http://internal').searchParams.get('payloadHash')||''));
    let match=path.match(/^\/v1\/jobs\/([\w-]+)(\/(?:cancel|retry))?$/);
    if(match){if(match[2]==='/retry'&&request.method==='POST'){const input=await body(request),ack=await service.retry(session,match[1],input.clientRequestId);json(response,202,ack);if(ack.status==='queued'){if(config.dispatch)void config.dispatch(ack.jobId).catch(()=>{});else void service.run(ack.jobId).catch(()=>{});}return;}if(match[2]==='/cancel'&&request.method==='POST')return json(response,200,await service.cancel(session,match[1]));if(!match[2]&&request.method==='GET'){const job=await service.get(session,match[1]);json(response,200,job);if(['queued','building','testing'].includes(job.status))wakeDispatcher();return;}}
-   if(/^\/v1\/revisions\/[\w-]+$/.test(path)&&request.method==='GET'){const r=await service.revision(session,path.split('/').at(-1)!);return json(response,200,{id:r.id,projectId:r.projectId,parentId:r.parentId,game:isGeneratedGame(r.game)?{kind:r.game.kind,title:r.game.title,instructions:r.game.instructions,controls:r.game.controls}:r.game,name:r.name});}
+   if(/^\/v1\/revisions\/[\w-]+$/.test(path)&&request.method==='GET'){const r=await service.revision(session,path.split('/').at(-1)!);return json(response,200,{id:r.id,projectId:r.projectId,parentId:r.parentId,...(r.artRoles?{artRoles:r.artRoles,artRequestId:r.artRequestId}:{}),game:isGeneratedGame(r.game)?{kind:r.game.kind,title:r.game.title,instructions:r.game.instructions,controls:r.game.controls}:r.game,name:r.name});}
    const creationMatch=path.match(/^\/v1\/revisions\/([\w-]+)\/creation$/);
    if(creationMatch&&request.method==='GET'){
     // Reuses the exact family/device/adult audience checks for the saved revision.
@@ -48,12 +48,18 @@ export function apiHandler(service:JobService,config:HttpConfig,repo?:Repository
     return json(response,200,{revisionId:r.id,projectId:r.projectId,manifest});
    }
    if(path==='/v1/creations'&&request.method==='GET')return json(response,200,(await service.list(session)).map(r=>({...r,game:isGeneratedGame(r.game)?{kind:r.game.kind,title:r.game.title,instructions:r.game.instructions,controls:r.game.controls}:r.game})));
+   const claim=path.match(/^\/v1\/revisions\/([\w-]+)\/art-claim$/);
+   if(claim&&request.method==='POST'){
+    if(!config.protectedHousehold||!repo)throw Error('FORBIDDEN');
+    return json(response,200,await claimOwnerArtPreview(config,repo,session,claim[1],await body(request)));
+   }
    const copyReceipt=path.match(/^\/v1\/revisions\/([\w-]+)\/fork\/([\w-]+)$/);
    if(copyReceipt&&request.method==='GET')return json(response,200,await service.forkReceipt(session,copyReceipt[1],copyReceipt[2]));
    match=path.match(/^\/v1\/revisions\/([\w-]+)\/(preview|keep|undo|fork)$/);
    if(match){const id=match[1];if(match[2]==='preview'&&request.method==='GET'){
      const revision=await service.revision(session,id);
      if(config.protectedHousehold)return json(response,200,await ownerPreviewGrant(config,session,revision));
+     if(revision.artRoles||isGeneratedGame(revision.game)&&revision.game.artRoles)throw Error('FORBIDDEN');
      const expiresAt=Math.min(Date.now()+120000,session.expiresAt);
      let fields=`${id}\n${session.familyId}\n${expiresAt}`;
      const url=new URL('/preview/'+id,config.previewOrigin);
@@ -81,7 +87,7 @@ export function previewHandler(service:Pick<JobService,'revision'>,config:Pick<H
    let fields=`${id}\n${familyId}\n${expiresAt}`;
    if(adult)fields+=`\n${adultSessionId}\n${deviceId}\n${adultProfileId}`;
    if(!id||!familyId||!cap||!channel||!Number.isSafeInteger(expiresAt)||expiresAt<=Date.now()||expiresAt>Date.now()+120000||!equal(cap,signature(config.previewKey,fields)))throw Error('Forbidden');
-   const revision=await service.revision({subject:'preview-capability',familyId,role:'designer',expiresAt,...(adult?{adultSessionId:adultSessionId!,deviceId:deviceId!,adultProfileId:adultProfileId!}:{})},id);if(!revision.game)throw Error('Forbidden');const artifact=isGeneratedGame(revision.game)?renderGenerated(revision.game,id,channel):renderPreview(revision.game,id,channel);
+   const revision=await service.revision({subject:'preview-capability',familyId,role:'designer',expiresAt,...(adult?{adultSessionId:adultSessionId!,deviceId:deviceId!,adultProfileId:adultProfileId!}:{})},id);if(!revision.game||revision.artRoles||isGeneratedGame(revision.game)&&revision.game.artRoles)throw Error('Forbidden');const artifact=isGeneratedGame(revision.game)?renderGenerated(revision.game,id,channel):renderPreview(revision.game,id,channel);
    response.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':artifact.csp,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});response.end(artifact.html);
   }catch{response.writeHead(403,{'Content-Type':'text/plain','Cache-Control':'no-store'});response.end('Private preview unavailable');}
  };

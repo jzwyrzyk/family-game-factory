@@ -17,7 +17,7 @@ export function createRequestDesk(options: RequestDeskOptions) {
   const root = node('section', '', 'pc-card pc-request-desk'); root.id = 'parentRequests';
   const title = node('h2', 'Requests to jems'); title.tabIndex = -1;
   root.append(title, node('p', 'Ask for help, review your family’s information, or request a change. You choose what to send.'));
-  const privacy = node('p', 'Use nicknames and leave out real names, school details, recordings and private conversations. No artwork, learning answers or diagnostics are attached automatically.', 'pc-detail');
+  const privacy = node('p', 'Use nicknames and leave out real names, school details, recordings and private conversations. No artwork, learning answers or diagnostics are attached automatically. Unsent text is cleared when you lock or leave. Check request history after an interrupted submission.', 'pc-detail');
   const form = node('form'); form.id = 'parentRequestForm'; form.method = 'post';
   const kind = node('select'); kind.name = 'kind'; kind.id = 'parentRequestKind';
   for (const [value, label] of Object.entries(requestKinds)) kind.append(new Option(label, value));
@@ -41,6 +41,16 @@ export function createRequestDesk(options: RequestDeskOptions) {
   let pendingScope: string | null | undefined, invalidScope = false;
   type Submission = {operationId: string; kind: string; profileId: string | null; topic: string; message: string};
   let pending: Submission | null = null;
+  // The family origin isolates this tab's opaque reference. Message text,
+  // request kind and profile never leave the protected composer as a draft.
+  const referenceKey = 'jems-parent-request-reference';
+  function savedReference() {
+    try {const ref=sessionStorage.getItem(referenceKey);return ref && /^[a-f0-9-]{36}$/.test(ref) ? ref : null;}
+    catch {return null;}
+  }
+  function forgetReference(id:string) {
+    try {if(sessionStorage.getItem(referenceKey)===id)sessionStorage.removeItem(referenceKey);}catch{}
+  }
   submit.disabled = true;
   function showError(error: unknown) { feedback.textContent = error instanceof Error ? error.message : 'The request could not be confirmed. Check your request history before trying again.'; }
   function controls() {
@@ -94,11 +104,14 @@ export function createRequestDesk(options: RequestDeskOptions) {
     if (!invalidScope) pendingScope = undefined;
     submit.disabled = busy || invalidScope;
     history.replaceChildren(...value.requests.map(renderRow));
-    const recovered = pending && value.requests.find(item => item.id === pending!.operationId);
+    const reference = pending?.operationId ?? savedReference();
+    const recovered = reference && value.requests.find(item => item.id === reference);
     if (recovered) {
       pending = null; operationId = crypto.randomUUID(); message.value = '';
+      forgetReference(recovered.id);
       feedback.textContent = `Your earlier request is saved · ${recovered.reference}. ${recovered.nextStep}`;
     }
+    if (reference && !recovered && !pending) feedback.textContent = 'An earlier send is unconfirmed. Check earlier requests or contact jems with reference JEMS-' + reference.toUpperCase() + '.';
     if (!value.requests.length) history.append(node('p', 'No requests yet. When you send one, its reference and next step will appear here.', 'pc-empty'));
     contact.replaceChildren();
     const email = safeContact(value.operatorContact);
@@ -144,12 +157,13 @@ export function createRequestDesk(options: RequestDeskOptions) {
     void (async () => {
       try {
         await options.authorize(); if (at !== generation || !options.current()) return;
+        try {sessionStorage.setItem(referenceKey,body.operationId);}catch{}
         const result = await familyRequest<{request: FamilyRequest; duplicate: boolean}>('/entry/requests', body);
         if (at !== generation || !options.current()) return;
-        pending = null; operationId = crypto.randomUUID(); message.value = '';
+        forgetReference(body.operationId);pending = null; operationId = crypto.randomUUID(); message.value = '';
         feedback.textContent = `${result.duplicate ? 'Your earlier request is saved' : 'Request received'} · ${result.request.reference}. ${result.request.nextStep}`;
         await load(true);
-      } catch (error) { if (at === generation && options.current()) {pending = body; showError(error); feedback.append(' Your original draft is kept. Check the same request again, refresh its history, or start another request.');} }
+      } catch (error) { if (at === generation && options.current()) {pending = body; showError(error); feedback.append(' Request reference: JEMS-' + body.operationId.toUpperCase() + '. Check this reference in your history before starting another request.');} }
       finally { busy = false; controls(); }
     })();
   };

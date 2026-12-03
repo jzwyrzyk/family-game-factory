@@ -102,7 +102,8 @@ def render(m: dict, *, initialize: bool = False, previous: dict | None = None, a
         "devAccess": dev_access(m, "app")}
     return {"app-config": {"version": 1, "environment": "development", "projectId": m["projectId"],
                 "appOrigin": native_origin(m, "app"), "gatewayServiceOrigin": native_origin(m, "gateway"),
-                "previewOrigin": native_origin(m, "preview"), "devAccess": dev_access(m, "app")},
+                "previewOrigin": native_origin(m, "preview"), "devAccess": dev_access(m, "app"),
+                **({"workshopReader": m["iap"]["workshopReader"]} if "workshopReader" in m["iap"] else {})},
             "gateway-config": gateway, "preview-config": {**shared, "devAccess": dev_access(m, "preview")}}
 
 

@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {start}=require('./browser-server.cjs');
-const {exploreWelcome,navigate,openProfiles}=require('./studio-entry.cjs');
+const {waitForRestoredStudio,exploreWelcome,navigate,openProfiles}=require('./studio-entry.cjs');
 const {renderGenerated}=require('../server/sandbox/preview.cjs');
 const {renderGeneratedV2}=require('../server/sandbox/preview-v2.cjs');
 const {runtimeBundle}=require('../server/sandbox/bundle-v2.cjs');
@@ -44,7 +44,13 @@ async function openPhysicalGum(page){
     if(!session)throw Error('Missing saved physical workshop session');
     return session.id;
   });
-  await page.reload();await page.waitForFunction(()=>window.FG?.studio);await exploreWelcome(page);
+  const openedAddress=page.url();
+  const documentResponse=await page.reload();
+  assert.ok(documentResponse?.ok(),'immediate reload serves a new workshop document');
+  await waitForRestoredStudio(page,originalSession);
+  assert.equal(page.url(),openedAddress,'the newly loaded document resumes the same saved browser entry');
+  await page.locator('#studioReturnToPlay').waitFor();
+  await page.click('#studioHome');
   await page.locator(`#studioLibrary [data-session="${originalSession}"] .studio-saved-open`).click();
   await page.waitForSelector('.quality-builder');
 }
@@ -79,7 +85,7 @@ async function localJourney(browser,url,device,viewport){
  try{
   await page.route('**/factory-config.json',unavailable);await page.clock.install();
   await page.goto(url);await page.waitForFunction(()=>window.FG?.studio&&window.FG?.learning);
-  await exploreWelcome(page);
+  await exploreWelcome(page,{firstVisit:true});
   await assertTouchDevice(page,device,'after initial navigation');
   // The approved hierarchy puts destinations before curated games; scroll to the full playable card.
   await page.evaluate(()=>document.fonts.ready);
@@ -214,7 +220,7 @@ async function remoteJourney(browser,url,device,viewport,variant='v1'){
    return route.fulfill({headers:{'Content-Security-Policy':rendered.csp},contentType:'text/html',body:rendered.html});
   });
   await page.goto(url);await page.waitForFunction(()=>window.FG?.studio&&FG.studio.mode()==='remote');
-  await exploreWelcome(page);
+  await exploreWelcome(page,{firstVisit:true});
   await openPhysicalGum(page);await localTest(page);
   const originalCandidate=(await currentSession(page)).candidate.id,originalMain=await mainId(page);
   await page.click('#studioChange');await page.fill('#studioPrompt','Replace the rocket with a bouncing banana maze');await page.click('#studioSend');
@@ -363,7 +369,7 @@ async function recoveryJourney(browser,url,device,viewport){
  const {context,page,errors}=await prepare(browser,viewport,device);
  try{
   await page.route('**/factory-config.json',unavailable);await page.goto(url);await page.waitForFunction(()=>window.FG?.studio);
-  await exploreWelcome(page);
+  await exploreWelcome(page,{firstVisit:true});
   const original=await page.evaluate(key=>localStorage.getItem(key),NOTEBOOK);
   await storageFailure(page,true);await page.click('#studioNavCreate');
   assert.equal(await page.locator('#page-studio-library').isVisible(),true);

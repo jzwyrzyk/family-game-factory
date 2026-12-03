@@ -41,6 +41,10 @@ const {openArtMore}=require('./art-ui.cjs');
     for(const direction of ['up','up','up','right','right','right','down','down','down','left'])await arrow(direction).click();
     await editor.getByRole('button',{name:'Undo step'}).click();
     await editor.getByLabel('Path name').fill('Moon walk');
+    page.once('dialog',prompt=>prompt.dismiss());
+    await page.keyboard.press('Escape');
+    assert.equal(await editor.getByLabel('Path name').inputValue(),'Moon walk');
+    assert.ok(await editor.locator('[data-use]').isEnabled());
     await page.screenshot({path:path.join(output,'draw-a-path.png')});
     await page.setViewportSize({width:390,height:844});
     assert.ok(await editor.evaluate(el=>el.clientWidth>=el.scrollWidth && el.getBoundingClientRect().width<=innerWidth));
@@ -48,6 +52,7 @@ const {openArtMore}=require('./art-ui.cjs');
     await page.setViewportSize({width:1280,height:900});
     await editor.getByRole('button',{name:'Add path to my blocks'}).click();
     await editor.waitFor({state:'detached'});
+    await page.waitForFunction(()=>document.activeElement?.id==='creationDrawPath');
     const first=await page.evaluate(()=>FG.creation.scene());
     const group=first.programs[0].actions.at(-1);assert.equal(group.pathName,'Moon walk');assert.equal(group.actions.length,10);
     assert.ok(first.actors[0].assetId.startsWith('art:image:'));
@@ -73,6 +78,35 @@ const {openArtMore}=require('./art-ui.cjs');
     assert.deepEqual(copied.actions.map(({id,...step})=>step),group.actions.map(({id,...step})=>step));
     assert.equal(second.actors[0].assetId,first.actors[0].assetId);
     await page.locator('#creationUndo').click();await page.waitForFunction(()=>!FG.creation.scene().programs[0].actions.some(block=>block.pathName));
+    const left=await page.evaluate(()=>{
+      const scene=FG.creation.scene(), original=Storage.prototype.setItem;
+      window.allowSceneWrites=()=>{Storage.prototype.setItem=original;};
+      Storage.prototype.setItem=function(key,value){
+        if(key==='family-game-factory-creation-v1')throw new DOMException('Scene quota fixture','QuotaExceededError');
+        return original.call(this,key,value);
+      };
+      return scene;
+    });
+    const savedDraftExit=page.waitForEvent('dialog');
+    await Promise.all([savedDraftExit.then(prompt=>{
+      assert.match(prompt.message(),/Leave with your saved draft/);return prompt.accept();
+    }),page.locator('#creationBack').click()]);
+    await page.locator('#creationShelf').waitFor({state:'visible'});
+    const held=await page.evaluate(id=>{
+      window.allowSceneWrites();
+      return FG.creation.export().drafts.find(d=>d.projectId===id);
+    },left.id);
+    assert.deepEqual(held.scene,left);
+    await page.locator('[data-scene="'+left.id+'"]').click();
+    await page.locator('#creationResumeDraft').click();
+    assert.deepEqual(await page.evaluate(()=>FG.creation.scene()),left);
+    const versions=await page.evaluate(async id=>{
+      const count=()=>FG.creation.export().revisions.filter(item=>item.projectId===id).length;
+      const before=count();
+      await Promise.all([FG.creation.flush(),FG.creation.flush()]);
+      return count()-before;
+    },left.id);
+    assert.equal(versions,1,'two pending exits create exactly one new revision');
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
     console.log('PASS drawn path, accessible controls, kept reuse, original pins, deterministic stage position and undo');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

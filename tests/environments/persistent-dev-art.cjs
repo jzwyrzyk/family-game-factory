@@ -1,0 +1,231 @@
+/** A fresh synthetic browser checks the deployed household drawing workshop. */
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { writeFile } = require('node:fs/promises');
+const { exploreWelcome, navigate } = require('../studio-entry.cjs');
+const { finishArtSave, openDrawingOptions, readDrawingState } = require('../art-ui.cjs');
+const {
+  anonymousDenied, blockServiceWorkerRegistration, configuration, handleJourneyRequest, installJourneyRoutes,
+} = require('./protected-browser.cjs');
+
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+
+function target(env) {
+  const config = configuration(env);
+  assert(/^https:\/\/jems-dev-app-[1-9][0-9]+\.[a-z]+-[a-z]+[0-9]+\.run\.app\/$/.test(config.base.href),
+    'PERSISTENT_DEV_NATIVE_ORIGIN_REQUIRED');
+  assert(config.token, 'AUTHORIZED_DEV_IAP_TOKEN_REQUIRED');
+  assert(['true', undefined].includes(env.JEMS_UAT_MACHINE_OBSERVER), 'INVALID_MACHINE_MODE');
+  return { ...config, machineObserver: env.JEMS_UAT_MACHINE_OBSERVER === 'true' };
+}
+
+function staticRequest(url) {
+  return !url.search && !url.hash && !url.pathname.includes('%')
+    && !url.pathname.startsWith('/v1/')
+    && (url.pathname === '/' || /^\/(?:[\w-]+\/)*[\w.-]+\.(?:html|js|css|json|svg|png|webp|jpg|jpeg|gif|woff2?|mp3|wav|webm|ico|webmanifest)$/.test(url.pathname));
+}
+
+async function read(config, pathname, limit) {
+  const url = new URL(pathname, config.base);
+  assert.equal(url.origin, config.base.origin);
+  const response = await fetch(url, {
+    headers: { authorization: 'Bearer ' + config.token, 'cache-control': 'no-cache' },
+    signal: AbortSignal.timeout(20000), redirect: 'manual',
+  });
+  assert.equal(response.status, 200, 'DEV_PROTECTED_READ_FAILED');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.length;
+    assert(size <= limit, 'DEV_RESPONSE_TOO_LARGE');
+    chunks.push(chunk);
+  }
+  assert(size > 0, 'DEV_EMPTY_READBACK');
+  return Buffer.concat(chunks);
+}
+
+async function serving(config) {
+  const denied = await fetch(new URL('jems-dev.json', config.base), {
+    signal: AbortSignal.timeout(20000), redirect: 'manual',
+  });
+  try { assert(anonymousDenied(denied), 'ANONYMOUS_DEV_ACCESS'); }
+  finally { await denied.body?.cancel(); }
+  if (config.machineObserver) {
+    const response = await fetch(new URL('v1/sessions/status', config.base), {
+      headers: { authorization: 'Bearer ' + config.token }, signal: AbortSignal.timeout(20000), redirect: 'manual',
+    });
+    try {
+      assert.equal(response.status, 403, 'MACHINE_API_DENIAL_REQUIRED');
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of response.body) {
+        bytes += chunk.length;
+        assert(bytes <= 1024, 'INVALID_MACHINE_DENIAL_BODY');
+        chunks.push(chunk);
+      }
+      assert.deepEqual(JSON.parse(Buffer.concat(chunks)), { errorCode: 'DEV_ADULT_ACCESS_REQUIRED' });
+    } finally { if (!response.bodyUsed) await response.body?.cancel(); }
+  }
+  const [dev, build, factory, shell] = await Promise.all([
+    read(config, 'jems-dev.json', 4096), read(config, 'build-info.json', 65536),
+    read(config, 'factory-config.json', 4096), read(config, '/', 512 * 1024),
+  ]);
+  const marker = JSON.parse(dev);
+  if (config.machineObserver) assert.equal(marker.readOnlyWorkshop, true, 'DEV_STATIC_MACHINE_MARKER_REQUIRED');
+  assert.deepEqual(marker, { version: 1, environment: 'development', sourceSha: config.source,
+    adultsOnly: true, syntheticProfilesOnly: true, experiences: ['child', 'adult'], backendStatus: 'check-authorized-readiness',
+    ...('readOnlyWorkshop' in marker ? { readOnlyWorkshop: true } : {}) });
+  const info = JSON.parse(build);
+  assert.equal(info.environment, 'development');
+  assert.equal(info.sha, config.source);
+  assert.equal(info.dirty, false);
+  assert.deepEqual(JSON.parse(factory), { version: 1, mode: 'remote', apiBaseUrl: config.base.origin,
+    previewOrigin: config.base.origin.replace('://jems-dev-app-', '://jems-dev-preview-') });
+  const paths = [...shell.toString('utf8').matchAll(/(?:src|href)="(?:\.\/|\/)?(assets\/index-[\w-]+\.(?:js|css))"/g)]
+    .map(match => match[1]).sort();
+  assert(paths.some(p => p.endsWith('.js')) && paths.some(p => p.endsWith('.css')), 'DEV_ENTRY_BUNDLE_MISSING');
+  assert.equal(new Set(paths).size, paths.length);
+  const entries = await Promise.all(paths.map(async p => [p, sha(await read(config, p, 16 * 1024 * 1024))]));
+  // This fingerprint covers the shell and entry files. Other images, services,
+  // the worker and budget require their own protected observations.
+  return sha(JSON.stringify([sha(dev), sha(build), sha(factory), sha(shell), entries]));
+}
+
+async function exercise(page, base, complete) {
+  const name = 'DEV workshop check';
+  const art = page.locator('#page-art-studio');
+  const editor = page.locator('dialog.drawing-paint');
+  const saved = () => editor.locator('[data-draft-state]').filter({ hasText: /^Saved on this device$/ }).waitFor();
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await exploreWelcome(page);
+  await page.locator('#studioNavMenu').click();
+  await page.locator('#studioMenuDialog').waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.locator('#studioMenuDialog').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'studioNavMenu');
+  complete('menu-dismissal-and-focus');
+
+  await navigate(page, 'studioMenuArt');
+  await art.locator('#artDrawButton').click();
+  await openDrawingOptions(editor);
+  await editor.locator('[data-title]').fill(name);
+  await editor.locator('[data-paper]').press('Enter');
+  await saved();
+  const first = await readDrawingState(page);
+  assert.equal(first.drafts.length, 1);
+  assert.equal(first.images.length, 0);
+  const draft = first.drafts[0];
+  assert.equal(draft.name, name);
+  assert.equal(draft.sheet.marks.length, 1);
+  assert.equal(draft.actual, draft.sha256);
+  complete('exact-editable-draft-before-keep');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.FG?.studio);
+  if (!await art.isVisible()) await navigate(page, 'studioMenuArt');
+  await art.locator('#artResumeDrafts').click();
+  await page.getByRole('button', { name: 'Open my drawing', exact: true }).click();
+  await saved();
+  assert.deepEqual((await readDrawingState(page)).drafts, [draft]);
+  assert.equal(await editor.locator('[data-title]').inputValue(), name);
+  complete('reload-and-reopen-interrupted-draft');
+
+  await editor.locator('[data-save]').click();
+  await editor.waitFor({ state: 'detached' });
+  await page.locator('#artDetailTitle').filter({ hasText: name }).waitFor();
+  const retained = await readDrawingState(page);
+  assert.equal(retained.drafts.length, 0);
+  assert.equal(retained.images.length, 1);
+  const kept = retained.images[0];
+  assert.equal(kept.id, draft.id);
+  assert.equal(kept.owner, draft.owner);
+  assert.equal(kept.actual, draft.sha256);
+  assert.equal(kept.sha256, draft.sha256);
+  complete('keep-preserves-original-and-owner');
+
+  await finishArtSave(page);
+  await art.locator('#artHome').click();
+  await page.locator('#page-studio-library').waitFor({ state: 'visible' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await navigate(page, 'studioMenuArt');
+  await art.locator('#artGrid .art-card').filter({ hasText: name }).click();
+  await art.locator('#artDetailTitle').filter({ hasText: name }).waitFor();
+  assert.deepEqual((await readDrawingState(page)).images, [kept]);
+  complete('home-reload-and-reopen-original');
+}
+
+async function observe(browser, config) {
+  const report = { version: 1, scope: config.local ? 'loopback-workshop-fixture' : 'persistent-dev-local-drawing', sourceSha: config.source,
+    startedAt: Date.now(), status: 'failed', stage: 'authenticated-entry', steps: [],
+    completeUatPassed: false, authorizesMutation: false };
+  let context, close;
+  try {
+    report.beforeSha256 = await serving(config);
+    report.stage = 'browser-start';
+    context = await browser.newContext({ viewport: { width: 820, height: 1180 } });
+    await blockServiceWorkerRegistration(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    let pageErrors = 0, failedReads = 0;
+    page.on('response', response => { if (response.status() >= 400) failedReads++; });
+    page.on('pageerror', () => { pageErrors++; });
+    const result = { blockedRequests: 0 };
+    await context.routeWebSocket('**/*', socket => { result.blockedRequests++; socket.close(); });
+    close = await installJourneyRoutes(context, 'dev', async (route, closing) => {
+      const url = new URL(route.request().url());
+      // In a fresh context the live client may check session/coach availability.
+      // This workshop uses local storage only. No API request receives a token.
+      if (url.origin === config.base.origin && /^\/v1(?:\/|$)/.test(url.pathname))
+        return route.abort('blockedbyclient');
+      if (!staticRequest(url)) {
+        result.blockedRequests++;
+        return route.abort('blockedbyclient');
+      }
+      await handleJourneyRequest(route, closing, config, result);
+    });
+    report.stage = 'workshop';
+    await exercise(page, config.base.href, step => { report.steps.push(step); });
+    report.stage = 'browser-teardown';
+    await close();
+    close = null;
+    context = null;
+    if (result.blockedRequests > 0) throw Error('DISALLOWED_BROWSER_REQUEST');
+    if (pageErrors > 0) throw Error('WORKSHOP_PAGE_ERROR');
+    if (failedReads > 0) throw Error('WORKSHOP_ASSET_UNAVAILABLE');
+    report.stage = 'final-readback';
+    report.afterSha256 = await serving(config);
+    assert.equal(report.afterSha256, report.beforeSha256, 'SERVING_CHANGED_DURING_JOURNEY');
+    if (config.machineObserver) report.machineApiDenied = true;
+    report.status = 'passed';
+  } catch (error) {
+    if (['DISALLOWED_BROWSER_REQUEST', 'WORKSHOP_PAGE_ERROR', 'WORKSHOP_ASSET_UNAVAILABLE',
+      'UAT_DEV_ROUTE_FAILED', 'UAT_DEV_ROUTE_DRAIN_TIMED_OUT'].includes(error.message))
+      report.stage = error.message;
+    // Retain the last completed step. URLs, IAP material, page text and artwork
+    // are excluded even when Playwright reports a rich assertion error.
+  } finally {
+    if (context) await (close ? close() : context.close()).catch(() => {});
+    report.finishedAt = Date.now();
+  }
+  return report;
+}
+
+async function main() {
+  const config = target(process.env);
+  const output = process.argv[2];
+  assert(process.argv.length === 3 && output, 'NEW_PRIVATE_RECEIPT_PATH_REQUIRED');
+  const { chromium } = require('playwright');
+  const browserEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+    ['PATH', 'HOME', 'TMPDIR', 'LANG', 'DISPLAY', 'XAUTHORITY', 'LD_LIBRARY_PATH', 'CHROME_DEVEL_SANDBOX',
+      'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'].includes(key) || key.startsWith('XDG_')));
+  const browser = await chromium.launch({ executablePath: config.chromiumPath, env: browserEnv });
+  try {
+    const report = await observe(browser, config);
+    await writeFile(output, JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    console.log(JSON.stringify({ scope: report.scope, status: report.status, stage: report.stage, steps: report.steps }));
+    if (report.status !== 'passed') process.exitCode = 1;
+  } finally { await browser.close(); }
+}
+
+module.exports = { target, staticRequest, serving, observe };
+if (require.main === module) main().catch(() => { console.error('DEV_WORKSHOP_PROBE_FAILED'); process.exitCode = 1; });

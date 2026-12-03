@@ -92,7 +92,8 @@ def plan(*, source: str, base: str, kind: str, repo: Path = Path.cwd(), api=None
         selected = selection.select(paths)
     except ValueError:
         raise BuildPlanError("INVALID_CHANGED_SOURCE_PATH") from None
-    if kind == "test" and "tests/environments/deployed-smoke.cjs" in paths:
+    live_verifier = {"tests/environments/deployed-smoke.cjs", "tests/environments/protected-browser.cjs"}
+    if kind == "test" and live_verifier.intersection(paths):
         # A successful deployment record precedes its browser acceptance. Run a
         # changed live verifier on an exact main-source bundle through this lane.
         selected.update(previewRequired=True, reason="TEST_BROWSER_VERIFIER_CHANGED")

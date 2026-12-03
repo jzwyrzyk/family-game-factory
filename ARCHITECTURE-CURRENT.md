@@ -2,6 +2,16 @@
 
 The browser owns play, local creation and the learning host. The family gateway owns authorization and durable job admission. A separate preview origin runs generated content. The private worker and private coach have independent credentials, consent and spending boundaries. The family beta adds per-family workspaces and isolated origins. [Family architecture](docs/family-beta/ARCHITECTURE.md) · [Deployment and acceptance](DELIVERY-STATE.md)
 
+## DEV integration candidate
+
+The browser routes Back, Forward and reload through the existing feature owners. Studio, drawing tools, parent requests and learning checkpoints each own their pending work. A failed write keeps its original owner and offers recovery. An uncertain paid operation uses its existing request identity during reconciliation. Historical game revisions remain independently addressable. [Navigation and recovery](docs/design-system/PAGE_NAVIGATION.md) · [First creation](docs/child-journey/FIRST-CREATION.md) · [Learning workspace](docs/learning/LEARNING_WORKSPACE_STANDARD.md)
+
+The candidate builds on the existing protected generation, preview and recovery services. Ordinary game assets and original child pixels have separate delivery paths. An authorized viewer needs the exact owner and version for the selected picture. A parent-approved recovery point must retain playable revisions as well as the notebook references that reopen them. [Generated game art](docs/game-art/README.md) · [Storage and recovery](docs/storage/ROLLOUT.md)
+
+The private synthetic-family gateway defaults to zero spending. Its optional supervised Coach conversation can draw one bounded allocation from the existing household allowance. The operator reserves those funds before admission, current guardian and learner checks bind each turn, and settlement closes admission before releasing unused monthly funds. The worker still requires a reviewed family callback path that preserves sandbox isolation. [Private DEV operating contract](infra/nonproduction/family-beta/DEV.md)
+
+The DEV application and the private operational controller have independent release identities. The proposed machine observer reads static application files through IAP and exercises a disposable local drawing. The application continues to require its existing human authorization for service calls. The source audit, protected receipt reader, provider settlement and physical-device observations each cover a different part of the experience. [DEV acceptance contract](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
+
 ## Family production development candidate
 
 The approved [family production contract](docs/family-beta/PRODUCTION-READINESS.md)
@@ -90,6 +100,14 @@ implementation and actual cloud acceptance remain separate.
 The isolated TEST candidate connects the existing family gateway, household, untrusted preview and private Coach to dedicated service identities, the named Firestore database `jems-test`, a versioned private bucket and an independent signed-sandbox worker. Gateway, preview, recovery and household administration select the named database only for its exact TEST project/bucket. The existing release controller qualifies the same numeric configuration versions, immutable images and protected routes. An approved funded window adds expiring private Coach permissions and separately enrolled adult spending admission. Infrastructure, identity and authenticated UAT receipts remain live acceptance gates. [Plan phases and operating boundaries](infra/nonproduction/family-beta/TEST.md)
 
 ## Operational access and recovery
+
+The [DEV experience gap audit](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
+indexes the existing household, private-family and external-release contracts.
+Its read-only PR/main job publishes missing evidence separately from successful
+builds. The local checker binds declared proofs to the complete observed release
+identity but cannot authenticate them: functional acceptance and mutation
+authority always remain false. A protected receipt adapter is still required;
+the audit does not change image promotion or TEST/PROD authority.
 
 The PR #222 source candidate keeps direct managed identity qualification fail-closed
 while independent GitHub diagnostics and nonproduction setup advance. Broker setup

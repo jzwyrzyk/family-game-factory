@@ -1,7 +1,8 @@
+import {validateArtRoles,gameArtSlot} from '../../src/game-art/roles';
 import {needsAssetRepair} from '../quality/repair-diagnostics';
 import type { AgentAdapter,AgentInput,CandidateArtifact } from '../pipeline/types';
 import { privateGenerationPreflight } from '../quality/private-generation-preflight';
-import { isGeneratedGame,validateGenerated,type GeneratedGame } from './generated';
+import { providerCompanion,isGeneratedGame,validateGenerated,type GeneratedGame } from './generated';
 import {requirePlannedAssets} from '../quality/art-direction';
 import {validateAssetPack,type GameAssetPack} from './game-assets';
 import {produceGameArt,validateImageApproval} from './illustrations';
@@ -43,6 +44,11 @@ function playEvidenceForProvider(evidence:GameQualityEvidence,premium:boolean){
   sessions:evidence.sessions.map(({actionTrace,...session})=>({...session,actionTrace:actionTrace.map(trace=>
    [trace.index,trace.startTick,trace.endTick,trace.beforeHash!==trace.afterHash])}))};
 }
+function roleContract(input:AgentInput){
+ if(input.artRoles===undefined)return {};
+ return {originalArtworkSlots:validateArtRoles(input.artRoles).map(role=>({role,assetId:gameArtSlot(role)}))};
+}
+const slotInstructions=' Draw every originalArtworkSlots assetId as a visible image command in its named gameplay role on desktop and touch. Use an image command for live movement/interactions. The isolated reviewer sees neutral patterned tiles. The private renderer supplies original drawings only after authenticated playback. Never request, invent or redraw the original, generate replacements for these slots, or put slot IDs in artRequests.';
 /** Real Responses API transport. Constructed only on the server after explicit owner approval. No subscription claims. */
 export class OpenAIResponsesAgent implements AgentAdapter {
  readonly kind='metered-api' as const;readonly available:boolean;
@@ -52,6 +58,7 @@ export class OpenAIResponsesAgent implements AgentAdapter {
   if(this.available)validateApproval(this.approval);
  }
  private checkRevisionPolicy(input:AgentInput,previous?:GeneratedGame){
+  if(input.artRoles)validateArtRoles(input.artRoles);
   const base=input.baseRevision.game,premium=isPremiumApproval(this.approval);
   if(premium&&isGeneratedGame(base)&&base.kind==='generated-module-v1')throw Error('PREMIUM_V2_REQUIRED');
   if(!premium&&[base,previous].some(game=>isGeneratedGame(game)&&game.productionPlan?.version==='game-production-plan-v2'))
@@ -145,11 +152,12 @@ export class OpenAIResponsesAgent implements AgentAdapter {
   if(options.qualityEvidence&&!evidence)throw Error('QUALITY_EVIDENCE_BINDING_MISMATCH');
   const images=evidence?(['desktop','tablet'] as const).map(device=>evidence.captures.filter(c=>c.device===device&&c.phase!=='initial').at(-1)!):undefined;
   const findings=options.findings?.filter(f=>QUALITY_FINDINGS.includes(f))||[];
-  const result=await this.structured(input,{stage:'planning',instructions:planningInstructions+(premium?premiumPlanningInstructions:''),data:{idea:input.childIntent,base:existing,gameDesignPreflight:preflight.brief,presentationBrief:brief,imagesAvailable,maxImages,...(premium?{sheetRouteAvailable:imagesAvailable&&this.approval.images?.sheetFormat==='rgba8-png-grid-v1'}:{}),preserveApprovedArt:!permitsNewArt(input)&&options.assetRepair!==true,assetRepair:options.assetRepair===true,
+  const result=await this.structured(input,{stage:'planning',instructions:planningInstructions+(premium?premiumPlanningInstructions:'')+(input.artRoles?slotInstructions:''),data:{...roleContract(input),idea:input.childIntent,base:existing,gameDesignPreflight:preflight.brief,presentationBrief:brief,imagesAvailable,maxImages,...(premium?{sheetRouteAvailable:imagesAvailable&&this.approval.images?.sheetFormat==='rgba8-png-grid-v1'}:{}),preserveApprovedArt:!permitsNewArt(input)&&options.assetRepair!==true,assetRepair:options.assetRepair===true,
    assetRepairEvidence:options.assetRepair?{findings,failedAssets:options.previous?.assets?.assets.map(({data,...metadata})=>metadata)||[],captures:images?.map(({data,...metadata})=>metadata)||[]}:null},schema:premium?premiumProductionPlanSchema:productionPlanSchema,name:'family_game_plan',outputTokens:premium?undefined:2400,images},meter);
   const plan=bindGameProductionPlan(result.value,input,premium);
   if(plan.version==='game-production-plan-v2'&&plan.artDirection?.sheetId&&this.approval.images?.sheetFormat!=='rgba8-png-grid-v1')throw Error('ART_PLAN_UNAVAILABLE');
   requireReviewCapacity(plan);
+  if(input.artRoles&&(plan.artRequests.some(r=>r.id.startsWith('slot_'))||plan.version==='game-production-plan-v2'&&plan.artDirection?.subjects.some(s=>s.id.startsWith('slot_'))))throw Error('ART_SLOT_BINDING_MISMATCH');
   if(plan.artRequests.length>maxImages)throw Error('ART_PLAN_UNAVAILABLE');
   return {plan,usageUnits:result.usageUnits};
  }
@@ -209,12 +217,12 @@ export class OpenAIResponsesAgent implements AgentAdapter {
      (trace.action.type==='hold'?trace.action.control:trace.action.type)===interaction.input);
     return observed?[]:[{interaction:index,device:session.device,input:interaction.input}];
    })):undefined;
-  const data={idea:input.childIntent,base,...(verifiedBase?{verifiedBase}:{}),gameDesignPreflight:preflight.brief,presentationBrief:presentationBrief(input),productionPlan:plan||null,
+  const data={...roleContract(input),idea:input.childIntent,base,...(verifiedBase?{verifiedBase}:{}),gameDesignPreflight:preflight.brief,presentationBrief:presentationBrief(input),productionPlan:plan||null,
    approvedAssetMetadata:assets?.assets.map(({data,...metadata})=>metadata)||[],feedback:diagnostics?.slice(0,1500)||null,
    previousPlayEvidence:evidence?{...playEvidenceForProvider(evidence,premium),...(missingChangedInputReceipts?{missingChangedInputReceipts}:{})}:null};
   const legacyInstructions=legacy?'\nThis is a verified saved legacy-v1 revision. Preserve generated-module-v1 and use only the legacy contract.':'';
   const premiumV2=premium&&!legacy;
-  const extraInstructions=premiumV2?premiumConstructionInstructions+(previous?premiumRepairInstructions:''):'';
+  const extraInstructions=(premiumV2?premiumConstructionInstructions+(previous?premiumRepairInstructions:''):'')+(input.artRoles?slotInstructions:'');
   const sourceSchema=premiumV2?premiumGameSchema:gameSchema;
   const companionSchema=premiumV2?premiumCompanionSchema:companionGameSchema;
   const gameRequest:StructuredRequest={stage,instructions:generationInstructionsForForm(preflight.instructionsMode!=='rule-driven',false,premiumV2)+legacyInstructions+extraInstructions,
@@ -234,7 +242,7 @@ export class OpenAIResponsesAgent implements AgentAdapter {
    }
    gameRequest.images=selected;
   }
-  const companion=isGeneratedGame(original)?original.creationManifest:undefined;
+  const companion=providerCompanion(original);
   let sourceRequest:StructuredRequest={...gameRequest,schema:companionSchema,
    instructions:generationInstructionsForForm(preflight.instructionsMode!=='rule-driven',true,premiumV2)+legacyInstructions+extraInstructions,
    data:{...data,base:companion?{...base,creationManifest:companion}:base}};
@@ -248,7 +256,7 @@ export class OpenAIResponsesAgent implements AgentAdapter {
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['kind','title','instructions','source','controls','playthrough','creationManifest'].includes(k)))throw Error('GENERATED_ARTIFACT_REJECTED');
   if(raw.kind!==(legacy?'generated-module-v1':'generated-module-v2'))throw Error('GENERATED_KIND_CHANGED');
   if(!legacy&&!raw.playthrough)throw Error('PLAYTHROUGH_REQUIRED');
-  const game=validateGenerated({...raw,...(plan?{productionPlan:plan}:{}),...(assets?{assets}:{})});
+  const game=validateGenerated({...raw,...(input.artRoles?{artRoles:input.artRoles}:{}),...(plan?{productionPlan:plan}:{}),...(assets?{assets}:{})});
   return {candidate:{format:'generated-source-v1',game} as CandidateArtifact,usageUnits:used};
  }
  review(input:AgentInput,game:GeneratedGame,evidenceValue:GameQualityEvidence){
@@ -262,9 +270,9 @@ export class OpenAIResponsesAgent implements AgentAdapter {
   const plan=game.productionPlan?assertProductionPlanBinding(game.productionPlan,input,premium):undefined;
   if(premium&&!plan)throw Error('PRODUCTION_PLAN_BINDING_MISMATCH');
   const base=input.baseRevision.game;
-  const result=await this.structured(input,{stage:'review',instructions:qualityReviewInstructions+(premium?premiumReviewInstructions:''),
+  const result=await this.structured(input,{stage:'review',instructions:qualityReviewInstructions+(premium?premiumReviewInstructions:'')+(input.artRoles?' The role-bound artwork appears as neutral patterned tiles in captures. Judge use of each named role and gameplay without inferring what the original looks like.':''),
    schema:premium?premiumQualityReviewSchema:qualityReviewSchema,name:'family_game_quality',outputTokens:premium?undefined:2000,
-   data:{originalChildRequest:input.childIntent,presentationBrief:presentationBrief(input),productionPlan:plan||null,
+   data:{...roleContract(input),originalChildRequest:input.childIntent,presentationBrief:presentationBrief(input),productionPlan:plan||null,
     verifiedBase:isGeneratedGame(base)?{title:base.title,instructions:base.instructions,productionPlan:base.productionPlan||null}:input.baseRevision.config||null,
     candidate:{title:game.title,instructions:game.instructions,controls:game.controls,visualStyle:game.assets?.style||null},
     evidence:{...evidence,...playEvidenceForProvider(evidence,premium)}},images:evidence.captures},meter);

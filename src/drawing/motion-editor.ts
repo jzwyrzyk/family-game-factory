@@ -30,15 +30,18 @@ export async function editMotionPath(owner: string, source: Drawing, rigId: stri
   }]);
   if (steps?.create || (assembly.motion && 'stops' in assembly.motion)) {
     const stored = assembly.motion && 'stops' in assembly.motion ? assembly.motion : undefined;
-    editRelativeSteps(resolved.image,source.name,stored,sameView,async motion => {
-      const result = await saveRig(owner,{...assembly,motion,revision:parent ? assembly.revision + 1 : 1},
-        parent?.id ?? null,sameView);
-      if (sameView()) await onSaved(result);
-    },steps?.editParts ?? (()=>{}), async motion=>{
+    const withSteps=(motion:typeof stored)=>{
       const next={...assembly};
       if(motion)next.motion=motion;else delete next.motion;
-      await saveDrawingDraft(owner,next,parent?.id ?? null,sameView);
-    });
+      return next;
+    };
+    editRelativeSteps(resolved.image,source.name,stored,sameView,async (motion,active) => {
+      const result = await saveRig(owner,{...assembly,motion,revision:parent ? assembly.revision + 1 : 1},
+        parent?.id ?? null,active);
+      if (active()) await onSaved(result);
+    },steps?.editParts ?? (()=>{}), async (motion,active)=>{
+      await saveDrawingDraft(owner,withSteps(motion),parent?.id ?? null,active);
+    },motion=>({owner,assembly:withSteps(motion),parentId:parent?.id??null}));
     return;
   }
   const prior = assembly.motion && !('move' in assembly.motion) && !('stops' in assembly.motion) ? assembly.motion : undefined;
@@ -176,7 +179,11 @@ export async function editMotionPath(owner: string, source: Drawing, rigId: stri
     } finally { busy=false; if(alive()) controls(); }
   };
   const requestClose = () => {
-    if (!busy && (saved || !changed() || confirm('Leave this path without saving?'))) dialog.close();
+    if (busy) {
+      if(confirm('Leave while your path is saving? Check My Art before saving again.'))dialog.close();
+      return;
+    }
+    if (saved || !changed() || confirm('Leave this path without saving?')) dialog.close();
   };
   close.onclick=requestClose;
   dialog.oncancel=event=>{event.preventDefault();requestClose();};

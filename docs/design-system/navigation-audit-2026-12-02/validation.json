@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "recordedAtUtc": "2026-12-02T22:08:08.363Z",
+  "sourceSha": "4db5dbe5347089fab716d08341765c7e79b2ba12",
+  "scope": "Audit and navigation declaration tooling on an uncommitted candidate based on this application source. Application runtime files are unchanged.",
+  "disposition": "Coverage complete; functional/navigation acceptance remains blocked by recorded gaps and unexercised conditions.",
+  "inventory": {
+    "path": "docs/design-system/navigation-inventory.json",
+    "records": 175,
+    "coveredDomPages": 16,
+    "coveredReviewActions": 107,
+    "coveredStaticBetaDocuments": 1,
+    "coveredGeneratedBetaRoutes": 14,
+    "statuses": {
+      "source-reviewed": 84,
+      "live-checked": 12,
+      "gap": 38,
+      "blocked": 41
+    },
+    "interpretation": "Records overlap in scope. Gap records are not distinct bugs, and live-checked host records do not imply all their conditional states passed. The main audit names 20 application finding/risk groups; TOOL-01 is separate."
+  },
+  "checks": [
+    {
+      "command": "npm run build",
+      "stage": "Earlier baseline verification in this same audit, executed by the primary audit agent.",
+      "result": "passed",
+      "details": [
+        "TypeScript no-emit check and Vite production build succeeded.",
+        "Vite reported 350 modules."
+      ],
+      "evidenceLimit": "Result supplied from the same-session tool observation; a standalone raw build log was not preserved. This is not a deployed acceptance or paid-provider check."
+    },
+    {
+      "command": "npm run review:coverage",
+      "result": "passed",
+      "exitCode": 0,
+      "outputExcerpt": [
+        "PASS coverage: 16 discovered page IDs, 16 manifest pages; 55 intermediate states.",
+        "Navigation inventory: COVERAGE COMPLETE",
+        "175 records; pages 16/16; review actions 107/107; beta documents 1/1; generated beta routes 14/14.",
+        "KNOWN GAPS: 38; BLOCKED: 41; source-reviewed: 84; live-checked: 12.",
+        "ℹ tests 20",
+        "ℹ pass 20",
+        "ℹ fail 0"
+      ],
+      "scope": "Existing static UI coverage plus inventory declarations and the pure checker tests. No application/browser navigation was executed."
+    },
+    {
+      "command": "npm run navigation:test",
+      "result": "passed",
+      "exitCode": 0,
+      "tests": 20,
+      "passed": 20,
+      "failed": 0,
+      "details": "Includes exact DOM key/kind/source binding, missing page/action/static document/generated route, invalid schema/source, and strict unresolved-finding rejection. The same 20 tests also passed inside review:coverage."
+    },
+    {
+      "command": "npm run navigation:strict",
+      "result": "rejected-as-expected",
+      "expectedExitCode": 1,
+      "exitCode": 1,
+      "outputExcerpt": [
+        "Navigation inventory: COVERAGE COMPLETE (strict)",
+        "175 records; pages 16/16; review actions 107/107; beta documents 1/1; generated beta routes 14/14.",
+        "STRICT INVENTORY CHECK: BLOCKED.",
+        "KNOWN GAPS: 38; BLOCKED: 41; source-reviewed: 84; live-checked: 12."
+      ],
+      "unresolvedRecords": 79,
+      "scope": "Correctly rejects 38 gap and 41 blocked records. Strict readiness did not pass."
+    },
+    {
+      "command": "node scripts/ci/suites.mjs",
+      "result": "passed",
+      "exitCode": 0,
+      "assignedCommands": {
+        "notifications": 2,
+        "browser": 50,
+        "learning": 13,
+        "creative": 88
+      },
+      "scope": "Existing command assignment remains complete at 153 leaves. This does not execute those regression commands."
+    },
+    {
+      "command": "npm run check:changed -- --plan",
+      "result": "plan-produced",
+      "exitCode": 0,
+      "mode": "plan-only",
+      "selectedChecks": [
+        "npm run test:ci",
+        "npm run test:docs",
+        "npm run test",
+        "npm run docs:check"
+      ],
+      "scope": "Broader regression selected for shared/unclassified changes. The plan was inspected; the full browser-containing regression was not launched."
+    },
+    {
+      "command": "npm run docs:check",
+      "result": "passed",
+      "exitCode": 0,
+      "errors": 0,
+      "reviewReminders": 0,
+      "registeredDocumentsChecked": 182,
+      "scope": "Source fingerprints, explicit documentation reviews and local file links. Does not establish semantic completeness, deployment or owner acceptance."
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "exitCode": 0,
+      "scope": "Tracked diff whitespace check; this is not a functional test."
+    }
+  ],
+  "localBrowserAttempts": [
+    {
+      "command": "node tests/navigation-shell.cjs",
+      "environment": "CHROMIUM_PATH selected the installed Chromium executable after the absent system wrapper was detected.",
+      "result": "blocked-at-browser-launch",
+      "sanitizedDiagnostic": [
+        "browserType.launch: Target page, context or browser has been closed",
+        "FATAL:chrome/browser/process_singleton_posix.cc:292: socket() failed: Operation not permitted (1)",
+        "tests/navigation-shell.cjs:209:30"
+      ],
+      "assertionsExecuted": false
+    },
+    {
+      "command": "node tests/navigation-continuity.cjs",
+      "environment": "CHROMIUM_PATH selected the installed Chromium executable after the absent system wrapper was detected.",
+      "result": "blocked-at-browser-launch",
+      "sanitizedDiagnostic": [
+        "browserType.launch: Target page, context or browser has been closed",
+        "FATAL:chrome/browser/process_singleton_posix.cc:292: socket() failed: Operation not permitted (1)",
+        "tests/navigation-continuity.cjs:329:26"
+      ],
+      "assertionsExecuted": false
+    }
+  ],
+  "localBrowserLimit": "The preserved same-session log excerpts show launch failures, not application assertion failures. Automatic approval review rejected extra sandbox permissions. No bypass or further local launch is claimed.",
+  "liveBrowserEvidence": {
+    "reference": "docs/design-system/navigation-audit-2026-12-02/live-observations.json",
+    "method": "Direct UI actions in the authenticated cloud Chromium browser, recorded separately from automated tests.",
+    "visibleReleaseMarker": "4db5dbe53470",
+    "observations": 19,
+    "normalDomContainersOpened": 16,
+    "confirmedFailure": "LIVE-05 / N-01: browser Back departed the application; Forward reloaded Home rather than the internal destination.",
+    "limitations": "Trusted-family/parent/operator operations, injected storage/network failures, all grade/skill variants, native fullscreen, physical devices and paid-provider operations remain outside these normal-path checks."
+  },
+  "changesNotPerformed": [
+    "Application navigation repairs",
+    "Merge",
+    "Deployment",
+    "Provider activation",
+    "Branch-rule or permission changes"
+  ],
+  "evidenceBoundary": "Passing declaration checks, build checks or documentation checks does not turn known gaps into functional passes. Local browser launch blocks and live normal-path observations are reported separately."
+}

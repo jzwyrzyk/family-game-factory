@@ -230,3 +230,23 @@ test('malformed runtime review context cannot inject axes, findings or free-form
  }
  assert.equal(accessorRead,false);
 });
+
+test('planning, construction and repair receive named slots without any private binding metadata',async()=>{
+ const requests:any[]=[];
+ const agent=new OpenAIResponsesAgent(approval,()=> 'synthetic-test-key',(async(_url,init)=>{
+  const payload=JSON.parse(String(init?.body));requests.push(payload);
+  return fixtureProviderResponse(payload.text.format.name==='family_game_plan'?fixturePlanProposal(payload):fixtureModuleReply(stickerLaunchFixture),200,500);
+ }) as typeof fetch);
+ const request:AgentInput={...input(),artRoles:['player','vehicle']};
+ const result=await agent.generate(request),game=result.candidate.game as GeneratedGame;
+ assert.deepEqual(game.artRoles,request.artRoles);await agent.repair(request,game,'GAME_RUNTIME_FAILED');
+ for(const body of requests){
+  const data=JSON.parse(body.input);
+  assert.deepEqual(data.originalArtworkSlots,[{role:'player',assetId:'slot_player'},{role:'vehicle',assetId:'slot_vehicle'}]);
+  assert.doesNotMatch(JSON.stringify(data.originalArtworkSlots),/sha256|owner|drawingId|data:|base64|name:/i);
+  assert.equal(body.store,false);
+ }
+ const before=requests.length;
+ await assert.rejects(agent.generate({...request,artRoles:[{role:'player',drawingId:'private-synthetic-fixture'}] as any}),/INVALID_ART_ROLES/);
+ assert.equal(requests.length,before,'invalid metadata fails before transport');
+});

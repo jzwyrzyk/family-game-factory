@@ -24,7 +24,7 @@ export function backupGuide(progress:Record<string,any>,options:{origin:string;a
   'What this copy covers',
   'Saved records available in this browser and the selected workspace at the copy date. It does not include another browser, device, family or private adult workspace.',
   snapshot?'The complete JSON file keeps original picture bytes, picture fingerprints, movement versions, drafts, saved game sources, notebooks, profiles and progress together. This guide is an index of those records.':'The progress JSON file includes saved profiles, learning progress and the available local game, notebook, scene, observation, gem and GEM Pal records. It does not include the separate original artwork database or prepared player libraries.',
-  'Online account records, guardian checks, support requests, server logs, approved cloud copies and server-only workshop originals are separate. Use the family data request and approved recovery tools for those records.',
+  snapshot?.workshop?`Workshop originals are stored in the approved family workshop copy ${snapshot.workshop.pointId}, fingerprint ${snapshot.workshop.checksum}. A grown-up must restore this linked copy from the family workspace to recover playable versions. The JSON contains the reference. Keep both copies available.`:'Online account records, guardian checks, support requests, server logs, approved cloud copies and server-only workshop originals are separate. Use the family data request and approved recovery tools for those records.',
   'No online or all-device completeness is claimed. This copy does not delete anything. A downloaded copy is no longer protected by Parent Mode; keep it somewhere private.',
   '',
   'Record checks',

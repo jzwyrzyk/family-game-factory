@@ -1,8 +1,14 @@
+import {installPageHistory, type HistoryPage} from '../design-system/interactions/page-history';
 import {gameArtReview} from '../game-art/review-mode';
 import {chooseGameArtwork} from './game-art-picker';
 import {loadDrawnCar} from '../drawing/rally';
 import {artChoice} from '../creation/private-art';
-import {artBuildHold,emptyArtPlan,roleLabels,selectGameArt,saveArtTest} from '../game-art/bindings';
+import {artEdition,captureArtEdition} from '../game-art/edition';
+import {validateArtRoles} from '../game-art/roles';
+import {resolveGamePictures} from '../game-art/resolve';
+import {connectGameArt} from '../game-art/connected';
+import {adultRequestSession} from '../adult-pilot/session';
+import {artBuildHold,emptyArtPlan,roleLabels,selectGameArt,saveArtTest,type GameArtPin} from '../game-art/bindings';
 import {renderArtPlan} from '../game-art/plan-view';
 import {hostArtworkPath} from '../design-system/artwork';
 import { createCollectionHeader as createPageHeader } from '../design-system/templates/collection';
@@ -20,6 +26,8 @@ import {builderJourney, gemStage, GEM_STAGE_LABELS, type GemStage} from '../bran
 import {installGemJourney, createJourneyGem, createJourneyRankThumbnail} from '../brand/journey';
 import {createMakerIdentity} from '../brand/maker-identity';
 import {installStudioNavigation} from './navigation';
+import {createAction} from '../design-system/components/action';
+import {saveDownload} from '../parent/family-service';
 import {iconMarkup, createIcon, setIconLabel, type IconName} from '../brand/icons';
 import {PREMADE_GAMES,ORIGINAL_GAMES,isRetiredStarter} from './catalogue';
 import {installStudioVoice} from './voice';
@@ -99,7 +107,7 @@ export async function installStudio(){
   const notice=el('div','notice studio-legacy-return');
   const link=el('a','btn secondary','Open current Jems') as HTMLAnchorElement;
   link.id='jemsCurrentExperience';link.href=currentUrl.href;
-  notice.append(link);document.querySelector('main')!.prepend(notice);return;
+  notice.append(link);document.querySelector('main')!.prepend(notice);(window as any).FG?.app?.installArcadeHistory();return;
  }
  const FG=(window as any).FG;
  if(!FG?.app||!FG?.store)return;
@@ -108,7 +116,11 @@ export async function installStudio(){
  const young=()=>isEarlyGrade(FG.store.current().grade)&&!hasParentGuidance(String(FG.store.current().id));
  let guidanceEpoch=0;
  const creationAction=()=>{const captured=String(FG.store.current().id),generation=guidanceEpoch;return()=>String(FG.store.current().id)===captured&&generation===guidanceEpoch&&!young();};
- const handOff=createEarlyHandoff(async ()=>(await openParent(true)),async ()=>(await home()),()=>creation.open(),()=>pals.state,()=>String(FG.store.current().id));
+ const handOff=createEarlyHandoff(async ()=>{
+   const family=document.documentElement.dataset.privateBeta==='true';
+   await openParent(!family);
+   if(family)FG.parentDashboard?.openTab('settings');
+ },home,()=>creation.open(),()=>pals.state,()=>String(FG.store.current().id));
  let notebook:NotebookWorkspace,notebookOwner=String(FG.store.current().id),notebookReady:Promise<void>=Promise.resolve();
  try{notebook=await NotebookWorkspace.open(profileStorage(localStorage),()=>String(FG.store.current().id),notifyRewardSourceSaved);}catch(error){
   const warning=el('p','notice',String((error as Error).message));$('page-home').prepend(warning);return;
@@ -126,6 +138,7 @@ export async function installStudio(){
  const retryBlocks=new Map<string,{jobId:string;reason:string}>();
  // Unacknowledged initial requests live in the notebook, so reload/profile
  // changes cannot discard their identity or authorize a second paid build.
+ let disconnectArt:(()=>void)|undefined;
  let iframe:HTMLIFrameElement|null=null, previewChannel='',previewArtifact='',previewOwner='';
  let previewLearning:ReturnType<typeof attachPreviewLearning>|null=null;
  let configReady=false, route:'library'|'studio'|'journey'|'rewards'|'pals'|'notifications'|'other'='library', draftTimer:ReturnType<typeof setTimeout>|undefined;
@@ -412,12 +425,14 @@ export async function installStudio(){
   // A blocked IndexedDB upgrade cannot hold the whole Studio at startup.
   // Unknown or unreadable art conservatively keeps the ordinary home available.
   let timer:ReturnType<typeof setTimeout>;
-  const timeout=new Promise<boolean>(resolve=>{timer=setTimeout(()=>resolve(true),1500);});
+  const timeout=new Promise<void>(resolve=>{timer=setTimeout(resolve,1500);});
   const scenes=(async()=>{const store=await CreationWorkspace.open(profileStorage(localStorage),owner);try{return (await store.page(capturedOwner,null,1)).items.length>0;}finally{store.close();}})().catch(()=>true);
-  state.pending=Promise.race([Promise.all([drawingPage(capturedOwner,{limit:1}).then(page=>page.items.length>0,()=>true),scenes]).then(values=>values.some(Boolean)),timeout]).then(hasArt=>{
-   clearTimeout(timer);
+  // At the deadline the ordinary library is usable. A slow successful read
+  // still resolves first-visit status if the child has not moved on.
+  const checked=Promise.all([drawingPage(capturedOwner,{limit:1}).then(page=>page.items.length>0,()=>true),scenes]).then(values=>{
+   const hasArt=values.some(Boolean);
    if(welcomeArt!==state||owner()!==capturedOwner)return;
-   state.hasArt=hasArt;state.pending=null;library.setAttribute('aria-busy','false');
+   state.hasArt=hasArt;library.setAttribute('aria-busy','false');
    if(route!=='library')return;
    const focused=document.activeElement,homeTitle=$('studioLibraryTitle'),welcomeTitle=$('studioWelcomeTitle');
    // A read may finish after the child has chosen an action. Never replace that
@@ -432,6 +447,10 @@ export async function installStudio(){
     if(focused===homeTitle&&!welcome.element.hidden)focusView(welcomeTitle);
     else if(focused===welcomeTitle&&welcome.element.hidden)focusView(homeTitle);
    });
+  });
+  state.pending=Promise.race([checked,timeout]).finally(()=>{
+   clearTimeout(timer);state.pending=null;
+   if(welcomeArt===state)library.setAttribute('aria-busy','false');
   });
   return state.pending;
  }
@@ -505,7 +524,7 @@ export async function installStudio(){
   },180);
  });
  async function openRewards(){
-  if(guardMath())return;stopSpeech();(await flushDraft());(await FG.creation?.flush());hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('home');
+  if(guardMath())return;stopSpeech();(await flushDraft());await prepareSceneExit();hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('home');
   document.querySelectorAll('main > .page').forEach(p=>p.classList.add('hidden'));
   route='rewards';globalStatus.textContent='';renderRewards();rewardsPage.show();
   setActiveNav('studioNavRewards');
@@ -571,7 +590,7 @@ export async function installStudio(){
  }
  async function openNotifications(){
   if(guardMath())return;
-  stopSpeech();(await flushDraft());(await FG.creation?.flush());
+  stopSpeech();(await flushDraft());await prepareSceneExit();
   const items=notificationItems(),unread=items.filter(item=>item.unread);
   // A refused metadata save must not strand the child away from unsaved work.
   if(unread.length)(await notebook.acknowledgeNotifications(owner(),unread));
@@ -753,7 +772,7 @@ export async function installStudio(){
  }
  function hideJourney(){journey.closeCharacterPicker(false);journey.element.hidden=true;journey.element.classList.add('hidden');}
  async function openJourney(choose=false){
-  if(guardMath())return;stopSpeech();(await flushDraft());(await FG.creation?.flush());$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('home');
+  if(guardMath())return;stopSpeech();(await flushDraft());await prepareSceneExit();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('home');
   document.querySelectorAll('main > .page').forEach(p=>p.classList.add('hidden'));
   journey.element.hidden=false;journey.element.classList.remove('hidden');route='journey';globalStatus.textContent='';renderJourney();
   setActiveNav('studioNavJourney');
@@ -807,6 +826,7 @@ export async function installStudio(){
   };
   artPlanBox.parentElement!.dataset.artGame=[s.owner,s.id,epoch,guidanceEpoch].join('/');
   renderArtPlan(artPlanBox,s.gameArt,{
+   connected:canBuildPictures(s),
    remove:role=>act(async()=>{if(!live())return;await notebook.update(s.id,s.owner,x=>{if(live()&&x.gameArt)x.gameArt.pins=x.gameArt.pins.filter(p=>p.role!==role);});render();}),
    sample:faster=>act(async()=>{
     if(!gameArtReview||!live())return;
@@ -822,6 +842,10 @@ export async function installStudio(){
    play:id=>act(()=>play(id)),
   });
  }
+ function canBuildPictures(s:StudioSession){
+  return remote.gameArtSlots===true&&(document.documentElement.dataset.privateBeta==='true'||
+   adultRequestSession(remote.apiBaseUrl!)?.profileId===s.owner);
+ }
  function refreshBuildAction(){
   if(!activeId)return;
   const s=current(),creating=s.game==='new'&&!s.projectId&&!s.remoteId&&!s.candidate;
@@ -830,7 +854,7 @@ export async function installStudio(){
   const pending=sending.has(s.id)||saving,uncertain=unknownJobs.has(s.id)||Boolean(s.pendingSubmission)||needsReadyRecovery(s);
   $<HTMLButtonElement>('studioSend').hidden=false;
   $<HTMLButtonElement>('studioSend').disabled=pending||!reflecting&&uncertain||creating&&(busy(s)||!readiness?.ready&&!draftCanReview)||!!coaching?.busy();
-  if(s.gameArt?.pins.length&&!reflecting)$<HTMLButtonElement>('studioSend').disabled=true;
+  if(s.gameArt?.pins.length&&!canBuildPictures(s)&&!reflecting)$<HTMLButtonElement>('studioSend').disabled=true;
   const hasIdea=s.messages.some(message=>message.role==='child');
   const reconnect=['limited','unavailable','sign-in'].includes(coachConnection);
   buildReason.textContent=creating?(pending?'Getting your build ready…':s.pendingSubmission?'The workshop has not confirmed this request. Your idea is safe.':uncertain?'Check your last build before starting another.':busy(s)?'Your game is already building.':readiness?.ready?'Your game idea is ready!':
@@ -838,7 +862,7 @@ export async function installStudio(){
    reconnect?'Chat needs to reconnect to check your idea.':readiness?.reason||'Let’s check your idea together.') : '';
   checkIdea.hidden=!creating||pending||busy(s)||uncertain||!!readiness?.ready||!coaching?.canReassess();
   setIconLabel(checkIdea,'retry',reconnect?'Reconnect chat':'Check my idea');
-  buildGuidance.hidden=!creating||!!s.gameArt?.pins.length||(!buildReason.textContent&&checkIdea.hidden);
+  buildGuidance.hidden=!creating||!!s.gameArt?.pins.length&&!canBuildPictures(s)||(!buildReason.textContent&&checkIdea.hidden);
  }
  const activeActions=new Set<Promise<void>>();let actionGeneration=0;
  function act(action:()=>void|Promise<void>){const actor=owner(),generation=++actionGeneration;try{const result=action();const pending=Promise.resolve(result).catch(error=>{if(owner()===actor&&generation===actionGeneration)status((error as Error).message,true);}).finally(()=>activeActions.delete(pending));activeActions.add(pending);}catch(error){if(owner()===actor&&generation===actionGeneration)status((error as Error).message,true);}}
@@ -855,13 +879,66 @@ export async function installStudio(){
    if(role==='child'&&s.game==='new')render();
   }
  }
- let draftWrites=0;
- function draftPending(){if(draftWrites)return true;if(!activeId)return false;try{return current().draft!==$<HTMLTextAreaElement>('studioPrompt').value;}catch{return true;}}
+ let draftGeneration=0;
+ const draftWrites=new Set<symbol>();
+ const recovery=el('section','studio-draft-recovery');
+ recovery.id='studioDraftRecovery';recovery.hidden=true;recovery.setAttribute('aria-labelledby','studioRecoveryTitle');
+ const recoveryTitle=el('h2','','Keep your words');recoveryTitle.id='studioRecoveryTitle';
+ const recoveryMessage=el('p');recoveryMessage.setAttribute('role','status');
+ const retryDraft=createAction({label:'Try saving again',variant:'primary',onPress:()=>act(async()=>{
+  const input=$<HTMLTextAreaElement>('studioPrompt');await flushDraft();if(!recovery.hidden)return;focusView(input);
+ })});
+ const downloadDraft=createAction({label:'Download my words',onPress:()=>{
+  if(route!=='studio'||!activeId||recovery.hidden)return;
+  const fields=[...page.querySelectorAll<HTMLTextAreaElement|HTMLInputElement>('#studioPrompt, #designPrediction, #coachFriction, #designPlan textarea')];
+  for(const card of page.querySelectorAll<HTMLElement>('.experiment-card')){
+   const note=card.querySelector('textarea');
+   if(card.dataset.owner===owner()&&card.dataset.project===activeId&&note)fields.push(note);
+  }
+  const words=fields.filter(field=>field.value.length).map(field=>[(field.labels?.[0]?.textContent||field.getAttribute('aria-label')||'My words').trim(),field.value].join('\n'));
+  saveDownload('jems-studio-words.txt',words.join('\n\n'),'text/plain;charset=utf-8');
+ }});
+ const leaveDraft=createAction({label:'Leave for My Games',variant:'quiet',onPress:()=>{
+  if(route!=='studio'||!activeId||recovery.hidden||guardMath())return;
+  if(!confirm('Leave for My Games? Unsaved words may be lost. Choose Cancel to stay and download them first.'))return;
+  ++draftGeneration;draftWrites.clear();clearTimeout(draftTimer);coaching?.reset();stopSpeech();
+  activeId=null;$<HTMLTextAreaElement>('studioPrompt').value='';recovery.hidden=true;showLibrary();
+ }});
+ recovery.append(recoveryTitle,recoveryMessage,retryDraft,downloadDraft,leaveDraft);
+ page.querySelector('.studio-heading')!.after(recovery);
+ const savedStorageLabel=(s:StudioSession)=>s.remoteId||s.candidate?.remoteId?'Private family game · local conversation':'Saved on this device';
+ function draftPending(){if(!activeId)return false;if(draftWrites.size)return true;try{return current().draft!==$<HTMLTextAreaElement>('studioPrompt').value||!!coaching?.hasUnsavedDrafts();}catch{return true;}}
  async function flushDraft(){
-  clearTimeout(draftTimer);await notebookReady;await compoundTail.catch(()=>{});await notebook.whenIdle();if(!activeId)return;const s=current(),text=$<HTMLTextAreaElement>('studioPrompt').value,at=epoch;draftWrites++;
-  try{await coaching?.flushDrafts();if(s.draft!==text)await notebook.update(s.id,s.owner,x=>{x.draft=text;});if(sameView(s,at)&&$<HTMLTextAreaElement>('studioPrompt').value===text)$('studioDraftStatus').textContent='Saved on this device';}
-  catch(error){if(sameView(s,at)){$('studioDraftStatus').textContent='Could not save. Keep this page open.';$('studioStorage').textContent='Could not save — keep this page open';}throw error;}
-  finally{draftWrites--;}
+  clearTimeout(draftTimer);
+  if(!activeId){await notebookReady;return;}
+  const id=activeId,actor=owner(),generation=draftGeneration,book=notebook;
+  const input=$<HTMLTextAreaElement>('studioPrompt'),text=input.value;
+  const currentDraft=()=>generation===draftGeneration&&id===activeId&&actor===owner()&&book===notebook;
+  const check=()=>{if(!currentDraft()||input.value!==text)throw Error('Your idea changed while saving. Try again.');};
+  const token=Symbol();draftWrites.add(token);
+  let deadline:ReturnType<typeof setTimeout>|undefined,timedOut=false;
+  async function save(){
+   await notebookReady;await compoundTail.catch(()=>{});await book.whenIdle();check();
+   await coaching?.flushDrafts(check);check();
+   if(book.get(id,actor).draft!==text)await book.update(id,actor,x=>{check();x.draft=text;});
+   check();
+  }
+  try{
+   await Promise.race([save(),new Promise<never>((_,reject)=>{deadline=setTimeout(()=>{
+    timedOut=true;reject(Error('Saving is taking too long.'));
+   },8000);})]);
+   if(currentDraft()){
+    if(!recovery.hidden)$('studioStorage').textContent=savedStorageLabel(book.get(id,actor));
+    recovery.hidden=true;$('studioDraftStatus').textContent='Saved on this device';
+   }
+  }catch(error){
+   if(currentDraft()&&route==='studio'&&input.value===text){
+    const message=timedOut?'Saving is taking longer than usual.':'Could not save your words.';
+    recoveryMessage.textContent=message+' You can download a copy to this device.';
+    recovery.hidden=false;$('studioDraftStatus').textContent=message;$('studioStorage').textContent=message;
+   }
+   throw error;
+  }finally{clearTimeout(deadline);draftWrites.delete(token);}
  }
  function refreshWorkspaceActions(){
   const keeping=!$('studioKeep').hidden;
@@ -895,10 +972,10 @@ export async function installStudio(){
   setActiveNav(activeId&&current().game==='new'?'studioNavCreate':'studioNavHome');globalStatus.textContent='';
  }
  function clearPausedPreview(){pausedPreview.hidden=true;pausedPreview.replaceChildren();}
- function capturePausedPreview(){
+ function showPausedPreview(captureFrame:boolean){
   clearPausedPreview();const name=$('studioTitle').textContent||'Your game',scene=el('div','studio-paused-scene'),caption=el('div','studio-paused-caption');
   // Copy pixels once, before unmount. No game instance, animation, URL or storage is retained.
-  const mount=$('game-mount'),source=mount.querySelector('canvas')||Array.from(mount.children).map(child=>child.shadowRoot?.querySelector('canvas')).find(Boolean);
+  const mount=$('game-mount'),source=captureFrame&&(mount.querySelector('canvas')||Array.from(mount.children).map(child=>child.shadowRoot?.querySelector('canvas')).find(Boolean));
   if(source&&source.width>0&&source.height>0)try{
    const frame=document.createElement('canvas'),scale=Math.min(1,960/source.width,600/source.height);
    frame.width=Math.max(1,Math.round(source.width*scale));frame.height=Math.max(1,Math.round(source.height*scale));
@@ -914,9 +991,14 @@ export async function installStudio(){
   pausedPreview.append(scene,caption);pausedPreview.hidden=false;
  }
  function disposeGame(keepScene=false){
+  disconnectArt?.();disconnectArt=undefined;
+  if(!window.dispatchEvent(new Event('factory-before-navigation',{cancelable:true})))throw Error('Your work is still open. Choose how to save it before leaving.');
+  unmountGame(keepScene);
+ }
+ function unmountGame(keepScene=false){
   playView.leave();
   if(!keepScene)waitProject=null;
-  if(keepScene&&(mounted||iframe))capturePausedPreview();else clearPausedPreview();
+  if(keepScene&&(mounted||iframe))showPausedPreview(true);else clearPausedPreview();
   if(!keepScene){pausedForTools=false;$('studioHelpPanel').hidden=true;}
   ++epoch;previewLearning?.dispose();previewLearning=null;FG.learning.dispose();iframe?.remove();iframe=null;previewChannel='';previewArtifact='';previewOwner='';
   // The original host cleans listeners, timers, audio and pending math callbacks.
@@ -957,7 +1039,7 @@ export async function installStudio(){
    catch(error){globalStatus.textContent=(error as Error).message;}
  }
  async function openPractice(subject?:'math'|'language'){
-  if(guardMath())return;stopSpeech();(await flushDraft());(await FG.creation?.flush());
+  if(guardMath())return;stopSpeech();(await flushDraft());await prepareSceneExit();
   refreshLearningChoice();hideJourney();disposeGame();FG.app.page('lab');
   // Optional Practice uses a local choice at the parent's existing grade.
   if(subject)FG.app.choosePracticeSubject(subject);
@@ -1122,15 +1204,20 @@ export async function installStudio(){
    (ORIGINAL_GAMES.includes(game)?originalGames:starters).append(b);
   });installQualityCards();updateCreationNote();refreshWelcome();
  }
- async function home(){if(document.body.classList.contains('creation-open'))welcomeArt=null;stopSpeech();(await flushDraft());handoff.close();closeJourneyMap();hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('home');document.querySelectorAll('main > .page').forEach(p=>p.classList.add('hidden'));library.classList.remove('hidden');route='library';renderLibrary();setActiveNav('studioNavHome');window.scrollTo(0,0);focusView(welcome.element.hidden?$('studioLibraryTitle'):$('studioWelcomeTitle'));}
+ async function home(){if(document.body.classList.contains('creation-open'))welcomeArt=null;stopSpeech();await flushDraft();showLibrary();}
+ function showLibrary(){handoff.close();closeJourneyMap();hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('home');document.querySelectorAll('main > .page').forEach(p=>p.classList.add('hidden'));library.classList.remove('hidden');route='library';renderLibrary();setActiveNav('studioNavHome');window.scrollTo(0,0);focusView(welcome.element.hidden?$('studioLibraryTitle'):$('studioWelcomeTitle'));}
+ async function prepareSceneExit(){
+  if(FG.creation && !await FG.creation.readyToLeave())throw Error('Your scene is still open.');
+ }
  async function homeFromNavigation(){
+  await prepareSceneExit();
   // The first invitation has no competing Explore action. After choosing a
   // character, an intentional Home action can still open the ordinary library.
   if(route==='library'&&!welcome.element.hidden&&notebook.avatar(owner()))(await notebook.dismissWelcome(owner()));
   (await home());
  }
  async function openSavedIdeas(){
-  if(guardMath())return;stopSpeech();(await flushDraft());(await FG.creation?.flush());hideJourney();
+  if(guardMath())return;stopSpeech();(await flushDraft());await prepareSceneExit();hideJourney();
   $<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('creations');route='other';
   document.body.classList.remove('studio-designing');setActiveNav('studioNavHome');focusView(collectionTitle);
  }
@@ -1150,7 +1237,7 @@ export async function installStudio(){
   if(!creationPage||creationPage.classList.contains('hidden'))return true;
   // Save the scene before changing Studio selection. The normal page event
   // stops its player, recording and checkpoint clock; hiding DOM alone cannot.
-  (await creation.flush());FG.app.page('home');return true;
+  if(!await creation.readyToLeave())return false;FG.app.page('home');return true;
  }
  async function newIdea(){
   const authorized=creationAction();if(!(await leaveCreationForStudio()))return;if(!authorized()){if(young())handOff();return;}await flushDraft();if(!authorized())return;
@@ -1166,7 +1253,21 @@ export async function installStudio(){
   stopSpeech();handoff.close();moreChoices.open=false;disposeGame();(await notebook.select(id,owner()));if(needsGuidance&&!authorized())return;activeId=id;keptInThisView=null;reflecting=false;lastOutcome=null;showing='working';status('');
   const s=current();if(s.candidate&&!s.experiments?.some(e=>e.id===s.candidate!.id))(await notebook.saveExperiment(s.id,s.owner,s.candidate,[],'tune','helper'));(await coaching?.openSession());if(needsGuidance&&!authorized())return;$<HTMLTextAreaElement>('studioPrompt').value=s.draft;globalStatus.textContent='';$<HTMLDetailsElement>('studioMore').open=false;
   const playIntent=viewIntent;showStudio();render();(await setTab('game'));if(playIntent!==viewIntent)return;focusView($('studioTitle'));
-  if(autoPlay){if(s.projectId||s.remoteId)await playWorking(playIntent);else if(s.candidate)await playCandidate(playIntent);else if(readyExperiment(s))await openReadySession(s.id,s.owner);else{$('studioEmpty').hidden=false;(await setTab('talk'));}}
+  if(!s.projectId&&!s.remoteId&&!s.candidate&&!readyExperiment(s)){
+   // An unbuilt idea reopens in the conversation, including after a reload.
+   // Its existing status control can reconcile a missing acknowledgement.
+   $('studioEmpty').hidden=false;await setTab('talk');
+  }else if(autoPlay){
+   if(s.projectId||s.remoteId)await playWorking(playIntent);
+   else if(s.candidate)await playCandidate(playIntent);
+   else await openReadySession(s.id,s.owner);
+  }else{
+   // Reopening history identifies the saved workshop. Only Play starts a round.
+   // A previous owner's or game's canvas must never stand in for this project.
+   $('studioEmpty').hidden=true;
+   pausedForTools=true;
+   showPausedPreview(false);
+  }
   if(remote.mode==='remote'&&!clients.has(s.id)&&(s.pendingSubmission?.api===remote.apiBaseUrl||s.job?.api===remote.apiBaseUrl&&(busy(s)||needsReadyRecovery(s))))resume(s);
  }
  function renderConversation(){
@@ -1207,7 +1308,7 @@ export async function installStudio(){
  async function renderAsync(){
   if(!activeId)return;const requested=++sessionRender,s=current(),at=epoch,working=s.projectId?(saving?games.cachedRevision(s.projectId,s.owner):(await games.revision(s.projectId,s.owner))):null;
   if(requested!==sessionRender||!sameView(s,at))return;refreshNotifications();
-  refreshGameSubject();FG.learning.modeControl($('studioMathMode'),s.id);$('studioTitle').textContent=s.name;$('studioStorage').textContent=s.remoteId||s.candidate?.remoteId?'Private family game · local conversation':'Saved on this device';
+  refreshGameSubject();FG.learning.modeControl($('studioMathMode'),s.id);$('studioTitle').textContent=s.name;if(recovery.hidden)$('studioStorage').textContent=savedStorageLabel(s);
   renderGemBadge(s);
   const sceneAction=$('studioMakeScene');
   if(sceneAction)setIconLabel(sceneAction,'grid',s.remoteId||s.candidate?.remoteId||['dragon','buckets','robot'].includes(s.game)&&s.projectId?'Animate & code':'Start a separate scene');
@@ -1309,7 +1410,9 @@ export async function installStudio(){
    if(remoteViewedId){await showRemote(s,remoteViewedId);return;}
    if(s.projectId&&viewedRevisionId){const r=(await games.revision(s.projectId,s.owner,viewedRevisionId));await playLocal(s,validateConfig(s.game as GameId,r.config),r.id,'history',r.id,intent);return;}
   }
-  if(showing==='candidate'&&s.candidate)await playCandidate(intent);else await playWorking(intent);
+  if(s.candidate&&(showing==='candidate'||(!s.projectId&&!s.remoteId)))await playCandidate(intent);
+  else if(!s.projectId&&!s.remoteId&&readyExperiment(s))await openReadySession(s.id,s.owner);
+  else await playWorking(intent);
  }
  async function showHelp(){
   const s=current();if(guardMath())return;const helpIntent=++viewIntent;
@@ -1355,7 +1458,7 @@ export async function installStudio(){
   if(unknownJobs.has(s.id)||s.pendingSubmission||needsReadyRecovery(s)){status('The last request is not confirmed. Your new thought is saved; no second build was sent.');return;}
   const mathRequest=interpretLearningRequest(prompt,FG.learning.subject);
   if(mathRequest){(await message(s,'child',prompt));(await notebook.update(s.id,s.owner,x=>{x.reflection=false;}));if(mathRequest.kind==='required'){(await message(s,'helper',mathRequest.message));}else{FG.learning.setMode(s.id,mathRequest.mode);(await message(s,'helper',`Learning format set to ${learningFormatLabel(FG.learning.subject,mathRequest.mode)}. It applies at the next safe learning moment; your game rules and learning history stay together.`));(await clearConsumedDraft());}render();return;}
-  if(s.gameArt?.pins.length){status(artBuildHold);return;}
+  if(s.gameArt?.pins.length&&!canBuildPictures(s)){status(artBuildHold);return;}
   if(await coaching?.intercept(prompt,true))return;if(!sameView(s,started)||!authorized())return;
   const decision=coaching?.details()||{continueTest:false,parents:[],depth:'tune' as const,origin:'child' as const};
   const firstBuild=s.game==='new'&&!s.projectId&&!s.remoteId&&!s.candidate;
@@ -1368,7 +1471,7 @@ export async function installStudio(){
    if(!request&&typed&&!current().messages.some(m=>m.role==='child'&&m.text===typed))(await message(s,'child',typed));
   }else (await message(s,'child',request?.displayText||prompt));
   if(!authorized())return;(await notebook.update(s.id,s.owner,x=>{if(!authorized())throw Error('The guided creation session ended.');x.reflection=false;x.playOnly=false;}));
-  if(s.projectId&&!s.remoteId&&!s.candidate?.remoteId){
+  if(s.projectId&&!s.remoteId&&!s.candidate?.remoteId&&!s.gameArt?.pins.length){
     const working=(await games.revision(s.projectId,s.owner)),config=decision.continueTest&&s.candidate?.config?s.candidate.config:working.config;
     if(!sameView(s,started)||!authorized())return;
     const intent=interpret(s.game as GameId,config,prompt);
@@ -1391,31 +1494,46 @@ export async function installStudio(){
   const chosenBase=decision.continueTest?s.candidate:null;
   const baseId=chosenBase?.remoteId||s.remoteId||(chosenBase?.config?chosenBase.id:s.projectId?(await games.revision(s.projectId,s.owner)).id:null);
   if(!sameView(s,started)||!authorized())return;
-  (await notebook.update(s.id,s.owner,x=>{x.pendingExperiment={parents:decision.parents,depth:decision.depth,origin:decision.origin,baseId,prompt};}));
+  let pins:GameArtPin[]=[];
+  await notebook.update(s.id,s.owner,x=>{
+   pins=structuredClone(x.gameArt?.pins??[]);
+   if(pins.length&&!canBuildPictures(x))throw Error(artBuildHold);
+   if(pins.length>8)throw Error('Choose up to eight game pictures for this build.');
+   if(baseId&&!pins.length&&x.gameArt?.editions?.some(e=>e.revision===baseId&&e.api===remote.apiBaseUrl))
+    throw Error('Choose a picture for the next version of this game, or start a new idea to build without pictures.');
+   x.pendingExperiment={parents:decision.parents,depth:decision.depth,origin:decision.origin,baseId,prompt};
+  });
   if(consumedDraft!==undefined)submittedDrafts.set(s.id,consumedDraft);else submittedDrafts.delete(s.id);
-  if(authorized())await build(s,prompt,decision.continueTest);
+  if(authorized())await build(s,prompt,decision.continueTest,pins);
  }
  function clientFor(s:StudioSession){
   let c=clients.get(s.id);if(c)return c;
   c=new BuilderClient(remote,(job,submissionId)=>onJob(s,job,submissionId));clients.set(s.id,c);return c;
  }
- async function build(s:StudioSession,prompt:string,continueTest=false){
+ async function build(s:StudioSession,prompt:string,continueTest:boolean,pins:GameArtPin[]){
   const authorized=creationAction();
   if(young()){handOff();return;}
-  if(notebook.get(s.id,s.owner).gameArt?.pins.length){status(artBuildHold);return;}
+  const artRoles=pins.length?validateArtRoles(pins.map(p=>p.role).sort()):undefined;
   sending.add(s.id);moreChoices.open=false;const identity=beginBuildHandoff(s,{phase:'sending'});render();status('Sending your idea…');
   const r=s.projectId?(await games.revision(s.projectId,s.owner)):null;
   if(!authorized()){sending.delete(s.id);return;}
   const chosen=continueTest?s.candidate:null;
-  const input={gameId:s.remoteId||chosen?.remoteId?(isGeneratedRemoteKind(s.remoteKind)?'generated-module':'star-catcher'):s.game,baseRevisionId:chosen?.remoteId||s.remoteId||(chosen?.config?chosen.id:r?.id)||null,prompt,...(r&&!s.remoteId&&!chosen?.remoteId?{config:chosen?.config||r.config}:{})};
+  const input={...(artRoles?{artRoles}:{}),gameId:s.remoteId||chosen?.remoteId?(isGeneratedRemoteKind(s.remoteKind)?'generated-module':'star-catcher'):s.game,baseRevisionId:chosen?.remoteId||s.remoteId||(chosen?.config?chosen.id:r?.id)||null,prompt,...(r&&!s.remoteId&&!chosen?.remoteId?{config:chosen?.config||r.config}:{})};
   // Request admission ends at the durable ACK, not when a game finishes building.
   // Continue status polling independently while a child plays or makes other edits.
   let submissionId:string|undefined;
   void clientFor(s).submit(input,async request=>{
    if(!authorized()||owner()!==s.owner||buildAttempts.get(s.id)?.attemptId!==identity.attemptId)throw Error('PROFILE_CHANGED');
+   const check=()=>{
+    if(!authorized()||owner()!==s.owner||buildAttempts.get(s.id)?.attemptId!==identity.attemptId)throw Error('PROFILE_CHANGED');
+   };
+   if(pins.length)await resolveGamePictures(s.owner,pins,check);
    (await notebook.update(s.id,s.owner,x=>{
-    if(!authorized())throw Error('The guided creation session ended.');
-    if(x.gameArt?.pins.length)throw Error(artBuildHold);
+    check();
+    if(pins.length){
+     if(!x.gameArt||!canBuildPictures(x))throw Error(artBuildHold);
+     captureArtEdition(x.gameArt,pins,remote.apiBaseUrl!,request.clientRequestId);
+    }else if(x.gameArt?.pins.length)throw Error('Your game pictures changed. Choose Build again.');
     if(x.pendingSubmission)throw Error('UNCONFIRMED_BUILD_RESPONSE');
     x.pendingSubmission={owner:s.owner,workspace:s.id,api:remote.apiBaseUrl!,request};
    }));
@@ -1436,7 +1554,10 @@ export async function installStudio(){
     if(knownRejection&&saved.job?.id===s.job?.id){
      // No new job accepted this request. Keep the saved failed job's exact
      // experiment metadata for its retry, and leave the rejected draft alone.
-     (await notebook.update(s.id,s.owner,x=>{x.pendingExperiment=s.pendingExperiment||null;if(x.pendingSubmission?.request.clientRequestId===submissionId)x.pendingSubmission=null;}));
+     (await notebook.update(s.id,s.owner,x=>{x.pendingExperiment=s.pendingExperiment||null;if(x.pendingSubmission?.request.clientRequestId===submissionId){
+      x.pendingSubmission=null;
+      if(x.gameArt?.editions)x.gameArt.editions=x.gameArt.editions.filter(e=>e.requestId!==submissionId||e.job!==null);
+     }}));
      submittedDrafts.delete(s.id);
     }
     updateBuildHandoff(s,{phase:knownRejection?'unavailable':'uncertain',...(!knownRejection?{recovery:'check' as const}:{})});
@@ -1454,7 +1575,12 @@ export async function installStudio(){
   if(sending.has(s.id)||saving)return;
   if(s.pendingSubmission){await recoverSubmission(s,true);return;}
   if(!s.job)return;
-  if(action==='retry'&&s.gameArt?.pins.length){status(artBuildHold);return;}
+  if(action==='retry'){
+   const prior=s.gameArt?.editions?.find(e=>e.job===s.job!.id);
+   if((prior||s.gameArt?.pins.length)&&(!prior||!canBuildPictures(s)||JSON.stringify(prior.pins)!==JSON.stringify(s.gameArt?.pins))){
+    status('The earlier build used a different picture selection. Choose Build to use your current pictures.',true);return;
+   }
+  }
   if(action==='retry'&&s.job.status!=='failed')action='check';
   const retryBlock=retryBlocks.get(s.id);
   if(action==='retry'&&retryBlock?.jobId===s.job.id){status(retryBlock.reason,true);return;}
@@ -1466,7 +1592,13 @@ export async function installStudio(){
    if(action==='check'){
     const job=await client.check(s.job.id);
     if(job&&owner()===s.owner&&['queued','building','testing'].includes(job.status))resume(notebook.get(s.id,s.owner));
-   }else await client.retry(s.job.id);
+   }else{
+    const edition=s.gameArt?.editions?.find(e=>e.job===s.job!.id);
+    if(edition)await resolveGamePictures(s.owner,edition.pins,()=>{
+     if(owner()!==s.owner||!canBuildPictures(s)||clients.get(s.id)!==client)throw Error('Reopen this game before trying again.');
+    });
+    await client.retry(s.job.id);
+   }
   }catch(error){
    if(owner()!==s.owner||buildAttempts.get(s.id)?.attemptId!==identity.attemptId)return;
    const latest=notebook.get(s.id,s.owner),code=error instanceof Error?error.message:undefined;
@@ -1496,7 +1628,14 @@ export async function installStudio(){
   let celebratedLevel=false;
   const phase=typeof job.phase==='string'&&/^[a-z-]{1,32}$/.test(job.phase)?job.phase:undefined;
    if(prior.pendingSubmission||prior.job?.id!==job.jobId||prior.job.status!==job.status||prior.job.revisionId!==job.revisionId||prior.job.phase!==phase)
-    (await notebook.update(captured.id,captured.owner,s=>{s.job={id:job.jobId,api:remote.apiBaseUrl||'',status:job.status as PendingJob['status'],...(job.revisionId?{revisionId:job.revisionId}:{}),...(phase?{phase}:{})};if(job.status!=='ready')s.pendingSubmission=null;}));
+    (await notebook.update(captured.id,captured.owner,s=>{
+     const edition=s.gameArt?.editions?.find(e=>e.api===remote.apiBaseUrl&&(submissionId?e.requestId===submissionId:
+       e.job===job.jobId||e.job===s.job?.id&&s.job?.status==='failed'&&e.revision===null));
+     if(edition){
+      if(edition.revision!==null&&edition.revision!==job.revisionId)throw Error('Check the saved picture edition before continuing.');
+      edition.job=job.jobId;if(job.status==='ready'&&job.revisionId)edition.revision=job.revisionId;
+     }
+     s.job={id:job.jobId,api:remote.apiBaseUrl||'',status:job.status as PendingJob['status'],...(job.revisionId?{revisionId:job.revisionId}:{}),...(phase?{phase}:{})};if(job.status!=='ready')s.pendingSubmission=null;}));
   // A job acknowledgment ends the *submission* wait even while generation runs.
    // Unlock quick local edits only after the job ID and source revision are durable.
    if(sending.has(captured.id)){sending.delete(captured.id);}
@@ -1578,6 +1717,15 @@ export async function installStudio(){
   const at=epoch,intent=++viewIntent;status('Opening your chosen game…');
   let preview;try{preview=await clientFor(s).preview(id);}catch(error){if(intent!==viewIntent||!sameView(s,at))return;throw error;}
   if(intent!==viewIntent||!canChangePlay(s,at))return;
+  const edition=artEdition(s.gameArt,remote.apiBaseUrl!,id,s.owner,preview.art);
+  if(edition&&!edition.digest){
+   await notebook.update(s.id,s.owner,x=>{
+    const exact=artEdition(x.gameArt,remote.apiBaseUrl!,id,s.owner,preview.art);
+    if(!exact||!preview.art)throw Error('Reopen the saved picture edition.');
+    exact.digest=preview.art.digest;
+   });
+   if(intent!==viewIntent||!canChangePlay(s,at))return;
+  }
   if(selectTest)(await notebook.selectExperiment(s.id,s.owner,selectTest));
   const playedTest=view==='candidate'?(selectTest||s.experiments?.find(e=>e.candidate.remoteId===id)?.id||s.candidate?.id||null):null;
   if(playedTest&&isRealAdapter(preview.adapter)&&!s.verifiedRemoteExperiments?.includes(playedTest)){
@@ -1588,7 +1736,19 @@ export async function installStudio(){
   pausedForTools=false;$<HTMLDetailsElement>('studioMore').open=false;remoteViewedId=id;viewedRevisionId=null;nativeStage.classList.add('hidden');$('studioEmpty').hidden=true;const host=$('studioRemoteHost');host.hidden=false;
   iframe=document.createElement('iframe');iframe.title='Private game preview';iframe.setAttribute('sandbox','allow-scripts');iframe.referrerPolicy='no-referrer';
   previewChannel=crypto.randomUUID();previewArtifact=preview.artifactId;previewOwner=s.owner;
-  host.replaceChildren(iframe);openPreviewFrame(iframe,preview,previewChannel);
+  host.replaceChildren(iframe);
+  if(edition){
+   const pins=JSON.stringify(edition.pins),client=clientFor(s);
+   disconnectArt=connectGameArt(iframe,preview,previewChannel,s.owner,edition.pins,()=>{
+    if(!sameView(s,generation)||JSON.stringify(artEdition(current().gameArt,remote.apiBaseUrl!,id,s.owner,preview.art)?.pins)!==pins)throw Error('The selected picture edition changed.');
+   },async()=>{
+    const claim=await client.api('/v1/revisions/'+encodeURIComponent(id)+'/art-claim',{grant:preview.grant});
+    if(claim?.claimed!==true)throw Error('Reopen the game to confirm access to its pictures.');
+   },()=>client.preview(id),reason=>{
+    if(sameView(s,generation)){disposeGame();render();status(reason,true);}
+   });
+  }
+  openPreviewFrame(iframe,preview,previewChannel,!!edition);
   previewLearning=attachPreviewLearning(iframe,{channel:previewChannel,artifactId:previewArtifact,ownerId:s.owner,gameId:'generated',projectId:s.id,versionId:id,onLeave:()=>{if(sameView(s,generation))act(homeFromNavigation);},onReadyChange:()=>queueMicrotask(()=>{if(sameView(s,generation))render();}),onRound:async d=>(await announceOutcome(s,`You ${d.won?'finished':'tried'} that round. Score: ${d.score}.`,false,playedTest))});
   $('studioPlayNote').textContent=preview.adapter==='mock'?'Test builder (mock)—not a real AI generation.':'Private preview. Your working game stays unchanged until you keep it.';
   render();(await setTab('game'));enterPlayView();
@@ -1746,7 +1906,7 @@ export async function installStudio(){
   else if(target.dataset.page==='feedback'||target.id==='improveThis'||target.id==='returnLive'){event.preventDefault();event.stopImmediatePropagation();act(async ()=>{if(activeId){showStudio();(await setTab('talk'));$('studioPrompt').focus();}else (await home());});}
   else if(target.dataset.game){event.preventDefault();event.stopImmediatePropagation();act(()=>start(target.dataset.game as GameId));}
   else if(target.id==='exitGame'){event.preventDefault();event.stopImmediatePropagation();act(home);}
-  else if(target.dataset.page==='parent'||target.dataset.page==='lab'){act(async ()=>{stopSpeech();(await flushDraft());disposeGame();route='other';});}
+  else if(target.dataset.page==='parent'||target.dataset.page==='lab'){event.preventDefault();event.stopImmediatePropagation();act(target.dataset.page==='parent'?()=>openParent():()=>openPractice());}
  },true);
  // Keyboard input in the conversation must not operate a game's controls.
  $('studioPrompt').addEventListener('keydown',event=>event.stopPropagation());
@@ -1820,9 +1980,12 @@ export async function installStudio(){
  window.addEventListener('factory-learning-active',async event=>{refreshGameSubject();if((event as CustomEvent).detail){handoff.close();if(route==='studio'){$<HTMLDetailsElement>('studioMore').open=false;(await setTab('game'));}}refreshStudioGuide();});
  window.addEventListener('factory-learning-subject',()=>{refreshLearningChoice();if(route==='studio'&&activeId){refreshGameSubject();FG.learning.modeControl($('studioMathMode'),activeId);}});
  window.addEventListener('factory-session-restored',()=>{void refreshServiceReadiness();if(activeId&&panel==='talk')void privateSpeech?.refresh();});
- window.addEventListener('factory-profile-before-change',event=>{stopSpeech();if(event.cancelable&&draftPending()){event.preventDefault();act(flushDraft);return;}handoff.close();disposeGame();});
+ window.addEventListener('factory-profile-before-change',event=>{
+  if(event.cancelable&&draftPending()){event.preventDefault();act(flushDraft);}
+ });
+ window.addEventListener('factory-profile-changing',()=>{stopSpeech();handoff.close();unmountGame();});
  let profileOpening=0;
- window.addEventListener('factory-profile',()=>{const requested=++profileOpening,capturedOwner=owner(),navigationIntent=++actionGeneration,preserveParent=!$('page-parent').classList.contains('hidden');notebookOwner='';welcomeArt=null;handoff.close();buildAttempts.clear();submittedDrafts.clear();sending.clear();waitProject=null;stopSpeech();hideJourney();
+ window.addEventListener('factory-profile',()=>{++draftGeneration;draftWrites.clear();recovery.hidden=true;const requested=++profileOpening,capturedOwner=owner(),navigationIntent=++actionGeneration,preserveParent=!$('page-parent').classList.contains('hidden');notebookOwner='';welcomeArt=null;handoff.close();buildAttempts.clear();submittedDrafts.clear();sending.clear();waitProject=null;stopSpeech();hideJourney();
   // A hidden Studio DOM must never retain the previous child's transcript.
   // Clearing a browser view does not delete the former child's saved notebook.
   conversationReaders.forEach(reader=>reader.dispose());conversationReaders=[];notificationView?.clear();
@@ -1861,9 +2024,16 @@ export async function installStudio(){
  const appendSpeechDraft=async (text:string)=>{
   // Both speech paths produce a draft only. The child chooses Send or Build.
   const input=$<HTMLTextAreaElement>('studioPrompt');
-  input.value=[input.value.trim(),text.trim()].filter(Boolean).join(' ').slice(0,input.maxLength||2000);
-  (await flushDraft());$('studioDraftStatus').textContent='Check your words, then choose Send to jems.';
-  input.focus();
+  const session=current(),started=epoch;
+  const combined=input.value+(input.value&&!/\s$/.test(input.value)?' ':'')+text.trim();
+  if(combined.length>input.maxLength){
+   $('studioVoiceStatus').textContent='Your draft is full. Shorten it and speak again. Your existing words are still here.';
+   input.focus();return;
+  }
+  input.value=combined;
+  await flushDraft();
+  if(!sameView(session,started)||panel!=='talk'||input.value!==combined)return;
+  $('studioDraftStatus').textContent='Check your words, then choose Send to jems.';input.focus();
  };
  voice=installStudioVoice({
   microphone:$<HTMLButtonElement>('studioMic'),installPack:$<HTMLButtonElement>('studioVoicePack'),
@@ -1956,7 +2126,7 @@ export async function installStudio(){
  });
  let artReturn:{owner:string;game?:string;scene?:string;creative?:boolean}|null=null;
  const artStudio=installArtStudio({
-  enter:async()=>{if(guardMath())return false;const origin=route==='studio'&&activeId?{owner:owner(),game:activeId}:document.body.classList.contains('creation-open')?{owner:owner(),scene:creation.scene()?.id,creative:true}:null;stopSpeech();await flushDraft();await creation.flush();artReturn=origin;setIconLabel($('artHome'),'arrow',origin?.game?'Back to my idea':origin?.scene?'Back to my scene':origin?.creative?'Back to Make a scene':'My Games','jems-icon--back');hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('art-studio');route='other';document.body.classList.remove('studio-designing','creation-open');setActiveNav('studioNavCreate');return true;},
+  enter:async()=>{if(guardMath())return false;const origin=route==='studio'&&activeId?{owner:owner(),game:activeId}:document.body.classList.contains('creation-open')?{owner:owner(),scene:creation.scene()?.id,creative:true}:null;stopSpeech();await flushDraft();await prepareSceneExit();artReturn=origin;setIconLabel($('artHome'),'arrow',origin?.game?'Back to my idea':origin?.scene?'Back to my scene':origin?.creative?'Back to Make a scene':'My Games','jems-icon--back');hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('art-studio');route='other';document.body.classList.remove('studio-designing','creation-open');setActiveNav('studioNavCreate');return true;},
   home:async()=>{const target=artReturn;artReturn=null;if(target?.owner===owner()){if(target.game){await open(target.game);return;}if(target.scene){await creation.open(target.scene);return;}if(target.creative){await creation.openMake();return;}}await home();},
   planGame:async(pin,isCurrent)=>{
    if(guardMath()||!isCurrent())return;if(young()){handOff();return;}
@@ -2043,7 +2213,24 @@ export async function installStudio(){
  installCreationProgress();
  const scenesNav=iconEl('button','','grid','Creative Studio') as HTMLButtonElement;scenesNav.id='studioNavScenes';scenesNav.type='button';scenesNav.onclick=()=>creation.open();$('studioNavCreate').after(scenesNav);
  const practice=installProblemSolvingPractice({
-  enter:async ()=>{if(guardMath())return false;stopSpeech();(await flushDraft());(await creation.flush());hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('problem-solving');route='other';document.body.classList.remove('studio-designing','creation-open');setActiveNav('studioNavProblemSolving');return true;},
+  enter:async ()=>{
+   if(guardMath())return false;
+   const capturedOwner=owner();
+   stopSpeech();
+   try{await flushDraft();await prepareSceneExit();}
+   catch(error){
+    if(owner()===capturedOwner){
+     status((error as Error).message,true);
+     const alert=route==='studio'?$('studioStatus'):globalStatus;
+     alert.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+    return false;
+   }
+   if(owner()!==capturedOwner)return false;
+   status('');hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('problem-solving');
+   route='other';document.body.classList.remove('studio-designing','creation-open');setActiveNav('studioNavProblemSolving');
+   return true;
+  },
   home:()=>creation.open(),
  });
  const practiceNav=iconEl('button','','help','Try an idea') as HTMLButtonElement;practiceNav.id='studioNavProblemSolving';practiceNav.type='button';practiceNav.onclick=()=>practice.open();scenesNav.after(practiceNav);
@@ -2055,7 +2242,7 @@ export async function installStudio(){
   controller:pals,
   enter:async ()=>{
    if(guardMath())return false;
-   stopSpeech();(await flushDraft());(await FG.creation?.flush());hideJourney();disposeGame();FG.app.page('home');
+   stopSpeech();(await flushDraft());await prepareSceneExit();hideJourney();disposeGame();FG.app.page('home');
    document.querySelectorAll('main > .page').forEach(element=>element.classList.add('hidden'));
    route='pals';document.body.classList.remove('studio-designing','creation-open');globalStatus.textContent='';return true;
   },
@@ -2064,7 +2251,7 @@ export async function installStudio(){
  });
  async function openParent(connection=false){
   ++viewIntent;
-  stopSpeech();(await flushDraft());(await FG.creation?.flush());closeJourneyMap();hideJourney();disposeGame();
+  stopSpeech();(await flushDraft());await prepareSceneExit();closeJourneyMap();hideJourney();disposeGame();
   FG.app.page('parent');route='other';setActiveNav(null);
   if(connection&&FG.parentDashboard?.center){await FG.parentDashboard.center.openConnection();return;}
   const target=$('parentCenterTitle');
@@ -2117,9 +2304,34 @@ export async function installStudio(){
  });
  if(activeId)render();
  window.addEventListener('factory-page',event=>{hideJourney();const destination=(event as CustomEvent).detail;if(destination!=='creation')document.body.classList.remove('creation-open');if(destination==='lab')setActiveNav('studioNavPowers');else if(destination==='parent')setActiveNav(null);});
- if(new URLSearchParams(location.search).get('creation')==='1')creation.open();
- if(new URLSearchParams(location.search).get('problem-solving')==='1')practice.open();
- if(new URLSearchParams(location.search).get('art')==='1')void artStudio.open().catch(error=>status((error as Error).message,true));
+ const historyRoutes:Record<string,()=>void|Promise<void>>={
+  'page-studio-library':async()=>{await prepareSceneExit();await home();}, 'page-jems-journey':openJourney, 'page-jems-rewards':openRewards,
+  'page-jems-pals':palsInterface.open, studioNotifications:openNotifications,
+  'page-lab':openPractice, 'page-parent':openParent, 'page-creations':openSavedIdeas,
+  'page-creation':()=>creation.open(), 'page-art-studio':()=>artStudio.open(), 'page-problem-solving':()=>practice.open(),
+ };
+ function currentHistoryPage():HistoryPage|null {
+  const view=document.querySelector<HTMLElement>('main > .page:not(.hidden):not([hidden])')?.id;
+  if(view==='page-studio'&&activeId)return {page:view,item:activeId};
+  if(view==='page-feedback')return {page:view,item:FG.factory.selectedProject()??undefined};
+  if(view==='page-game'&&nativeStage.parentElement!==$('studioGameHost'))return {page:view,item:FG.app.arcadeGameItem()??undefined};
+  return view&&Object.hasOwn(historyRoutes,view)?{page:view}:null;
+ }
+ const directPage=entry.get('creation')==='1'?'page-creation':entry.get('problem-solving')==='1'?'page-problem-solving':entry.get('art')==='1'?'page-art-studio':null;
+ installPageHistory({owner,current:currentHistoryPage,home:{page:'page-studio-library'},direct:directPage?{page:directPage}:undefined,report:text=>status(text,true),
+  open:async target=>{
+   if(target.page!=='page-studio-library'&&guardMath())return;
+   if(target.page==='page-studio'&&target.item){
+    // Reopen the owned project without replaying a build or starting a new round.
+    await open(target.item,false);
+   }else if(target.page==='page-feedback'||target.page==='page-game'){
+    await flushDraft();await prepareSceneExit();disposeGame();route='other';
+    if(target.page==='page-game')await FG.app.restoreArcadeGame(target.item);
+    else if(target.item)await FG.factory.reopenEditor(target.item);
+    else FG.app.page('feedback');
+   }else if(Object.hasOwn(historyRoutes,target.page)){await historyRoutes[target.page]();}
+  },
+ });
  // Local drawing, scenes and their navigation must not wait for the remote
  // builder configuration. Only the existing online readiness state depends on
  // this request; completing it never navigates away from the child's work.

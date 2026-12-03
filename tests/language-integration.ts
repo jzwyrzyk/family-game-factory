@@ -197,6 +197,69 @@ async function subjectAndNative(browser:Browser,base:string,device:typeof device
     throw error;
   }finally{await context.close();}
 }
+async function interruptedWriting(browser:Browser,base:string){
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
+  const page=await context.newPage(),errors=errorsFor(page);
+  let discard=false;
+  page.on('dialog',dialog=>void (discard?dialog.accept():dialog.dismiss()));
+  const practice=()=>page.getByRole('button',{name:'Practice',exact:true}).click();
+  const resume=()=>page.getByRole('button',{name:'Continue my writing',exact:true}).click();
+  const field=page.locator('.language-creative-input');
+  const text='  A paper dragon tucked a star away.\nIts paper wings unfolded.  ';
+  try{
+    await page.goto(base);await authorizeLearningParent(page);
+    await page.evaluate(()=>window.FG.store.changeLearningProfile({grade:4,learningSubject:'language',languageFocus:['g4-revision']}));
+    await practice();
+    // Only the first mount is interrupted. Retry must exercise the real activity.
+    await page.evaluate(()=>{
+      const host=window.FG.learning,original=host.mount;
+      host.mount=()=>{host.mount=original;throw Error('synthetic interrupted mount');};
+    });
+    await page.click('#lab-next');
+    await page.getByRole('button',{name:'Try practice again'}).click();
+    await field.fill(text);
+    await page.locator('#labSubjectMath').click();
+    const record=await page.evaluate(key=>{
+      const data=JSON.parse(localStorage.getItem(key)!);
+      return data.profiles.find((p:any)=>p.id===data.activeProfile).language.attempts[0];
+    },STORE);
+    assert.equal(record.draft,text);assert.equal(record.outcome,'interrupted');
+    assert.deepEqual(record.answers,[]);assert.equal(record.independent,false);
+    await page.locator('#labSubjectLanguage').click();await resume();
+    assert.equal(await field.inputValue(),text);
+    await active(page).locator('[data-action="leave-game"]').click();
+    await practice();await resume();
+    assert.equal(await field.inputValue(),text);
+    await page.reload();await page.waitForFunction(()=>window.FG?.learning);
+    await practice();await resume();
+    assert.equal(await field.inputValue(),text);
+    // Persistent rejection must allow Keep writing, retry, or a deliberate exit.
+    await page.evaluate(key=>{
+      const set=Storage.prototype.setItem;
+      (window as any).restoreWritingStore=()=>Storage.prototype.setItem=set;
+      Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('Device full','QuotaExceededError');set.call(this,k,v);};
+    },STORE);
+    const edited=text+' The star shone.';
+    await field.fill(edited);
+    assert.ok(await active(page).locator('.language-save-warning').isVisible());
+    await page.click('#labSubjectMath');assert.equal(await field.inputValue(),edited);
+    await page.getByRole('button',{name:/Save my writing/}).click();
+    assert.equal(await page.evaluate(()=>window.FG.store.current().language.totals.explored),0);
+    await page.evaluate(()=>(window as any).restoreWritingStore());
+    await active(page).getByRole('button',{name:'Retry saving draft'}).click();
+    assert.equal(await page.evaluate(()=>window.FG.store.current().language.totals.explored),0);
+    await page.click('#labSubjectMath');await page.click('#labSubjectLanguage');await resume();
+    assert.equal(await field.inputValue(),edited);
+    await page.getByRole('button',{name:/Save my writing/}).click();
+    const result=await saved(page);
+    assert.equal(result.language.totals.explored,1);assert.equal(result.language.totals.independent,0);
+    assert.equal(result.language.attempts[0].draft,edited);
+    await page.click('#labSubjectMath');await page.click('#labSubjectLanguage');
+    assert.equal(await page.getByRole('button',{name:'Continue my writing'}).count(),0);
+    assert.deepEqual(errors,[]);
+    console.log('PASS optional Practice retries mounting and reopens exact unsubmitted writing after subject change, exit, reload and storage rejection.');
+  }finally{discard=true;await context.close();}
+}
 async function generatedPreview(browser:Browser,base:string){
   const channel='ela-fixture-channel',artifactId='ela-fixture-artifact';
   const preview=renderPreview({kind:'star-catcher-v1',target:2,seconds:60},artifactId,channel).html;
@@ -256,6 +319,7 @@ async function main(){
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(!process.env.CI&&existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),headless:true,args:['--no-sandbox']});
     const failures:Error[]=[];
     for(const device of devices)try{await subjectAndNative(browser,base,device);}catch(e){console.error('FAIL Language Arts '+device[0],e);failures.push(e as Error);}
+    try{await interruptedWriting(browser,base);}catch(e){console.error('FAIL writing recovery',e);failures.push(e as Error);}
     try{await generatedPreview(browser,base);}catch(e){console.error('FAIL Language Arts preview',e);failures.push(e as Error);}
     if(failures.length)throw new AggregateError(failures,failures.length+' Language Arts journeys failed');
   }finally{

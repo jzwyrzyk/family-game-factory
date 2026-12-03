@@ -1,5 +1,6 @@
 import {reviewedArtworkBrowser} from './beta-artwork-browser';
 import {operatorBrowser} from './beta-operator-browser';
+import {devFamilyBrowser} from './beta-dev-family-browser';
 import {earlyBetaBrowser} from './beta-early-browser';
 import {browserIsolation} from './beta-browser-isolation';
 import {previewBrowser} from './beta-preview-browser';
@@ -94,17 +95,33 @@ async function entryBrowser(browser:Browser,engine:string,tls:ServerOptions,out:
     await reload;await p.waitForFunction(()=>!('__beforePersistedShow' in window));
     await assertEndedPlayEntry(p,ctx,publicBeforePlay);assert.deepEqual(errors,[]);
     console.log(JSON.stringify({engine,endedPlayBack:true,simulatedPersistedPageShowReload:true,privateDocumentAbsent:true,playAuthorizationDenied:true}));
-    await mutate('policy',family.id,{capabilities:{...defaultCapabilities(),games:false,coding:false,learning:false,problemSolving:false,conversation:true},monthlyCents:0,paused:true,generationPaused:true});
+    await mutate('policy',family.id,{capabilities:{...defaultCapabilities(),games:false,coding:false,learning:true,problemSolving:false,conversation:true},monthlyCents:0,paused:true,generationPaused:true});
     await p.goto(local+'/acknowledge');await p.getByLabel('Parent passphrase').fill(parent);for(const box of await p.getByRole('checkbox').all())await box.check();
     await p.getByRole('button',{name:'Enter Jems'}).click();await p.getByRole('button',{name:'My creative workshop'}).click();
     await p.getByRole('button',{name:'Talk about this idea'}).waitFor();assert.equal(await p.getByRole('button',{name:'Build or revise my game'}).count(),0);
     assert.equal((await ctx.request.get(local+'/play/features/games.js')).status(),403);assert.equal((await ctx.request.get(local+'/play/features/remote.js')).status(),200);
+    await p.getByRole('button',{name:'My workshop'}).click();
+    await p.getByRole('button',{name:'Math and English'}).click();
+    await p.getByRole('button',{name:'Practice English'}).waitFor();
+    // Keep the durable profile intact while the mounted subject sees a damaged record.
+    await p.evaluate(()=>{
+      const w=window as any,profile=w.FG.store.current();
+      w.originalLanguage=profile.language;
+      profile.language={version:999};
+    });
+    await p.getByRole('button',{name:'Practice English'}).click();
+    await p.getByRole('button',{name:'Try practice again'}).waitFor();
+    await p.evaluate(()=>{const w=window as any;w.FG.store.current().language=w.originalLanguage;delete w.originalLanguage;});
+    await p.getByRole('button',{name:'Try practice again'}).click();
+    await p.locator('.language-activity').waitFor();
+    await p.getByRole('button',{name:'Back to activities'}).click();
+    await p.getByRole('button',{name:'Math and English'}).waitFor();
     await ctx.close();
  }finally{await Promise.allSettled(contexts.map(context=>context.close()));server.closeAllConnections();await new Promise<void>(ok=>server.close(()=>ok()));}
 }
 
 async function main(){
- const stages=['entry','origin-isolation','early-guidance','operator','generic-migration','application-migration','preview'];
+ const stages=['entry','origin-isolation','early-guidance','dev-private-family','operator','generic-migration','application-migration','preview'];
  const requestedStages=(process.env.BETA_STAGES??stages.join(',')).split(','),selectedStages=new Set(requestedStages);
  if(requestedStages.some(stage=>!stages.includes(stage))||selectedStages.size!==requestedStages.length)throw Error('BETA_STAGES must contain distinct supported beta browser stage names.');
  const partial=selectedStages.size!==stages.length;
@@ -128,6 +145,7 @@ async function main(){
     await run(engine,'entry',()=>entryBrowser(browser!,engine,tls,out));
     await run(engine,'origin-isolation',()=>browserIsolation(tls,engine));
     await run(engine,'early-guidance',()=>earlyBetaBrowser(tls,engine));
+    await run(engine,'dev-private-family',()=>devFamilyBrowser(tls,engine));
     await run(engine,'operator',()=>operatorBrowser(tls,engine));
     await run(engine,'generic-migration',async()=>{
      const context=await (engine==='webkit'?webkit:chromium).launchPersistentContext(dir+'/migration-'+engine,engine==='chromium'&&process.env.BETA_CHROMIUM_PATH?{executablePath:process.env.BETA_CHROMIUM_PATH}:{});

@@ -14,7 +14,7 @@ import type {FamilyDirectory} from './store';
 export interface LearnerSetting {grade:Grade;version:number}
 export interface ParentGuidance {id:string;digest:string;profileId:string;deviceId:string;guardianId:string;gradeVersion:number;privacyChoiceId:string;renewalAt:number;notice:string;terms:string;expiresAt:number;scopes:RemoteScope[]}
 export interface GuidedProvenance {grantId:string;learnerId:string;deviceId:string;gradeVersion:number;expiresAt:number}
-interface LearnerRequest {session:VerifiedSession;profileId:string;token?:string;scope:RemoteScope}
+interface LearnerRequest {identityOnly?:boolean;session:VerifiedSession;profileId:string;token?:string;scope:RemoteScope}
 const requestContext=new AsyncLocalStorage<LearnerRequest>();
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 const setting=(f:Family,id:string):LearnerSetting=>{const value=f.profileSettings?.[id];if(!value)return {grade:1,version:0};if(!isGrade(value.grade)||!Number.isSafeInteger(value.version)||value.version<1)throw Error('LEARNER_SETTINGS_REQUIRED');return value;};
@@ -59,10 +59,15 @@ export async function parentGuidance(d:FamilyDirectory,id:string,input:unknown,c
 }
 /** Request context carries no authority until rechecked inside the workspace transaction. */
 export function withLearnerRequest<T>(context:LearnerRequest,fn:()=>Promise<T>){return requestContext.run(context,fn);}
+export function currentArtLearner(f:Family){
+ const r=requestContext.getStore();
+ return r&&r.session.familyId===f.id&&f.profiles?.includes(r.profileId)?r.profileId:undefined;
+}
 export function assertLearnerWrite(f:Family,s:PipelineState,config:BetaConfig,now=Date.now()){
  const request=requestContext.getStore();if(!request)return;
  if(request.session.familyId!==f.id||!f.profiles?.includes(request.profileId))throw Error('LEARNER_REQUIRED');
  assertActiveTrustedDevice(s,request.session,now);
+ if(request.identityOnly)return;
  if(!verifiedParentScope(s,f.id,request.scope,now))throw Error('GUARDIAN_CONSENT_REQUIRED');
  if(!f.profileSettings?.[request.profileId])throw Error('LEARNER_SETTINGS_REQUIRED');
  const learner=setting(f,request.profileId);

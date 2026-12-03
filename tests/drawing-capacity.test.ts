@@ -63,3 +63,40 @@ test('cached Fill replay preserves merging boundaries, isolated regions and pixe
     assert.ok(result.milliseconds<15000,`maximum repeated fills replay within existing native verifier budget (${Math.round(result.milliseconds)} ms)`);
   }finally{await browser.close();}
 });
+
+test('abandoned artwork opens close late handles and cannot apply a late schema upgrade', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {openLocalDatabase} = await import('../src/storage/indexed-operation');
+  const close = t.mock.fn(), abort = t.mock.fn(), upgrade = t.mock.fn();
+  for (const blocked of [false,true]) {
+    const request = {result:{close}, transaction:{abort}} as unknown as IDBOpenDBRequest;
+    const opened = openLocalDatabase(request, upgrade, 'reopen');
+    if (blocked) request.onblocked!.call(request, {} as IDBVersionChangeEvent);
+    else t.mock.timers.tick(15_000);
+    await assert.rejects(opened, /reopen/);
+    request.onupgradeneeded!.call(request, {} as IDBVersionChangeEvent);
+    request.onsuccess!.call(request, {} as Event);
+  }
+  assert.equal(close.mock.callCount(),2);
+  assert.equal(abort.mock.callCount(),2);
+  assert.equal(upgrade.mock.callCount(),0);
+});
+
+test('a stalled artwork transaction is aborted and cannot report saved from a late completion',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {completeLocalTransaction} = await import('../src/storage/indexed-operation');
+  const abort = t.mock.fn();
+  const tx = {abort} as unknown as IDBTransaction;
+  let finish!: (value:string)=>void;
+  const operation = completeLocalTransaction(tx,()=>new Promise<string>(resolve=>{finish=resolve;}),'unconfirmed');
+  t.mock.timers.tick(15_000);
+  await assert.rejects(operation,/unconfirmed/);
+  assert.equal(abort.mock.callCount(),1);
+  finish('saved');
+  tx.oncomplete!.call(tx,{} as Event);
+  await assert.rejects(operation,/unconfirmed/);
+  const retry = {abort} as unknown as IDBTransaction;
+  const committed = completeLocalTransaction(retry,()=> 'confirmed','unconfirmed');
+  retry.oncomplete!.call(retry,{} as Event);
+  assert.equal(await committed,'confirmed');
+});

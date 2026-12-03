@@ -3,7 +3,7 @@ import {stageLearningReward} from '../rewards/integration';
 import {notifyRewardSourceSaved} from '../rewards/service';
 import {assertRewardSourceWritable} from '../rewards/write-guard';
 import {LANGUAGE_SKILLS} from '../language/curriculum';
-import {reportLanguage,selectLanguageItem,ensureLanguage} from '../language/engine';
+import {reportLanguage,selectLanguageItem,ensureLanguage,unfinishedWriting} from '../language/engine';
 import { mountMathActivity } from './activity';
 import { report, selectItem, ensureLearning } from './engine';
 import { renderParentInsights } from './insights';
@@ -75,15 +75,17 @@ export function installLearningHost() {
     window.dispatchEvent(new CustomEvent('factory-learning-active',{detail:true}));
     try{active=(subject==='language'?mountLanguageActivity:mountMathActivity)(target,{
       ...options,profile,context:{sessionId,...options.context},
-      onSave:(attempt:Attempt|LanguageAttempt)=>{
-        if(profile.id!==FG.store.current().id)return;
+      onSave:(attempt:Attempt|LanguageAttempt,draftOnly=false)=>{
+        if(profile.id!==FG.store.current().id)return false;
         assertRewardSourceWritable();
+        if(draftOnly)return FG.store.save();
         const attemptId=attempt?.id||target.querySelector<HTMLElement>('[data-attempt-id]')?.dataset.attemptId||'';
         let pending=false;
         try{pending=!!stageLearningReward(profile,subject,attemptId);}catch(error){
           target.dataset.saveFailed='true';throw error;
         }
-        if(!FG.store.save()){
+        const saved=FG.store.save();
+        if(!saved){
           target.dataset.saveFailed='true';let warning=target.querySelector('.learning-save-warning');
           if(!warning){warning=create('p','Progress could not be saved. Keep this page open and ask a grown-up to export it.','learning-save-warning');warning.setAttribute('role','alert');target.append(warning);}
         }else{
@@ -97,6 +99,7 @@ export function installLearningHost() {
           if(pending)notifyRewardSourceSaved(String(profile.id));
         }
         options.onSave?.();
+        return saved;
       },
       onComplete:(result:any)=>{
         if(own!==generation||activeOwner!==FG.store.current().id)return;
@@ -155,7 +158,7 @@ export function installLearningHost() {
   window.addEventListener('pagehide',dispose);
   FG.learning={version:2,sessionId,mount,checkpoint,dispose,focus:()=>active?.focus()||false,modeFor:(key:string)=>modeFor(FG.store.current(),key),setMode:saveMode,modeControl,interpretMathRequest,interpretLearningRequest,renderReport,report:()=>subjectFor(FG.store.current())==='language'?
     reportLanguage(FG.store.current()):report(FG.store.current()),
-    mathReport:()=>report(FG.store.current()),selectItem,
+    mathReport:()=>report(FG.store.current()),selectItem,hasUnfinishedWriting:()=>!!unfinishedWriting(FG.store.current()),
     get subject(){return subjectFor(FG.store.current());},get skills(){return subjectFor(FG.store.current())==='language'?LANGUAGE_SKILLS:SKILLS;},mathSkills:SKILLS,languageSkills:LANGUAGE_SKILLS,selectLanguageItem,reportLanguage,
     setSubject:(subject:'math'|'language')=>{if(active)throw Error('Finish this activity before switching subjects.');return FG.store.choosePracticeSubject(subject);},
      get active(){return !!active;},get optionalPractice(){return !!active&&activePractice;},get activeAttemptId(){return active?.attemptId||null;},get activeItem(){return active?.item||null;}};

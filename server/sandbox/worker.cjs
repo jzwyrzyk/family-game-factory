@@ -40,6 +40,7 @@ async function pressV1Control(page,frame,control){
 async function main(game,independentIntentPlan,captureQuality=false){
  const start=performance.now();
  validateSource(game);const v2=game.kind==='generated-module-v2';
+ if(game.artRoles&&!captureQuality)throw Error('ART_SLOT_ATTESTATION_REQUIRED');
  if(game.assets)validateAssetPack(game.assets);
  if(independentIntentPlan&&!v2)throw Error('INTENT_PLAN_REQUIRES_V2');
  const result=await esbuild.build({stdin:{contents:game.source,loader:'ts',sourcefile:'game.ts'},bundle:false,write:false,format:'iife',globalName:'GameModule',platform:'browser',target:'es2020',logLevel:'silent'});const code=result.outputFiles[0].text;if(code.length>100000)throw Error('OUTPUT_TOO_LARGE');

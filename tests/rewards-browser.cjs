@@ -28,7 +28,7 @@ async function startMath(page) {
   await page.click('#lab-next');
   await activeMath(page).waitFor({ state: 'visible' });
 }
-async function answerMath(page, { hint = false, wrong = false } = {}) {
+async function answerMath(page, { hint = false, wrong = false, expectSaveFailure = false } = {}) {
   const item = await page.evaluate(() => FG.learning.activeItem);
   assert.ok(item, 'The trusted learning host supplies the actual item');
   if (hint) {
@@ -48,7 +48,10 @@ async function answerMath(page, { hint = false, wrong = false } = {}) {
     await activeMath(page).locator('.math-answer-input').fill(value);
     await activeMath(page).getByRole('button', { name: 'Check answer', exact: true }).click();
   }
-  if (!wrong) await page.waitForFunction(() => !FG.learning.active);
+  if (expectSaveFailure) {
+    await activeMath(page).getByRole('button', {name: 'Retry saving progress'}).waitFor();
+    assert.equal(await page.evaluate(() => FG.learning.active), true, 'the rejected answer stays open for recovery');
+  } else if (!wrong) await page.waitForFunction(() => !FG.learning.active);
 }
 async function chooseFamily(page, index) {
   if (!await page.locator('#studioProfileMenu').evaluate(element => element.open)) await page.click('#studioProfileMenu summary');
@@ -366,12 +369,13 @@ async function installAuthFixture(context) {
       Storage.prototype.setItem = function(name, value) { if (name === key) throw new DOMException('Synthetic storage failure', 'QuotaExceededError'); return window.originalRewardsStorageSet.call(this, name, value); };
       window.rewardToastMessages = [];
     }, FAMILY_KEY);
-    await answerMath(page);
+    await answerMath(page, {expectSaveFailure: true});
     await page.locator('.learning-save-warning:visible').first().waitFor();
     await page.evaluate(() => FG.rewards.refresh());
     assert.equal(await total(page), 100, 'An unsaved answer cannot award gems');
     assert.deepEqual(await page.evaluate(() => window.rewardToastMessages), []);
-    await page.evaluate(() => Storage.prototype.setItem = window.originalRewardsStorageSet);
+    // Keep the failing store in place through pagehide. The new document restores
+    // the native store. Lifting the failure earlier permits a real final save.
     await page.reload(); await ready(page); await expectTotal(page, 100);
 
     // The legacy host still participates in the same reward ledger without an alternate award path.

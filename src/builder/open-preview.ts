@@ -1,6 +1,7 @@
 import type {Preview} from './client';
 
-export function openPreviewFrame(frame:HTMLIFrameElement,preview:Preview,channel:string){
+export function openPreviewFrame(frame:HTMLIFrameElement,preview:Preview,channel:string,picturesConnected=false){
+ if(preview.art&&!picturesConnected)throw Error('Open this game from its explorer’s saved idea in Studio to use its private pictures.');
  const url=new URL(preview.url);
  if(preview.grant===undefined){url.searchParams.set('channel',channel);frame.src=url.href;return;}
  if(!['/family-preview','/household-preview'].includes(url.pathname)||url.search||url.hash||typeof preview.grant!=='string'||preview.grant.length>3000)throw Error('UNSAFE_PREVIEW');

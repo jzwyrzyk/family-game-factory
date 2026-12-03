@@ -17,6 +17,8 @@ import {adultPilotAllowed,adultPilotJobAllowed} from '../adult-pilot';
 import {devTestAllowed,devTestJobAllowed,hasAdultSession,hasAdultJob,hasDevJob,devCapacityAvailable,reserveDevSpend} from '../dev-test-policy';
 import type {DevAccessPolicy} from '../dev-access';
 import {requireResourceAudience} from './audience';
+import {validateArtRoles} from '../../src/game-art/roles';
+import {revisionArtBinding} from './art-binding';
 import {buildIdentityText} from '../../src/builder/submission';
 import { isGameId,validateConfig } from '../../src/runtime/manifests';
 import { validateArtifact } from './artifacts';
@@ -26,8 +28,9 @@ const transitions:Record<JobStatus,readonly JobStatus[]>={draft:['queued','cance
 const safeId=(x:unknown):x is string=>typeof x==='string'&&/^[\w-]{1,100}$/.test(x);
 export function validateBuildRequest(value:unknown):BuildRequest{
  const r=value as BuildRequest;
- if(!r||Object.keys(r).some(k=>!['gameId','baseRevisionId','prompt','clientRequestId','retryOf'].includes(k))||!safeId(r.gameId)||(!isGameId(r.gameId)&&!['new','star-catcher','generated-module'].includes(r.gameId))||(r.baseRevisionId!==null&&!safeId(r.baseRevisionId))||typeof r.prompt!=='string'||r.prompt.trim().length<5||r.prompt.length>2000||!safeId(r.clientRequestId)||(r.retryOf!==undefined&&!safeId(r.retryOf)))throw Error('INVALID_REQUEST');
+ if(!r||Object.keys(r).some(k=>!['gameId','baseRevisionId','prompt','clientRequestId','retryOf','artRoles'].includes(k))||!safeId(r.gameId)||(!isGameId(r.gameId)&&!['new','star-catcher','generated-module'].includes(r.gameId))||(r.baseRevisionId!==null&&!safeId(r.baseRevisionId))||typeof r.prompt!=='string'||r.prompt.trim().length<5||r.prompt.length>2000||!safeId(r.clientRequestId)||(r.retryOf!==undefined&&!safeId(r.retryOf)))throw Error('INVALID_REQUEST');
  if(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:api[_ -]?key|password|secret)\s*[:=]|https?:\/\/|\b\d{3}[- .]\d{3}[- .]\d{4}\b/i.test(r.prompt))throw Error('PRIVATE_INFORMATION');
+ if(r.artRoles!==undefined){try{validateArtRoles(r.artRoles);}catch{throw Error('INVALID_REQUEST');}}
  return {...r,prompt:r.prompt.trim()};
 }
 const month=()=>new Date().toISOString().slice(0,7);
@@ -40,7 +43,7 @@ interface BuilderReadiness {
 export interface ArtifactGate { test(game:PlayableGame,context?:{signal?:AbortSignal;independentIntentPlan?:FunctionalGameContract;captureQuality?:boolean}):Promise<QualityTestedGame|void> }
 export class JobService {
  private controllers=new Map<string,AbortController>();
- constructor(private repo:Repository,private agent:AgentAdapter,private gate:ArtifactGate,private options:{allowMock:boolean;syntheticFixture?:boolean;testExecution?:Job['testExecution'];maxUnits:number;premiumMaxJobMicroUsd?:number;timeoutMs:number;maxRetries:number;maxRepairAttempts?:number;requireVerifiedParentPrivacy?:boolean;adultPilotMode?:boolean;premiumPilot?:PremiumPilot;premiumConfigured?:boolean;premiumUnavailable?:boolean;devTestPolicy?:DevAccessPolicy}={allowMock:false,maxUnits:10,timeoutMs:30000,maxRetries:2}){
+ constructor(private repo:Repository,private agent:AgentAdapter,private gate:ArtifactGate,private options:{allowMock:boolean;artWorker?:Job['artWorker'];syntheticFixture?:boolean;testExecution?:Job['testExecution'];maxUnits:number;premiumMaxJobMicroUsd?:number;timeoutMs:number;maxRetries:number;maxRepairAttempts?:number;requireVerifiedParentPrivacy?:boolean;adultPilotMode?:boolean;premiumPilot?:PremiumPilot;premiumConfigured?:boolean;premiumUnavailable?:boolean;devTestPolicy?:DevAccessPolicy}={allowMock:false,maxUnits:10,timeoutMs:30000,maxRetries:2}){
   if(options.devTestPolicy&&options.testExecution)throw Error('DEV_TEST_ACCESS_REQUIRED');
   if(options.premiumPilot&&(!options.adultPilotMode||agent.kind!=='metered-api'||agent.testFixture))throw Error('ADULT_PILOT_ACCESS_REQUIRED');
  }
@@ -57,10 +60,11 @@ export class JobService {
   const next=matches[0];
   if(!next)return;
   requireResourceAudience(state,session,next);
-  if(prior.status!=='failed'||next.gameId!==prior.gameId||next.prompt!==prior.prompt||next.baseRevisionId!==prior.baseRevisionId||next.retryCount!==prior.retryCount+1)throw Error('IDEMPOTENCY_CONFLICT');
+  if(prior.status!=='failed'||next.gameId!==prior.gameId||next.prompt!==prior.prompt||JSON.stringify(next.artRoles)!==JSON.stringify(prior.artRoles)||next.baseRevisionId!==prior.baseRevisionId||next.retryCount!==prior.retryCount+1)throw Error('IDEMPOTENCY_CONFLICT');
   return next;
  }
  private requireJobPermission(state:PipelineState,job:Job){
+  if(job.artRoles&&state.betaArtAccess&&!state.betaArtAccess.enabled)throw Error('GUARDIAN_CONSENT_REQUIRED');
   if(this.options.devTestPolicy&&Date.now()>=this.options.devTestPolicy.allowanceExpiresAt)throw Error('SPENDING_CUTOFF');
   if(hasDevJob(job)){
    if(!devTestJobAllowed(state,job,this.options.devTestPolicy))throw Error('DEV_TEST_ACCESS_REQUIRED');
@@ -139,11 +143,11 @@ export class JobService {
    assertActiveTrustedDevice(s,session);
    this.requireSessionPermission(s,session);
    const existing=s.jobs.find(j=>j.familyId===session.familyId&&j.clientRequestId===r.clientRequestId&&(j.adultPilotProfileId||(j.adultPilotDeviceId?`adult:${j.adultPilotDeviceId}`:undefined))===session.adultProfileId);
-   if(existing){requireResourceAudience(s,session,existing);if(existing.prompt!==r.prompt||existing.baseRevisionId!==r.baseRevisionId||existing.gameId!==r.gameId||existing.retryOf!==r.retryOf)throw Error('IDEMPOTENCY_CONFLICT');return {jobId:existing.id,status:existing.status,adapter:existing.adapter};}
+   if(existing){requireResourceAudience(s,session,existing);if(buildIdentityText(existing)!==buildIdentityText(r)||existing.retryOf!==r.retryOf)throw Error('IDEMPOTENCY_CONFLICT');return {jobId:existing.id,status:existing.status,adapter:existing.adapter};}
    let retryCount=0;
    if(r.retryOf){
     const prior=s.jobs.find(j=>j.id===r.retryOf);if(!prior)throw Error('NOT_FOUND');requireResourceAudience(s,session,prior);
-    if(prior.status!=='failed'||prior.gameId!==r.gameId||prior.prompt!==r.prompt||prior.baseRevisionId!==r.baseRevisionId)throw Error('RETRY_LIMIT');
+    if(prior.status!=='failed'||prior.gameId!==r.gameId||prior.prompt!==r.prompt||JSON.stringify(prior.artRoles)!==JSON.stringify(r.artRoles)||prior.baseRevisionId!==r.baseRevisionId)throw Error('RETRY_LIMIT');
     // Read and reuse inside the same transaction as reservation. Different
     // client request IDs after reload or concurrent clicks cannot fork retries.
     const next=this.retrySuccessor(s,session,prior);
@@ -154,6 +158,11 @@ export class JobService {
    }
    const base=r.baseRevisionId?s.revisions.find(x=>x.id===r.baseRevisionId):undefined;
    if(r.baseRevisionId){if(!base)throw Error('NOT_FOUND');requireResourceAudience(s,session,base);}else if(r.gameId!=='new')throw Error('INVALID_REQUEST');
+   if(r.artRoles){
+    if(!this.options.artWorker||this.agent.kind!=='metered-api'||this.agent.testFixture||base?.game?.kind==='generated-module-v1')throw Error('BUILDER_UNAVAILABLE');
+    if(!(s.betaArtAccess?.enabled&&s.betaArtAccess.owner||session.adultProfileId))throw Error('FORBIDDEN');
+   }
+   if(base?.artRoles&&!r.artRoles)throw Error('INVALID_REQUEST');
    if(this.options.syntheticFixture&&!(this.agent.testFixture&&(
     !base&&r.gameId==='new'&&r.prompt==='Build Moon Hopper'||r.gameId==='generated-module'&&base?.adapter==='mock'&&base.game?.kind==='generated-module-v1'&&r.prompt==='Change Moon Hopper to four hops'
    )))throw Error('INVALID_REQUEST');
@@ -168,7 +177,7 @@ export class JobService {
     privateGenerationPreflight({
       gameManifest:{id:r.gameId,allowedMechanics:[]},
       baseRevision:{id:base?.id||'new',game:base?.game||undefined,config:base?.config,sourceGame:base?.sourceGame,projectId:base?.projectId},
-      childIntent:r.prompt,allowedCapabilities:[],
+      ...(r.artRoles?{artRoles:r.artRoles}:{}),childIntent:r.prompt,allowedCapabilities:[],
       budget:{maxUnits:0,timeoutMs:0},signal:new AbortController().signal
     });
    }
@@ -188,7 +197,7 @@ export class JobService {
     try{premiumPolicy=pinPremiumPolicy(pilot);}catch{throw Error('MODEL_POLICY_UNAVAILABLE');}
     if(base||r.retryOf){
      premiumEditCeilingMicroUsd=premiumGameCeiling(this.options.premiumMaxJobMicroUsd);
-     const art=permitsNewArt({childIntent:r.prompt,baseRevision:{id:base?.id||'new',game:base?.game||undefined}});
+     const art=permitsNewArt({...(r.artRoles?{artRoles:r.artRoles}:{}),childIntent:r.prompt,baseRevision:{id:base?.id||'new',game:base?.game||undefined}});
      maxUnits=premiumAttemptReserve(pilot.approval,'construction',true,art);
      const committed=committedGameUnits(s,session.familyId,session.adultProfileId,r.baseRevisionId,r.retryOf);
      if(committed+maxUnits>premiumEditCeilingMicroUsd)throw Error('GAME_BUDGET_REACHED');
@@ -197,7 +206,8 @@ export class JobService {
    if(maxUnits&&(!ledger.paidEnabled||ledger.used+ledger.reserved+maxUnits>ledger.allowance))throw Error('SPENDING_CUTOFF');
    reserveDevSpend(s,this.options.devTestPolicy,maxUnits);
    const qualityRequired=this.agent.kind==='metered-api'&&!this.agent.testFixture&&needsCurrentQuality(base?.game)?'game-quality-v1' as const:undefined;
-   ledger.reserved+=maxUnits;const job:Job={...r,...(this.options.testExecution?{testExecution:this.options.testExecution}:{}),...(premiumPolicy?{premiumPolicy}:{}),...(premiumEditCeilingMicroUsd?{premiumEditCeilingMicroUsd}:{}),...(qualityRequired?{qualityRequired}:{}),...(hasAdultSession(session)?{adultPilotDeviceId:session.deviceId,adultPilotSessionId:session.adultSessionId,adultPilotProfileId:session.adultProfileId}:{}),...(session.devTestGrantId?{devTestGrantId:session.devTestGrantId,devTestDeviceId:session.deviceId,devTestPolicyId:this.options.devTestPolicy!.policyId}:{}),id:uuid(),familyId:session.familyId,status:'draft',adapter:this.agent.testFixture?'mock':this.agent.kind,maxUnits,usedUnits:0,retryCount};s.jobs.push(job);audit(s,job,'queued');return {jobId:job.id,status:'queued' as JobStatus,adapter:job.adapter};
+   const originalRequest=r.retryOf?s.jobs.find(job=>job.id===r.retryOf)?.artRequestId:undefined;
+   ledger.reserved+=maxUnits;const job:Job={...r,...(r.artRoles?{artRequestId:originalRequest||r.clientRequestId,artWorker:this.options.artWorker}:{}),...(this.options.testExecution?{testExecution:this.options.testExecution}:{}),...(premiumPolicy?{premiumPolicy}:{}),...(premiumEditCeilingMicroUsd?{premiumEditCeilingMicroUsd}:{}),...(qualityRequired?{qualityRequired}:{}),...(hasAdultSession(session)?{adultPilotDeviceId:session.deviceId,adultPilotSessionId:session.adultSessionId,adultPilotProfileId:session.adultProfileId}:{}),...(session.devTestGrantId?{devTestGrantId:session.devTestGrantId,devTestDeviceId:session.deviceId,devTestPolicyId:this.options.devTestPolicy!.policyId}:{}),id:uuid(),familyId:session.familyId,status:'draft',adapter:this.agent.testFixture?'mock':this.agent.kind,maxUnits,usedUnits:0,retryCount};s.jobs.push(job);audit(s,job,'queued');return {jobId:job.id,status:'queued' as JobStatus,adapter:job.adapter};
   });
  }
  private jobView(state:PipelineState,session:VerifiedSession,j:Job){
@@ -233,7 +243,7 @@ export class JobService {
   if(job.retryOf||createHash('sha256').update(buildIdentityText(job)).digest('hex')!==payloadHash)throw Error('IDEMPOTENCY_CONFLICT');
   return {job:view};
  }
- async retry(session:VerifiedSession,id:string,clientRequestId:string){const j=await this.authorized(session,id);return this.submit(session,{gameId:j.gameId,baseRevisionId:j.baseRevisionId,prompt:j.prompt,clientRequestId,retryOf:j.id});}
+ async retry(session:VerifiedSession,id:string,clientRequestId:string){const j=await this.authorized(session,id);return this.submit(session,{gameId:j.gameId,baseRevisionId:j.baseRevisionId,prompt:j.prompt,...(j.artRoles?{artRoles:j.artRoles}:{}),clientRequestId,retryOf:j.id});}
  async cancel(session:VerifiedSession,id:string){const result=await this.repo.transaction(s=>{const job=s.jobs.find(j=>j.id===id);if(!job)throw Error('NOT_FOUND');requireResourceAudience(s,session,job);if(['queued','building','testing'].includes(job.status)){audit(s,job,'cancelled');settleStoppedJob(s,job);if(job.execution){delete job.execution.candidate;delete job.execution.qualityEvidence;}}return {jobId:id,status:job.status};});this.controllers.get(id)?.abort();return result;}
  async run(id:string){
   const start=await this.repo.transaction(s=>{const job=s.jobs.find(j=>j.id===id);if(!job||job.status!=='queued')return null;applyCurrentQualityPolicy(job,s.revisions.find(r=>r.id===job.baseRevisionId)?.game);audit(s,job,'building');return job;});if(!start)return;
@@ -241,7 +251,7 @@ export class JobService {
   try{
    const state=await this.repo.snapshot(),base=state.revisions.find(r=>r.id===start.baseRevisionId);
    this.requireJobPermission(state,start);
-   if(start.premiumPolicy)throw Error('ACTIONS_WORKER_REQUIRED');
+   if(start.premiumPolicy||start.artRoles)throw Error('ACTIONS_WORKER_REQUIRED');
    let previous:GeneratedGame|undefined,previousEvidence:GameQualityEvidence|undefined,diagnostics='',used=0,testedGame:PlayableGame|undefined;
    // The local fallback must enforce the same independently sourced plan as
    // the private Actions coordinator; no browser-supplied contract is trusted.
@@ -253,7 +263,7 @@ export class JobService {
    }
    const maximum=Math.min(2,Math.max(0,this.options.maxRepairAttempts??2));
    for(let attempt=0;attempt<=maximum;attempt++){
-    const input:AgentInput={gameManifest:{id:start.gameId,allowedMechanics:['declarative-star-catcher','generated-module-v1','generated-module-v2']},baseRevision:{id:base?.id||'new',game:base?.game||undefined,config:base?.config,sourceGame:base?.sourceGame,projectId:base?.projectId},childIntent:start.prompt,allowedCapabilities:['declarative-star-catcher','generated-module-v1','generated-module-v2'],budget:{maxUnits:start.maxUnits-used,timeoutMs:this.options.timeoutMs},signal:controller.signal};
+    const input:AgentInput={gameManifest:{id:start.gameId,allowedMechanics:['declarative-star-catcher','generated-module-v1','generated-module-v2']},baseRevision:{id:base?.id||'new',game:base?.game||undefined,config:base?.config,sourceGame:base?.sourceGame,projectId:base?.projectId},...(start.artRoles?{artRoles:start.artRoles}:{}),childIntent:start.prompt,allowedCapabilities:['declarative-star-catcher','generated-module-v1','generated-module-v2'],budget:{maxUnits:start.maxUnits-used,timeoutMs:this.options.timeoutMs},signal:controller.signal};
     await this.repo.transaction(s=>{const job=s.jobs.find(j=>j.id===id)!;if(!['building','testing'].includes(job.status))throw Error('CANCELLED');this.requireJobPermission(s,job);if(job.status==='testing')audit(s,job,'building');job.phase=attempt?'repairing':'generating';job.attempts=attempt+1;return true;});
     const result=await Promise.race([attempt&&previous&&this.agent.repair?this.agent.repair(input,previous,diagnostics,{qualityEvidence:previousEvidence}):this.agent.generate(input),deadline]);
     if(!Number.isInteger(result.usageUnits)||result.usageUnits<0||result.usageUnits>input.budget.maxUnits)throw Error('BUDGET_EXCEEDED');used+=result.usageUnits;
@@ -297,7 +307,7 @@ export class JobService {
    if(!testedGame)throw Error('REPAIR_EXHAUSTED');
    await this.repo.transaction(s=>{const job=s.jobs.find(j=>j.id===id)!;
     this.requireJobPermission(s,job);
-    if(job.status!=='testing')return false;const revision:BuiltRevision={id:uuid(),familyId:job.familyId,parentId:job.baseRevisionId,projectId:base?.projectId||uuid(),game:testedGame!,adapter:job.adapter,...(job.adultPilotProfileId?{adultPilotProfileId:job.adultPilotProfileId}:{}),...(job.devTestPolicyId?{devTestPolicyId:job.devTestPolicyId}:{})};s.revisions.push(revision);job.revisionId=revision.id;job.usedUnits=used;job.phase='ready';const ledger=s.ledgers[job.familyId];ledger.reserved-=job.maxUnits;ledger.used+=job.usedUnits;audit(s,job,'ready');return true;});
+    if(job.status!=='testing')return false;const revision:BuiltRevision={id:uuid(),familyId:job.familyId,parentId:job.baseRevisionId,projectId:base?.projectId||uuid(),game:testedGame!,...revisionArtBinding(job),adapter:job.adapter,...(job.adultPilotProfileId?{adultPilotProfileId:job.adultPilotProfileId}:{}),...(job.devTestPolicyId?{devTestPolicyId:job.devTestPolicyId}:{})};s.revisions.push(revision);job.revisionId=revision.id;job.usedUnits=used;job.phase='ready';const ledger=s.ledgers[job.familyId];ledger.reserved-=job.maxUnits;ledger.used+=job.usedUnits;audit(s,job,'ready');return true;});
   }catch(err){await this.repo.transaction(s=>{const job=s.jobs.find(j=>j.id===id)!;if(['building','testing'].includes(job.status)){job.errorCode=(err as Error).message;job.phase='failed';settleStoppedJob(s,job);if(job.execution){delete job.execution.candidate;delete job.execution.qualityEvidence;}audit(s,job,'failed',job.errorCode);}return true;});}
   finally{if(timeout)clearTimeout(timeout);this.controllers.delete(id);}
  }
@@ -322,6 +332,6 @@ export class JobService {
  }
  async keep(session:VerifiedSession,id:string){await this.repo.transaction(s=>{const r=s.revisions.find(r=>r.id===id&&r.game);if(!r)throw Error('NOT_FOUND');requireResourceAudience(s,session,r);s.active[r.projectId]=id;return true;});return {revisionId:id};}
  async undo(session:VerifiedSession,id:string){const r=await this.revision(session,id);if(!r.parentId)throw Error('NO_PREVIOUS_VERSION');const parent=await this.revision(session,r.parentId);await this.keep(session,parent.id);return {revisionId:parent.id};}
- async list(session:VerifiedSession){requireFamily(session,{id:'list',familyId:session.familyId});const s=await this.repo.snapshot();assertActiveTrustedDevice(s,session);if(hasAdultSession(session)&&(session.devTestGrantId!==undefined||!adultPilotAllowed(s,session)))throw Error('FORBIDDEN');return s.revisions.filter(r=>r.familyId===session.familyId&&r.adultPilotProfileId===session.adultProfileId&&s.active[r.projectId]===r.id);}
+ async list(session:VerifiedSession){requireFamily(session,{id:'list',familyId:session.familyId});const s=await this.repo.snapshot();assertActiveTrustedDevice(s,session);if(hasAdultSession(session)&&(session.devTestGrantId!==undefined||!adultPilotAllowed(s,session)))throw Error('FORBIDDEN');return s.revisions.filter(r=>r.familyId===session.familyId&&r.adultPilotProfileId===session.adultProfileId&&s.active[r.projectId]===r.id&&(!r.artRoles||!!r.artOwner&&r.artOwner===(s.betaArtAccess?.enabled?s.betaArtAccess.owner:session.adultProfileId)));}
  async recover(){return this.repo.transaction(s=>{for(const j of s.jobs)if(['building','testing'].includes(j.status)){settleStoppedJob(s,j);j.errorCode='WORKER_RESTARTED';j.phase='failed';if(j.execution){delete j.execution.candidate;delete j.execution.qualityEvidence;}audit(s,j,'failed','WORKER_RESTARTED');}return s.jobs.filter(j=>j.status==='queued').map(j=>j.id);});}
 }

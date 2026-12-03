@@ -195,7 +195,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   let keyboard=false, showCursor=false, saving=false, dirty=recovered, disposed=false, pageCurrent=true, pendingFrame=0;
   let stampsReady=false, loadingPrevious=Boolean(initial?.marks.some(mark=>mark.tool==='stamp'));
   const cursor:Point={x:extent.width/2,y:extent.height/2};
-  const alive=()=>!disposed && pageCurrent && checkOwner() && isCurrent();
+  const alive=()=>!disposed && dialog.open && pageCurrent && checkOwner() && isCurrent();
   const canEdit=()=>{
     if(!alive() || saving || loadingPrevious)return false;
     if(!rewardSourceWritable()){status.textContent='Saving is paused. Return to the active Jems tab to continue.';return false;}
@@ -226,7 +226,7 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
   const autosave=sketchAutosave({owner,revision:initialRevision,
     // An already-open page may finish its own checkpoint during a route change.
     // It can never write after disposal or into the newly selected sibling.
-    guard:()=>!disposed && checkOwner(),snapshot,
+    guard:()=>!disposed && dialog.open && checkOwner(),snapshot,
     state:state=>{
       protection.hidden=state.kind==='idle';
       const failed=state.kind==='failed';retry.hidden=download.hidden=leave.hidden=!failed;
@@ -236,14 +236,20 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
         'Latest changes are not saved. '+state.message:'';
     },
   });
-  retry.onclick=()=>{if(alive() && !saving){retry.disabled=true;void autosave.flush().finally(()=>{retry.disabled=false;});}};
+  const ownsOpenDraft=()=>!disposed && dialog.open && checkOwner();
+  function showPendingExit(){
+    if(!ownsOpenDraft())return;
+    protection.hidden=download.hidden=leave.hidden=false;
+    draftState.textContent='Still saving. You can download your drawing or leave.';
+  }
+  retry.onclick=()=>{if(ownsOpenDraft() && !saving){retry.disabled=true;void autosave.flush().finally(()=>{retry.disabled=false;});}};
   download.onclick=()=>{
-    if(!alive())return;
+    if(!ownsOpenDraft())return;
     try{const captured=snapshot();downloadSketch(captureSketchPng(captured.canvas,captured.input.sheet),captured.input.name);}
     catch(error){status.textContent=(error as Error).message;}
   };
   leave.onclick=()=>{
-    if(alive() && !saving && confirm('Leave without the latest changes? Download this drawing first to keep those changes. Any earlier saved copy will stay on this device.'))dialog.close();
+    if(ownsOpenDraft() && confirm('Leave without the latest changes? Download this drawing first to keep those changes. Any earlier saved copy will stay on this device.'))dialog.close();
   };
   title.oninput=()=>{if(alive()&&!saving&&!loadingPrevious){dirty=true;autosave.changed();updateControls();}};
 
@@ -529,11 +535,12 @@ export async function drawOnTablet(owner:string, onSaved:(drawing:Drawing)=>Prom
     finally{saving=false;if(alive())updateControls();}
   };
   async function requestClose(){
-    if(saving){status.textContent='Finishing your save…';return;}
+    if(saving){showPendingExit();return;}
     if(active || drag)finish();
     saving=true;updateControls();
-    try{if(await autosave.flush() && alive())dialog.close();}
-    finally{saving=false;if(alive())updateControls();}
+    const timer=setTimeout(showPendingExit,4000);
+    try{if(await autosave.flush() && ownsOpenDraft())dialog.close();}
+    finally{clearTimeout(timer);saving=false;if(alive())updateControls();}
   }
   find('[data-exit]').onclick=()=>{void requestClose();};
   dialog.addEventListener('cancel',event=>{event.preventDefault();void requestClose();});

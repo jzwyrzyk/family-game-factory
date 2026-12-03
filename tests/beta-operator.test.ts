@@ -39,6 +39,11 @@ test('protected household preview binds the original workspace, active owner dev
   q.on('error',fail);q.end(new URLSearchParams({grant:token.grant,channel:randomUUID()}).toString());
  });
  try{assert.equal(await deliver('https://workshop.example'),403);assert.equal(await deliver(cfg.appOrigin),200);
+  const changeProject=async(id:string)=>db.run(async tx=>{
+   const w=await readWorkspace(tx,cfg.workspace);w.state.revisions[0].projectId=id;await writeWorkspace(tx,w);
+  });
+  await changeProject('different-game');assert.equal(await deliver(cfg.appOrigin),403);
+  await changeProject('retained-dragon');assert.equal(await deliver(cfg.appOrigin),200);
   await db.run(async tx=>{const w=await readWorkspace(tx,cfg.workspace);w.state.devices![0].revokedAt=Date.now();await writeWorkspace(tx,w);});
   assert.equal(await deliver(cfg.appOrigin),403);
  }finally{server.closeAllConnections();await new Promise<void>(ok=>server.close(()=>ok()));}

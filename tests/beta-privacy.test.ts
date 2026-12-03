@@ -31,6 +31,11 @@ test('private preview requires a family-bound POST, valid play and a live device
   });
   assert.equal((await fetch(url,{headers:{Host:'preview.example'}})).status,403);
   assert.equal((await open(b.id)).status,403);const valid=await open(a.id);assert.equal(valid.status,200);assert.match(valid.headers.get('content-security-policy')!,/connect-src 'none'/);
+  const changeTarget=async(target:number)=>d.repository(a.id).transaction(state=>{
+   state.revisions.find(r=>r.id===id)!.game={kind:'star-catcher-v1',target,seconds:15};
+  });
+  await changeTarget(6);assert.equal((await open(a.id)).status,403);
+  await changeTarget(5);assert.equal((await open(a.id)).status,200);
   await logout(d,a.id,a.cookies,fixtureKey,false);assert.equal((await open(a.id)).status,403);
  }finally{server.closeAllConnections();await new Promise<void>(ok=>server.close(()=>ok()));}
 });
