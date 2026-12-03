@@ -44,6 +44,18 @@ def witness(env):
                  'policySha256':images.planner.digest(native),'ciTree':native['sourceTree'],
                  'ciStarted':run['run_started_at'],'ciCompleted':run['updated_at'],
                  'created':created.isoformat(),'reviewBy':expires.isoformat()}
+    # The caller must already have captured the exact native inputs. Minting proof while its
+    # protected job is still qualifying the source would consume most of the certificate lifetime.
+    while build.utc() < expires:
+        jobs = api.pages(f"{images.environment_github.PREFIX}/actions/runs/{request['run']}/attempts/1/jobs", 'jobs')
+        ready = [j for j in jobs if j.get('name') == 'build' and j.get('run_id') == int(request['run'])
+                 and j.get('run_attempt') == 1 and j.get('head_sha') == request['source']]
+        if len(ready) == 1:
+            build.need(ready[0].get('status') != 'completed', 'FIXED_BUILD_CALLER_CLOSED')
+            steps = [s for s in ready[0].get('steps',[]) if s.get('name') == 'Prepare reviewed inputs for fixed DEV build']
+            if len(steps) == 1 and steps[0].get('conclusion') == 'success':
+                break
+        time.sleep(5)
     images.protected.current_main(request['source'])
     build.verify_run(get, request)
     images.protected.verify_owner_review(request['run'], environment=build.ENV)

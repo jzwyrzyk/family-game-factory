@@ -97,6 +97,16 @@ def caller(operation, env):
     request = images.context(env, 'build')
     need(not request.get('servicesRetry'), 'FIXED_BUILD_RETRY_REQUIRES_RECONCILIATION')
     source = pinned_source(env)
+    root = Path(env['RUNNER_TEMP']) / 'dev-fixed-image-inputs'
+    if operation == 'prepare':
+        root.mkdir(mode=0o700)
+        images.protected.current_main(request['source'])
+        images.protected.verify_owner_review(request['run'], environment=ENV)
+        value, raw = caller_envelope(request, images.environment_github.GitHub(), source)
+        (root/'request.json').write_bytes(planner.canonical(value))
+        for kind, data in raw.items():
+            (root/(kind+'.zip')).write_bytes(data)
+        return
     planner.credentials(env, TARGET, pool='jems-dev-build-invoke', provider_name='github-approved-image-build',
                         account=transport.INVOKER, mode='fixed_image_invoke')
     store = transport.Storage(transport.INVOKER)
@@ -104,7 +114,15 @@ def caller(operation, env):
     if operation == 'invoke':
         images.protected.current_main(request['source'])
         images.protected.verify_owner_review(request['run'], environment=ENV)
-        value, raw = caller_envelope(request, images.environment_github.GitHub(), source)
+        value = images.ci_evidence.parse_json((root/'request.json').read_bytes())
+        identity = {'operatorSource':'source','candidate':'candidate','submitRunId':'run',
+                    'planRunId':'planRun','planSha256':'planSha256'}
+        need(value['controllerSource'] == source and all(value[k] == request[v] for k,v in identity.items()),
+             'FIXED_BUILD_PREPARED_REQUEST_CHANGED')
+        raw = {kind: (root/(kind+'.zip')).read_bytes() for kind in ('ci','plan')}
+        need(all(transport.digest(data) == value['artifacts'][kind]['sha256'] and
+                 len(data) == value['artifacts'][kind]['size'] for kind,data in raw.items()),
+             'FIXED_BUILD_PREPARED_ARCHIVE_CHANGED')
         stamp = fetch_witness(images.environment_github.GitHub(), value)
         with path.open('x') as log:
             json.dump(submit_request(store, value, raw, stamp), log)
@@ -304,7 +322,7 @@ def worker(env):
 
 if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument('operation', choices=('invoke','verify','execute'))
+    args.add_argument('operation', choices=('prepare','invoke','verify','execute'))
     operation = args.parse_args().operation
     try:
         if operation == 'execute':
