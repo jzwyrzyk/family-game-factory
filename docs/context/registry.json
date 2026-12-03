@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T13:20:51.829Z",
-      "sourceDigest": "b76f8230c9ba61774e2db678811d38164887736c5510563d95cc8243f03028a6",
+      "reviewedAt": "2026-12-03T14:39:43.550Z",
+      "sourceDigest": "e47d1cfcbcdacf03d8fd8a06718a56f514eed5bd4f268628bc4ca04757769b76",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the exact protected application and release-control merges, first-push qualification and TEST hold, independently reproduced five-image plan, outstanding live evidence and supplementary browser observations.",
+      "reviewReason": "Recorded actual protected #295 merge, eight first-push results and TEST hold, exact five-image plan and synchronized #294 CI. Distinguished administrator, stable runtime, worker, provider and physical acceptance evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
