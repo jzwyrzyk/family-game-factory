@@ -82,7 +82,7 @@ jobs:
       - name: Rehearse the persistent DEV drawing journey on the local candidate
         run: JEMS_WORKSHOP_FIXTURE_DIR=dist node --test tests/environments/persistent-dev-art.test.cjs tests/environments/persistent-dev-android.test.cjs
       - name: Rehearse attended Studio against the built application and synthetic responses
-        run: node --import tsx tests/environments/attended-dev-studio.test.cjs
+        run: node --import tsx tests/environments/attended-dev-studio-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

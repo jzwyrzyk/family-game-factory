@@ -277,6 +277,8 @@ The reader checks the private repository, controller, owner, runner, successful 
 
 ### Attended household Studio
 
+Standalone UI review runs the controlled `tests/environments/attended-dev-studio-browser.cjs` rehearsal after the application build and Chromium installation. The environment-contract job can run on its own with Node.
+
 The optional `attend_studio` input on the private household readiness workflow observes an adult working with an enrolled synthetic profile. The ordinary readiness run continues to collect the four service responses. Install the independently reviewed private retention action and public probe together. The attended step requires the promoted application and protected worker SHAs in `DEV_STUDIO_APPROVED_SOURCE_SHA` and `DEV_STUDIO_APPROVED_WORKER_SHA`, the independent synthetic profile ID digest in `DEV_STUDIO_SYNTHETIC_PROFILE_SHA256`, and the same funded manifest, original build receipts, current worker configuration and enrolled runner as readiness.
 
 On that runner, the authorized operator opens a dedicated Chromium profile containing the approved synthetic trusted session. Restrict remote debugging to loopback, protect the matching browser WebSocket URL in `/run/jems-dev-acceptance/studio-cdp-url`, and open a single direct DEV tab. Start at the empty conversation in a new idea. A service worker controlling that tab prevents the serving-byte comparison. The observer matches the current profile and enrolled session, checks the mounted entry assets against the protected serving fingerprint, and only then announces that it is armed.

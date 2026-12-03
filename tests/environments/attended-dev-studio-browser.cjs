@@ -77,10 +77,13 @@ async function exercise(browser, server, variant) {
     await stage('ready-to-play');
     await page.click('#studioBuildHandoffPlay');
     const play = async () => {
+      await page.locator('#studioRemoteHost iframe:not([inert])').waitFor();
       const f=page.frameLocator('#studioRemoteHost iframe');
       await f.locator('#start').press('Enter');
       await f.locator('#game[data-frames]').waitFor({timeout:5000});
-      await f.locator('[data-control=action]').press('Enter');
+      // Movement exercises the rendered game without winning Moon Hopper and opening its learning checkpoint.
+      await f.locator('[data-control=right]').press('Enter');
+      await f.locator('#game[data-changed]:not([data-changed="1"])').waitFor();
     };
     await play();await stage('played');
     await page.click('#studioKeep');await stage('kept');assert.ok(kept());
@@ -104,9 +107,21 @@ async function exercise(browser, server, variant) {
     assert.deepEqual(Object.keys(done.report).sort(),['finishedAt','startedAt','steps','turns','workerJob']);
   } finally { await context.close(); if(result) await result; }
 }
-(async()=>{
- const server=start();
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
- try {for(const variant of ['pass','mock','untrusted','changed']) {await exercise(browser,server,variant);console.log('Controlled Studio observation:',variant);}}
- finally {await browser.close();await new Promise(r=>server.close(r));}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+async function main() {
+  const server = start();
+  try {
+    const browser = await chromium.launch({headless: true, executablePath: process.env.CHROMIUM_PATH || undefined});
+    try {
+      for (const variant of ['pass', 'mock', 'untrusted', 'changed']) {
+        await exercise(browser, server, variant);
+        console.log('Controlled Studio observation:', variant);
+      }
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

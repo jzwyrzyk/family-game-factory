@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T15:40:42.309Z",
-      "sourceDigest": "968d24e344ecf6cd0e107eb2e5308cf0ab7bc4a28e621b06cb2646dcb90764da",
+      "reviewedAt": "2026-12-03T16:04:23.179Z",
+      "sourceDigest": "c5f22fdea0ae606175492c2d9497f0e0c344af78478214b9213e43bbbb33e418",
       "reviewOutcome": "updated",
-      "reviewReason": "The protected Studio workflow verifies the only opt-in input and both finite first-party receipt steps. Reviewed the expanded regression against the documented attended journey and held acceptance.",
+      "reviewReason": "Verified the independent Node contract job and controlled browser rehearsal, including cleanup on Chromium launch failure and genuine directional gameplay input.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:40:07.930Z",
-      "sourceDigest": "badc3c352ba693d329e92ac7daaa2a73bd8dcf417120614229675c58d295c846",
+      "reviewedAt": "2026-12-03T16:01:28.338Z",
+      "sourceDigest": "a0c768b02f37e64131d9156da3ca1f7479e35f3c5f5882aa856e3bd8f58e6bca",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the proposed private household receipt intake and independent promotion, worker and allowance dependencies. The DEV guide records the first-attempt operator, immutable source pins, fresh readback and held live exercise.",
+      "reviewReason": "Recorded that the attended Studio rehearsal runs after the candidate build and browser installation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
