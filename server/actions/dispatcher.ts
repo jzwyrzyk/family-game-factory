@@ -1,9 +1,14 @@
+import {familyWorker} from '../beta/dev-worker';
 import {requireDevPolicy,type DevAccessPolicy} from '../dev-access';
 import {testWorkerRepository,testWorkerWorkflow,type TestExecution} from './test-execution';
 export interface DispatchPort {dispatch(jobId:string,attempt:number):Promise<void>}
-export interface GitHubDispatchConfig {enabled:boolean;repository:string;workflow:string;approvedSha:string;privateWorker?:boolean;testExecution?:TestExecution;callbackRoute?:'beta-dev'|'beta-test'|'beta-prod';development?:DevAccessPolicy}
+export interface GitHubDispatchConfig {enabled:boolean;repository:string;workflow:string;approvedSha:string;privateWorker?:boolean;testExecution?:TestExecution;callbackRoute?:'beta-dev'|'beta-test'|'beta-prod';development?:DevAccessPolicy;familyDev?:true}
 /** Independent immutable code tag. The selected GitHub workflow runs from protected main. */
 export function workerTag(c:GitHubDispatchConfig){
+ if(c.familyDev){
+  if(c.development||c.testExecution||!c.privateWorker||c.callbackRoute!==familyWorker.route||c.workflow!==familyWorker.workflow||c.repository!==familyWorker.repository||!/^[a-f0-9]{40}$/.test(c.approvedSha))throw Error('DEV_WORKER_DISPATCH_REQUIRED');
+  return 'jems-dev-execution-'+c.approvedSha;
+ }
  if(c.development){
   requireDevPolicy(c.development);
   if(c.testExecution||c.callbackRoute||!c.privateWorker||c.workflow!=='factory-private-dev.yml'||
@@ -40,8 +45,8 @@ export class GitHubDispatcher implements DispatchPort {
    const head=await fetchCommitRef(this.transport,`${prefix}/git/ref/heads/main`,true);
    if(head!==this.config.approvedSha)throw Error('APPROVED_WORKER_BRANCH_DRIFT');
   }
-  if(this.config.development||this.config.testExecution){
-   const required=this.config.development?'DEV_PROTECTED_WORKER_REQUIRED':'TEST_PROTECTED_WORKER_REQUIRED';
+  if(this.config.development||this.config.familyDev||this.config.testExecution){
+   const required=this.config.development||this.config.familyDev?'DEV_PROTECTED_WORKER_REQUIRED':'TEST_PROTECTED_WORKER_REQUIRED';
    const branch=await this.transport(prefix+'/branches/main',{headers,signal,redirect:'error'});
    if(!branch.ok)throw Error(required);
    const info=await branch.json();

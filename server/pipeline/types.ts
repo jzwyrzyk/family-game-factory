@@ -18,7 +18,7 @@ export type JobStatus = 'draft'|'queued'|'building'|'testing'|'ready'|'failed'|'
 export interface StarGame { kind:'star-catcher-v1'; target:number; seconds:number }
 export type PlayableGame = StarGame | GeneratedGame;
 export type CandidateArtifact = {format:'declarative-v1';game:StarGame}|{format:'generated-source-v1';game:GeneratedGame};
-export interface GameArtWorkerPin {sourceSha:string;workerSha:string;sandboxImage:string}
+export interface GameArtWorkerPin {sourceSha:string;workerSha:string;sandboxImage:string;sandboxSourceSha?:string}
 export interface AgentInput {
   gameManifest:{id:string;allowedMechanics:readonly string[]}; baseRevision:{id:string;game?:PlayableGame;config?:Record<string,number|boolean>;sourceGame?:string;projectId?:string};
   artRoles?:GameArtRole[]; artWorker?:GameArtWorkerPin; childIntent:string; allowedCapabilities:readonly string[]; budget:{maxUnits:number;timeoutMs:number}; signal:AbortSignal;
@@ -33,6 +33,7 @@ export interface AgentAdapter {
 }
 export interface BuildRequest { artRoles?:GameArtRole[]; gameId:string; baseRevisionId:string|null; prompt:string; clientRequestId:string; retryOf?:string }
 export interface Job extends BuildRequest {
+ devFamilyAuthority?:{policySha256:string;playDigest:string;deviceId:string;choiceId:string};
  testExecution?:import('../actions/test-execution').TestExecution & {workerSha:string};
  /** Beta-only server attribution; client BuildRequest cannot supply these fields. */
  learnerId?:string;

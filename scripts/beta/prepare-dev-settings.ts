@@ -1,5 +1,5 @@
 // Render the two settings mounts for the closed persistent DEV workshop. No cloud client.
-import {createHash} from 'node:crypto';
+import {createHash,createHmac} from 'node:crypto';
 import {lstat,readFile,realpath,mkdir,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -7,6 +7,7 @@ import {familyDevTarget as t} from '../../server/beta/dev-family-target.mjs';
 import {coachConfig} from '../../server/coach/http';
 import {approved as coachApproved} from '../../server/coach/service';
 import {devServiceOrigin} from '../../server/dev-access';
+import {familySandboxImage,familyWorker,type FamilyGenerationReview} from '../../server/beta/dev-worker';
 import type {DevFamilyAllocation} from '../../server/beta/dev-allocation';
 import {validateBeta,type ProviderEvidence} from '../../server/beta/model';
 import {familyDevAccess} from '../../server/beta/dev-host';
@@ -16,7 +17,7 @@ import {hostingPlan,isPersistentFamilyDev,familyDevEnvironment} from './prepare-
 export interface PrivateInputs {
   sessionKey:string;previewKey:string;operatorContact:string;subject:string;
   verifier:{salt:string;digest:string};
-  supervisedCoach?:{allocation:DevFamilyAllocation;evidence:ProviderEvidence[]};
+  supervisedCoach?:{allocation:DevFamilyAllocation;evidence:ProviderEvidence[];generation?:FamilyGenerationReview};
   artworkRecovery?:ArtworkRecoveryScheduleConfig;
   continuity: NonNullable<Parameters<typeof validateBeta>[0]>['continuity'];
 }
@@ -33,15 +34,17 @@ export function renderDevFamilySettings(descriptor:any, source:string, inputs:Pr
   previewOrigin:'https://'+descriptor.preview,previewKey:inputs.previewKey};
  const hubOrigin='https://'+descriptor.hub,familyId=descriptor.syntheticFamilyId,environment='dev-private';
  const coach=inputs.supervisedCoach;
- if(!!coach!==!!descriptor.familyCoach)throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
+ if(!!coach!==!!descriptor.familyCoach||!!coach?.generation!==!!descriptor.familyCoach?.includeGeneration)throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
+ const generation=coach?.generation;
  const gatewayEnv=env('gateway'),gateway={...common,appOrigin:hubOrigin,gatewayOrigin:hubOrigin,
   workspace:'dev-family-control',familyId:'dev-family-control',approvedSha:source,active:false,approval:{enabled:false},
   repository:'jzwyrzyk/family-game-factory',repositoryId:'1458033181',workflow:'factory-agent.yml',maxJobMicroUsd:1,
+  ...(generation?{gameArtWorker:{sourceSha:source,workerSha:generation.workerSha,sandboxSourceSha:generation.sandboxSourceSha,sandboxImage:familySandboxImage(generation)},active:true,approval:generation.approval,maxJobMicroUsd:generation.maxJobMicroUsd,workerRepository:familyWorker.repository,workerRepositoryId:familyWorker.repositoryId,workerWorkflow:familyWorker.workflow,workerApprovedSha:generation.workerSha,githubAppId:generation.githubAppId,githubInstallationId:generation.githubInstallationId,githubPrivateKeyFile:'/var/secrets/family-worker/private-key'}:{}),
   sessionKey:inputs.sessionKey,storageEncoding:'private-game-v2' as const,
   ...(descriptor.recoveryScheduler?{schedulerEmail:t.schedulerIdentity}:{}),
   ...(inputs.artworkRecovery?{artworkRecovery:inputs.artworkRecovery}:{}),
   ...(coach?{coachPrivateOrigin:devServiceOrigin(t,'coach')}:{}),
-  beta:{hubOrigin,environment,devSyntheticFamilyId:familyId,earlyLearningPreview:true,parentGuidedCreation:true,
+  beta:{...(generation?{devGeneration:generation,workerRoute:familyWorker.route}:{}),hubOrigin,environment,devSyntheticFamilyId:familyId,earlyLearningPreview:true,parentGuidedCreation:true,
    ownerActivation:'private-family-beta-v1',operatorContact:inputs.operatorContact,providerEvidence:coach?.evidence??[],...(coach?{devCoachAllocation:coach.allocation}:{}),
    administrator:{subject:inputs.subject,audience:gatewayEnv.JEMS_DEV_FAMILY_IAP_AUDIENCE,verifier:inputs.verifier},continuity:inputs.continuity}};
  const preview={...common,environment,hubOrigin,devSyntheticFamilyId:familyId,devIapSubject:inputs.subject};
@@ -52,7 +55,14 @@ export function renderDevFamilySettings(descriptor:any, source:string, inputs:Pr
  // Bind the same environment, hosts and audience the runtime reads before opening the database.
  familyDevAccess('gateway',gateway,gatewayEnv);
  familyDevAccess('preview',preview,env('preview'));
- return {gateway,preview};
+ if(!generation)return {gateway,preview};
+ // The shared image constructs a gateway runtime but the machine service has no
+ // browser route. Do not give it the real session, preview or operator verifier.
+ const callbackValue=(purpose:string)=>createHmac('sha256',inputs.sessionKey).update('jems-dev-family-callback-v1/'+purpose).digest('hex');
+ const callback={...gateway,sessionKey:callbackValue('session'),previewKey:callbackValue('preview'),
+  beta:{...gateway.beta,administrator:{...gateway.beta.administrator,verifier:{salt:callbackValue('salt').slice(0,32),digest:callbackValue('verifier')}}}};
+ familyDevAccess('callback',callback,{...gatewayEnv,K_SERVICE:familyWorker.service});
+ return {gateway,preview,callback};
 }
 
 async function main(){

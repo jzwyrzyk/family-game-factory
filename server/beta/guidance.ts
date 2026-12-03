@@ -5,7 +5,7 @@ import {verifySession} from '../pipeline/auth';
 import {cookieValue,assertActiveTrustedDevice,assertParentSession} from '../trusted-devices';
 import {verifiedParentScope} from '../privacy/parent-consent';
 import {settleStoppedJob} from '../pipeline/premium-policy';
-import type {PipelineState} from '../pipeline/types';
+import type {Job,PipelineState} from '../pipeline/types';
 import type {VerifiedSession} from '../contracts/api';
 import {activeFamily,betaNotice,participationNotice,type Family,type BetaConfig,type RemoteScope} from './model';
 import {exact,liveSession} from './access';
@@ -14,7 +14,7 @@ import type {FamilyDirectory} from './store';
 export interface LearnerSetting {grade:Grade;version:number}
 export interface ParentGuidance {id:string;digest:string;profileId:string;deviceId:string;guardianId:string;gradeVersion:number;privacyChoiceId:string;renewalAt:number;notice:string;terms:string;expiresAt:number;scopes:RemoteScope[]}
 export interface GuidedProvenance {grantId:string;learnerId:string;deviceId:string;gradeVersion:number;expiresAt:number}
-interface LearnerRequest {identityOnly?:boolean;session:VerifiedSession;profileId:string;token?:string;scope:RemoteScope}
+interface LearnerRequest {identityOnly?:boolean;playDigest?:string;session:VerifiedSession;profileId:string;token?:string;scope:RemoteScope}
 const requestContext=new AsyncLocalStorage<LearnerRequest>();
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 const setting=(f:Family,id:string):LearnerSetting=>{const value=f.profileSettings?.[id];if(!value)return {grade:1,version:0};if(!isGrade(value.grade)||!Number.isSafeInteger(value.version)||value.version<1)throw Error('LEARNER_SETTINGS_REQUIRED');return value;};
@@ -76,19 +76,30 @@ export function assertLearnerWrite(f:Family,s:PipelineState,config:BetaConfig,no
   if(!enabled(config)||!grant)throw Error('PARENT_GUIDANCE_REQUIRED');
  }
 }
-export function attributeLearnerJobs(f:Family,s:PipelineState,start:number){
+export function attributeLearnerJobs(f:Family,s:PipelineState,start:number,config?:BetaConfig){
  const request=requestContext.getStore();if(!request)return;
  const grant=(f.parentGuidance??[]).find(g=>g.profileId===request.profileId&&g.deviceId===request.session.deviceId&&g.digest===hash(request.token??''));
  for(const job of s.jobs.slice(start)){
   job.learnerId=request.profileId;
+  if(config?.devGeneration){
+   const choice=s.parentPrivacyChoices?.filter(c=>c.familyId===f.id&&c.revokedAt===undefined).at(-1);
+   if(request.identityOnly||request.scope!=='generation'||!request.playDigest||!request.session.deviceId||!choice||!config.devCoachAllocation)throw Error('DEV_FAMILY_JOB_AUTHORITY_REQUIRED');
+   job.devFamilyAuthority={policySha256:config.devCoachAllocation.policySha256,playDigest:request.playDigest,deviceId:request.session.deviceId,choiceId:choice.id};
+  }
   if(grant&&isEarlyGrade(setting(f,request.profileId).grade))job.guidedCreation={grantId:grant.id,learnerId:request.profileId,deviceId:grant.deviceId,gradeVersion:grant.gradeVersion,expiresAt:grant.expiresAt};
  }
+}
+export function liveJobGuidance(f:Family,s:PipelineState,config:BetaConfig,job:Job,now:number){
+ const pin=job.guidedCreation;
+ if(!pin)return !!job.learnerId&&!!f.profileSettings?.[job.learnerId]&&!isEarlyGrade(setting(f,job.learnerId).grade);
+ const grant=f.parentGuidance?.find(g=>g.id===pin.grantId&&g.profileId===pin.learnerId&&g.deviceId===pin.deviceId&&g.scopes.includes('generation'));
+ return enabled(config)&&!!grant&&liveGrant(f,grant,now)&&grant.privacyChoiceId===s.parentPrivacyChoices?.filter(c=>c.familyId===f.id).at(-1)?.id&&verifiedParentScope(s,f.id,'generation',now)&&
+  s.devices?.some(device=>device.id===grant.deviceId&&device.familyId===f.id&&device.revokedAt===undefined&&device.expiresAt>now&&device.lastSeenAt+90*86400000>now);
 }
 export function reconcileGuidedJobs(f:Family,s:PipelineState,config:BetaConfig,now=Date.now()){
  for(const job of s.jobs){
   if(!job.guidedCreation||!['queued','building','testing'].includes(job.status))continue;
-  const g=(f.parentGuidance??[]).find(g=>g.id===job.guidedCreation!.grantId);
-  if(enabled(config)&&g&&liveGrant(f,g,now)&&g.privacyChoiceId===s.parentPrivacyChoices?.filter(c=>c.familyId===f.id).at(-1)?.id&&verifiedParentScope(s,f.id,'generation',now)&&s.devices?.some(device=>device.id===g.deviceId&&device.familyId===f.id&&device.revokedAt===undefined&&device.expiresAt>now&&device.lastSeenAt+90*86400000>now))continue;
+  if(liveJobGuidance(f,s,config,job,now))continue;
   settleStoppedJob(s,job);job.status='cancelled';job.errorCode='PARENT_GUIDANCE_ENDED';
   if(job.execution){delete job.execution.candidate;delete job.execution.qualityEvidence;}
   s.audit.push({jobId:job.id,familyId:f.id,status:'cancelled',at:new Date(now).toISOString(),code:'PARENT_GUIDANCE_ENDED'});

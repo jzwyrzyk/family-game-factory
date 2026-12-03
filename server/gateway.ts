@@ -15,7 +15,7 @@ import {firestoreStore} from './beta/documents';
 import {betaRouter,type Surface} from './beta/router';
 import {protectedHousehold,type HouseholdHost} from './beta/owner-host';
 import {betaHosting} from './beta/hosting';
-import {assertRunJob} from './beta/worker';
+import {assertRunJob,devFamilyCallback} from './beta/worker';
 import type {Repository} from './pipeline/types';
 import {approved as coachApproved,CoachService} from './coach/service';
 import {reconcilePaidReceipts} from './coach/receipts';
@@ -30,7 +30,7 @@ import {GcsPrivateArtifacts} from './storage/artifacts';
 import {artifactEncoding} from './storage/encoding-policy';
 import {createHouseholdRecovery,type HouseholdRecoveryConfig} from './storage/household-recovery';
 import {FirestoreBackupScheduleLedger} from './storage/recovery-scheduler';
-import {createServer} from 'node:http';
+import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
 import {loadGatewayConfig} from './private-config';
 import {startBootstrap} from './bootstrap';
 import {databaseFor} from './storage/database';
@@ -51,7 +51,8 @@ import {sessionHandler} from './sessions';
 import {verifyBrowserSession,trustedDeviceHandler} from './trusted-devices';
 import {adultPilotConfigured,adultPilotFlags} from './adult-pilot';
 import {DEV_GATEWAY_IAP_HEADER,validateDevAccess,DevIapVerifier,runWithDevAccess,assertDevProjectBinding,devCloudTarget,devServiceOrigin,type DevAccessConfig} from './dev-access';
-import {familyDevAccess,guardFamilyDev} from './beta/dev-host';
+import {familyWorker} from './beta/dev-worker';
+import {familyDevAccess,familyGatewayRole,guardFamilyDev} from './beta/dev-host';
 import {familyDevTarget} from './beta/dev-family-target.mjs';
 export interface GatewayConfig {
  /** Operator's release receipt for a reviewed slot-capable private worker and sandbox. */
@@ -115,6 +116,8 @@ export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,
  // is permitted to execute model calls.
  if(process.env.FACTORY_COACH_API_KEY||process.env.FACTORY_OPENAI_API_KEY||process.env.FACTORY_COACH_PRIVATE_OPENAI_API_KEY)throw Error('MODEL_KEY_FORBIDDEN_IN_GATEWAY');
  const familyCoach=tenantRepo&&config.beta?.devCoachAllocation;
+ const familyGeneration=tenantRepo&&config.beta?.devGeneration;
+ if(config.beta?.devGeneration&&(!tenantRepo||!config.beta.devSyntheticFamilyId||config.familyId!==config.beta.devSyntheticFamilyId||!familyCoach||config.beta.environment!=='dev-private'))throw Error('DEV_FAMILY_GENERATION_REVIEW_REQUIRED');
  const coachDevTarget=familyCoach?familyDevTarget:devTarget;
  const coachTarget=config.coachPrivateOrigin?privateCoachOrigin(config.coachPrivateOrigin,process.env,coachDevTarget):null;
  if(coachTarget&&[config.appOrigin,config.gatewayOrigin,config.previewOrigin].includes(coachTarget))throw Error('COACH_EXECUTOR_MUST_BE_SEPARATE');
@@ -148,13 +151,13 @@ export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,
  if(policy?.providerMode==='funded'&&!premiumPilot)premiumUnavailable=true;
  const service=new JobService(repo,agent,{test:async()=>{throw Error('ACTIONS_WORKER_REQUIRED');}},{allowMock:fixture,syntheticFixture:fixture,artWorker:paidEnabled&&!fixture?approvedArtWorker(config):undefined,testExecution:jobPolicy,maxUnits:config.maxJobMicroUsd,premiumMaxJobMicroUsd:config.premiumMaxJobMicroUsd,timeoutMs:900000,maxRetries:2,requireVerifiedParentPrivacy:!adult.enabled,adultPilotMode:adult.enabled,premiumPilot,premiumConfigured:!!config.premiumApproval,premiumUnavailable,devTestPolicy:dev});
  const privateWorker=Boolean(config.workerRepository||config.workerRepositoryId||config.workerWorkflow||config.workerApprovedSha);
- if(privateWorker&&!policy&&!dev&&(!config.workerRepository||!config.workerRepositoryId||!config.workerWorkflow||!config.workerApprovedSha||config.workerRepository===config.repository||config.repository!=='jzwyrzyk/family-game-factory'||config.repositoryId!=='1458033181'||config.approvedSha!=='dcb887e6a51ba000fda1ccc42b9d198f8b9895f9'||config.workerRepositoryId!=='1458899834'||!Number.isSafeInteger(Number(config.workerRepositoryId))||Number(config.workerRepositoryId)<1||config.workerRepository!=='family-game-factory-lab/family-game-factory-worker'||config.workerWorkflow!=='factory-private.yml'||config.workerApprovedSha.length!==40||![...config.workerApprovedSha].every(c=>'0123456789abcdef'.includes(c))))throw Error('PRIVATE_WORKER_CONFIG_REQUIRED');
+ if(privateWorker&&!policy&&!dev&&!familyGeneration&&(!config.workerRepository||!config.workerRepositoryId||!config.workerWorkflow||!config.workerApprovedSha||config.workerRepository===config.repository||config.repository!=='jzwyrzyk/family-game-factory'||config.repositoryId!=='1458033181'||config.approvedSha!=='dcb887e6a51ba000fda1ccc42b9d198f8b9895f9'||config.workerRepositoryId!=='1458899834'||!Number.isSafeInteger(Number(config.workerRepositoryId))||Number(config.workerRepositoryId)<1||config.workerRepository!=='family-game-factory-lab/family-game-factory-worker'||config.workerWorkflow!=='factory-private.yml'||config.workerApprovedSha.length!==40||![...config.workerApprovedSha].every(c=>'0123456789abcdef'.includes(c))))throw Error('PRIVATE_WORKER_CONFIG_REQUIRED');
  if(dev&&(!privateWorker||!config.workerRepository||!config.workerRepositoryId||!config.workerWorkflow||!config.workerApprovedSha||config.repository!=='jzwyrzyk/family-game-factory'||config.repositoryId!=='1458033181'||!/^[a-f0-9]{40}$/.test(config.approvedSha)))throw Error('DEV_PRIVATE_WORKER_REQUIRED');
  if(config.active&&!privateWorker)throw Error('PRIVATE_WORKER_REQUIRED_FOR_ACTIVATION');
  const target={repository:config.workerRepository||config.repository,repositoryId:config.workerRepositoryId||config.repositoryId,workflow:config.workerWorkflow||config.workflow,approvedSha:config.workerApprovedSha||config.approvedSha,privateWorker};
  const token=installationTokenProvider({appId:config.githubAppId,installationId:config.githubInstallationId,repositoryId:Number(target.repositoryId)},()=>config.githubPrivateKey);
- const dispatcher=new GitHubDispatcher({enabled:paidEnabled||fixture,testExecution:policy,repository:target.repository,workflow:target.workflow,approvedSha:target.approvedSha,privateWorker,development:dev,callbackRoute:policy?'beta-test':tenantRepo?config.beta?.workerRoute:undefined},token),coordinator=new ActionCoordinator(repo,dispatcher,{...config.approval,enabled:fixture||paidEnabled&&config.approval.enabled},900000,!adult.enabled,adult.enabled,premiumPilot,config.premiumMaxJobMicroUsd,jobPolicy,dev);
- const verifier=new GitHubOIDCVerifier({audience:config.gatewayOrigin,repository:target.repository,repositoryId:target.repositoryId,workflow:target.workflow,approvedSha:target.approvedSha,privateWorker,testExecution:policy,...(dev?{development:{owner:dev.workerOwner,ownerId:dev.workerOwnerId}}:{})});
+ const dispatcher=new GitHubDispatcher({enabled:paidEnabled||fixture,testExecution:policy,repository:target.repository,workflow:target.workflow,approvedSha:target.approvedSha,privateWorker,development:dev,...(familyGeneration?{familyDev:true as const}:{}),callbackRoute:policy?'beta-test':tenantRepo?config.beta?.workerRoute:undefined},token),coordinator=new ActionCoordinator(repo,dispatcher,{...config.approval,enabled:fixture||paidEnabled&&config.approval.enabled},900000,!adult.enabled,adult.enabled,premiumPilot,config.premiumMaxJobMicroUsd,jobPolicy,dev);
+ const verifier=new GitHubOIDCVerifier({audience:familyGeneration?familyWorker.origin:config.gatewayOrigin,repository:target.repository,repositoryId:target.repositoryId,workflow:target.workflow,approvedSha:target.approvedSha,privateWorker,testExecution:policy,...(familyGeneration?{development:{owner:familyWorker.owner,ownerId:familyWorker.ownerId,familyCallback:true as const}}:{}),...(dev?{development:{owner:dev.workerOwner,ownerId:dev.workerOwnerId}}:{})});
  const worker=workerHandler(coordinator,verifier),http={protectedHousehold:!!config.householdPrivateHost,sessionKey:config.sessionKey,previewKey:config.previewKey,appOrigin:config.appOrigin,previewOrigin:config.previewOrigin,dispatch:async(id:string)=>{await coordinator.enqueue(id);await coordinator.tick();},poll:()=>coordinator.tick()};
  const coachService=new CoachService(repo,{...coachConfig(environment),...(fixture?{fixtureExpiresAt:policy!.expiresAt,maxTurnMicroUsd:1}:{}),requireVerifiedParentPrivacy:!adult.enabled,devTestPolicy:dev},
    coachTarget?new PrivateCoachBridge(coachTarget,undefined,undefined,fixture,coachDevTarget,familyCoach?.policySha256):undefined);
@@ -271,16 +274,10 @@ export async function privateBetaGateway(config:GatewayConfig,surface?:Surface){
   }
   return result;
  };
- const verifier=new GitHubOIDCVerifier({audience:config.gatewayOrigin,repository:config.workerRepository??'',repositoryId:config.workerRepositoryId??'',
-  workflow:config.workerWorkflow??'',approvedSha:config.workerApprovedSha??'',privateWorker:true,testExecution:policy});
+ const verifier=new GitHubOIDCVerifier({audience:beta.devGeneration?familyWorker.origin:config.gatewayOrigin,repository:config.workerRepository??'',repositoryId:config.workerRepositoryId??'',
+  workflow:config.workerWorkflow??'',approvedSha:config.workerApprovedSha??'',privateWorker:true,testExecution:policy,...(beta.devGeneration?{development:{owner:familyWorker.owner,ownerId:familyWorker.ownerId,familyCallback:true as const}}:{})});
  const token=installationTokenProvider({appId:config.githubAppId,installationId:config.githubInstallationId,repositoryId:Number(config.workerRepositoryId)},()=>config.githubPrivateKey);
- const schedulerKeys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
- return betaRouter(d,config.sessionKey,{operatorReadiness:{jobCeilingMicroUsd:config.maxJobMicroUsd,
-  generationDispatch:paidExecutionAllowed(config.active,process.env.FACTORY_ACTIONS_APPROVED)&&config.approval?.enabled===true&&!!beta.workerRoute&&!!config.workerApprovedSha,
-  coachBridge:!!coachConfig(process.env).enabled&&!!config.coachPrivateOrigin,speechBridge:!!speechConfig(process.env).approved&&!!config.coachPrivateOrigin},preview:{environment:beta.environment,hubOrigin:beta.hubOrigin,previewOrigin:config.previewOrigin,previewKey:config.previewKey},surface:surface??betaHosting('dist-family-beta',beta,config.previewOrigin,!!approvedArtWorker(config)&&paidExecutionAllowed(config.active,process.env.FACTORY_ACTIONS_APPROVED)),runtime:async id=>(await runtime(id)).handler,
-  reset:policy?.providerMode==='fixture'?(sub,input)=>resetSyntheticProject(d,sub,input,policy.expiresAt):undefined,
-  generatedRecovery:(id,req,res)=>generatedRecoveryHttp(d,id,req.headers.cookie,config.sessionKey,req,res,profile=>familyBackupLedger(db,d,config.artifactBucket!,id,profile,false)),
-  worker:async(req,res)=>{
+ const worker=async(req:IncomingMessage,res:ServerResponse)=>{
    const id=req.url?.match(/^\/v1\/worker\/jobs\/([a-f0-9-]+)\/(?:claim|report|status)$/)?.[1];
    const bearer=req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
    if(!uuid(id)||!bearer)throw Error('FORBIDDEN');
@@ -293,7 +290,20 @@ export async function privateBetaGateway(config:GatewayConfig,surface?:Surface){
    const target=await runtime(owner.familyId);
    await workerHandler(target.coordinator,{verify:async()=>({...workerIdentity,dispatchAttempt})})(req,res);
    void target.coordinator.tick().catch(()=>{});
-  },
+  };
+ if(familyGatewayRole()==='callback'){
+  if(!beta.devGeneration||!familyDevAccess('callback',config))throw Error('DEV_FAMILY_WORKER_BINDING_REQUIRED');
+  return devFamilyCallback({familyId:beta.devSyntheticFamilyId!,verifier,token,
+   owner:id=>d.db.run(async tx=>(await tx.get<{familyId:string}>(d.root+'/jobs/'+id))?.familyId,true),
+   coordinator:async id=>(await runtime(id)).coordinator});
+ }
+ const schedulerKeys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+ return betaRouter(d,config.sessionKey,{operatorReadiness:{jobCeilingMicroUsd:config.maxJobMicroUsd,
+  generationDispatch:paidExecutionAllowed(config.active,process.env.FACTORY_ACTIONS_APPROVED)&&config.approval?.enabled===true&&!!beta.workerRoute&&!!config.workerApprovedSha,
+  coachBridge:!!coachConfig(process.env).enabled&&!!config.coachPrivateOrigin,speechBridge:!!speechConfig(process.env).approved&&!!config.coachPrivateOrigin},preview:{environment:beta.environment,hubOrigin:beta.hubOrigin,previewOrigin:config.previewOrigin,previewKey:config.previewKey},surface:surface??betaHosting('dist-family-beta',beta,config.previewOrigin,!!approvedArtWorker(config)&&paidExecutionAllowed(config.active,process.env.FACTORY_ACTIONS_APPROVED)),runtime:async id=>(await runtime(id)).handler,
+  reset:policy?.providerMode==='fixture'?(sub,input)=>resetSyntheticProject(d,sub,input,policy.expiresAt):undefined,
+  generatedRecovery:(id,req,res)=>generatedRecoveryHttp(d,id,req.headers.cookie,config.sessionKey,req,res,profile=>familyBackupLedger(db,d,config.artifactBucket!,id,profile,false)),
+  worker:beta.devSyntheticFamilyId?undefined:worker,
   scheduler:async(req,res)=>{
    const bearer=req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
    if(req.method!=='POST'||!bearer||!config.schedulerEmail)throw Error('FORBIDDEN');
@@ -314,12 +324,12 @@ export async function privateBetaGateway(config:GatewayConfig,surface?:Surface){
   }});
 }
 // Configuration file is mounted privately from Secret Manager; never VITE_ or public/factory-config.json.
-async function main(){if(process.env.FACTORY_BOOTSTRAP==='true'){startBootstrap();return;}if(!process.env.FACTORY_PRIVATE_CONFIG)throw Error('PRIVATE_CONFIG_REQUIRED');const config=await loadGatewayConfig(process.env.FACTORY_PRIVATE_CONFIG);const mode=platformMode(config.platformMode);
- const familyDev=familyDevAccess('gateway',config);
+async function main(){if(process.env.FACTORY_BOOTSTRAP==='true'){if(familyGatewayRole()==='callback')throw Error('DEV_FAMILY_WORKER_BINDING_REQUIRED');startBootstrap();return;}if(!process.env.FACTORY_PRIVATE_CONFIG)throw Error('PRIVATE_CONFIG_REQUIRED');const config=await loadGatewayConfig(process.env.FACTORY_PRIVATE_CONFIG);const mode=platformMode(config.platformMode);
+ const familyDev=familyDevAccess(familyGatewayRole(),config);
  if(familyDev)await assertDevProjectBinding(familyDevTarget);
  let handler;
  if(mode==='PRIVATE_FAMILY_BETA')handler=await privateBetaGateway(config);
  else{const household=await createGateway(config);handler=config.householdPrivateHost?protectedHousehold(config,'dist-family-beta',household.handler,undefined,!!approvedArtWorker(config)&&paidExecutionAllowed(config.active,process.env.FACTORY_ACTIONS_APPROVED)):household.handler;}
- const serve=familyDev?guardFamilyDev(familyDev,handler):handler;
+ const serve=familyDev&&familyDev.role!=='callback'?guardFamilyDev(familyDev,handler):handler;
  createServer((req,res)=>{void Promise.resolve(serve(req,res)).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end('Private service unavailable');});}).listen(Number(process.env.PORT)||8080);}
 if(process.argv.some(x=>/[/\\]gateway\.ts$/.test(x)))void main().catch(()=>{console.error('Gateway configuration/startup failed. No credentials are logged.');process.exitCode=1;});

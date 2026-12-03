@@ -1,3 +1,4 @@
+import {checkFamilyGenerationReview,type FamilyGenerationReview} from './dev-worker';
 import {checkAllocation,type DevFamilyAllocation} from './dev-allocation';
 import type {LearnerSetting,ParentGuidance} from './guidance';
 import {randomUUID} from 'node:crypto';
@@ -34,7 +35,7 @@ export interface Policy {version:1;invitations:boolean;participation:boolean;sto
 export const closedPolicy=():Policy=>({version:1,invitations:false,participation:false,stop:true,monthlyLimit:0});
 export interface ProviderEvidence {notice:string;expiresAt:number;provider:'openai'|'google-cloud';privacyDigest:string;safetyDigest:string;scope:RemoteScope;zdrApproved?:boolean}
 export interface BetaConfig {
- devSyntheticFamilyId?:string;devCoachAllocation?:DevFamilyAllocation;
+ devSyntheticFamilyId?:string;devCoachAllocation?:DevFamilyAllocation;devGeneration?:FamilyGenerationReview;
  testReset?:{familyId:string;subject:string};
  environment:string;hubOrigin:string;earlyLearningPreview?:boolean;parentGuidedCreation?:boolean;workerRoute?:'beta-dev'|'beta-test'|'beta-prod';administrator:{audience:string;subject:string;verifier:Pick<FamilyParentAuth,'salt'|'digest'>};
  ownerActivation:string;operatorContact:string;providerEvidence:ProviderEvidence[];
@@ -50,10 +51,15 @@ export function validateBeta(config:BetaConfig|undefined,householdWorkspace:stri
   !/^[a-f0-9]{64}$/.test(config.administrator?.verifier?.digest)||!Array.isArray(config.providerEvidence))throw Error('BETA_CONFIGURATION_REQUIRED');
  if(config.devCoachAllocation){
   const a=checkAllocation(config.devCoachAllocation),e=config.providerEvidence;
-  if(config.environment!=='dev-private'||a.familyId!==config.devSyntheticFamilyId||e.length!==1||e[0].scope!=='conversation'||e[0].provider!=='openai'||e[0].expiresAt<a.expiresAt)throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
+  if(config.environment!=='dev-private'||a.familyId!==config.devSyntheticFamilyId||e.length!==(config.devGeneration?2:1)||e[0].scope!=='conversation'||e.some(row=>row.provider!=='openai'||row.expiresAt<a.expiresAt||config.devGeneration&&row.zdrApproved!==true))throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
+  if(config.devGeneration){
+   checkFamilyGenerationReview(config.devGeneration);
+   if(config.workerRoute!=='beta-dev'||e[1].scope!=='generation'||config.devGeneration.maxJobMicroUsd>a.maxMicroUsd)throw Error('DEV_FAMILY_GENERATION_REVIEW_REQUIRED');
+  }
  }
+ if(config.devGeneration&&!config.devCoachAllocation)throw Error('DEV_FAMILY_GENERATION_REVIEW_REQUIRED');
  if((config.environment==='dev-private'||config.devSyntheticFamilyId!==undefined)&&
-  (config.environment!=='dev-private'||!uuid(config.devSyntheticFamilyId)||config.workerRoute||(!config.devCoachAllocation&&config.providerEvidence.length)))throw Error('DEV_FAMILY_CONFIGURATION_REQUIRED');
+  (config.environment!=='dev-private'||!uuid(config.devSyntheticFamilyId)||(config.workerRoute&&!config.devGeneration)||(!config.devCoachAllocation&&config.providerEvidence.length)))throw Error('DEV_FAMILY_CONFIGURATION_REQUIRED');
  if(config.testReset&&(config.environment!=='test'||!uuid(config.testReset.familyId)||typeof config.testReset.subject!=='string'||!/^([\w:.@-]{1,200})$/.test(config.testReset.subject)||config.testReset.subject===config.administrator.subject))throw Error('TEST_RESET_IDENTITY_REQUIRED');
  for(const e of config.providerEvidence)if(!remoteScopes.includes(e.scope)||e.notice!==betaNotice||
   e.provider!==(e.scope==='remoteSpeech'?'google-cloud':'openai')||!Number.isSafeInteger(e.expiresAt)||

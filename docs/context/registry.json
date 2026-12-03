@@ -814,10 +814,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:06:24.633Z",
-      "sourceDigest": "3e2cf7c38e99f4c2f207a577167f5076caf5aa5b133f0ccbf0d4a79d4f691ca7",
+      "reviewedAt": "2026-12-03T11:30:11.183Z",
+      "sourceDigest": "81910072b67ec82fb06b74053a21ab80358b2564792122bb777453dd29cba7ce",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV service contract documents the immutable funded window, retained admissions and exclusive family transfer.",
+      "reviewReason": "The private host binds the external machine callback to a protected worker and dedicated settings containing no usable browser or guardian credentials.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -888,10 +888,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:06:25.669Z",
-      "sourceDigest": "fac8cc1d1905dfacb52895f2342e58b92a92e76d7dbb1ceec710bffe3661c213",
+      "reviewedAt": "2026-12-03T11:28:51.343Z",
+      "sourceDigest": "c17f93617c5e89ae13860370530e7b1e90746a691be2c13b694cf2570bbbefa5",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV workbench documents the conservative shared lineage ceiling for ordinary and premium jobs, forks, retries and repair reservations.",
+      "reviewReason": "The DEV workbench records family job callbacks, independently pinned sandbox source and worker identity, ancestry spending and authenticated owner scope.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:06:26.250Z",
-      "sourceDigest": "9be492d90e6de4d8c0d436470fb112d6e390d389ee230843de7fa7ed95ebdfd8",
+      "reviewedAt": "2026-12-03T11:30:11.679Z",
+      "sourceDigest": "fa87ffe6b95528eec4f16096fab139a1c3e16a8942facbd7767a53351dfd2107",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV workbench describes the absolute activation and expiry checks exercised by synthetic admission, UTC rollover and queued execution tests.",
+      "reviewReason": "The joined worker, guardian and financial regression and isolated callback signer checks distinguish source evidence from actual deployed family acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T11:06:27.041Z",
-      "sourceDigest": "7562c6c332117baf1522082a7b60b1d3d182dd8e812d99f2810426fb4ee8a410",
+      "reviewedAt": "2026-12-03T11:30:12.236Z",
+      "sourceDigest": "6d7c7b84857b532b64b14f4f7933d7fb0d6f4cd5334f4e7d37d12d2e9f2a6f02",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV workbench records the protected activation timestamp, cumulative financial controls and installed readback. The change remains a proposed DEV source update.",
+      "reviewReason": "The family deployment contract records isolated signing material, opt-in manifest and secret inputs, shared financial transfer and outstanding IAM installation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

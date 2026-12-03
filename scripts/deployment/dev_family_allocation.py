@@ -14,6 +14,11 @@ def allocation_input(m, digest, capabilities, monthly_allowance):
             "Reviewed family allocation within household allowance required")
     allocation = {k: terms[k] for k in ("familyId", "month", "maxMicroUsd", "expiresAt", "ownerApprovalSha256", "policySha256")}
     allocation.update({"source": m["sourceSha"], "householdManifestSha256": digest})
+    if terms.get("includeGeneration"):
+        require(capabilities == "full-synthetic-ai" and m["generationEnabled"] is True, "Reviewed full synthetic generation required")
+        household["familyGeneration"] = {"workerSha": m["worker"]["sha"], "sandboxSourceSha": terms["sandboxSourceSha"],
+                                         "sandboxImage": m["images"]["sandbox"], "githubAppId": str(m["worker"]["githubAppId"]),
+                                         "githubInstallationId": str(m["worker"]["githubInstallationId"]), "maxJobMicroUsd": m["budget"]["maxJobMicroUsd"]}
     household.update({"month": terms["month"], "allowance": monthly_allowance, "apply": False})
     return allocation, household
 
