@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:43:46.130Z",
-      "sourceDigest": "38ade3ac64dbd6af3a9cc213055bf82eb88d11b6fa178b9c5ba4c3fbbcdb5ba4",
-      "reviewOutcome": "updated",
-      "reviewReason": "Regression checks bind the exact current document to a native history entry, reload it immediately and verify the selected immutable game. Both family profiles must return a confirmed server lock and device denial before notice renewal.",
+      "reviewedAt": "2026-12-03T14:50:19.701Z",
+      "sourceDigest": "b0d7209d2709c4f940ca00cc22f84b6b9f5ab9f7345c1f3451d63f73297ed548",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Historical PR tests now exercise live rereads, changed repository activity, stable release identity and the static TEST hold. Existing validation contracts still require those same source and first-attempt CI checks.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T13:07:24.296Z",
-      "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+      "reviewedAt": "2026-12-03T14:50:20.000Z",
+      "sourceDigest": "95c46892e8111f747fc446e620679d7d018239397f2545161b3dd3726e0faf05",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate.",
+      "reviewReason": "The DEV runtime guide records which nested GitHub repository activity fields can drift between historical PR reads and how the verifier continues checking every other field, release ancestry and membership.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

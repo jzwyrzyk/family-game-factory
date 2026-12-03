@@ -137,6 +137,19 @@ class FeedbackQualification(unittest.TestCase):
         self.enterContext(patch.object(g, 'reviewed_dev_repair', side_effect=lambda api, candidate:
                                       self.previous_valid if candidate == f.PREVIOUS else original(api, candidate)))
 
+    def test_closed_release_still_qualifies_while_unrelated_repository_activity_changes(self):
+        def repository_activity(_number, count, record):
+            for side in ('head', 'base'):
+                record[side]['repo'].update(open_issues=count, open_issues_count=count,
+                                            pushed_at=f'2026-12-03T14:00:{count:02}Z')
+
+        self.api.on_read = repository_activity
+        self.assertTrue(g.reviewed_dev_repair(self.api, MERGED))
+        self.assertGreaterEqual(self.api.reads[f.PR], 2)
+        self.assertGreaterEqual(self.api.reads[990], 2)
+        with self.assertRaises(g.StaticTestHeld):
+            g._current_target(self.api, MERGED)
+
     def test_exact_merge_and_operations_followup_are_held_before_test(self):
         self.assertTrue(g.reviewed_dev_repair(self.api, MERGED))
         for source in (f.BASE, INSTALLED, MERGED, LATER):
