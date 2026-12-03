@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:47:45.121Z",
-      "sourceDigest": "e0bbe276300feed629a4d8ae62e2d049132e51391339f947e51959cafdaf155a",
+      "reviewedAt": "2026-12-03T14:51:22.533Z",
+      "sourceDigest": "42f7caf17547131838ecb48ba3cbd787e12b9ed19c836b440d8c145937ca02d2",
       "reviewOutcome": "updated",
-      "reviewReason": "Preserved the protected release-controller and design-intent delivery records. The separate Android producer and enrolled hardware requirements are documented in the existing DEV acceptance path and do not change those release controls.",
+      "reviewReason": "Both the native probe and shared persistent workshop changes now trigger browser rehearsal CI. The DEV acceptance contract retains separate private installation, physical tablet and release-controller requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
