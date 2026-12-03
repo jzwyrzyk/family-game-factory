@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T15:17:20.438Z",
-      "sourceDigest": "2946fca516c45b7afe31ca9885a494280a140bf4388eb9d6ca8d5f26cf23f4a2",
+      "reviewedAt": "2026-12-03T15:18:18.250Z",
+      "sourceDigest": "c26b69ddaf64ebbbb80a50091f9f79031e7395bdc6eaef3d8fa22002ef0c8e34",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the enrollment and first-party artifact capture plus strict field-level retention checks for the private household readiness report.",
+      "reviewReason": "Documented strict financial journal and readiness retention on the protected operator, alongside the Android observer using the same credential-free preparation path.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:17:20.760Z",
-      "sourceDigest": "0099b52d8a44213c5bdf2be1bc3e44705a6d049bb7bc3f64113fa9c68b635a63",
+      "reviewedAt": "2026-12-03T15:18:18.550Z",
+      "sourceDigest": "9e3dcd10ab69efdbe062afcfe42a3a4c810226881f86b402161818cbc805d453",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented credential-free public source retrieval and the private first-party receipt retention performed on the enrolled observation host.",
+      "reviewReason": "Integrated the restricted first-party receipt installation for both Android and household readiness, preserving separate live operator enrollment and evidence prerequisites.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
