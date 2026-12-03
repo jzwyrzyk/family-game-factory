@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T15:17:34.226Z",
-      "sourceDigest": "0c203a636d6c177f32358d6178c3c1f6688d3cfe76dc4d08e847abacb4573292",
+      "reviewedAt": "2026-12-03T15:18:18.250Z",
+      "sourceDigest": "c26b69ddaf64ebbbb80a50091f9f79031e7395bdc6eaef3d8fa22002ef0c8e34",
       "reviewOutcome": "updated",
-      "reviewReason": "The protected Android workflow now loads both reviewed commits and the repository-local retention action. Offline cases cover role substitution, protected main, exact checkout, unretained credentials and reused checkout refusal.",
+      "reviewReason": "Documented strict financial journal and readiness retention on the protected operator, alongside the Android observer using the same credential-free preparation path.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:17:34.784Z",
-      "sourceDigest": "da2488d24253a59b3c3d19e2c39041d96f6e17e48a0e81c1d731802e97652689",
+      "reviewedAt": "2026-12-03T15:18:18.550Z",
+      "sourceDigest": "9e3dcd10ab69efdbe062afcfe42a3a4c810226881f86b402161818cbc805d453",
       "reviewOutcome": "updated",
-      "reviewReason": "The enrolled physical workflow uses the private dispatcher’s own action and verifies its independently approved protected source. The operating contract documents the required actionable hardware, workspace and installation controls.",
+      "reviewReason": "Integrated the restricted first-party receipt installation for both Android and household readiness, preserving separate live operator enrollment and evidence prerequisites.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

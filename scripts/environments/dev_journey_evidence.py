@@ -1,6 +1,6 @@
 """Collect bounded observations from persistent DEV in an already authorized private operator context.
 
-Only the workshop run ID can come from a submitter. The operator owns the manifest pin,
+Only first-attempt run IDs can come from a submitter. The operator owns the manifest pin,
 API transports, installation policy and clock. Public PR jobs only test this code.
 """
 import argparse
@@ -13,14 +13,18 @@ import re
 import resource
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import zipfile
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
+import bundle
 import dev_experience as audit
 import dev_workshop_evidence as workshop
 import dev_android_evidence as android
+import dev_readiness_evidence as funded
+import dev_readiness_identity as identity
 from production_gate import json_bytes
 from github import GitHub
 
@@ -75,6 +79,13 @@ class DevSite:
         elif ENTRY.fullmatch(path):
             limit = 16 * 1024 * 1024
         audit.require(limit and (not anonymous or path == "/jems-dev.json"), "Unreviewed request")
+        return self._get(path, limit, api=api, anonymous=anonymous)
+
+    def get_asset(self, name):
+        identity.asset_path(name)
+        return self._get("/" + quote(name, safe="/"), bundle.MAX_FILE_BYTES)
+
+    def _get(self, path, limit, *, api=False, anonymous=False):
         headers = {"Cache-Control": "no-cache", "Accept-Encoding": "identity"}
         if not anonymous:
             headers["Authorization"] = "Bearer " + self.iap_token
@@ -129,27 +140,30 @@ def entry_identity(site, source):
 def readiness(site):
     states = {}
     for name, route in STATUS.items():
-        row = json_bytes(site.get(route))
-        audit.require(isinstance(row, dict) and type(row.get("available")) is bool, "Invalid capability status")
-        available = row["available"]
-        if name == "generation":
-            audit.keys(row, {"available", "reason"} | ({"modelPolicy"} if "modelPolicy" in row else set()), "generation")
-            reason = row["reason"]
-            audit.require(reason == "READY" if available else reason in ("UNAVAILABLE", "ALLOWANCE_REQUIRED"),
-                          "Invalid generation status")
-            if "modelPolicy" in row:
-                model = row["modelPolicy"]
-                audit.keys(model, {"configuredVersion", "activeVersion"} | ({"reason"} if isinstance(model, dict) and "reason" in model else set()), "model policy")
-                audit.require(model["configuredVersion"] in ("legacy", "adult-astra-high-v1")
-                              and model["activeVersion"] == (model["configuredVersion"] if available else None)
-                              and ("reason" not in model or not available and model["reason"] == "MODEL_POLICY_UNAVAILABLE"),
-                              "Invalid generation policy")
-        else:
-            audit.keys(row, {"available", "mode"}, name)
-            mode = {"conversation": "model", "dictation": "private", "narration": "natural"}[name]
-            audit.require(row["mode"] == (mode if available else "unavailable"), "Fixture or mismatched provider mode")
-        states[name] = row
+        states[name] = validate_status(name, json_bytes(site.get(route)))
     return states
+
+
+def validate_status(name, row):
+    audit.require(isinstance(row, dict) and type(row.get("available")) is bool, "Invalid capability status")
+    available = row["available"]
+    if name == "generation":
+        audit.keys(row, {"available", "reason"} | ({"modelPolicy"} if "modelPolicy" in row else set()), "generation")
+        reason = row["reason"]
+        audit.require(reason == "READY" if available else reason in ("UNAVAILABLE", "ALLOWANCE_REQUIRED"),
+                      "Invalid generation status")
+        if "modelPolicy" in row:
+            model = row["modelPolicy"]
+            audit.keys(model, {"configuredVersion", "activeVersion"} | ({"reason"} if isinstance(model, dict) and "reason" in model else set()), "model policy")
+            audit.require(model["configuredVersion"] in ("legacy", "adult-astra-high-v1")
+                          and model["activeVersion"] == (model["configuredVersion"] if available else None)
+                          and ("reason" not in model or not available and model["reason"] == "MODEL_POLICY_UNAVAILABLE"),
+                          "Invalid generation policy")
+    else:
+        audit.keys(row, {"available", "mode"}, name)
+        mode = {"conversation": "model", "dictation": "private", "narration": "natural"}[name]
+        audit.require(row["mode"] == (mode if available else "unavailable"), "Fixture or mismatched provider mode")
+    return row
 
 
 def worker_identity(worker, github):
@@ -179,6 +193,14 @@ def read_worker_github(endpoint):
                   or re.fullmatch(re.escape(root) + "/git/ref/tags/jems-dev-execution-[0-9a-f]{40}", endpoint),
                   "Unknown DEV worker read")
     return github_json(endpoint, 65536)
+
+
+def read_worker_setting(endpoint):
+    root = "repos/" + identity.WORKER
+    routes = {root + "/actions/variables/" + key for key in identity.VARIABLES}
+    routes |= {root + "/environments/" + name + "/variables?per_page=100" for name in identity.ENVIRONMENTS}
+    audit.require(endpoint in routes, "Unknown worker setting read")
+    return github_json(endpoint, 512 * 1024)
 
 
 def github_get(endpoint, output, limit):
@@ -221,7 +243,9 @@ class WorkshopActions:
 
 
 def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=None, producer=None,
-            actions=None, worker_api=None, android_run=None, android_producer=None, android_actions=None, clock=lambda: time.time_ns() // 1_000_000):
+            actions=None, worker_api=None, android_run=None, android_producer=None, android_actions=None,
+            capture_probe=None, readiness_run=None, readiness_producer=None, readiness_actions=None, runtime=None,
+            clock=lambda: time.time_ns() // 1_000_000):
     validate(manifest, release=True)
     audit.require(fingerprint(manifest) == installed_manifest_sha256 and manifest["projectId"] == "jems-jzw-dev"
                   and manifest["projectNumber"] == "300049441641" and manifest["region"] == "us-east5",
@@ -232,6 +256,14 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
     before = verify_serving(manifest, cloud)
     worker = worker_identity(manifest["worker"], worker_api) if worker_api else None
     entry = entry_identity(site, source)
+    complete = capture_probe is not None or readiness_run is not None
+    if complete:
+        audit.require(runtime is not None and worker is not None and site.session is not None
+                      and not (capture_probe is not None and readiness_run is not None),
+                      "Authorized household session, worker and operator readback required")
+        settings, funding = runtime.current(manifest, installed_manifest_sha256, clock())
+        if capture_probe is not None:
+            frontend, signed_build = runtime.immutable(manifest, cloud, site, settings)
     observed = None
     if workshop_run is not None:
         observed = workshop.authenticate_workshop(actions, producer, workshop_run, application_sha=source,
@@ -247,10 +279,17 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
     if site.session is not None:
         status = readiness(site)
     finished = clock()
-    audit.require(verify_serving(manifest, cloud) == before and entry_identity(site, source) == entry,
-                  "DEV changed during observation")
-    if worker is not None:
-        audit.require(worker_identity(manifest["worker"], worker_api) == worker, "Worker changed during collection")
+    def check_current():
+        audit.require(verify_serving(manifest, cloud) == before and entry_identity(site, source) == entry,
+                      "DEV changed during observation")
+        if worker is not None:
+            audit.require(worker_identity(manifest["worker"], worker_api) == worker, "Worker changed during collection")
+        if complete:
+            audit.require(runtime.current(manifest, installed_manifest_sha256, clock()) == (settings, funding),
+                          "Worker settings or funding changed during observation")
+
+    if readiness_run is None:
+        check_current()
     now = clock()
     audit.require(all(audit.integer(t) for t in (started, finished, now)) and started <= finished <= now
                   and now - started <= 300_000, "Stale or invalid observation window")
@@ -280,14 +319,37 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
                             ("original-art-drafts-and-keep", android.STEPS[3:])):
             evidence.append({"requirement": name, "proof": "physical-android-tablet", "scope": native["scope"],
                              "steps": steps, "receipt": native["receipt"]})
+    verified = []
+    release_digest = None
+    if complete:
+        scoped = funded.release_fields(expected, manifest)
+        if capture_probe is not None:
+            return funded.observation({**scoped, "frontendSha256": frontend}, entry, settings, funding, status,
+                                      started, finished, capture_probe, signed_build)
+        audit.require(readiness_producer is not None and readiness_actions is not None and audit.integer(readiness_run),
+                      "Installed readiness producer and first attempt required")
+        expected, proof = funded.authenticate(readiness_actions, readiness_producer, readiness_run, expected=scoped,
+                                              entry=entry, worker=settings, funding=funding, status=status, now=now)
+        check_current()
+        audit.require(readiness(site) == status, "Readiness changed during receipt intake")
+        last = clock()
+        audit.require(now <= last < proof["expiresAt"] and last - started < 300_000,
+                      "Receipt or independent readback expired during intake")
+        release_digest = audit.validate_identity(expected)
+        verified.append(proof)
     catalog = audit.catalog()
     inventory = [{"requirement": row["id"], "surface": row["surface"], "proof": kind, "requires": NEEDS[kind],
                   "partialObservation": any(e["requirement"] == row["id"] and e["proof"] == kind for e in evidence)}
-                 for row in catalog["requirements"] if row["surface"] != "external-family-release" for kind in row["proofs"]]
+                 for row in catalog["requirements"] if row["surface"] != "external-family-release" for kind in row["proofs"]
+                 if not any((row["surface"], row["id"], kind) == (p["surface"], p["requirement"], p["proof"]) for p in verified)]
+    verified_journeys = [row["id"] for row in catalog["requirements"] if row["surface"] != "external-family-release"
+                         and not any(cell["requirement"] == row["id"] for cell in inventory)]
     return {"schemaVersion": 1, "scope": "full-dev-experience", "catalogueSha256": audit.digest(catalog),
             "observedReleaseFields": expected, "unverifiedReleaseFields": sorted(audit.IDENTITY_FIELDS - set(expected)),
-            "observedEntrySha256": entry, "releaseIdentitySha256": None, "observations": evidence, "outstandingProofs": inventory,
-            "functionalAcceptanceVerified": False, "authorizesMutation": False}
+            "observedEntrySha256": entry, "releaseIdentitySha256": release_digest, "verifiedProofs": verified,
+            "verifiedJourneys": verified_journeys, "observations": evidence, "outstandingProofs": inventory,
+            "functionalAcceptanceVerified": bool(verified) and not inventory and bool(expected.get("familyReleaseIdentitySha256")),
+            "authorizesMutation": False}
 
 
 def main():
@@ -296,6 +358,9 @@ def main():
     parser.add_argument("--read-worker", action="store_true", help="Use existing private worker contents-read access to check its pinned refs")
     parser.add_argument("--workshop-run", type=int, help="First-attempt run ID from the independently pinned private machine workshop")
     parser.add_argument("--android-run", type=int, help="First-attempt run ID from the independently installed physical tablet producer")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--capture-readiness", action="store_true", help="Produce the enrolled private observer's typed household report")
+    mode.add_argument("--readiness-run", type=int, help="Authenticate the installed household observer's first-attempt run")
     args = parser.parse_args()
     try:
         manifest = read_manifest(args.manifest, release=True)
@@ -312,13 +377,22 @@ def main():
             android_producer = android.Producer(os.environ["JEMS_DEV_ANDROID_CONTROLLER_SHA"], os.environ["JEMS_DEV_ANDROID_PROBE_SHA"],
                                               int(os.environ["JEMS_DEV_ANDROID_RUNNER_ID"]), int(os.environ["JEMS_DEV_ANDROID_RUNNER_GROUP_ID"]))
             android_actions = WorkshopActions(android_producer, args.android_run)
+        complete = args.capture_readiness or args.readiness_run is not None
+        readiness_producer = readiness_actions = None
+        if args.readiness_run is not None:
+            readiness_producer = funded.Producer(os.environ["JEMS_DEV_READINESS_CONTROLLER_SHA"], os.environ["JEMS_DEV_READINESS_PROBE_SHA"],
+                                                 int(os.environ["JEMS_DEV_READINESS_RUNNER_ID"]), int(os.environ["JEMS_DEV_READINESS_RUNNER_GROUP_ID"]))
+            readiness_actions = WorkshopActions(readiness_producer, args.readiness_run)
         result = collect(manifest, os.environ["JEMS_DEV_APPROVED_MANIFEST_SHA256"], OperatorReadback(manifest), site,
                          workshop_run=args.workshop_run, producer=producer, actions=actions,
                          android_run=args.android_run, android_producer=android_producer, android_actions=android_actions,
-                         worker_api=read_worker_github if args.read_worker else None)
+                         worker_api=read_worker_github if args.read_worker or complete else None,
+                         runtime=funded.Runtime(read_worker_setting, github_get) if complete else None,
+                         capture_probe=os.environ["JEMS_DEV_READINESS_PROBE_SHA"] if args.capture_readiness else None,
+                         readiness_run=args.readiness_run, readiness_producer=readiness_producer, readiness_actions=readiness_actions)
         print(json.dumps(result, indent=2))
-        return 2
-    except (ValueError, KeyError, TypeError, DevError, OSError, subprocess.SubprocessError, http.client.HTTPException, zipfile.BadZipFile):
+        return 0 if args.capture_readiness or result["functionalAcceptanceVerified"] else 2
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, DevError, OSError, subprocess.SubprocessError, http.client.HTTPException, zipfile.BadZipFile, tarfile.TarError):
         print("DEV_JOURNEY_COLLECTION_INCOMPLETE", file=sys.stderr)
         return 1
 
