@@ -85,7 +85,7 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    page.on('pageerror',error=>{browserErrors.push(error.message);networkEvents.push({event:'pageerror',url:page.url(),message:error.message});});
    page.on('framenavigated',frame=>{if(frame===page.mainFrame())networkEvents.push({event:'navigation',url:frame.url()});});
    page.on('crash',()=>networkEvents.push({event:'crash',url:page.url()}));
-   const admissionPaths=['/entry.js','/entry/status','/entry/acknowledge','/acknowledge','/play/'];
+   const admissionPaths=['/entry.js','/entry/status','/entry/acknowledge','/entry/parent-lock','/acknowledge','/play/','/login','/renew-participation'];
    const observed=(url:string)=>[...admissionPaths,...statusPaths].some(path=>url===origin+path);
    // Keep only responses to these synthetic endpoints; never record credentials or request bodies.
    const observedResponses:Response[]=[];
@@ -103,6 +103,17 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
     assert.equal(play.request().isNavigationRequest(),true);
     await page.waitForURL(origin+'/play/');
     return after;
+   };
+   const returnToPlay=async(owner:string)=>{
+    const after=observedResponses.length;
+    await page.locator('#parentReturnToPlay').click();
+    const locked=await nextResponse(after,'/entry/parent-lock','POST');
+    assert.equal(locked.status(),200);
+    assert.deepEqual(await locked.json(),{locked:true},'The online management grant closed before the next family action.');
+    await page.locator('#page-studio-library').waitFor({state:'visible'});
+    await page.waitForFunction(owner=>history.state?.jemsPage?.page==='page-studio-library'&&history.state.jemsPage.owner===owner,owner);
+    const management=await ctx.request.get(origin+'/v1/devices');
+    assert.ok([401,403].includes(management.status()),'The same trusted device must receive an authorization denial for family management.');
    };
    let otherArtworkRequests=0;
    page.on('request',request=>{const endpoint=new URL(request.url());if(endpoint.origin===origin&&endpoint.pathname.startsWith('/v1/artwork/')&&endpoint.pathname!==artworkStatus)otherArtworkRequests++;if(observed(request.url()))networkEvents.push({event:'request',url:request.url(),page:page.url()});});
@@ -246,9 +257,7 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    assert.equal(await page.locator('#builderConnection').isVisible(),false,'The replaced connection panel stays hidden behind the unified family controls.');
    assert.equal(await page.locator('#parentGuidanceStart').count(),1,'Completing remote setup must not duplicate or replace guidance.');
    const guidedBefore=await d.withFamily(family.id,async(_tx,f)=>f.parentGuidance);
-   const managementClosed=page.waitForResponse(response=>response.url()===origin+'/entry/parent-lock'&&response.request().method()==='POST');
-   await page.locator('#parentReturnToPlay').click();assert.equal((await managementClosed).status(),200);
-   assert.ok((await ctx.request.get(origin+'/v1/devices')).status()>=400,'Return closes parent-management authority.');
+   await returnToPlay(profiles[0]);
    assert.deepEqual(await d.withFamily(family.id,async(_tx,f)=>f.parentGuidance),guidedBefore,'The separately granted Make together session keeps exactly its original scope and expiry.');
    await exploreWelcome(page);await page.locator('#studioNew').click();await page.locator('#studioPrompt').waitFor({state:'visible'});
    assert.equal(await page.locator('#earlyCreationHandoff[open]').count(),0);assert.equal(await page.locator('#guidedCreationTogether').isVisible(),true);
@@ -263,10 +272,18 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    await page.locator('#parentUnlock button[type="submit"]').click();
    await page.locator('#parentGuidanceStart').waitFor({state:'visible'});
    assert.equal(await page.locator('#parentGuidanceEnd').isVisible(),false,'The sibling has no inherited supervision.');
-   await page.locator('#parentReturnToPlay').click();
+   await returnToPlay(profiles[1]);
    assert.equal((await d.repository(family.id).snapshot()).jobs.length,0,'Opening supervised tools does not start a paid build.');
    await d.withFamily(family.id,async(tx,f)=>{f.guardian.participationVersion='old-participation';f.guardian.noticeVersion='old-privacy';tx.set(d.path(f.id),f);});
-   await page.goto(origin+'/login');await page.waitForURL('**/renew-participation');
+   const policyResponse=await ctx.request.get(origin+'/entry/status');
+   assert.equal(policyResponse.status(),200);
+   const policy=await policyResponse.json();
+   assert.ok(policy.connected&&policy.needsNoticeRenewal,'The current family must renew its participation before returning to play.');
+   const beforeRenewal=observedResponses.length;
+   const login=await page.goto(origin+'/login',{waitUntil:'commit'});
+   assert.equal(login?.status(),200);
+   assert.equal((await nextResponse(beforeRenewal,'/entry/status','GET')).status(),200);
+   await page.waitForURL(origin+'/renew-participation');
    await page.getByLabel('Parent passphrase').fill(parent);await page.getByRole('checkbox').check();await page.getByRole('button',{name:'Accept updated notices'}).click();await page.waitForURL('**/grown-ups');
    const renewed=await d.repository(family.id).snapshot();assert.equal(renewed.parentPrivacyChoices?.filter(choice=>choice.revokedAt===undefined).length??0,0);
    assert.equal((await d.withFamily(family.id,async(_tx,f)=>f)).plays.length,0);

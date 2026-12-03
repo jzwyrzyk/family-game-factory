@@ -44,7 +44,11 @@ async function openPhysicalGum(page){
     if(!session)throw Error('Missing saved physical workshop session');
     return session.id;
   });
-  await page.reload();await waitForRestoredStudio(page,originalSession);
+  const openedAddress=page.url();
+  const documentResponse=await page.reload();
+  assert.ok(documentResponse?.ok(),'immediate reload serves a new workshop document');
+  await waitForRestoredStudio(page,originalSession);
+  assert.equal(page.url(),openedAddress,'the newly loaded document resumes the same saved browser entry');
   await page.locator('#studioReturnToPlay').waitFor();
   await page.click('#studioHome');
   await page.locator(`#studioLibrary [data-session="${originalSession}"] .studio-saved-open`).click();

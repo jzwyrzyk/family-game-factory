@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:29:25.323Z",
-      "sourceDigest": "f4e7779845bee18bc73360d443d2bd13c206e84f6ebd912b4819f0e8decc4f9e",
+      "reviewedAt": "2026-12-03T06:43:46.130Z",
+      "sourceDigest": "38ade3ac64dbd6af3a9cc213055bf82eb88d11b6fa178b9c5ba4c3fbbcdb5ba4",
       "reviewOutcome": "updated",
-      "reviewReason": "The WebKit regressions exercise real history traversal, a full page reload, fresh family acknowledgement and the saved project, game revision and exact configuration.",
+      "reviewReason": "Regression checks bind the exact current document to a native history entry, reload it immediately and verify the selected immutable game. Both family profiles must return a confirmed server lock and device denial before notice renewal.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T06:29:26.160Z",
-      "sourceDigest": "124d3fb6c7432e8a53e692d5a48ef9530cd5fc45c7e6564b93753a8188994984",
+      "reviewedAt": "2026-12-03T06:42:45.058Z",
+      "sourceDigest": "3f8beac43a1bd24241e27990d6474b5e09032a69e46ee918fc4b99014472661e",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the first-attempt hosted failures and native-history diagnostic evidence for the WebKit repair.",
+      "reviewReason": "Recorded real hosted two-device WebKit recovery, the passing storage suite and subsequent private renewal and Chromium reload failures.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "96bd5f8a09588806a35df9c053408a6ce3fcd8c782286a3d7a70add70cd12c32",
-      "reviewedAt": "2026-12-03T06:29:26.698Z",
+      "sourceDigest": "f96295e8bcb9834024a472e15d2acbf8c2c2cde8d660b6cb15e81164c819ab15",
+      "reviewedAt": "2026-12-03T06:42:46.933Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Shared browser history now creates native fragment entries, attaches owner-scoped state on commit, and preserves ordinary browser Back and Forward on WebKit.",
+      "reviewReason": "The shared history records the earliest browser-confirmed native entry, preserves query and direct-entry semantics, and checks saved state under real reload and fast Back and Forward.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

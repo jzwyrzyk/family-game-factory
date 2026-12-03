@@ -22,7 +22,11 @@ export function installPageHistory(host: {
   // A fresh document navigation to the same URL may carry the old entry in
   // Chromium. Only reload and browser traversal should resume its view.
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  const previous = navigation?.type === 'reload' || navigation?.type === 'back_forward'
+  const activation = (window as Window & { navigation?: { activation?: NavigationActivation | null } }).navigation?.activation;
+  // The Navigation API also identifies the committed document when navigation
+  // timing entries are unavailable. Never classify the URL or its marker as a reload.
+  const kind = navigation?.type ?? activation?.navigationType;
+  const previous = kind === 'reload' || kind === 'back_forward' || kind === 'traverse'
     ? readEntry(history.state) : undefined;
   const initial = host.direct ?? host.current() ?? host.home;
   let entry: PageEntry = previous ?? { ...initial, owner: host.owner(), index: 0, series: crypto.randomUUID() };
@@ -33,6 +37,15 @@ export function installPageHistory(host: {
     history.replaceState({ ...history.state, [key]: next }, '');
     entry = next;
   }
+  function commitFragment() {
+    // Match the native location against the navigation this document started.
+    // The URL is committed before hashchange is delivered in some engines.
+    if (!pending || location.hash !== pending.hash) return false;
+    replace(pending.entry);
+    pending = undefined;
+    queueMicrotask(record);
+    return true;
+  }
   function record() {
     if (pending || restoring || reversing !== undefined) return;
     const page = host.current(), owner = host.owner();
@@ -42,6 +55,7 @@ export function installPageHistory(host: {
     const hash = '#jems-view-' + crypto.randomUUID();
     pending = { hash, entry: { ...page, owner, series: entry.series, index: entry.index + 1 } };
     location.hash = hash;
+    commitFragment();
   }
   async function restore(target: PageEntry, reload = false) {
     if (restoring) { queued = target; return; }
@@ -78,13 +92,10 @@ export function installPageHistory(host: {
   window.addEventListener('hashchange', event => {
     // Bind only the entry created by this document, once the browser commits
     // it. A pasted or traversed URL alone never selects an owner or a project.
-    if (!pending || event.newURL !== location.href || pending.hash !== location.hash) return;
-    replace(pending.entry);
-    pending = undefined;
-    record(); // A later page/profile may already be visible.
+    if (event.newURL === location.href) commitFragment();
   });
   window.addEventListener('popstate', event => {
-    if (pending?.hash === location.hash) return;
+    if (commitFragment()) return;
     pending = undefined;
     const target = readEntry(event.state);
     if (!target) return;

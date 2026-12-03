@@ -268,12 +268,24 @@ async function historyJourney(browser,base) {
 
     const copied=await browser.newContext();
     try{
-      const other=await copied.newPage();await other.goto(parentUrl);
+      const other=await copied.newPage();
+      // The clock suppresses Performance Navigation Timing entries. A fresh
+      // document still has no authority to reopen another tab's private view.
+      await other.clock.install();await other.goto(parentUrl);
       await other.waitForFunction(()=>history.state?.jemsPage?.page==='page-studio-library');
       assert.equal(await other.locator('#page-parent').isVisible(),false,'a pasted private view marker grants no parent access');
       const direct=new URL(parentUrl);direct.searchParams.set('art','1');
       await other.goto(direct.href);await other.locator('#page-art-studio').waitFor({state:'visible'});
       assert.equal(other.url(),direct.href,'the explicit My Art query remains the initial entry even with a stale marker');
+      // Reload at the first native traversal event, before hashchange. The
+      // ordinary entry query still points at Art, so it cannot satisfy this check.
+      await other.evaluate(()=>addEventListener('popstate',()=>location.reload(),{once:true,capture:true}));
+      const documentResponse=other.waitForResponse(response=>response.request().isNavigationRequest()&&response.frame()===other.mainFrame());
+      await navigate(other,'#studioNavJourney');
+      assert.ok((await documentResponse).ok());
+      await other.waitForFunction(()=>window.navigation?.activation?.navigationType==='reload'&&document.readyState==='complete');
+      await other.locator('#page-jems-journey').waitFor({state:'visible'});
+      assert.equal(await other.evaluate(()=>history.state?.jemsPage?.page),'page-jems-journey');
     }finally{await copied.close();}
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
     console.log('PASS browser Back, Forward and reload preserve guarded destinations, original anchors and current owners; copied fragments reopen the ordinary entrance');
