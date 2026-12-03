@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T15:39:40.327Z",
-      "sourceDigest": "34c581b9b6287efb91ed528787af94cc4b2191af54525f13b6a97ab7ba8093fd",
+      "reviewedAt": "2026-12-03T06:44:34.635Z",
+      "sourceDigest": "2b7276eb009a82ad948c73b344348cf057b3610d94edec9e944f8d21ebba290e",
       "reviewOutcome": "updated",
-      "reviewReason": "Synchronized frozen checkpoint 4ccf778 with protected controls merge 1a6b760 using the reviewed two-parent composition. Recovery and operations documents preserve the original failed main receipt, exact-source first-push gates, df96 predecessor and independent release approvals; no runtime deployment, TEST or paid activation is claimed.",
+      "reviewReason": "Reviewed PR 292 immediate browser reload and guardian-lock verification, all application file modes and blobs against protected main, the pinned device and artwork evidence, and the original controller checkpoint. Updated the exact candidate and the operations record.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
