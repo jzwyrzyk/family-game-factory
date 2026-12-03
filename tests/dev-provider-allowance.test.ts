@@ -4,6 +4,8 @@ import {FixtureDocuments} from '../server/beta/documents';
 import {readWorkspace, writeWorkspace} from '../server/pipeline/workspace-state';
 import type {PipelineState} from '../server/pipeline/types';
 import {setProviderAllowance} from '../scripts/deployment/dev_provider_ledger';
+import {validateDevAccess} from '../server/dev-access';
+import {devCapacityAvailable,reserveDevSpend} from '../server/dev-test-policy';
 
 const family = 'dev-synthetic';
 const month = new Date().toISOString().slice(0,7);
@@ -89,8 +91,8 @@ test('rejects off-scope, expired, underfunded, conflicting and unverified config
 });
 
 
-test('full synthetic funding requires explicit four-capability scope and current dictation approval',async()=>{
-  const db=new FixtureDocuments(), base=inputs();
+function fullInputs(){
+  const base=inputs(), windowStart=Date.now();
   const providerEnv={...base.providerEnv,FACTORY_ACTIONS_APPROVED:'true',FACTORY_COACH_APPROVED:'true',
     FACTORY_COACH_PRIVACY_APPROVED:'true',FACTORY_COACH_SAFEGUARDS_APPROVED:'true',
     FACTORY_COACH_PRIVATE_EXECUTION_APPROVED:'true',FACTORY_COACH_MODEL:'fixture-model',
@@ -99,7 +101,12 @@ test('full synthetic funding requires explicit four-capability scope and current
     FACTORY_COACH_AUDIO_APPROVED:'true',FACTORY_COACH_AUDIO_PRIVACY_APPROVED:'true',
     FACTORY_COACH_AUDIO_PROVIDER_VERIFIED:'true',FACTORY_COACH_AUDIO_PROJECT:'jems-jzw-dev',
     FACTORY_COACH_AUDIO_MAX_MICRO_USD:'2000',FACTORY_COACH_AUDIO_PRICES_REVIEWED:new Date().toISOString()};
-  const full={...base,providerEnv,capabilities:'full-synthetic-ai',apply:true};
+  return {...base,providerEnv,capabilities:'full-synthetic-ai',apply:true,windowStart,
+    devAccess:{...base.devAccess, maxTotalMicroUsd:25_000_000,allowanceExpiresAt:windowStart+30*86400000}};
+}
+
+test('full synthetic funding requires explicit four-capability scope and current dictation approval',async()=>{
+  const db=new FixtureDocuments(), full=fullInputs(), {providerEnv}=full;
   await assert.rejects(setProviderAllowance({...full,capabilities:undefined},db),/SCOPE_REQUIRED/);
   for(const override of [{FACTORY_COACH_AUDIO_PROVIDER_VERIFIED:'false'},{FACTORY_COACH_AUDIO_PROJECT:'other-dev'},
     {FACTORY_COACH_AUDIO_PRICES_REVIEWED:'2000-01-01'},{FACTORY_COACH_AUDIO_APPROVED:'false'},
@@ -109,4 +116,54 @@ test('full synthetic funding requires explicit four-capability scope and current
   assert.deepEqual((await snapshot(db)).ledgers,{});
   assert.equal((await setProviderAllowance(full,db)).status,'DEV_PROVIDER_ALLOWANCE_VERIFIED');
   assert.deepEqual((await snapshot(db)).jobs,[]);
+});
+
+test('first full cutover waits for every prior allocation and rejects a missing retained window on replay',async()=>{
+  const full=fullInputs(),db=new FixtureDocuments();
+  await update(db,s=>{s.devSpend={admittedMicroUsd:50,familyAllocation:'prior-family-window'};});
+  await assert.rejects(setProviderAllowance(full,db),/CUTOVER_BUSY/);
+  await update(db,s=>{delete s.devSpend!.familyAllocation;
+    s.ledgers[family]={used:5,reserved:20,month,allowance:5000,paidEnabled:false};});
+  await assert.rejects(setProviderAllowance(full,db),/CUTOVER_BUSY/);
+  await update(db,s=>{s.ledgers[family].reserved=0;});
+  const result=await setProviderAllowance(full,db);
+  assert.equal(result.admittedMicroUsd,50);
+  await update(db,s=>{delete s.devSpend!.approvedWindow;});
+  await assert.rejects(setProviderAllowance(full,db),/APPROVED_WINDOW_CHANGED/);
+});
+
+test('one protected 30-day window survives UTC month rollover, changed config and repeated funding',async t=>{
+  const start=Date.parse('2026-12-15T12:00:00Z');
+  t.mock.timers.enable({apis:['Date'],now:start});
+  const full={...fullInputs(),month:'2026-12',allowance:25_000_000};
+  const scope={projectId:'jems-jzw-dev',workspace:family,familyId:family,artifactBucket:'jems-jzw-dev-artifacts',iapService:'jems-dev-app'} as const;
+  const policy=validateDevAccess(full.devAccess,scope,full.providerEnv);
+  const db=new FixtureDocuments();
+  assert.equal(devCapacityAvailable(await snapshot(db),policy,1),false);
+  for(const windowStart of [undefined,start-1,start+1]){
+    await assert.rejects(setProviderAllowance({...full,windowStart},db),/APPROVED_WINDOW_REQUIRED/);
+  }
+  await setProviderAllowance(full,db);
+  await update(db,s=>reserveDevSpend(s,policy,24_000_000));
+  t.mock.timers.setTime(Date.parse('2027-01-01T00:00:00Z'));
+  const january={...full,month:'2027-01'};
+  await setProviderAllowance(january,db);
+  const fresh=await setProviderAllowance({...january,apply:false},db);
+  assert.deepEqual(fresh,{status:'DEV_PROVIDER_ALLOWANCE_VERIFIED',month:'2027-01',allowance:25_000_000,
+    capabilities:'full-synthetic-ai',manifestSha256:full.manifestSha256,
+    window:{startsAt:start,expiresAt:full.devAccess.allowanceExpiresAt,totalMicroUsd:25_000_000},
+    admittedMicroUsd:24_000_000,remainingMicroUsd:1_000_000,used:0,reserved:0,familyAllocationActive:false});
+  const state=await snapshot(db);
+  assert.equal(state.devSpend?.admittedMicroUsd,24_000_000);
+  assert.equal(devCapacityAvailable(state,policy,1_000_000),true);
+  assert.equal(devCapacityAvailable(state,policy,1_000_001),false);
+  const extended={...january,windowStart:start+86400000,devAccess:{...full.devAccess,allowanceExpiresAt:policy.allowanceExpiresAt+86400000}};
+  await assert.rejects(setProviderAllowance(extended,db),/APPROVED_WINDOW_CHANGED/);
+  await assert.rejects(setProviderAllowance({...january,devAccess:{...full.devAccess,maxTotalMicroUsd:25_000_001}},db),/APPROVED_WINDOW_REQUIRED/);
+  const drifted=validateDevAccess({...extended.devAccess,maxTotalMicroUsd:50_000_000},scope,full.providerEnv);
+  assert.equal(devCapacityAvailable(state,drifted,1_000_001),false);
+  t.mock.timers.setTime(policy.allowanceExpiresAt);
+  assert.equal(devCapacityAvailable(state,drifted,1),false);
+  await assert.rejects(setProviderAllowance(january,db),/ALLOWANCE_WINDOW_REQUIRED/);
+  await assert.rejects(setProviderAllowance(extended,db),/APPROVED_WINDOW_CHANGED/);
 });

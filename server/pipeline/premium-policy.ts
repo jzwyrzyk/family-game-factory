@@ -16,6 +16,7 @@ export interface PremiumUsage {
  imageUsageUnits:number;
  uncertain?:boolean;
 }
+export const DEV_GAME_LINEAGE_MICRO_USD=5_000_000;
 
 // Private JSON configuration can be reordered between process starts. A job
 // binds the actual settings (including dates, gates and prices) and worker SHA.
@@ -52,7 +53,8 @@ export function premiumReservation(pilot:PremiumPilot,configured:number|undefine
 /** Follow durable ownership and provenance links, including pre-pilot records.
  * A fork has a new project ID but retains its source revision. A failed initial
  * Build may have only a job ID, which its explicit retry retains. */
-export function committedGameUnits(state:PipelineState,familyId:string,profileId:string|undefined,baseId:string|null,jobId?:string):number {
+export function committedGameUnits(state:PipelineState,familyId:string,profileId:string|undefined,baseId:string|null,jobId?:string,
+ accounting:'premium-settled'|'all-admitted'='premium-settled'):number {
  if(!baseId&&!jobId)return 0;
  const links=new Map<string,string[]>();
  function connect(a:string,b:string){
@@ -85,9 +87,9 @@ export function committedGameUnits(state:PipelineState,familyId:string,profileId
  }
  let committed=0;
  for(const job of jobs){
-  if(!job.premiumPolicy||!seen.has('job/'+job.id))continue;
+  if(!seen.has('job/'+job.id)||(accounting==='premium-settled'&&!job.premiumPolicy))continue;
   const terminal=job.status==='ready'||job.status==='failed'||job.status==='cancelled';
-  const units=terminal?job.usedUnits:job.maxUnits;
+  const units=accounting==='premium-settled'&&terminal?job.usedUnits:job.maxUnits;
   if(!Number.isSafeInteger(units)||units<0)throw Error('MODEL_POLICY_UNAVAILABLE');
   committed+=units;
  }

@@ -3,11 +3,12 @@ import {randomUUID} from 'node:crypto';
 import type {VerifiedSession} from './contracts/api';
 import type {Job,PipelineState,Repository} from './pipeline/types';
 import {currentDevAccess,requireDevPolicy,type DevAccessPolicy} from './dev-access';
+import {committedGameUnits,DEV_GAME_LINEAGE_MICRO_USD} from './pipeline/premium-policy';
 export interface DevTestGrant {
  id:string;familyId:string;deviceId:string;subjectHash:string;policyId:string;
  createdAt:number;expiresAt:number;revokedAt?:number;
 }
-export interface DevSpend {admittedMicroUsd:number;familyAllocation?:string}
+export interface DevSpend {admittedMicroUsd:number;familyAllocation?:string;approvedWindow?:{startsAt:number;expiresAt:number;totalMicroUsd:number}}
 const activeDevice=(state:PipelineState,familyId:string,deviceId:string,now:number)=>state.devices?.some(d=>
  d.id===deviceId&&d.familyId===familyId&&d.revokedAt===undefined&&d.expiresAt>now&&d.lastSeenAt+90*86400000>now)===true;
 export const hasAdultSession=(session:VerifiedSession)=>session.adultSessionId!==undefined||session.adultProfileId!==undefined;
@@ -59,17 +60,30 @@ function admitted(state:PipelineState){
 }
 export function devCapacityAvailable(state:PipelineState,policy:DevAccessPolicy|undefined,amount:number){
  if(!policy)return true;requireDevPolicy(policy);
- if(state.devSpend?.familyAllocation||Date.now()>=policy.allowanceExpiresAt||!Number.isSafeInteger(amount)||amount<0)return false;
+ if(state.devSpend?.familyAllocation||!Number.isSafeInteger(amount)||amount<0)return false;
  if(state.jobs.some(j=>['draft','queued','building','testing'].includes(j.status))||
   state.coachReceipts?.some(r=>r.state==='running')||state.audioReceipts?.some(r=>r.state==='running')||state.narrationReceipts?.some(r=>r.state==='running'))return false;
- try{return admitted(state)+amount<=policy.maxTotalMicroUsd;}catch{return false;}
+ try{return withinDevWindow(state,policy,amount);}catch{return false;}
+}
+export function devWindowOpen(state:PipelineState,policy:DevAccessPolicy,now=Date.now()){
+ requireDevPolicy(policy);
+ const window=state.devSpend?.approvedWindow;
+ if(now>=policy.allowanceExpiresAt||(policy.fullProviderWindowRequired&&!window))return false;
+ if(window&&(!Number.isSafeInteger(window.startsAt)||!Number.isSafeInteger(window.expiresAt)||
+  window.expiresAt-window.startsAt!==30*86400000||now<window.startsAt||now>=window.expiresAt||
+  !Number.isSafeInteger(window.totalMicroUsd)||window.totalMicroUsd<=0||window.totalMicroUsd>25_000_000))return false;
+ return !state.devSpend?.familyAllocation;
+}
+function withinDevWindow(state:PipelineState,policy:DevAccessPolicy,amount:number){
+ return devWindowOpen(state,policy)&&admitted(state)+amount<=Math.min(policy.maxTotalMicroUsd,
+  state.devSpend?.approvedWindow?.totalMicroUsd??policy.maxTotalMicroUsd);
 }
 /** Maximum-cost admissions are permanent. Uncertain calls, failures and a
  * month rollover cannot silently refill this explicitly authorized DEV cap. */
 export function reserveDevSpend(state:PipelineState,policy:DevAccessPolicy|undefined,amount:number){
  if(!policy)return;requireDevPolicy(policy);
  if(!devCapacityAvailable(state,policy,amount))throw Error('SPENDING_CUTOFF');
- state.devSpend={admittedMicroUsd:admitted(state)+amount};
+ state.devSpend={...state.devSpend,admittedMicroUsd:admitted(state)+amount};
 }
 
 /** Charge an additional premium repair hold for the already admitted job.
@@ -79,6 +93,7 @@ export function reserveDevRepair(state:PipelineState,policy:DevAccessPolicy|unde
  if(state.devSpend?.familyAllocation||!state.jobs.includes(job)||!job.premiumPolicy||!hasAdultJob(job)||
   !['building','testing'].includes(job.status)||Date.now()>=policy.allowanceExpiresAt||
   !Number.isSafeInteger(amount)||amount<=0)return false;
- try{const total=admitted(state)+amount;if(total>policy.maxTotalMicroUsd)return false;
-  state.devSpend={admittedMicroUsd:total};return true;}catch{return false;}
+ try{if(!withinDevWindow(state,policy,amount)||
+  committedGameUnits(state,job.familyId,job.adultPilotProfileId,job.baseRevisionId,job.id,'all-admitted')+amount>DEV_GAME_LINEAGE_MICRO_USD)return false;
+  state.devSpend={...state.devSpend,admittedMicroUsd:admitted(state)+amount};return true;}catch{return false;}
 }

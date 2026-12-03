@@ -814,10 +814,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:29:24.753Z",
-      "sourceDigest": "5942c03d054063c7c15929b9c5fae30d9a9f66d72fc3218b4edc5ffa857c1952",
+      "reviewedAt": "2026-12-03T11:06:24.633Z",
+      "sourceDigest": "3e2cf7c38e99f4c2f207a577167f5076caf5aa5b133f0ccbf0d4a79d4f691ca7",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound the private synthetic family Coach gateway and executor identities to exact reviewed terms and documented operation.",
+      "reviewReason": "The DEV service contract documents the immutable funded window, retained admissions and exclusive family transfer.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -888,10 +888,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:13:36.678Z",
-      "sourceDigest": "1cd4a19339d34bf593137efaa95680dfbbc2139dde561a180174b0700d603287",
+      "reviewedAt": "2026-12-03T11:06:25.669Z",
+      "sourceDigest": "fac8cc1d1905dfacb52895f2342e58b92a92e76d7dbb1ceec710bffe3661c213",
       "reviewOutcome": "updated",
-      "reviewReason": "The game-art contract describes role-only generator input, independently qualified captures, pinned original editions and protected runtime delivery. The worker and sandbox require their own activation and verification.",
+      "reviewReason": "The DEV workbench documents the conservative shared lineage ceiling for ordinary and premium jobs, forks, retries and repair reservations.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:43:46.130Z",
-      "sourceDigest": "38ade3ac64dbd6af3a9cc213055bf82eb88d11b6fa178b9c5ba4c3fbbcdb5ba4",
+      "reviewedAt": "2026-12-03T11:06:26.250Z",
+      "sourceDigest": "9be492d90e6de4d8c0d436470fb112d6e390d389ee230843de7fa7ed95ebdfd8",
       "reviewOutcome": "updated",
-      "reviewReason": "Regression checks bind the exact current document to a native history entry, reload it immediately and verify the selected immutable game. Both family profiles must return a confirmed server lock and device denial before notice renewal.",
+      "reviewReason": "The DEV workbench describes the absolute activation and expiry checks exercised by synthetic admission, UTC rollover and queued execution tests.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T06:42:45.058Z",
-      "sourceDigest": "3f8beac43a1bd24241e27990d6474b5e09032a69e46ee918fc4b99014472661e",
+      "reviewedAt": "2026-12-03T11:06:27.041Z",
+      "sourceDigest": "7562c6c332117baf1522082a7b60b1d3d182dd8e812d99f2810426fb4ee8a410",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded real hosted two-device WebKit recovery, the passing storage suite and subsequent private renewal and Chromium reload failures.",
+      "reviewReason": "The DEV workbench records the protected activation timestamp, cumulative financial controls and installed readback. The change remains a proposed DEV source update.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
