@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T06:44:34.635Z",
-      "sourceDigest": "2b7276eb009a82ad948c73b344348cf057b3610d94edec9e944f8d21ebba290e",
+      "reviewedAt": "2026-12-03T11:45:01.616Z",
+      "sourceDigest": "f3911b624bf1eb3957dc23fed810e97f7cc312b80ea3ade5361341c3ec46a682",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed PR 292 immediate browser reload and guardian-lock verification, all application file modes and blobs against protected main, the pinned device and artwork evidence, and the original controller checkpoint. Updated the exact candidate and the operations record.",
+      "reviewReason": "Documented and reviewed the bounded adult-synthetic DEV provider caller, its exact source and journal bindings, separate private reader installation and existing image qualification, owner review and TEST hold.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
