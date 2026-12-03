@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T14:54:47.317Z",
-      "sourceDigest": "996781edffde572fd13b627dc085215888d99332f1665ff53931312b4904a25b",
+      "reviewedAt": "2026-12-03T15:17:34.226Z",
+      "sourceDigest": "0c203a636d6c177f32358d6178c3c1f6688d3cfe76dc4d08e847abacb4573292",
       "reviewOutcome": "updated",
-      "reviewReason": "The native workflow now explicitly requests both runner labels required by its authenticated intake. Pinned runner ID, group, source, actor and attended device evidence remain mandatory.",
+      "reviewReason": "The protected Android workflow now loads both reviewed commits and the repository-local retention action. Offline cases cover role substitution, protected main, exact checkout, unretained credentials and reused checkout refusal.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:54:47.792Z",
-      "sourceDigest": "4c015efc3529945a253a84cf9a61603f9a58ac80cecff7be7b33f6e7627193d0",
+      "reviewedAt": "2026-12-03T15:17:34.784Z",
+      "sourceDigest": "da2488d24253a59b3c3d19e2c39041d96f6e17e48a0e81c1d731802e97652689",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the private tablet installation template against its documented enrolled self-hosted group, both required job labels, protected source pins and separately authenticated operator.",
+      "reviewReason": "The enrolled physical workflow uses the private dispatcher’s own action and verifies its independently approved protected source. The operating contract documents the required actionable hardware, workspace and installation controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

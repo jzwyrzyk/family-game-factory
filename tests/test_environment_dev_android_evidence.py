@@ -2,9 +2,12 @@ import pathlib
 import re
 import sys
 import unittest
+import tempfile
+from unittest.mock import patch
 
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"/"environments"))
 import dev_android_evidence as android
+import prepare_attended_workshop as prepare
 from test_environment_dev_workshop_evidence import FixtureAPI, PRODUCER, SOURCE, ENTRY, NOW
 
 
@@ -61,8 +64,39 @@ class AndroidWorkshopIntakeTests(unittest.TestCase):
 
     def test_control_template_matches_verifier_and_has_no_cloud_or_dispatch_authority(self):
         text=(pathlib.Path(__file__).resolve().parents[1]/"scripts/environments/templates/dev-android-workshop.yml").read_text()
-        for value in (android.JOB,android.STEP,android.WORKFLOW,"dev-android-workshop-","android-workshop.json",
-                      "labels: [self-hosted, jems-dev-android-tablet]","INSTALL_REVIEWED_PUBLIC_PROBE_SHA",'ref: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}',"DEV_ANDROID_CONTROLLER_SHA","DEV_ANDROID_PROBE_SHA","DEV_ANDROID_DEVICE_SHA256","persist-credentials: false"):
+        for value in (android.JOB,android.STEP,android.WORKFLOW,"android-workshop.json","./controller/.github/actions/retain-workshop",
+                      "labels: [self-hosted, jems-dev-android-tablet]","INSTALL_REVIEWED_PUBLIC_PROBE_SHA",'test "$(git -C probe rev-parse HEAD)" = "$REVIEWED_PUBLIC_PROBE_SHA"',"DEV_ANDROID_CONTROLLER_SHA","DEV_ANDROID_PROBE_SHA","DEV_ANDROID_DEVICE_SHA256","credential.helper="):
             self.assertIn(value,text)
         self.assertNotIn("id-token:",text);self.assertNotIn("pull_request:",text)
-        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{40}",sha) for sha in re.findall(r"uses: [^@]+@(\S+)",text)))
+        self.assertEqual(re.findall(r"^\s*uses: (.+)$", text, re.M), ["./controller/.github/actions/retain-workshop"])
+        self.assertNotIn("- uses:", text)
+        self.assertIn("github.ref_protected", text)
+
+
+    def test_pinned_private_checkout_permits_only_the_enrolled_workflows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp); probe=root/"probe"; probe.mkdir(); local=probe/"scripts/environments/prepare_attended_workshop.py"
+            env={"GITHUB_WORKSPACE":tmp,"RUNNER_TEMP":tmp,"GITHUB_ENV":str(root/"env"),"GITHUB_SHA":"1"*40,
+                 "GITHUB_WORKFLOW_SHA":"1"*40,"JEMS_WORKSHOP_CONTROLLER_SHA":"1"*40,"JEMS_WORKSHOP_PROBE_SHA":"2"*40,
+                 "GITHUB_WORKFLOW_REF":prepare.REPOSITORY+"/.github/workflows/dev-android-workshop.yml@refs/heads/main",
+                 "GITHUB_JOB":"android","GITHUB_REPOSITORY":prepare.REPOSITORY,"GITHUB_REPOSITORY_ID":"1475811670",
+                 "GITHUB_REPOSITORY_OWNER_ID":"357047835","GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_ACTOR_ID":"356692244",
+                 "GITHUB_ACTOR":"jzwyrzyk","GITHUB_TRIGGERING_ACTOR":"jzwyrzyk","GITHUB_RUN_ATTEMPT":"1",
+                 "RUNNER_ENVIRONMENT":"self-hosted","GITHUB_REF":"refs/heads/main","GITHUB_REF_PROTECTED":"true",
+                 "SOURCE_READ_TOKEN":"synthetic"}
+            def fake_git(args, **kwargs):
+                if "fetch" in args:
+                    self.assertIn("https://github.com/"+prepare.REPOSITORY+".git",args)
+                    self.assertEqual(kwargs["env"]["SOURCE_READ_TOKEN"],"synthetic")
+                else:self.assertNotIn("SOURCE_READ_TOKEN",kwargs["env"])
+                return (("2"*40 if kwargs["cwd"]==probe else "1"*40) if "rev-parse" in args else "").encode()
+            with patch.object(prepare,"__file__",str(local)),patch.object(prepare.subprocess,"check_output",side_effect=fake_git) as git:
+                for key,value in (("GITHUB_JOB","workshop"),("GITHUB_REF_PROTECTED","false"),("GITHUB_ACTOR_ID","1"),
+                                  ("JEMS_WORKSHOP_CONTROLLER_SHA","3"*40),("GITHUB_RUN_ATTEMPT","2")):
+                    with self.subTest(key=key),self.assertRaises(ValueError):
+                        prepare.run({**env,key:value})
+                git.assert_not_called()
+                prepare.run(env)
+                self.assertEqual((root/"env").read_text(),"JEMS_CREATED_CONTROLLER=1\n")
+                with self.assertRaises(FileExistsError):
+                    prepare.run(env)

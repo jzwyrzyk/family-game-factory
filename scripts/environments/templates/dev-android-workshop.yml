@@ -22,7 +22,7 @@ jobs:
     if: >-
       github.event.repository.private == true && github.repository == 'family-game-factory-lab/jems-release-dispatch-dev' &&
       github.repository_id == '1475811670' && github.repository_owner_id == '357047835' &&
-      github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor_id == '356692244' &&
+      github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == '1' && github.actor_id == '356692244' &&
       github.actor == 'jzwyrzyk' && github.triggering_actor == 'jzwyrzyk' && github.sha == vars.DEV_ANDROID_CONTROLLER_SHA
     runs-on:
       group: jems-dev-attended-device
@@ -41,12 +41,28 @@ jobs:
           [[ "$PROBE" =~ ^[0-9a-f]{40}$ && "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
           [[ "$GITHUB_WORKFLOW_SHA" == "$CONTROLLER" && "$RUNNER_ENVIRONMENT" == self-hosted ]]
           [[ "$GITHUB_WORKFLOW_REF" == family-game-factory-lab/jems-release-dispatch-dev/.github/workflows/dev-android-workshop.yml@refs/heads/main ]]
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: jzwyrzyk/family-game-factory
-          ref: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}
-          persist-credentials: false
-          path: probe
+      - name: Fetch the approved public probe without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$GITHUB_WORKSPACE" == "$PWD" && "$GITHUB_REF_PROTECTED" == true ]]
+          mkdir probe
+          echo JEMS_CREATED_PROBE=1 >> "$GITHUB_ENV"
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
+          git -C probe -c core.hooksPath=/dev/null init --quiet
+          git -C probe -c core.hooksPath=/dev/null -c credential.helper= fetch --quiet --no-tags https://github.com/jzwyrzyk/family-game-factory.git "+refs/heads/main:refs/remotes/origin/main" "$REVIEWED_PUBLIC_PROBE_SHA"
+          git -C probe -c core.hooksPath=/dev/null checkout --quiet --detach "$REVIEWED_PUBLIC_PROBE_SHA"
+          test "$(git -C probe rev-parse HEAD)" = "$REVIEWED_PUBLIC_PROBE_SHA"
+      - name: Fetch the approved first-party receipt action
+        env:
+          JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}
+          JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_ANDROID_CONTROLLER_SHA }}
+          SOURCE_READ_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 -I -B probe/scripts/environments/prepare_attended_workshop.py
+      - name: Install the integrity-locked artifact SDK
+        working-directory: controller/.github/actions/retain-workshop
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prepare the reviewed browser client
         working-directory: probe
         shell: bash
@@ -69,12 +85,13 @@ jobs:
           chmod 700 "$output"
           echo "JEMS_ANDROID_OUTPUT=$output" >> "$GITHUB_ENV"
           node tests/environments/persistent-dev-android.cjs "$output/android-workshop.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: dev-android-workshop-${{ github.run_id }}-1
-          path: ${{ env.JEMS_ANDROID_OUTPUT }}/android-workshop.json
-          if-no-files-found: error
-          retention-days: 14
+      - name: Retain the bounded private observation
+        uses: ./controller/.github/actions/retain-workshop
+        env:
+          JEMS_WORKSHOP_PRIVATE: ${{ github.event.repository.private }}
+          JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}
+          JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_ANDROID_CONTROLLER_SHA }}
+          JEMS_WORKSHOP_SOURCE_SHA: ${{ inputs.source }}
       - name: Remove the local sanitized report
         if: ${{ always() && env.JEMS_ANDROID_OUTPUT != '' }}
         shell: bash
@@ -83,3 +100,11 @@ jobs:
           [[ "${JEMS_ANDROID_OUTPUT%/*}" == "$RUNNER_TEMP" && "${JEMS_ANDROID_OUTPUT##*/}" == jems-android.* ]]
           rm -f -- "$JEMS_ANDROID_OUTPUT/android-workshop.json"
           rmdir -- "$JEMS_ANDROID_OUTPUT"
+      - name: Remove this job's disposable checkouts
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PWD" == "$GITHUB_WORKSPACE" && "$PWD" != / ]]
+          if [[ "${JEMS_CREATED_CONTROLLER:-}" == 1 ]]; then rm -rf -- "$GITHUB_WORKSPACE/controller"; fi
+          if [[ "${JEMS_CREATED_PROBE:-}" == 1 ]]; then rm -rf -- "$GITHUB_WORKSPACE/probe"; fi
