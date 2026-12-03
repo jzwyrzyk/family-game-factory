@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T14:41:19.355Z",
-      "sourceDigest": "ba0a058f462d390da959c5d19d128338373b8a4b17e042371bbf1e1d5fb27b3e",
+      "reviewedAt": "2026-12-03T14:54:47.317Z",
+      "sourceDigest": "996781edffde572fd13b627dc085215888d99332f1665ff53931312b4904a25b",
       "reviewOutcome": "updated",
-      "reviewReason": "The acceptance contract and private receipt reader now scope the physical Android run to its enrolled host, exact reviewed probe, observed touch, draft recovery and preserved original.",
+      "reviewReason": "The native workflow now explicitly requests both runner labels required by its authenticated intake. Pinned runner ID, group, source, actor and attended device evidence remain mandatory.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:51:22.533Z",
-      "sourceDigest": "42f7caf17547131838ecb48ba3cbd787e12b9ed19c836b440d8c145937ca02d2",
+      "reviewedAt": "2026-12-03T14:54:47.792Z",
+      "sourceDigest": "4c015efc3529945a253a84cf9a61603f9a58ac80cecff7be7b33f6e7627193d0",
       "reviewOutcome": "updated",
-      "reviewReason": "Both the native probe and shared persistent workshop changes now trigger browser rehearsal CI. The DEV acceptance contract retains separate private installation, physical tablet and release-controller requirements.",
+      "reviewReason": "Reviewed the private tablet installation template against its documented enrolled self-hosted group, both required job labels, protected source pins and separately authenticated operator.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

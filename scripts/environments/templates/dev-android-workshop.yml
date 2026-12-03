@@ -26,7 +26,7 @@ jobs:
       github.actor == 'jzwyrzyk' && github.triggering_actor == 'jzwyrzyk' && github.sha == vars.DEV_ANDROID_CONTROLLER_SHA
     runs-on:
       group: jems-dev-attended-device
-      labels: jems-dev-android-tablet
+      labels: [self-hosted, jems-dev-android-tablet]
     timeout-minutes: 8
     steps:
       - name: Check the independently installed source selections

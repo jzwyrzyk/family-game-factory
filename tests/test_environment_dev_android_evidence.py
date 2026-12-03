@@ -62,7 +62,7 @@ class AndroidWorkshopIntakeTests(unittest.TestCase):
     def test_control_template_matches_verifier_and_has_no_cloud_or_dispatch_authority(self):
         text=(pathlib.Path(__file__).resolve().parents[1]/"scripts/environments/templates/dev-android-workshop.yml").read_text()
         for value in (android.JOB,android.STEP,android.WORKFLOW,"dev-android-workshop-","android-workshop.json",
-                      "INSTALL_REVIEWED_PUBLIC_PROBE_SHA",'ref: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}',"DEV_ANDROID_CONTROLLER_SHA","DEV_ANDROID_PROBE_SHA","DEV_ANDROID_DEVICE_SHA256","persist-credentials: false"):
+                      "labels: [self-hosted, jems-dev-android-tablet]","INSTALL_REVIEWED_PUBLIC_PROBE_SHA",'ref: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}',"DEV_ANDROID_CONTROLLER_SHA","DEV_ANDROID_PROBE_SHA","DEV_ANDROID_DEVICE_SHA256","persist-credentials: false"):
             self.assertIn(value,text)
         self.assertNotIn("id-token:",text);self.assertNotIn("pull_request:",text)
         self.assertTrue(all(re.fullmatch(r"[0-9a-f]{40}",sha) for sha in re.findall(r"uses: [^@]+@(\S+)",text)))
