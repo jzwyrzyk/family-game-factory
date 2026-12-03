@@ -5,13 +5,13 @@ permissions:
   contents: read
 jobs:
   comparison:
-    if: github.ref == 'refs/heads/investigate/dev-webkit-reload'
+    if: github.ref == 'refs/heads/investigate/dev-webkit-history-control'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
-        variant: [ordinary, replace-history, native-trace]
+        variant: [replace-history]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,17 +24,6 @@ jobs:
         run: |
           sudo python3 scripts/ci/ubuntu-browser-mirror.py
           npx playwright install --with-deps webkit
-      - name: Limit the differential to recording same-document entries
-        if: matrix.variant == 'replace-history'
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path('src/design-system/interactions/page-history.ts')
-          source = path.read_text()
-          before = "else history.pushState(state, '');"
-          assert source.count(before) == 1
-          path.write_text(source.replace(before, "else history.replaceState(state, '');"))
-          PY
       - name: Prepare isolated synthetic bundles
         run: |
           node scripts/beta/build.mjs --early-preview

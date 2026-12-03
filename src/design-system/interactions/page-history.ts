@@ -30,7 +30,7 @@ export function installPageHistory(host: {
   function write(next: PageEntry, replace: boolean) {
     const state = { ...history.state, [key]: next };
     if (replace) history.replaceState(state, '');
-    else history.pushState(state, '');
+    else history.replaceState(state, '');
     entry = next;
   }
   function record() {
