@@ -167,6 +167,28 @@ The [#294 application](https://github.com/jzwyrzyk/family-game-factory/pull/294)
 
 Operations follow-ups must preserve both applications and the reviewed #295 scripts and workflow. Installed controls, the qualified application and permitted operations follow-ups stay held from TEST. A malformed lineage stops before TEST artifact access. PROD continues to require qualified TEST. Source qualification, provider installation and activation, service traffic, authenticated journeys and owner acceptance have independent evidence.
 
+### Capturing the promoted #292 baseline for #294
+
+Keep protected main on the installed #295 controller `6cb2fae81844001054134e660293149df19aa68d` through #292 preparation, staging, owner-reviewed promotion and post-promotion inspection. Each phase uses the established DEV runtime update workflow and its own owner approval. Run `inspect` with the original #292 candidate and previous-manifest/image inputs after all four services have settled. Record all four original run IDs.
+
+From a reviewed checkout with read access to this repository's Actions jobs, run the exporter with those IDs. Its output contains the selected job identities, immutable object generations and SHA-256 values, and the four service revision, image, runtime and traffic identities. Keep that JSON as the evidence input to the subsequent protected control review. Preserve the original Actions logs while available.
+
+```sh
+python3 scripts/ops/dev_promoted_design_baseline.py export \
+  --prepare "$PREPARE_RUN" --stage "$STAGE_RUN" --promote "$PROMOTE_RUN" --inspect "$INSPECT_RUN" \
+  > promoted-design-baseline.json
+```
+
+The exporter checks the actual closed #292 and #295 PRs and protected trees, exact workflow and dispatcher identities, successful first attempts and environment approvals. It reads the execution step of each completed job, ties the prepare, stage and promotion outputs to the inspected private object references, and requires 100% traffic on each verified revision. A service whose image digest was unchanged must still serve its original revision. Partial promotions, retired stages, split traffic, missing records and reordered runs fail verification.
+
+During protected installation of the next runtime controls, independently verify the reviewed JSON inside the established DEV runtime environment with its existing federated release identity.
+
+```sh
+python3 scripts/ops/dev_promoted_design_baseline.py verify promoted-design-baseline.json --sha256 "$REVIEWED_BASELINE_SHA256"
+```
+
+Verification reopens the generation-pinned canonical objects, checks the original #287 predecessor, reconstructs the image-only manifest, binds the prepare, stage and promotion intents to their final receipts, and rereads all four live service configurations, ready revisions, IAM policies and traffic. The exporter and direct readback must produce the same baseline. Protected review must then bind the verified baseline digest and exact receipts before any #294 update or provider operation can use it. The installed #295 runtime gate, TEST hold and PROD prerequisites continue to apply.
+
 ## Approved authority and observed installation
 
 On November 30 the owner explicitly approved the exact updater environment, DEV trust/evidence additions, private dispatcher source and six pins, and a build-access renewal of no more than four hours followed by reader cleanup. At about 16:42 UTC, environment `jems-dev-runtime-update` (ID `28989906079`) passed a fresh readback: sole reviewer `jzwyrzyk` (`356692244`), `prevent_self_review=true`, `can_admins_bypass=false`, selected branch `main` only (one branch, zero tags), and the two exact bot variables below. No environment secret was added.
