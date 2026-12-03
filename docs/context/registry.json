@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T13:07:24.296Z",
-      "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+      "reviewedAt": "2026-12-03T14:30:41.831Z",
+      "sourceDigest": "8aa36d1f6cebfe241477259f1b35032ce991248c4202138c994b45b37d9828d5",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate.",
+      "reviewReason": "Reviewed the manual sandbox publisher and the release guide against the pinned historical source and the current reviewed sandbox. The guide records the shared committed-input list and the hosted staging regression. Release pins and promotion conditions are unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
