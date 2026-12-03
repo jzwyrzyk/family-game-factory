@@ -36,7 +36,7 @@ def authenticate_workshop(api, producer, run_id, *, application_sha, current_ent
     """Read immutable evidence from a pinned producer. Never validate a supplied report."""
     need = audit.require
     need(re.fullmatch(r"[\w.-]+/[\w.-]+", producer.repository)
-         and audit.integer(producer.repository_id) and audit.integer(run_id)
+         and type(producer.machine_observer) is bool and audit.integer(producer.repository_id) and audit.integer(run_id)
          and audit.hexadecimal(producer.controller_sha, 40) and audit.hexadecimal(application_sha, 40)
          and audit.hexadecimal(current_entry_sha256, 64) and audit.integer(now)
          and re.fullmatch(r"\.github/workflows/[\w-]+\.ya?ml", producer.workflow)
@@ -46,7 +46,7 @@ def authenticate_workshop(api, producer, run_id, *, application_sha, current_ent
     run = api.request(run_url)
     for key in ("repository", "head_repository"):
         repo = run.get(key, {})
-        need(repo.get("id") == producer.repository_id and repo.get("full_name") == producer.repository,
+        need(repo.get("id") == producer.repository_id and repo.get("full_name") == producer.repository and repo.get("private") is True,
              "Foreign evidence repository")
     need(run.get("id") == run_id and run.get("head_sha") == producer.controller_sha
          and run.get("path") == producer.workflow and run.get("event") == "workflow_dispatch"
@@ -96,8 +96,9 @@ def authenticate_workshop(api, producer, run_id, *, application_sha, current_ent
     # GitHub step timestamps may truncate fractional seconds. The observation
     # must still be inside this particular probe step, before artifact creation.
     need(audit.integer(report["startedAt"]) and audit.integer(report["finishedAt"])
-         and millis(steps[0].get("started_at")) <= report["startedAt"] <= report["finishedAt"]
-         < millis(steps[0].get("completed_at")) + 1000 and report["finishedAt"] < created + 1000,
+         and report["finishedAt"] - report["startedAt"] <= 240_000
+         and millis(run.get("run_started_at")) <= millis(steps[0].get("started_at")) <= report["startedAt"] <= report["finishedAt"]
+         < millis(steps[0].get("completed_at")) + 1000 and report["finishedAt"] < created + 1000 and report["finishedAt"] <= now,
          "Workshop observation outside verified job")
     fresh = api.request(f"{root}/artifacts/{row['id']}")
     need(all(fresh.get(k) == row.get(k) for k in

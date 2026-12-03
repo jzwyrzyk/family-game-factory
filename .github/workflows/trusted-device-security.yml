@@ -33,7 +33,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - id: dependencies
+        run: npm ci
       - name: Typecheck gateway and client
         run: npm run typecheck
       - name: Full unit and contract compatibility
@@ -54,6 +55,11 @@ jobs:
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           test -x "$CHROMIUM_PATH"
           node --import tsx --test tests/beta-*.test.ts
+      - name: Verify exact native artwork and WebKit derivative replay
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.browsers.outcome == 'success' }}
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          test -x "$CHROMIUM_PATH"
           node --import tsx --test tests/artwork-*.test.ts
       - name: Exercise Firestore transaction contention against the local emulator
         if: steps.beta.outputs.selected == 'true'
@@ -62,10 +68,10 @@ jobs:
           node scripts/beta/test-emulator.mjs "$RUNNER_TEMP/jems-firestore.jar"
       - name: Build private application and separately scoped feature files
         id: privatebuild
-        if: steps.beta.outputs.selected == 'true'
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.dependencies.outcome == 'success' }}
         run: npm run build && npm run build:family-beta && node scripts/beta/build.mjs --early-preview
       - name: Parent journeys, guarded backups and privacy request recovery
-        if: steps.beta.outputs.selected == 'true'
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.privatebuild.outcome == 'success' && steps.browsers.outcome == 'success' }}
         run: |
           npm run test:parent-center
           PARENT_CENTER_BROWSER=webkit node --import tsx tests/parent-center-browser.ts
@@ -86,10 +92,10 @@ jobs:
           ARTWORK_CONTINUITY_BROWSER: webkit
         run: node tests/artwork-continuity-browser.cjs
       - name: Exact original bytes in the reviewed workshop import
-        if: steps.beta.outputs.selected == 'true'
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.privatebuild.outcome == 'success' && steps.browsers.outcome == 'success' }}
         run: node tests/beta-reviewed-art-browser.cjs
       - name: Chromium and WebKit private entry and responsive acceptance
-        if: steps.beta.outputs.selected == 'true'
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.privatebuild.outcome == 'success' && steps.browsers.outcome == 'success' }}
         run: node --import tsx tests/beta-browser.ts
       - name: WebKit transactional storage and complete recovery
         # These checks are independent of private-entry layout/migration. Keep

@@ -10,6 +10,8 @@ The merge preserves prior main `7fa7ff252e277bd9610a11afeca8bf8f1ae13715`
 with approved brand library v1.2 and PR57's cosmetic maker journey. Maker levels
 remain separate from the learning evidence described here.
 
+When browser history restores the parent screen, the gate waits for the family connection mode to resolve. A disconnected workshop offers the local-device confirmation. A connected family requires its current parent grant. Reports and backup controls stay closed until the applicable check succeeds.
+
 ## Purpose and boundaries
 
 Help a parent answer: **What has my child tried? What did they demonstrate? What

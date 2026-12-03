@@ -80,15 +80,15 @@ async function blockedArtEntry(browser,url){
    window.firstJourneyArtBlocker.onversionchange=()=>{window.firstJourneyArtUpgradeRequested=true;};
   });
   await page.addInitScript(()=>{
-   // Observe the real blocked request completing without replacing its result.
-   // The current database API rejects blocked callers and closes their eventual
-   // connection; it does not resume a hidden read after the child has moved on.
+   // Observe the native terminal event for the blocked open. Releasing the
+   // older tab lets the abandoned upgrade abort without changing its schema.
    const open=IDBFactory.prototype.open;
    IDBFactory.prototype.open=function(...args){
     const request=open.apply(this,args);let blocked=false;
     if(args[0]==='family-private-drawings-v1'){
      request.addEventListener('blocked',()=>{blocked=true;});
-     request.addEventListener('success',()=>{if(blocked)window.firstJourneyArtUpgradeComplete=true;});
+     request.addEventListener('success',()=>{if(blocked)window.firstJourneyArtUpgradeResult='opened';});
+     request.addEventListener('error',()=>{if(blocked)window.firstJourneyArtUpgradeResult=request.error?.name;});
     }
     return request;
    };
@@ -101,17 +101,18 @@ async function blockedArtEntry(browser,url){
   assert.equal(await page.locator('#studioWelcome').isVisible(),false,'unknown saved art conservatively opens ordinary home');
   assert.equal(await page.locator('#studioFavoritesSection').isVisible(),true);
   const before=await notebook(page);assert.equal(before.sessions.length,0);
-  assert.equal(await page.evaluate(()=>!!window.firstJourneyArtUpgradeComplete),false,'the real art upgrade is still blocked when home becomes usable');
+  assert.equal(await page.evaluate(()=>!!window.firstJourneyArtUpgradeResult),false,'the real art upgrade is still blocked when home becomes usable');
   await page.locator('#studioNew').focus();
   await blocker.evaluate(()=>window.firstJourneyArtBlocker.close());
-  await page.waitForFunction(()=>window.firstJourneyArtUpgradeComplete===true);
+  await page.waitForFunction(()=>!!window.firstJourneyArtUpgradeResult);
+  assert.equal(await page.evaluate(()=>window.firstJourneyArtUpgradeResult),'AbortError','the abandoned upgrade aborts after the older tab releases its connection');
   assert.equal(await page.locator('#studioNew').evaluate(node=>document.activeElement===node),true,'a late art upgrade preserves the focused home action');
   assert.equal(await page.locator('#studioWelcome').isVisible(),false,'a late art upgrade cannot replace the home fallback');
   assert.deepEqual(await notebook(page),before,'fallback and late recovery create no projects, guidance preferences or making evidence');
   await page.keyboard.press('Enter');await page.locator('#page-studio').waitFor({state:'visible'});
   assert.equal((await notebook(page)).sessions.length,1,'the normal home action remains usable after the blocked read settles');
   assert.deepEqual(posts,[]);assert.deepEqual(errors,[]);
-  console.log('PASS first creation blocked art: bounded normal-home fallback, real late upgrade completion, stable focus and no invented progress');
+  console.log('PASS first creation blocked art: bounded normal-home fallback, abandoned upgrade abort, stable focus and no invented progress');
  }catch(error){await page.screenshot({path:'test-results/first-creation-blocked-art-failure.png',fullPage:true}).catch(()=>{});throw error;}
  finally{await context.close();}
 }

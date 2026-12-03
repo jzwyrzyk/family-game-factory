@@ -1,7 +1,7 @@
 /* Real built storage-preview Studio; synthetic local players, no providers. */
 const assert=require('node:assert/strict'),{chromium,webkit}=require('playwright');
 const {clickFittedControl}=require('./studio-fitted-input.cjs');
-const {start}=require('./browser-server.cjs'),{exploreWelcome,openProfiles}=require('./studio-entry.cjs');
+const {start}=require('./browser-server.cjs'),{exploreWelcome,openProfiles,waitForRestoredStudio}=require('./studio-entry.cjs');
 const {installNativeResizeTrace,installNativeResizeErrorCapture}=require('./native-resize-trace.cjs');
 async function checkHillResizeTransition(page){
  // Studio removes its fitted play layout when returning to editing. Hold that
@@ -132,7 +132,16 @@ async function checkUnwrappedNativeLifecycle(context,url,viewport){
    assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-workspace-v2')),before,'Studio kept using indexed native authority');
    if(process.env.STUDIO_NOTEBOOK==='1')assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-studio-v1')),originalNotebook,'Indexed notebook original preserved');
    assert.deepEqual(await page.evaluate(()=>window.__hillResizeEffects),[],'prepared Keep and copy do not write canvas dimensions during observer delivery');
-   phase='reload kept copy';await page.reload();await page.waitForFunction(()=>FG.studio);await observeEmptyPlayHost(page);await page.locator('#studioLibrary .studio-saved-open').filter({hasText:'Indexed road trip'}).click();await page.waitForSelector('.quality-hill');await page.waitForFunction(()=>document.getElementById('page-studio').classList.contains('studio-play-mode'));await checkPlaySubscriptions(page,true);const emptyHost=await page.evaluate(()=>{window.__stopEmptyPlayHostObservation();return window.__emptyPlayHostSubscriptions;});assert.ok(emptyHost.length,'saved opening exposes its real empty host while the indexed revision loads');assert.ok(emptyHost.every(targets=>targets.length===0),'the revealed empty host has no inactive play subscriptions');assert.equal(await page.evaluate(()=>FG.runtime.snapshot().config.wheelSize),.57);
+   phase='reload kept copy';
+   const copyId=await page.evaluate(async()=>{const book=await FG.studio.captureNotebook();return book.active[FG.store.current().id];});
+   await page.reload();await waitForRestoredStudio(page,copyId);
+   await page.locator('#studioTitle').filter({hasText:'Indexed road trip'}).waitFor();
+   await checkPlaySubscriptions(page,false);
+   // The restored editor waits for a deliberate Play. Return to My Games to
+   // exercise the distinct saved-card opening across its empty-host read gap.
+   await page.locator('#studioHome').click();
+   await page.locator('#page-studio-library').waitFor({state:'visible'});
+   await observeEmptyPlayHost(page);await page.locator('#studioLibrary .studio-saved-open').filter({hasText:'Indexed road trip'}).click();await page.waitForSelector('.quality-hill');await page.waitForFunction(()=>document.getElementById('page-studio').classList.contains('studio-play-mode'));await checkPlaySubscriptions(page,true);const emptyHost=await page.evaluate(()=>{window.__stopEmptyPlayHostObservation();return window.__emptyPlayHostSubscriptions;});assert.ok(emptyHost.length,'saved opening exposes its real empty host while the indexed revision loads');assert.ok(emptyHost.every(targets=>targets.length===0),'the revealed empty host has no inactive play subscriptions');assert.equal(await page.evaluate(()=>FG.runtime.snapshot().config.wheelSize),.57);
    phase='edit draft and switch away';await clickFittedControl(page,'#studioChange');await page.fill('#studioPrompt','Private saved thought');await openProfiles(page);await page.locator('.profile-choice').nth(1).click();await page.waitForFunction(()=>document.getElementById('studioPrompt').value==='');assert.equal(await page.locator('#studioLibrary [data-session]').count(),0);
    phase='switch back and reopen saved Rally';await openProfiles(page);await page.locator('.profile-choice').first().click();await page.locator('#studioLibrary .studio-saved-open').filter({hasText:'Indexed road trip'}).click();await page.waitForSelector('.quality-hill');await page.waitForFunction(()=>document.getElementById('page-studio').classList.contains('studio-play-mode'));await clickFittedControl(page,'#studioChange');assert.equal(await page.inputValue('#studioPrompt'),'Private saved thought');await page.waitForFunction(()=>!document.querySelector('.quality-hill'));await checkPlaySubscriptions(page,false);assert.deepEqual(await page.evaluate(()=>window.__hillResizeEffects),[],'saved Rally transitions do not write canvas dimensions during observer delivery');assert.deepEqual(errors,[]);
    phase='Change during pending local revision';await checkPendingNativeChange(page);await checkPlaySubscriptions(page,false);assert.deepEqual(errors,[]);

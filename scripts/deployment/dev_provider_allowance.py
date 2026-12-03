@@ -37,12 +37,19 @@ class OperatorReadback(Cloud):
 
 
 def verify_serving(manifest, cloud):
+    states = {}
     for component in ("app", "gateway", "coach", "preview"):
         service = verify_service(manifest, component, describe(manifest, cloud, component))
+        require(service["generation"].isascii() and service["generation"].isdigit() and int(service["generation"]) > 0,
+                "Concrete reconciled DEV service generation required")
         require(service["traffic"] == {service["revision"]: 100},
                 "Provider allowance requires the reviewed revision to serve all traffic")
-        inspect_revision(manifest, cloud, component, service["revision"], exact_image=True)
+        revision = inspect_revision(manifest, cloud, component, service["revision"], exact_image=True)
+        require(all(service[key] == revision[key] for key in ("image", "revision", "runtimeSha256")),
+                "Serving revision differs from the reviewed DEV service template")
         verify_access(manifest, cloud, component)
+        states[component] = {**revision, "generation": service["generation"], "traffic": service["traffic"]}
+    return states
 
 
 def main():

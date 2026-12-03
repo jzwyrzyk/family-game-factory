@@ -1,4 +1,4 @@
-const {exploreWelcome,sendChildMessage,navigate,openProfiles}=require('./studio-entry.cjs');
+const {waitForRestoredStudio,exploreWelcome,sendChildMessage,navigate,openProfiles}=require('./studio-entry.cjs');
 /* Runs against the real production dist and original game host. No paid model calls. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -12,7 +12,7 @@ const {start}=require('./browser-server.cjs');
   const ctx=await browser.newContext({viewport,hasTouch:device==='mobile',reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[],jobs=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.on('request',r=>{if(r.url().includes('/v1/jobs'))jobs.push(r.url());});
   const url=`http://127.0.0.1:${server.address().port}/arcade/?studio=1`;
-  await page.goto(url);await page.waitForFunction(()=>FG.studio&&FG.factory&&FG.builder);await exploreWelcome(page);
+  await page.goto(url);await page.waitForFunction(()=>FG.studio&&FG.factory&&FG.builder);await exploreWelcome(page,{firstVisit:true});
   // This suite checks studio/history isolation. A recent question satisfies the
   // ordinary pacing budget; math remains mandatory and is tested separately.
   const seededSkill=await page.evaluate(()=>{FG.store.changeProfile({rate:1});FG.store.current().mathWindow=[Date.now()];FG.store.save();FG.store.current().skills['mul:8x7']={tries:4,right:2,hints:1,streak:1,last:'2026-11-14T00:00:00Z'};FG.store.save();return JSON.stringify(FG.store.current().skills['mul:8x7']);});
@@ -40,7 +40,9 @@ const {start}=require('./browser-server.cjs');
     localStorage.setItem(key,JSON.stringify(w));
     return FG.studio.exportNotebook().sessions.find(s=>s.projectId===p.id).id;
   });
-  await page.reload();await page.waitForFunction(()=>FG.studio);
+  await page.reload();await waitForRestoredStudio(page,physicalSessionId);
+  await page.locator('#studioReturnToPlay').waitFor();
+  await page.click('#studioHome');
   await page.locator(`#studioLibrary [data-session="${physicalSessionId}"] .studio-saved-open`).click();await page.waitForSelector('.quality-builder');
   // A replay/version control must retain an active host activity; leaving the game may interrupt it.
   // This direct host fixture supplies the same container and exit callback as

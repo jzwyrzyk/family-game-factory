@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const {start}=require('./browser-server.cjs');
-const {exploreWelcome,sendChildMessage,navigate}=require('./studio-entry.cjs');
+const {waitForRestoredStudio,exploreWelcome,sendChildMessage,navigate}=require('./studio-entry.cjs');
 const {assertTextContrast}=require('./helpers/text-contrast.cjs');
 
 const idea='I want a silly moon cat game. I tap to jump between clouds. Catching a donut makes the cat grow. Missing a cloud sends it back to try again. I win by reaching the moon tower. I want a bright cartoon style.';
@@ -48,7 +48,7 @@ const session=page=>page.evaluate(()=>{const n=FG.studio.exportNotebook();return
     await route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
    });
    try{
-    await page.goto(url);await page.waitForFunction(()=>FG.studio?.mode()==='remote');await exploreWelcome(page);await navigate(page,'studioNavCreate');
+    await page.goto(url);await page.waitForFunction(()=>FG.studio?.mode()==='remote');await exploreWelcome(page,{firstVisit:true});await navigate(page,'studioNavCreate');
     assert.equal(await page.locator('#studioSend').isVisible(),true,'Build remains discoverable');
     assert.equal(await page.locator('#studioSend').isDisabled(),true);
     await assertTextContrast(page,'#studioSend, #studioBuildReason','disabled build guidance',{includeDisabled:true});
@@ -82,7 +82,7 @@ const session=page=>page.evaluate(()=>{const n=FG.studio.exportNotebook();return
     await page.waitForFunction(value=>FG.studio.exportNotebook().sessions.some(s=>s.draft===value),draft);
     const beforeReload=await session(page),transcript=beforeReload.messages;
     await page.reload();await page.waitForFunction(()=>FG.studio?.mode()==='remote');
-    await page.locator(`[data-session="${beforeReload.id}"] .studio-saved-open`).click();
+    await waitForRestoredStudio(page,beforeReload.id);
     assert.equal(await page.inputValue('#studioPrompt'),draft);
     await page.click('#studioRetry');
     await page.waitForFunction(()=>document.getElementById('studioBuildHandoff').dataset.phase==='uncertain');

@@ -96,14 +96,10 @@ complete all-success submission returns
 `reportedCoverageComplete` is only a statement about the submitted declarations.
 Do not consume it as readiness, approval or permission.
 
-The permanent operating successor still must connect an independently protected
-DEV evidence producer and authenticated reader. Reuse the existing
-[production evidence intake](../../scripts/environments/production_gate.py):
-fetch exact successful first-attempt runs/jobs, validate workflow/source policy,
-verify artifact metadata and archive bytes, bind real serving readback before
-and after the journeys, and verify actual provider settlement/recovery/device
-observations. A local JSON file, typed identity or arbitrary URL cannot replace
-that provenance. The new audit does not claim this adapter is installed.
+The protected operator reader below verifies the existing workshop producer and
+collects current service observations. Full-product acceptance requires
+independently installed producers for the outstanding proof types. The public
+declaration audit has no access to these credentials.
 
 Incremental image deployments may succeed while the full experience remains
 incomplete. The existing image-only DEV mutator, protected controller pins,
@@ -173,6 +169,57 @@ identity and obtaining a live receipt have separate operational evidence. The re
 source with an approved dependency closure. The public source audit never
 imports a candidate runner into a privileged job or accepts a local receipt as
 proof of live operation.
+
+## Collect authenticated observations against persistent DEV
+
+The [operator reader](../../scripts/environments/dev_journey_evidence.py) runs
+from separately reviewed, immutable source in an authorized private operator
+context. It takes an independently pinned manifest. An evidence submitter can
+identify a workshop run by ID. The reader accepts no submitted receipt, journey
+rating, device label or destination URL.
+
+```sh
+python3 scripts/environments/dev_journey_evidence.py --manifest "$PRIVATE_REVIEWED_MANIFEST" --read-worker --workshop-run "$RUN_ID"
+```
+
+| Protected input | Purpose |
+| --- | --- |
+| `JEMS_DEV_APPROVED_MANIFEST_SHA256` | Independently retained manifest digest |
+| Existing Cloud Run and IAP metadata read access | Verify all four DEV services, serving revisions, images, runtime settings, numeric secret references, IAM and 100% traffic |
+| `JEMS_UAT_IAP_TOKEN` | Read protected static entry and verify anonymous denial |
+| Optional `JEMS_DEV_TRUSTED_SESSION` | Existing synthetic designer’s `factory_session` value under an approved human IAP identity. Omit for the static-only observer |
+| Optional `--read-worker` | Use existing private worker metadata and contents-read access to check repository and owner IDs, protected main, lightweight execution tag and reviewed commit |
+| Optional `--workshop-run` | Use existing private Actions-read access. Install `REPOSITORY`, `REPOSITORY_ID`, `CONTROLLER_SHA`, `WORKFLOW`, `JOB` and `STEP` under the common `JEMS_DEV_WORKSHOP_` prefix from independent producer review |
+
+The reader repeats service, entry and selected worker checks after collection.
+It recomputes the producer’s entry fingerprint from actual DEV metadata, HTML
+and JavaScript/CSS entry bytes. Split traffic, a changed revision or entry,
+an absent worker tag, fixture provider mode, foreign artifact or stale
+readiness window rejects collection. The machine workshop must have observed
+its API denial. Its five steps attach only to the corresponding navigation
+and drawing observations with the retained ZIP and member digests.
+
+With a separately authorized synthetic session, four GETs read the deployed
+status contracts for conversation (`model`), generation (`READY`), dictation
+(`private`) and hosted read-aloud (`natural`). The reader retains unavailable
+outcomes, including `ALLOWANCE_REQUIRED`, and checks every positive result
+against the reviewed capability configuration and allowance expiry. These GET
+handlers may attach a short-lived synthetic test grant, reconcile existing
+expired receipts and check provider readiness under normal application policy.
+The reader sends no generation, conversation, recording or narration request.
+
+The output names each observed and missing release field. The entry fingerprint
+covers a subset of the served frontend. Full content inventory, signed sandbox
+execution identity and the distinct private-family tuple require independent
+readback. The catalogue identifies the remaining requirement and proof kind in
+each of the 41 DEV cells. Provider settlement, source-unavailable restoration,
+human coaching quality and physical-device operation require measurements from
+those actual operating surfaces.
+
+A completed collection exits 2 with its bounded observations. Failed collection
+exits 1. A returned report always carries `functionalAcceptanceVerified:false`
+and `authorizesMutation:false`. The public PR workflow runs offline regression
+tests. Live access and evidence stay in the private operator context.
 
 ## Findings on the preceding main release
 

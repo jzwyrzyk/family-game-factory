@@ -189,8 +189,8 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:09:27.504Z",
-      "sourceDigest": "e3ef0d29e4b4bfda9e4bf99f87b7c54d405947ea9d5c45c128e474b97a580254",
+      "reviewedAt": "2026-12-03T05:32:21.756Z",
+      "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
       "reviewOutcome": "unchanged",
       "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions.",
       "reviewHistory": [
@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:13:35.211Z",
-      "sourceDigest": "4f54d91d058b6e42b0a1c90007a945423c1d523a8810f0ec38f75f1e36f1a6b0",
+      "reviewedAt": "2026-12-03T05:32:24.606Z",
+      "sourceDigest": "06456cd674d59c9d54359f7297e9c729a8f0f67d4817a0b79abfd0761020d448",
       "reviewOutcome": "updated",
-      "reviewReason": "The navigation and first-creation contracts describe guarded browser history, recoverable writing and Studio drafts, access failures and exact edition reopening.",
+      "reviewReason": "Browser reload returns to the exact saved session with an explicit Play action for its named paused preview. The Studio and child journey tests exercise both direct resumption and reopening from the shelf.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:13:37.266Z",
-      "sourceDigest": "fd5ee4a774b31d99c0b63c408b9c550986db67b9fc54c83c129d561284942071",
+      "reviewedAt": "2026-12-03T05:32:29.544Z",
+      "sourceDigest": "d08fe7fab005d3a67550d2a6c05daae00a9e825002670eaab931f40274df57bd",
       "reviewOutcome": "updated",
-      "reviewReason": "The acceptance and navigation contracts distinguish the executed Chromium fault paths, private synthetic family journeys, protected workshop receipt intake and outstanding live and device evidence.",
+      "reviewReason": "The DEV evidence reader brackets observations with four-service readback and keeps 41 proof cells scoped. Hosted regressions now cover the recovery proxy and independent native-art replay.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T05:13:37.903Z",
-      "sourceDigest": "2dc59e054f6efcfe447c57e5bc6b4e17a00ca275d7276b5346099859f7152856",
+      "reviewedAt": "2026-12-03T05:32:32.377Z",
+      "sourceDigest": "864414ed7788401b1fb2abbaa54c11f2238b1aee7bf58a26c3238c5cfc9588f2",
       "reviewOutcome": "updated",
-      "reviewReason": "The delivery entry records the selected source, current access result, local evidence and pending DEV rollout. Source packaging checks preserve legacy and role-enabled sandbox inputs before a build.",
+      "reviewReason": "The delivery ledger records the first #292 hosted failures and the separate source-bound controller. Operational installation, activation and all authenticated journey evidence retain their own gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1832,10 +1832,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "31d15cc36a94fca9ccfcaf0f1e7e8f07f0ad5d68b4ba1d0d300978fc27f02f22",
-      "reviewedAt": "2026-12-03T05:09:32.723Z",
+      "sourceDigest": "a68dfc911b8407168cce99efa1f301dbc7132da5ce5e72131abf1f1b7e30637a",
+      "reviewedAt": "2026-12-03T05:32:34.551Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The family owner and operations contracts cover failed remote lock and sign-out, retained request references, and errors accessible inside the operator dialog. Guardian-only scope remains enforced.",
+      "reviewReason": "The parent contract now covers restoration while the connection is loading and the subsequent local confirmation or verified family unlock.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",
@@ -1873,8 +1873,8 @@
         "tests/problem-solving-*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "8023562ab352af8c1cd82cae0e47e7e2b81b1ff98fbc94255d9570fc74188b18",
-      "reviewedAt": "2026-12-03T05:09:33.093Z",
+      "sourceDigest": "621216b617a969c97475091b77a20f3ba0831afeacb1c8deadba92794c0934f1",
+      "reviewedAt": "2026-12-03T05:32:38.260Z",
       "reviewOutcome": "updated",
       "reviewReason": "The early activity shelf offers a guarded scene when no authored experiment is available. Its exit and spoken action requirements are recorded in the activity and navigation contracts.",
       "reviewHistory": [
@@ -2005,10 +2005,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "b354db53a095207ff8afd096ae546c0869a86be22fb4aeef90917684c0dd5eb4",
-      "reviewedAt": "2026-12-03T05:13:38.631Z",
+      "sourceDigest": "4e1090ff441f028a04ecc14a51137281a64d5a272a30064b73fa6de39c76aed8",
+      "reviewedAt": "2026-12-03T05:32:40.729Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The art and scene contracts describe editor failure recovery, pinned versions, focus return and bounded IndexedDB operations. Each retained drawing stays with its original owner.",
+      "reviewReason": "Drawing close and navigation exercises now wait for a durable receipt or verify the explicit discard decision. Original-art replay and two-device recovery assertions are independently checked.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2064,10 +2064,10 @@
         "public/jems-pals-extra/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4aa1984261a9f9c46883a8c6f69bcbc52a6e0232c3d915c22642d2b195785196",
-      "reviewedAt": "2026-12-03T05:09:33.979Z",
+      "sourceDigest": "ec8a0eb9bf24d78720859100a8e4eb74e723766a2cded977da2e42c3e106c3f9",
+      "reviewedAt": "2026-12-03T05:32:43.289Z",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Reviewed the Pals pending-write Back path and observed Rewards readability. The navigation and design contracts cover these changes; ownership, progression and character-form decisions are retained.",
+      "reviewReason": "The Pal fidelity test follows a restored Journey page and reads back the same equipped starter. Portrait assets, progression and award rules remain under the existing feature contract.",
       "reviewHistory": [
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",

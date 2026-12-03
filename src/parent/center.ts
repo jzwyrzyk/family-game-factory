@@ -363,7 +363,18 @@ export function installParentCenter(options: ParentCenterOptions) {
   }
   window.addEventListener('factory-page', event => {if ((event as CustomEvent).detail === 'parent') queueMicrotask(() => void activate()); else if (active) {closeLocal(); void clearParentAccess().catch(() => {});}});
   window.addEventListener('factory-profile', () => {if (visible()) {renderProfiles(); if (family) void loadFamily().catch(errorMessage);}});
-  window.addEventListener('factory-parent-access', event => {const value = (event as CustomEvent<ParentAccessState>).detail; if (!value.unlocked && active) {closeLocal(); void activate();}});
+  window.addEventListener('factory-parent-access', event => {
+    const access = (event as CustomEvent<ParentAccessState>).detail;
+    if (access.unlocked) return;
+    if (active) {
+      closeLocal();
+      void activate();
+    } else if (visible() && state?.mode !== access.mode) {
+      // A restored Parent page can mount while the builder is still loading.
+      // Recheck its gate when the actual local or family mode becomes known.
+      void activate();
+    }
+  });
   window.addEventListener('pagehide', closeLocal);
   document.addEventListener('visibilitychange', () => {if (!document.hidden && current()) void activate();});
   if (options.entry) void activate();

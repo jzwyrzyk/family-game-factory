@@ -608,6 +608,7 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
  });
  q<HTMLButtonElement>(working,'[data-save]').addEventListener('click',async()=>{
   if(!canEdit())return;saving=true;updatePanel();
+  let saved:SavedRig|undefined;
   try{
    await flushDraft();if(!alive())return;assertRewardSourceWritable();
    validateAssembly(assembly);assemblyRig(assembly,sourceAspect);if(kind==='car')vehicleGeometry(assembly,sourceAspect);
@@ -615,14 +616,21 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
    if(assembly.revision>=10000)throw Error('This drawing has reached its version limit. Export it before starting a new drawing.');
    const copy={...assembly,revision:history?Math.max(assembly.revision,history.assembly.revision)+1:assembly.revision};
    if(!alive())throw Error('The drawing editor changed. Open your drawing again.');
-   const saved=await saveRig(owner,copy,before?.id||history?.id||null,alive);
+   saved=await saveRig(owner,copy,before?.id||history?.id||null,alive);
    if(!alive())return;lastStored=saved;history=saved;assembly=copy;
-   dirty=false;draftStatus.textContent='Version '+saved.assembly.revision+' saved';
+   dirty=false;draftStatus.textContent='Finishing your save…';
    await deleteDrawingDraft(owner,source.id,alive);if(!alive())return;
    savedDraftSequence=draftSequence;draftError=null;
-   message('New version saved. Your drawing and earlier versions are safe.');await versions();
+   await versions();
    if(alive())await options.onSaved?.(saved);
-  }catch(e){message((e as Error).message);}finally{saving=false;if(alive())refresh();}
+   if(alive())message('New version saved. Your drawing and earlier versions are safe.');
+  }catch(e){message((e as Error).message);}finally{
+   saving=false;
+   if(alive()){
+    if(saved)draftStatus.textContent='Version '+saved.assembly.revision+' saved';
+    refresh();
+   }
+  }
  });
  q<HTMLButtonElement>(working,'[data-use]').addEventListener('click',async()=>{
   if(!lastStored||!canEdit()||!onPlayCar)return;saving=true;updatePanel();

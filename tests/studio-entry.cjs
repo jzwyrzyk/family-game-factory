@@ -5,9 +5,12 @@ async function waitForWelcome(page){
  await page.waitForFunction(()=>document.getElementById('page-studio-library')?.getAttribute('aria-busy')==='false');
 }
 exports.waitForWelcome=waitForWelcome;
-exports.exploreWelcome=async function exploreWelcome(page){
+exports.exploreWelcome=async function exploreWelcome(page,{firstVisit=false}={}){
  await waitForWelcome(page);
  const welcome=page.locator('#studioWelcome');
+ // A bounded artwork lookup can make Home usable before the empty-library
+ // check finishes. A newly created browser profile exercises its real invitation.
+ if(firstVisit)await welcome.waitFor({state:'visible'});
  if(await welcome.isVisible()){
   await page.locator('[data-welcome-character="spark"]').click();
   await page.locator('#studioWelcomeMake').waitFor({state:'visible'});
@@ -49,13 +52,28 @@ exports.navigate=async function navigate(page,id){
  await target.click();
  if(selector==='#studioNavScenes'&&await page.locator('#creationIntroduction').isVisible())await page.locator('#creationIntroSkip').click();
 };
+/** Refresh restores the owned workshop without starting gameplay or another build. */
+exports.waitForRestoredStudio=async function waitForRestoredStudio(page,sessionId){
+ await page.locator('#page-studio').waitFor({state:'visible'});
+ await page.waitForFunction(async id=>{
+  const owner=FG.store.current().id,entry=history.state?.jemsPage;
+  if(entry?.owner!==owner||entry.item!==id)return false;
+  const notebook=await FG.studio.captureNotebook();
+  return notebook.active[owner]===id;
+ },sessionId);
+};
 /** Retained games are on My Games; no record is created by opening the shelf. */
 exports.openRetainedGame=async function openRetainedGame(page,game,activate=target=>target.click()){
  if(!['buckets','dragon'].includes(game))throw Error('Choose a retained native game');
  if(await page.locator('#page-studio.studio-play-mode').isVisible())await activate(page.locator('#studioHome'));
  if(await page.locator('#page-creation').isVisible())await activate(page.locator('#creationHome'));
- if(!await page.locator('#studioOriginals').isVisible())await activate(page.locator('#studioNavHome'));
- await activate(page.locator(`#studioOriginals [data-starter="${game}"]`));
+ if(!await page.locator('#page-studio-library').isVisible())await activate(page.locator('#homeBtn'));
+ const retained=page.locator(`#studioOriginals [data-starter="${game}"]`);
+ // A bounded artwork check may make Home usable before the shelf is rendered.
+ // Wait for a visible choice and finish the character invitation when shown.
+ await page.locator(`#studioWelcome:visible,#studioOriginals [data-starter="${game}"]:visible`).first().waitFor();
+ if(await page.locator('#studioWelcome').isVisible())await exports.exploreWelcome(page);
+ await activate(retained);
 };
 exports.openProfiles=async function openProfiles(page,activate=target=>target.click()){
  if(await page.locator('#page-studio.studio-play-mode').isVisible()){

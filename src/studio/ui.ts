@@ -972,10 +972,10 @@ export async function installStudio(){
   setActiveNav(activeId&&current().game==='new'?'studioNavCreate':'studioNavHome');globalStatus.textContent='';
  }
  function clearPausedPreview(){pausedPreview.hidden=true;pausedPreview.replaceChildren();}
- function capturePausedPreview(){
+ function showPausedPreview(captureFrame:boolean){
   clearPausedPreview();const name=$('studioTitle').textContent||'Your game',scene=el('div','studio-paused-scene'),caption=el('div','studio-paused-caption');
   // Copy pixels once, before unmount. No game instance, animation, URL or storage is retained.
-  const mount=$('game-mount'),source=mount.querySelector('canvas')||Array.from(mount.children).map(child=>child.shadowRoot?.querySelector('canvas')).find(Boolean);
+  const mount=$('game-mount'),source=captureFrame&&(mount.querySelector('canvas')||Array.from(mount.children).map(child=>child.shadowRoot?.querySelector('canvas')).find(Boolean));
   if(source&&source.width>0&&source.height>0)try{
    const frame=document.createElement('canvas'),scale=Math.min(1,960/source.width,600/source.height);
    frame.width=Math.max(1,Math.round(source.width*scale));frame.height=Math.max(1,Math.round(source.height*scale));
@@ -998,7 +998,7 @@ export async function installStudio(){
  function unmountGame(keepScene=false){
   playView.leave();
   if(!keepScene)waitProject=null;
-  if(keepScene&&(mounted||iframe))capturePausedPreview();else clearPausedPreview();
+  if(keepScene&&(mounted||iframe))showPausedPreview(true);else clearPausedPreview();
   if(!keepScene){pausedForTools=false;$('studioHelpPanel').hidden=true;}
   ++epoch;previewLearning?.dispose();previewLearning=null;FG.learning.dispose();iframe?.remove();iframe=null;previewChannel='';previewArtifact='';previewOwner='';
   // The original host cleans listeners, timers, audio and pending math callbacks.
@@ -1261,6 +1261,12 @@ export async function installStudio(){
    if(s.projectId||s.remoteId)await playWorking(playIntent);
    else if(s.candidate)await playCandidate(playIntent);
    else await openReadySession(s.id,s.owner);
+  }else{
+   // Reopening history identifies the saved workshop. Only Play starts a round.
+   // A previous owner's or game's canvas must never stand in for this project.
+   $('studioEmpty').hidden=true;
+   pausedForTools=true;
+   showPausedPreview(false);
   }
   if(remote.mode==='remote'&&!clients.has(s.id)&&(s.pendingSubmission?.api===remote.apiBaseUrl||s.job?.api===remote.apiBaseUrl&&(busy(s)||needsReadyRecovery(s))))resume(s);
  }
@@ -1404,7 +1410,9 @@ export async function installStudio(){
    if(remoteViewedId){await showRemote(s,remoteViewedId);return;}
    if(s.projectId&&viewedRevisionId){const r=(await games.revision(s.projectId,s.owner,viewedRevisionId));await playLocal(s,validateConfig(s.game as GameId,r.config),r.id,'history',r.id,intent);return;}
   }
-  if(showing==='candidate'&&s.candidate)await playCandidate(intent);else await playWorking(intent);
+  if(s.candidate&&(showing==='candidate'||(!s.projectId&&!s.remoteId)))await playCandidate(intent);
+  else if(!s.projectId&&!s.remoteId&&readyExperiment(s))await openReadySession(s.id,s.owner);
+  else await playWorking(intent);
  }
  async function showHelp(){
   const s=current();if(guardMath())return;const helpIntent=++viewIntent;
@@ -2205,7 +2213,24 @@ export async function installStudio(){
  installCreationProgress();
  const scenesNav=iconEl('button','','grid','Creative Studio') as HTMLButtonElement;scenesNav.id='studioNavScenes';scenesNav.type='button';scenesNav.onclick=()=>creation.open();$('studioNavCreate').after(scenesNav);
  const practice=installProblemSolvingPractice({
-  enter:async ()=>{if(guardMath())return false;stopSpeech();(await flushDraft());await prepareSceneExit();hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('problem-solving');route='other';document.body.classList.remove('studio-designing','creation-open');setActiveNav('studioNavProblemSolving');return true;},
+  enter:async ()=>{
+   if(guardMath())return false;
+   const capturedOwner=owner();
+   stopSpeech();
+   try{await flushDraft();await prepareSceneExit();}
+   catch(error){
+    if(owner()===capturedOwner){
+     status((error as Error).message,true);
+     const alert=route==='studio'?$('studioStatus'):globalStatus;
+     alert.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+    return false;
+   }
+   if(owner()!==capturedOwner)return false;
+   status('');hideJourney();$<HTMLDialogElement>('studioCopyDialog').close();disposeGame();FG.app.page('problem-solving');
+   route='other';document.body.classList.remove('studio-designing','creation-open');setActiveNav('studioNavProblemSolving');
+   return true;
+  },
   home:()=>creation.open(),
  });
  const practiceNav=iconEl('button','','help','Try an idea') as HTMLButtonElement;practiceNav.id='studioNavProblemSolving';practiceNav.type='button';practiceNav.onclick=()=>practice.open();scenesNav.after(practiceNav);

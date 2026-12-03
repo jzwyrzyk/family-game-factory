@@ -25,7 +25,7 @@ def iso(offset):
 class FixtureAPI:
     """An offline transport using the real ZIP parsing/digest path."""
     def __init__(self):
-        repo = {"id": 77, "full_name": "example/private-dev"}
+        repo = {"private": True, "id": 77, "full_name": "example/private-dev"}
         self.run = {"id": 11, "run_attempt": 1, "repository": repo, "head_repository": dict(repo),
                     "head_sha": PRODUCER.controller_sha, "path": PRODUCER.workflow, "event": "workflow_dispatch",
                     "head_branch": "main", "status": "completed", "conclusion": "success",
@@ -126,6 +126,13 @@ class WorkshopEvidenceTests(unittest.TestCase):
                 api = FixtureAPI()
                 api.data[field] = value
                 api.archive()
+                collect(api)
+
+    def test_public_or_unconfirmed_repository_visibility_cannot_produce_private_evidence(self):
+        for key in ("repository", "head_repository"):
+            api = FixtureAPI()
+            api.run[key]["private"] = False
+            with self.subTest(key=key), self.assertRaises(ValueError):
                 collect(api)
 
     def test_archive_contents_and_metadata_are_independently_bound(self):

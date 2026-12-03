@@ -56,12 +56,12 @@ export async function familyCloudBrowser(d:FamilyDirectory,f:{id:string;cookies:
  let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
  try{
   browser=await engine.launch({proxy:tunnel.proxy,...(engine===chromium?{executablePath:process.env.CHROMIUM_PATH??process.env.BETA_CHROMIUM_PATH,args:['--no-sandbox']}:{}),headless:true});
+  const install=(page:Page)=>page.evaluate(async()=>{
+   const api=(window as any).test;await api.installRewardWriteGuard();api.installCompleteRecovery(api.installRewards());
+  });
   const open=async(page:Page)=>{
    await page.addInitScript('globalThis.__name=(value)=>value');
-   await page.goto(origin+'/fixture');
-   await page.evaluate(async()=>{
-    const api=(window as any).test;await api.installRewardWriteGuard();api.installCompleteRecovery(api.installRewards());
-   });
+   await page.goto(origin+'/fixture');await install(page);
   };
   const post=async(page:Page,path:string,body:object)=>page.evaluate(async({path,body})=>{
    const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Factory-Request':'1'},body:JSON.stringify(body)});
@@ -105,6 +105,7 @@ export async function familyCloudBrowser(d:FamilyDirectory,f:{id:string;cookies:
   await original.locator('#recovery-cloud-save').click();
   const published=original.locator('[id^="cloud-review-"]');
   await published.first().waitFor({timeout:30000}).catch(async error=>{throw Error('Cloud capture: '+await original.locator('#jemsRecoveryStatus').textContent(),{cause:error});});
+  await original.locator('#recovery-cloud-save:enabled').waitFor();
   await source.close();
   const repo=d.repository(f.id),before=await repo.snapshot();
   await repo.transaction(state=>{
@@ -134,7 +135,7 @@ export async function familyCloudBrowser(d:FamilyDirectory,f:{id:string;cookies:
   await fresh.locator('#jemsRecoveryStatus[role="alert"]').waitFor({timeout:10000}).catch(async error=>{throw Error('Dropped receipt: '+lost+' '+await fresh.locator('body').innerText(),{cause:error});});assert.ok(lost);
   const afterLost=await repo.snapshot();assert.ok(afterLost.revisions.some(r=>r.id==='original-generated'));assert.equal(afterLost.active['original-project'],'later-generated');
   assert.equal(await fresh.evaluate(()=>(window as any).FG.store.current().id),first);
-  await fresh.reload();await open(fresh);await unlock();await review();
+  await fresh.reload();await install(fresh);await unlock();await review();
   await Promise.all([fresh.waitForEvent('load'),fresh.locator('#recovery-restore').click()]);
   const records=await fresh.evaluate(async({first,second,exact,artReceipt})=>{
    const {test}=window as any,book=new test.StudioNotebook(localStorage);
