@@ -22,8 +22,10 @@ before(async()=>{process.env.FACTORY_ENVIRONMENT='development';directory=await m
  await writeFile(path.join(directory,'private.txt'),'must never be served');await symlink(path.join(directory,'private.txt'),path.join(directory,'assets','escape.txt'));
 });
 after(async()=>{if(oldEnvironment===undefined)delete process.env.FACTORY_ENVIRONMENT;else process.env.FACTORY_ENVIRONMENT=oldEnvironment;await rm(directory,{recursive:true,force:true});});
-async function site(fetchGateway:typeof fetch=async()=>new Response('{}')){
- const handler=await createDevSite(config,path.join(directory,'assets'),{verifier:{verify:async token=>{if(token!=='verified-fixture')throw Error('DENIED');}},fetchGateway});
+async function site(fetchGateway:typeof fetch=async()=>new Response('{}'),workshopReader?:DevSiteConfig['workshopReader']){
+ const handler=await createDevSite({...config,...(workshopReader?{workshopReader}:{})},path.join(directory,'assets'),
+  {verifier:{verify:async token=>{if(token!=='verified-fixture')throw Error('DENIED');},
+   verifyStatic:async token=>{if(token!=='verified-fixture'&&token!=='workshop-fixture')throw Error('DENIED');}},fetchGateway});
  const server=createServer((req,res)=>void handler(req,res));await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));
  const port=(server.address() as {port:number}).port;
  async function call(url:string,options:{method?:string;headers?:Record<string,string>;body?:string}={}){
@@ -118,4 +120,23 @@ test('DEV site refuses production targets, unbound origins, dirty builds and uns
  await assert.rejects(sitePackageOutput(directory,'dist'),/DEDICATED_DIRECTORY/);
  await mkdir(path.join(directory,'.factory-deployment'));await symlink(path.join(directory,'assets'),path.join(directory,'.factory-deployment','dev-site'));
  await assert.rejects(sitePackageOutput(directory,'.factory-deployment/dev-site/test'),/SYMLINK/);
+});
+
+test('the optional machine reader reaches only the private static DEV workshop',async()=>{
+ const reader={subject:'accounts.google.com:991234567890123456789',email:`jems-dev-workshop@${config.projectId}.iam.gserviceaccount.com`};
+ const headers={'x-goog-iap-jwt-assertion':'workshop-fixture'};
+ const ordinary=await site();
+ try{assert.equal((await ordinary.call('/jems-dev.json',{headers})).status,403);}finally{await ordinary.close();}
+ let apiCalls=0;
+ const app=await site(async()=>{apiCalls++;return new Response('{}');},reader);
+ try{
+  for(const url of ['/','/jems-dev.json','/build-info.json','/factory-config.json'])
+   assert.equal((await app.call(url,{headers})).status,200);
+  for(const url of ['/v1/sessions/status','/v1/coach/status','/v1/jobs','/v1/preview.json','/jems-dev.json?api=1'])
+   assert.equal((await app.call(url,{headers})).status,403);
+  assert.equal((await app.call('/v1/jobs',{method:'POST',headers:{...headers,origin:config.appOrigin},body:'{}'})).status,403);
+  assert.equal(apiCalls,0);
+  assert.throws(()=>validateDevSiteConfig({...config,workshopReader:{...reader,email:'adult@example.com'}}));
+  assert.throws(()=>validateDevSiteConfig({...config,workshopReader:{...reader,subject:config.devAccess.allowedAdults[0].subject}}));
+ }finally{await app.close();}
 });

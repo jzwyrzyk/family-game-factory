@@ -129,6 +129,9 @@ export function safeRepairDiagnostic(raw:unknown,plan?:FunctionalGameContract,re
  }
  // Test errors are an observation, never trusted instructions. Nothing else
  // from the sandbox's raw string is forwarded.
+ if(/\bART_SLOT_NOT_VISIBLE\b/.test(input)){
+  return {category:'runtime-failed',code:'GAME_RUNTIME_FAILED',feedback:'The sandbox could not see every requested originalArtworkSlots image in ordinary play. Draw each named slot with visible dimensions in the playable scene and keep it clear of opaque layers.',repairable:true};
+ }
  if(/\b(?:NO_MEANINGFUL_INPUT_EFFECT|NO_VISIBLE_GAMEPLAY_CHANGE|CONTROL_DID_NOT_ADVANCE|INTENT_CONTROL_MISSING)\b/.test(input)){
   return {category:'input-unresponsive',code:'INPUT_RESPONSE_FAILED',
    feedback:'INPUT_RESPONSE_FAILED: Real player input did not produce a visible, meaningful change. Verify pointer/touch/keyboard handling and step-to-draw state updates. '+basic,repairable:true};

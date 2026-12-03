@@ -7,7 +7,7 @@ import {earlyInstruction} from '../learning/early/audio';
 import {picture,hasPicture} from '../learning/early/pictures';
 import {isEarlyGrade} from '../learning/grades';
 import {setIconLabel,type IconName} from '../brand/icons';
-import {beginLanguageAttempt,finishLanguageAttempt,recordLanguageReadAloud,saveCreativeDraft,
+import {beginLanguageAttempt,finishLanguageAttempt,recordLanguageReadAloud,saveCreativeDraft,unfinishedWriting,
   selectLanguageItem,submitLanguageAnswer,useLanguageHint,type LanguageAttempt} from './engine';
 import type {LanguageContext,LanguageItem,LanguageProfile,LanguageResult} from './types';
 import type {LearningMode} from '../learning/types';
@@ -15,7 +15,8 @@ import {createReadAloudControl} from '../speech/read-aloud-control';
 
 export interface LanguageActivityOptions {
   profile:LanguageProfile;context?:LanguageContext;item?:LanguageItem;mode?:LearningMode;
-  onComplete(result:LanguageResult):void;onSave(attempt:LanguageAttempt):void;onLeave?:()=>void;leaveLabel?:string;legacyIds?:boolean;
+  continueWriting?:boolean;
+  onComplete(result:LanguageResult):void;onSave(attempt:LanguageAttempt,draftOnly?:boolean):void|boolean;onLeave?:()=>void;leaveLabel?:string;legacyIds?:boolean;
 }
 let sequence=0;
 const make=<K extends keyof HTMLElementTagNameMap>(tag:K,cls?:string,text?:string):HTMLElementTagNameMap[K]=>{
@@ -29,8 +30,11 @@ const button=(text:string,cls?:string,icon?:IconName,iconClass='')=>{
 /** Only the host may mount an educational opportunity or record credit. */
 export function mountLanguageActivity(target:HTMLElement,options:LanguageActivityOptions) {
   const prefix='ela-'+(++sequence),mode=options.mode||options.context?.mode||'checkpoint';
-  const item=options.item||selectLanguageItem(options.profile,options.context);
+  const previous=options.continueWriting&&options.context?.opportunity==='practice' ? unfinishedWriting(options.profile) : undefined;
+  if(options.continueWriting&&!previous)throw Error('This writing is unavailable for this explorer.');
+  const item=previous?.item||options.item||selectLanguageItem(options.profile,options.context);
   const attempt=beginLanguageAttempt(options.profile,item,{...options.context,mode});
+  if(previous){attempt.continuedFrom=previous.id;attempt.draft=previous.draft;}
   let disposed=false,done=false,locked=false,wrong=0,hintDepth=0;
   let timer:ReturnType<typeof setTimeout>|undefined;
   const listeners=new AbortController();
@@ -103,9 +107,10 @@ export function mountLanguageActivity(target:HTMLElement,options:LanguageActivit
   target.replaceChildren(root);
   on(root,'keydown',event=>event.stopPropagation());
   on(root,'keyup',event=>event.stopPropagation());
-  function save() {
-    try { const result=options.onSave(attempt) as unknown;saving.hidden=result!==false; }
+  function save(draftOnly=false) {
+    try { saving.hidden=options.onSave(attempt,draftOnly)!==false; }
     catch {saving.hidden=false;}
+    return saving.hidden;
   }
   save();
   function focus(node:HTMLElement, block:ScrollLogicalPosition='nearest'){
@@ -113,13 +118,17 @@ export function mountLanguageActivity(target:HTMLElement,options:LanguageActivit
     node.scrollIntoView({block,inline:'nearest',behavior:'instant'});
     node.focus({preventScroll:true});
   }
-  function complete(outcome:LanguageResult['outcome'],independent=false){
-    if(disposed||done)return;done=true;locked=true;
+  function complete(outcome:LanguageResult['outcome'],independent=false,alreadySaved=false){
+    if(disposed||done)return;locked=true;
     if(timer)clearTimeout(timer);
     const state=outcome==='explored'?'explored':outcome==='shown'?'shown':outcome==='incorrect'?'incorrect':'completed';
-    finishLanguageAttempt(options.profile,attempt.id,state);save();
+    if(!alreadySaved){
+      finishLanguageAttempt(options.profile,attempt.id,state);
+      if(!save()){stopReading();shell.offerSaveRetry(()=>complete(outcome,independent));return;}
+    }
+    done=true;
     root.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLTextAreaElement>('button,input,textarea').forEach(n=>n.disabled=true);
-    stopReading();shell.dispose();
+    stopReading();shell.dispose();listeners.abort();
     options.onComplete({independent,outcome,attemptId:attempt.id,item,mode});
   }
   function showWorked(){
@@ -216,14 +225,46 @@ export function mountLanguageActivity(target:HTMLElement,options:LanguageActivit
     const label=make('label',undefined,'Your writing');
     const field=make('textarea','language-creative-input');field.id=prefix+'-write';
     field.maxLength=1200;field.rows=5;label.htmlFor=field.id;
+    field.value=attempt.draft??'';
     const go=button('Save my writing and keep playing','language-primary','save');go.type='submit';
+    const retry=button('Retry saving draft','language-secondary','retry');
+    retry.hidden=true;
+    let dirty=false,leaveConfirmed=false;
+    function saveWriting(){
+      dirty=!save(attempt.outcome==='open');
+      retry.hidden=!dirty||attempt.outcome!=='open';
+      return !dirty;
+    }
+    on(retry,'click',()=>{
+      if(saveWriting()){shell.setFeedback('input','Your draft is saved on this device.');field.focus();}
+    });
+    on(field,'input',()=>{
+      attempt.draft=field.value;
+      leaveConfirmed=false;
+      saveWriting();
+    });
+    function checkLeave(event:Event){
+      if(!event.cancelable||!dirty||leaveConfirmed||saveWriting())return;
+      if(event.type==='beforeunload'){event.preventDefault();(event as BeforeUnloadEvent).returnValue='';return;}
+      leaveConfirmed=window.confirm('Your writing could not be saved. Leave without saving these changes?');
+      if(!leaveConfirmed){event.preventDefault();field.focus();}
+    }
+    for(const event of ['factory-before-navigation','factory-profile-before-change','beforeunload'])on(window,event,checkLeave);
     on(form,'submit',ev=>{
       ev.preventDefault();
-      const result=saveCreativeDraft(options.profile,attempt.id,field.value);
-      if(!result.valid){shell.setFeedback('input',result.message||'Write your idea first.');return;}
-      save();complete('explored',false);
+      if(attempt.outcome==='open'){
+        if(dirty&&!saveWriting())return;
+        const result=saveCreativeDraft(options.profile,attempt.id,field.value);
+        if(!result.valid){shell.setFeedback('input',result.message||'Write your idea first.');return;}
+      }
+      if(!saveWriting()){
+        field.readOnly=true;
+        setIconLabel(go,'retry','Retry saving my writing');
+        return;
+      }
+      complete('explored',false,true);
     });
-    form.append(label,field,go);work.append(form);
+    form.append(label,field,retry,go);work.append(form);
   } else throw Error('Unsupported reviewed language interaction.');
   // Focus the question without opening the keyboard; keep the entire task in
   // view when it fits, and the question first when its passage needs scrolling.

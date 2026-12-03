@@ -90,6 +90,19 @@ export function createLearningWorkspace(options: LearningWorkspaceOptions) {
     helpMenu.open = false;
     pal?.setState(worked ? 'worked' : 'hint');
   }
+  let retrySave:HTMLButtonElement|undefined;
+  function offerSaveRetry(retry:()=>void) {
+    const leave=header.querySelector<HTMLButtonElement>('[data-action="leave-game"]');
+    root.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLTextAreaElement>('button,input,textarea')
+      .forEach(control=>control.disabled=control!==leave);
+    if(!retrySave){
+      retrySave=element('button','jems-action');
+      retrySave.type='button';retrySave.dataset.variant='primary';
+      setIconLabel(retrySave,'retry','Retry saving progress');
+      root.append(retrySave);
+    }
+    retrySave.disabled=false;retrySave.onclick=retry;retrySave.focus();
+  }
   function focusQuestion() {
     if(!root.isConnected||!root.getClientRects().length)return false;
     // A short task fits as a whole, including its exit and reader. Only long
@@ -105,5 +118,5 @@ export function createLearningWorkspace(options: LearningWorkspaceOptions) {
     title.focus({preventScroll:true});return document.activeElement===title;
   }
   return {root, title, header, stimulus, work, footer, tools, feedback, helpPanel, helpMenu, helpOptions, connectHelp,
-    setFeedback, setHelpState, focusQuestion, dispose};
+    setFeedback, setHelpState, offerSaveRetry, focusQuestion, dispose};
 }

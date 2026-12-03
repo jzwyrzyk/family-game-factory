@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {verifyImages} from './test-service-images.mjs';
-import {hostingPlan} from './prepare-hosting.mjs';
+import {hostingPlan,isPersistentFamilyDev} from './prepare-hosting.mjs';
 const requireState=(condition,reason)=>{if(!condition)throw Error(reason);};
 const uuid=/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/;
 const cloud=args=>JSON.parse(execFileSync('gcloud',[...args,'--format=json','--quiet'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:180000,maxBuffer:8*1024*1024}));
@@ -42,6 +42,10 @@ export function verifyService(actual,expected){
  requireState(spec?.serviceAccountName===desired.serviceAccountName&&spec.containers?.length===1,'Existing runtime principal or capacity differs.');
  verifyScaling(actual.spec.template.metadata,expected.spec.template.metadata);
  verifyRuntime(spec,desired);
+ if(name.startsWith('jems-dev-family-')){
+  requireState(actual.metadata.annotations?.['run.googleapis.com/invoker-iam-disabled']!=='true','IAM-required private DEV service expected.');
+  requireState(actual.metadata.annotations?.['run.googleapis.com/custom-audiences']===expected.metadata.annotations['run.googleapis.com/custom-audiences'],'Private DEV service audiences differ.');
+ }
  const serving=(actual.status?.traffic??[]).filter(t=>(t.percent??0)>0).map(t=>[t.revisionName,t.percent]).sort();
  requireState(serving.length&&serving.every(t=>typeof t[0]==='string'&&t[0].length>0)&&serving.reduce((n,t)=>n+t[1],0)===100,'Explicit, healthy current traffic required.');
  return JSON.stringify(serving);
@@ -59,7 +63,9 @@ export function verifyBackend(backend,role,c,io){
  requireState(backend.name===name&&backendResource(backend.selfLink)===resource&&!backend.enableCDN&&
   backend.protocol==='HTTP'&&backend.loadBalancingScheme==='EXTERNAL_MANAGED'&&
   !backend.customRequestHeaders?.length&&!backend.customResponseHeaders?.length,'Unexpected backend identity, protocol, headers or caching.');
- const guarded=role==='management'||role==='household';
+ const privateDev=isPersistentFamilyDev(c);
+ if(privateDev&&Object.hasOwn(c.iapBackendIds,role))requireState(String(backend.id)===c.iapBackendIds[role],'DEV family IAP audience differs from the live backend.');
+ const guarded=privateDev?['gateway','preview'].includes(role):role==='management'||role==='household';
  requireState((backend.iap?.enabled===true)===guarded,'Backend IAP boundary differs.');
  const targets=backend.backends??[];
  // Unknown hosts must have no route to any application, even if its handler would reject them.
@@ -68,7 +74,7 @@ export function verifyBackend(backend,role,c,io){
  const match=typeof targets[0].group==='string'&&targets[0].group.match(/^(?:https:\/\/(?:www\.googleapis\.com|compute\.googleapis\.com)\/compute\/v1\/)?projects\/([a-z0-9-]+)\/regions\/([a-z0-9-]+)\/networkEndpointGroups\/([a-z0-9-]+)$/);
  requireState(match&&match[1]===c.project&&match[2]===c.region,'Backend target project or region differs.');
  const neg=io(['compute','network-endpoint-groups','describe',match[3],'--project',c.project,'--region',c.region]);
- const serviceRole=role==='management'?'gateway':role==='machine'?'household':role;
+ const serviceRole=role==='management'||role==='recovery'?'gateway':role==='machine'?'household':role;
  requireState(neg.name===match[3]&&neg.networkEndpointType==='SERVERLESS'&&
   neg.region?.endsWith('/projects/'+c.project+'/regions/'+c.region)&&
   neg.cloudRun?.service===c.services[serviceRole].name&&!neg.cloudRun.urlMask&&!neg.cloudRun.tag&&
@@ -77,7 +83,7 @@ export function verifyBackend(backend,role,c,io){
 export function candidateRevisionSuffix(c,role,source,service){
  const image=service.spec.template.spec.containers[0].image;
  const prefix='b-'+source.slice(0,10)+'-'+image.slice(-6);
- if(c.project!=='jems-jzw-nonprod'||c.environment!=='test')return prefix;
+ if(!isPersistentFamilyDev(c)&&(c.project!=='jems-jzw-nonprod'||c.environment!=='test'))return prefix;
  // A reviewed secret version or spending policy change needs a new immutable
  // revision even when both source and container image stayed identical.
  const policy=structuredClone(service.spec.template);
@@ -103,7 +109,7 @@ export async function environmentRelease(release,controller,options,io=cloud){
  for(const [role,name] of Object.entries(c.backends)){
   verifyBackend(io(['compute','backend-services','describe',name,...regionless]),role,c,io);
  }
- const roles=['preview','gateway','household'],before={},receipt={source,environment:env,mode,services:[]};
+ const roles=isPersistentFamilyDev(c)?['preview','gateway']:['preview','gateway','household'],before={},receipt={source,environment:env,mode,services:[]};
  const service=role=>io(['run','services','describe',c.services[role].name,...common]);
  for(const role of roles)before[role]=verifyService(service(role),plan[role]);
  for(const role of roles){

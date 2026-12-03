@@ -34,6 +34,7 @@ export interface LanguageAttempt {
   answers:LanguageResponse[];hintDepth:number;hints:{step:number;at:number}[];
   promptDelivery?:'audio'|'grown-up'; readTargetAt?:number;outcome:LanguageOutcome;correct:boolean;independent:boolean;
   draft?:string;
+  continuedFrom?:string;
 }
 interface Recent {independent:boolean;struggled:boolean;at:number}
 export interface LanguageEvidence {
@@ -121,6 +122,8 @@ function validAttempt(a:unknown):a is LanguageAttempt {
   if(a.promptDelivery!==undefined&&!['audio','grown-up'].includes(a.promptDelivery))return false;
   if(a.readTargetAt!==undefined&&!safeTime(a.readTargetAt))return false;
   if(a.draft!==undefined&&(typeof a.draft!=='string'||a.draft.length>1200))return false;
+  if(a.continuedFrom!==undefined&&(a.item.kind!=='creative'||typeof a.continuedFrom!=='string'||
+    !/^ela:\d+$/.test(a.continuedFrom)||a.continuedFrom===a.id))return false;
   if(!Array.isArray(a.answers)||a.answers.length>12||a.answers.some((v:unknown)=>!isObject(v)||typeof v.raw!=='string'||v.raw.length>400||typeof v.normalized!=='string'||v.normalized.length>400||typeof v.correct!=='boolean'||!safeTime(v.at)))return false;
   for(const k of ['sessionId','gameId','projectId','versionId','mode'])if(typeof a.context[k]!=='string'||a.context[k].length>120)return false;
   if(a.context.opportunity!==undefined&&!['mid-play','round-end','practice'].includes(a.context.opportunity))return false;
@@ -241,13 +244,21 @@ export function finishLanguageAttempt(profile:LanguageProfile,id:string,outcome:
   }
   return attempt;
 }
+/** Offer recovery only from retained, compatible history for the active explorer. */
+export function unfinishedWriting(profile:LanguageProfile) {
+  if(!profile.language||!validateLanguage(profile.language))return undefined;
+  const {attempts}=profile.language as LanguageState;
+  const continued=new Set(attempts.map(attempt=>attempt.continuedFrom));
+  return attempts.find(attempt=>attempt.item.kind==='creative'&&
+    (attempt.outcome==='interrupted'||attempt.outcome==='open')&&attempt.draft?.length&&
+    !continued.has(attempt.id)&&withinGrade(attempt.item.grade,profileGrade(profile)));
+}
 /** A child may write freely, but writing quality is not automatically graded. */
 export function saveCreativeDraft(profile:LanguageProfile,id:string,draft:string,now=Date.now()){
   const state=ensureLanguage(profile),attempt=findOpen(state,id);
   if(attempt.item.kind!=='creative'||attempt.outcome!=='open')throw Error('Not an open writing activity.');
-  const text=draft.trim();
-  if(!text||text.length>1200)return {valid:false,attempt,message:'Write an idea before continuing (up to 1,200 characters).'};
-  attempt.draft=text;return {valid:true,attempt:finishLanguageAttempt(profile,id,'explored',now)};
+  if(!draft.trim()||draft.length>1200)return {valid:false,attempt,message:'Write an idea before continuing (up to 1,200 characters).'};
+  attempt.draft=draft;return {valid:true,attempt:finishLanguageAttempt(profile,id,'explored',now)};
 }
 export function languageEvidenceState(summary?:LanguageEvidence):LanguageProgress {
   if(!summary||summary.presentations===0)return 'discovering';

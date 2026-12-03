@@ -42,6 +42,14 @@ test('IAP authorization verifies signature, exact audience, issuer, adult identi
  const claims={iss:'https://cloud.google.com/iap',aud:p.iapAudience,sub:config.allowedAdults[0].subject,
   email:config.allowedAdults[0].email,iat:now,exp:now+600};
  const sign=(changes:Record<string,unknown>={},key=pair.privateKey)=>new SignJWT({...claims,...changes}).setProtectedHeader({alg:'ES256'}).sign(key);
+ const machine={subject:'accounts.google.com:771234567890123456789',email:'jems-dev-workshop@jems-fixture-dev.iam.gserviceaccount.com'};
+ const machineClaims={sub:machine.subject,email:machine.email};
+ const machineAssertion=await sign(machineClaims);
+ await verifier.verifyStatic(machineAssertion,machine);
+ await assert.rejects(verifier.verify(machineAssertion),/DEV_ADULT_ACCESS_REQUIRED/);
+ await assert.rejects(verifier.verifyStatic(await sign({...machineClaims,aud:'different'}),machine));
+ await assert.rejects(verifier.verifyStatic(await sign({...machineClaims,email:'other@example.com'}),machine));
+ await assert.rejects(verifier.verifyStatic(await sign(machineClaims,other.privateKey),machine));
  const identity=await verifier.verify(await sign());
  assert.ok(!JSON.stringify(identity).includes('adult@example.com'));
  assert.equal(runWithDevAccess(p,identity,()=>currentDevAccess()?.identity.subjectHash),identity.subjectHash);
@@ -108,13 +116,15 @@ test('DEV dispatch observes only its own immutable release and protected main',a
     assert.deepEqual(JSON.parse(String(init.body)),{ref:'main',inputs:{job_id:'synthetic-job',attempt:'0'}});
     return new Response(null,{status:204});
    }
+   if(url.endsWith('/branches/main'))return new Response(JSON.stringify({name:'main',protected:true,commit:{sha}}));
    return new Response(JSON.stringify({object:{type:'commit',sha}}));
   });
- await dispatcher.dispatch('synthetic-job',0);assert.equal(seen.length,3);
+ await dispatcher.dispatch('synthetic-job',0);assert.equal(seen.length,4);
  assert.equal(workerTag(dispatchConfig),'jems-dev-execution-'+sha);
  assert.ok(seen[0].endsWith('/git/ref/tags/jems-dev-execution-'+sha));
  assert.ok(seen[1].endsWith('/git/ref/heads/main'));
- assert.ok(seen[2].endsWith('/actions/workflows/factory-private-dev.yml/dispatches'));
+ assert.ok(seen[2].endsWith('/branches/main'));
+ assert.ok(seen[3].endsWith('/actions/workflows/factory-private-dev.yml/dispatches'));
 });
 
 test('DEV dispatch requires its validated policy and cannot select a production or another owner target',()=>{
@@ -130,19 +140,23 @@ test('DEV dispatch requires its validated policy and cannot select a production 
 
 test('DEV dispatch denies missing or drifted DEV tag and main without falling back to a matching production tag',async()=>{
  const sha='b'.repeat(40),c={enabled:true,repository:'fixture-lab/worker-dev',workflow:'factory-private-dev.yml',approvedSha:sha,privateWorker:true,development:policy()};
- for(const mode of ['production-tag-only','tag-drift','main-drift','annotated-tag'] as const){
+ for(const mode of ['production-tag-only','tag-drift','main-drift','annotated-tag','unprotected','protection-unavailable'] as const){
   let posts=0;const seen:string[]=[];
   const dispatcher=new GitHubDispatcher(c,async()=>'fixture-token',async(input,init)=>{
    const url=String(input);seen.push(url);
    if(init?.method==='POST'){posts++;return new Response(null,{status:204});}
    if(mode==='production-tag-only'&&url.endsWith('/git/ref/tags/jems-dev-execution-'+sha))return new Response(null,{status:404});
+   if(url.endsWith('/branches/main')){
+    if(mode==='protection-unavailable')return new Response(null,{status:403});
+    return new Response(JSON.stringify({name:'main',protected:mode!=='unprotected',commit:{sha}}));
+   }
    const tag=url.includes('/git/ref/tags/');
    return new Response(JSON.stringify({object:{
     type:mode==='annotated-tag'&&tag?'tag':'commit',
     sha:(mode==='tag-drift'&&tag)||(mode==='main-drift'&&!tag)?'c'.repeat(40):sha
    }}));
   });
-  await assert.rejects(dispatcher.dispatch('synthetic-job',0),/APPROVED_WORKER_TAG_CHANGED|APPROVED_WORKER_BRANCH_DRIFT/);
+  await assert.rejects(dispatcher.dispatch('synthetic-job',0),/APPROVED_WORKER_TAG_CHANGED|APPROVED_WORKER_BRANCH_DRIFT|DEV_PROTECTED_WORKER_REQUIRED/);
   assert.equal(posts,0);
   assert.equal(seen[0],'https://api.github.com/repos/'+c.repository+'/git/ref/tags/jems-dev-execution-'+sha);
   assert.ok(seen.every(url=>!url.includes('/git/ref/tags/factory-execution-')));

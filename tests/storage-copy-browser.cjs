@@ -1,6 +1,7 @@
 /* Built-app copy recovery. Every service reply is synthetic; no live mutation. */
 const assert=require('node:assert/strict');
 const {start}=require('./browser-server.cjs');
+const {waitForRestoredStudio}=require('./studio-entry.cjs');
 const {assertTextContrast}=require('./helpers/text-contrast.cjs');
 module.exports=async function copyRecovery(browser){
  const server=start();await new Promise(resolve=>server.listening?resolve():server.once('listening',resolve));
@@ -34,13 +35,16 @@ module.exports=async function copyRecovery(browser){
    else throw Error('Unexpected copy request '+method+' '+path);
    return route.fulfill({headers,contentType:'application/json',body:JSON.stringify(data)});
   });
-  const open=async()=>{await page.waitForFunction(()=>FG.studio?.mode()==='remote');await page.locator('[data-session="original"] .studio-saved-open').click();};
   try{
-   await page.goto(url);await open();await page.locator('#studioMore > summary').click();await page.click('#studioCopy');
+   await page.goto(url);await page.waitForFunction(()=>FG.studio?.mode()==='remote');
+   await page.locator('[data-session="original"] .studio-saved-open').click();await page.locator('#studioMore > summary').click();await page.click('#studioCopy');
    await page.fill('#studioCopyName','My separate moon');await page.click('#studioCopyForm button[type=submit]');
    await page.waitForFunction(()=>!document.getElementById('studioCheckCopy').disabled&&!document.getElementById('studioCopyRecovery').hidden);
    await page.click('#studioCopyCancel');assert.equal(posts,1);
-   await page.reload();await open();await page.locator('#studioCopyRecovery').waitFor({state:'visible'});
+   await page.reload();await page.waitForFunction(()=>FG.studio?.mode()==='remote');
+   await waitForRestoredStudio(page,'original');
+   await page.locator('#studioCopyRecovery').waitFor({state:'visible'});
+   assert.equal(posts,1,'reopening the original does not resubmit its copy request');
    await assertTextContrast(page,'#studioCopyRecovery :is(p,button)','saved copy recovery');
    await page.locator('#studioCheckCopy').scrollIntoViewIfNeeded();await page.mouse.move(0,0);
    await page.waitForFunction(()=>document.getElementById('studioCheckCopy').getBoundingClientRect().height>=48);

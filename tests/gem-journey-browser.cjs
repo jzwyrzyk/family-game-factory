@@ -456,6 +456,7 @@ function visualFixture(){
    await page.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key:STUDIO_KEY,data:prior.read()});
    await page.reload();await page.waitForFunction(()=>window.FG?.studio);
    assert.equal((await earned(page)).polishedCount,2);
+   await navigate(page,'#studioNavHome');
    await page.click('[data-starter="hill"]');await page.click('#studioChange');
    await page.fill('#studioPrompt','Make wheels bigger');await page.click('#studioSend');
    await page.waitForFunction(()=>FG.studio.exportNotebook().sessions.some(session=>session.game==='hill'&&session.candidate));

@@ -17,7 +17,7 @@
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
   font-family: var(--jems-body, system-ui);
-  font-size: 13px;
+  font-size: var(--jems-child-label);
   font-weight: 750;
 }
 .jems-rewards button:focus-visible, .jems-rewards-widget:focus-visible { outline: 3px solid var(--jems-color-action-primary); outline-offset: 4px; }
@@ -33,7 +33,7 @@
 .jems-rewards-secondary:hover { background: #f7f2ff; border-color: #b9a0dc; }
 .jems-rewards-back:hover, .jems-rewards-text-action:hover { text-decoration: underline; text-underline-offset: 4px; }
 .jems-rewards-arrow { font-size: 22px; line-height: 1; }
-.jems-rewards-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid #eed49f; background: #fff8e9; color: var(--jems-color-warning); padding: 13px 18px; border-radius: 16px; margin-bottom: 18px; font-size: 14px; }
+.jems-rewards-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid #eed49f; background: #fff8e9; color: var(--jems-color-warning); padding: 13px 18px; border-radius: 16px; margin-bottom: 18px; font-size: var(--jems-child-label); }
 .jems-rewards-status .jems-rewards-secondary { min-height: 44px; flex: none; }
 .jems-rewards-hero {
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr);
@@ -46,11 +46,11 @@
 .jems-rewards-total-row > div { display: flex; flex-direction: column; min-width: 0; }
 .jems-rewards-total { font: 950 clamp(46px, 6vw, 70px)/1.02 var(--jems-round, system-ui); color: var(--jems-color-heading); letter-spacing: -2px; overflow-wrap: anywhere; }
 .jems-rewards-total-label { font: 850 18px/1.5 var(--jems-round, system-ui); color: #3c4d6a; }
-.jems-rewards .jems-rewards-encouragement { color: var(--rewards-muted); font-size: 14px; line-height: 1.6; margin-top: 15px; }
+.jems-rewards .jems-rewards-encouragement { color: var(--rewards-muted); font-size: var(--jems-child-label); line-height: 1.6; margin-top: 15px; }
 .jems-rewards-next { max-width: 440px; margin-top: 25px; }
-.jems-rewards-progress-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: #344967; font-size: 12px; line-height: 1.4; }
+.jems-rewards-progress-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; color: #344967; font-size: var(--jems-child-label); line-height: 1.4; }
 .jems-rewards-progress-label strong { font-weight: 800; }
-.jems-rewards-progress-label > span { color: #6b5b83; font-size: 11px; white-space: nowrap; }
+.jems-rewards-progress-label > span { color: #6b5b83; font-size: var(--jems-child-label); white-space: nowrap; }
 .jems-rewards-progress {
   display: block; width: 100%; height: 13px; margin-top: 10px; border: none; border-radius: 99px;
   overflow: hidden; background: #ebe6f3; appearance: none; -webkit-appearance: none;
@@ -58,7 +58,7 @@
 .jems-rewards-progress::-webkit-progress-bar { border-radius: 99px; background: #ebe6f3; }
 .jems-rewards-progress::-webkit-progress-value { border-radius: 99px; background: linear-gradient(90deg, #346be8, #9763dc); }
 .jems-rewards-progress::-moz-progress-bar { border-radius: 99px; background: linear-gradient(90deg, #346be8, #9763dc); }
-.jems-rewards .jems-rewards-remaining { color: #674291; font-size: 12px; font-weight: 700; margin-top: 8px; }
+.jems-rewards .jems-rewards-remaining { color: #674291; font-size: var(--jems-child-label); font-weight: 700; margin-top: 8px; }
 .jems-rewards-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 23px; }
 .jems-rewards-maker {
   display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0;
@@ -72,14 +72,14 @@
 }
 .jems-rewards-maker-art .jems-rank-thumbnail > .jems-character-art { width: 75%; }
 .jems-rewards-maker-art .jems-rank-thumbnail.is-pair > .jems-character-art { width: 57%; margin-inline: -5%; }
-.jems-rewards-maker-state { display: block; color: #674291; font-size: 10px; font-weight: 800; line-height: 1.5; }
+.jems-rewards-maker-state { display: block; color: #674291; font-size: var(--jems-child-label); font-weight: 800; line-height: 1.5; }
 .jems-rewards .jems-rewards-maker-name { margin-top: 3px; font-size: 27px; letter-spacing: -.7px; }
-.jems-rewards .jems-rewards-maker-next { color: #5b6680; font-size: 12px; line-height: 1.5; margin-top: 4px; max-width: 250px; }
-.jems-rewards-maker .jems-rewards-text-action { font-size: 12px; min-height: 44px; }
-.jems-rewards .jems-rewards-explainer { margin: 16px 3px 0; color: var(--rewards-muted); font-size: 1rem; line-height: 1.5; }
+.jems-rewards .jems-rewards-maker-next { color: #5b6680; font-size: var(--jems-child-label); line-height: 1.5; margin-top: 4px; max-width: 250px; }
+.jems-rewards-maker .jems-rewards-text-action { font-size: var(--jems-child-label); min-height: 44px; }
+.jems-rewards .jems-rewards-explainer { margin: 16px 3px 0; color: var(--rewards-muted); font-size: var(--jems-child-label); line-height: 1.5; }
 .jems-rewards-section { margin-top: 28px; }
 .jems-rewards-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 3px 13px; }
-.jems-rewards-section-heading p { color: var(--rewards-muted); font-size: 12px; }
+.jems-rewards-section-heading p { color: var(--rewards-muted); font-size: var(--jems-child-label); }
 .jems-rewards-milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 11px; list-style: none; margin: 0; padding: 0; }
 .jems-rewards-milestone {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0;
@@ -87,9 +87,9 @@
 }
 .jems-rewards-milestone.is-next { border: 2px solid #ad88df; padding: 12px 9px; background: #fcf9ff; }
 .jems-rewards-milestone.is-earned { border-color: #c5e9de; background: #f6fffb; }
-.jems-rewards-milestone > strong { color: #344967; font: 850 16px/1.4 var(--jems-round, system-ui); margin-top: 1px; text-align: center; }
+.jems-rewards-milestone > strong { color: #344967; font: 850 var(--jems-child-label)/1.4 var(--jems-round, system-ui); margin-top: 1px; text-align: center; }
 .jems-rewards-milestone-gem { width: 42px; height: 56px; }
-.jems-rewards-milestone-state { color: #64718a; font-size: 10px; font-weight: 750; line-height: 1.5; margin-top: 4px; }
+.jems-rewards-milestone-state { color: #64718a; font-size: var(--jems-child-label); font-weight: 750; line-height: 1.5; margin-top: 4px; }
 .jems-rewards-milestone.is-earned .jems-rewards-milestone-state { color: var(--jems-color-success); }
 .jems-rewards-milestone.is-next .jems-rewards-milestone-state { color: #6231a7; }
 .jems-rewards-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 23px; }
@@ -103,22 +103,22 @@
 .jems-rewards-way.is-mint .jems-rewards-way-symbol { background: #e2fbf3; }
 .jems-rewards-icon { display: block; width: 21px; height: 21px; object-fit: contain; }
 .jems-rewards-way-copy { flex: 1; display: flex; flex-direction: column; min-width: 0; gap: 3px; }
-.jems-rewards-way-copy > strong { color: #223957; font-size: 1rem; font-weight: 750; }
-.jems-rewards-way-copy > small { color: #64718a; font-size: .875rem; line-height: 1.4; }
-.jems-rewards-way-amount { color: #674291; font-size: 14px; white-space: nowrap; }
-.jems-rewards-bonus { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 15px; padding: 13px; border-radius: 13px; color: #755215; background: #fff6e1; font-size: 11px; line-height: 1.4; }
+.jems-rewards-way-copy > strong { color: #223957; font-size: var(--jems-child-label); font-weight: 750; }
+.jems-rewards-way-copy > small { color: #64718a; font-size: var(--jems-child-label); line-height: 1.4; }
+.jems-rewards-way-amount { color: #674291; font-size: var(--jems-child-label); white-space: nowrap; }
+.jems-rewards-bonus { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 15px; padding: 13px; border-radius: 13px; color: #755215; background: #fff6e1; font-size: var(--jems-child-label); line-height: 1.4; }
 .jems-rewards-bonus > strong { font-weight: 800; }
 .jems-rewards-grant { display: flex; align-items: center; gap: 11px; min-height: 57px; padding: 10px 0; border-bottom: 1px solid #f0ecf5; }
 .jems-rewards-grant:last-child { border: none; }
-.jems-rewards-grant-check { display: grid; place-items: center; flex: none; width: 25px; height: 25px; border-radius: 50%; background: #e8f8f1; color: var(--jems-color-success); font-size: 12px; font-weight: 900; }
+.jems-rewards-grant-check { display: grid; place-items: center; flex: none; width: 25px; height: 25px; border-radius: 50%; background: #e8f8f1; color: var(--jems-color-success); font-size: var(--jems-child-label); font-weight: 900; }
 .jems-rewards-grant-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 4px; }
-.jems-rewards-grant-copy > strong { color: #344967; font-size: 12px; line-height: 1.45; font-weight: 650; overflow-wrap: anywhere; }
-.jems-rewards-grant-copy > time { color: #6b7890; font-size: 10px; }
-.jems-rewards-grant-amount { color: #674291; font-size: 13px; }
+.jems-rewards-grant-copy > strong { color: #344967; font-size: var(--jems-child-label); line-height: 1.45; font-weight: 650; overflow-wrap: anywhere; }
+.jems-rewards-grant-copy > time { color: #6b7890; font-size: var(--jems-child-label); }
+.jems-rewards-grant-amount { color: #674291; font-size: var(--jems-child-label); }
 .jems-rewards-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 37px 12px 24px; color: #5b6680; }
 .jems-rewards-empty > .jems-rewards-icon { width: 36px; height: 36px; margin-bottom: 12px; opacity: .65; }
 .jems-rewards-empty > strong { color: #344967; font: 850 18px/1.3 var(--jems-round, system-ui); }
-.jems-rewards-empty > p { max-width: 245px; margin-top: 8px; font-size: 12px; line-height: 1.6; }
+.jems-rewards-empty > p { max-width: 245px; margin-top: 8px; font-size: var(--jems-child-label); line-height: 1.6; }
 
 .jems-rewards-widget {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; min-height: 44px;
@@ -154,7 +154,7 @@
   .jems-rewards-ways, .jems-rewards-recent { padding: 19px; }
 }
 @media (max-width: 620px) {
-  .jems-rewards-back { font-size: 12px; min-height: 44px; }
+  .jems-rewards-back { font-size: var(--jems-child-label); min-height: 44px; }
   .jems-rewards-hero { grid-template-columns: 1fr; border-radius: 23px; }
   .jems-rewards-hero-copy { padding: 25px 24px; }
   .jems-rewards-total { font-size: 58px; }
@@ -165,29 +165,23 @@
   .jems-rewards-maker-art > .jems-rank-thumbnail { --jems-rank-size: 126px; width: 126px; height: 126px; }
   .jems-rewards-maker-copy { min-width: 0; flex: 1; }
   .jems-rewards .jems-rewards-maker-name { font-size: 23px; }
-  .jems-rewards-maker-state { font-size: 9px; }
-  .jems-rewards .jems-rewards-maker-next { font-size: 11px; }
-  .jems-rewards-maker .jems-rewards-text-action { font-size: 11px; }
   .jems-rewards-section-heading { display: block; }
   .jems-rewards-section-heading p { max-width: none; text-align: left; margin-top: 5px; }
-  .jems-rewards-milestones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .jems-rewards-milestones { grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr)); gap: 8px; }
   .jems-rewards-milestone { padding: 11px 5px; }
   .jems-rewards-milestone.is-next { padding: 10px 4px; }
-  .jems-rewards-milestone > strong { font-size: 14px; }
   .jems-rewards-milestone-gem { width: 34px; height: 45px; }
   .jems-rewards-bottom { grid-template-columns: 1fr; gap: 16px; }
-  .jems-rewards-status { flex-wrap: wrap; font-size: 12px; }
+  .jems-rewards-status { flex-wrap: wrap; font-size: var(--jems-child-label); }
 }
 @media (max-width: 370px) {
   .jems-rewards-hero-copy { padding: 21px 18px; }
   .jems-rewards-total-row { gap: 12px; }
   .jems-rewards-total { font-size: 50px; }
-  .jems-rewards-total-label { font-size: 16px; }
-  .jems-rewards .jems-rewards-encouragement { font-size: 12px; }
   .jems-rewards-progress-label { align-items: start; }
   .jems-rewards-progress-label > span { display: none; }
   .jems-rewards-actions { gap: 8px; }
-  .jems-rewards-actions > button { padding-inline: 12px; font-size: 12px; }
+  .jems-rewards-actions > button { padding-inline: 12px; font-size: var(--jems-child-label); }
   .jems-rewards-maker { gap: 8px; padding-inline: 9px; }
   .jems-rewards-maker-art { width: 106px; }
   .jems-rewards-maker-art > .jems-rank-thumbnail { --jems-rank-size: 106px; width: 106px; height: 106px; }

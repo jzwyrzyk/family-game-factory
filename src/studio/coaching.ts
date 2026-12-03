@@ -256,7 +256,8 @@ export function installCoaching(h:Hooks){
     const response=disposition==='cancel'?'Okay! No game changed. Your ideas are saved if you want to return.':
       captured.game==='new'?'Okay! Your idea is saved for when you want to come back.':'Okay! Let’s play your game. Nothing has changed.';
     await h.message(captured,'helper',response);
-    if(!preserveDraft&&input.value===submittedDraft){await h.notebook.update(captured.id,captured.owner,s=>{s.draft='';});input.value='';}
+    if(!isCurrent(captured))return;
+    if(!preserveDraft&&input.value===submittedDraft){await h.notebook.update(captured.id,captured.owner,s=>{s.draft='';});if(!isCurrent(captured))return;if(input.value===submittedDraft&&promptVersion===submittedVersion)input.value='';}
     h.onCoachReply?.(response);
     h.render();
     if(disposition==='play'&&captured.game!=='new'&&(captured.projectId||captured.remoteId||captured.candidate))await h.playMain();
@@ -267,7 +268,9 @@ export function installCoaching(h:Hooks){
    if(!h.pauseForThinking())return;document.body.classList.add('studio-designing');
    seq=++generation;controller?.abort();turn=new AbortController();controller=turn;thinking=true;reviewUnavailable=false;
    await h.notebook.update(captured.id,captured.owner,s=>{s.design ||= freshDesign();s.design.paused=false;s.playOnly=false;if(!reviewOnly)s.design.helpLevel=/don.t know|stuck/i.test(text)?Math.min(3,s.design.helpLevel+1):0;});
+   if(seq!==generation||!isCurrent(captured))return;
    if(!reviewOnly)await h.message(captured,'child',text);
+   if(seq!==generation||!isCurrent(captured))return;
    const submittedMessage=reviewOnly?visibleConversation(h.current().messages).find(message=>message.role==='child'&&message.id===reviewMessageId):h.current().messages.at(-1);
    if(!submittedMessage)throw Error('Your saved idea could not be found. Reopen it and try again.');
    if(submittedOrigin==='helper'&&!reviewOnly)await h.notebook.update(captured.id,captured.owner,s=>{s.design ||= freshDesign();s.design.ideas.push({id:'helper-turn:'+submittedMessage.id,text:text.slice(0,1000),origin:'helper',adopted:true});});
@@ -276,7 +279,10 @@ export function installCoaching(h:Hooks){
    const c=context(text,mode);$('coachModeStatus').textContent='jems is thinking about your idea…';$('coachModeStatus').classList.add('is-thinking');
    let reply:CoachReply,used:'model'|'local'='local',reason='',safetyRefusal=false;
    try{const config=h.config();if(config.mode!=='remote')throw Error('LOCAL');
-    const response=await familyFetch(config.apiBaseUrl!,'/v1/coach',{method:'POST',credentials:'include',signal:turn.signal,headers:{'Content-Type':'application/json','X-Factory-Request':'1'},body:JSON.stringify({requestId:crypto.randomUUID(),context:c})});
+    // Allow the trusted-session check and the provider's 25-second turn.
+    // An uncertain response never resubmits a paid conversation automatically.
+    const signal=AbortSignal.any([turn.signal,AbortSignal.timeout(45_000)]);
+    const response=await familyFetch(config.apiBaseUrl!,'/v1/coach',{method:'POST',credentials:'include',signal,headers:{'Content-Type':'application/json','X-Factory-Request':'1'},body:JSON.stringify({requestId:crypto.randomUUID(),context:c})});
     const data=await response.json();if(!response.ok)throw Error(data.errorCode||'COACH_UNAVAILABLE');if(data.mode!=='model')throw Error('COACH_UNAVAILABLE');reply=validateCoachReply(data.reply,c);used='model';
    }catch(error){
     if(turn.signal.aborted)return;
@@ -320,7 +326,11 @@ export function installCoaching(h:Hooks){
    // A reply may arrive after the child has started another thought. Preserve it
    // immediately, including edits whose ordinary draft debounce has not fired yet.
    const nextDraft=preserveDraft?input.value:promptVersion===submittedVersion&&input.value===submittedDraft?'':input.value;
-   await h.notebook.update(captured.id,captured.owner,s=>{s.draft=nextDraft;});input.value=nextDraft;h.render();
+   const beforeSave=input.value,versionBeforeSave=promptVersion;
+   await h.notebook.update(captured.id,captured.owner,s=>{s.draft=nextDraft;});
+   if(seq!==generation||!isCurrent(captured))return;
+   if(input.value===beforeSave&&promptVersion===versionBeforeSave)input.value=nextDraft;
+   h.render();
    // The model may understand an indirect wish to play that did not match our
    // narrow immediate-skip vocabulary. Navigating back is not a build action.
    if(reply.move==='play'&&captured.game!=='new'&&(captured.projectId||captured.remoteId||captured.candidate))await h.playMain();
@@ -343,7 +353,7 @@ export function installCoaching(h:Hooks){
  }
  function renderShelf(){const s=h.current(),tests=s.experiments||[];shelf.replaceChildren(node('h2','My test ideas'),node('p','Try alternatives. Your main game changes only when you choose. Notes are optional.'));
   if(!tests.length){shelf.append(node('p','Your first experiment will appear here.'));return;}
-  for(const e of tests){const card=node('article','','studio-version-card experiment-card');card.dataset.experiment=e.id;card.append(node('strong',e.label+' · '+e.title),node('p',e.candidate.summary),node('small',`${e.origin==='child'?'Your idea':'Helper suggestion you chose'} · ${{tune:'Small adjustment',redesign:'New way to play',rethink:'New direction'}[e.depth]} · ${e.parents.length?'Developed from '+e.parents.map(id=>tests.find(t=>t.id===id)?.label).join(' + '):'Started from the main game at that time'}`));
+  for(const e of tests){const card=node('article','','studio-version-card experiment-card');card.dataset.experiment=e.id;card.dataset.project=s.id;card.dataset.owner=s.owner;card.append(node('strong',e.label+' · '+e.title),node('p',e.candidate.summary),node('small',`${e.origin==='child'?'Your idea':'Helper suggestion you chose'} · ${{tune:'Small adjustment',redesign:'New way to play',rethink:'New direction'}[e.depth]} · ${e.parents.length?'Developed from '+e.parents.map(id=>tests.find(t=>t.id===id)?.label).join(' + '):'Started from the main game at that time'}`));
    if(e.prediction)card.append(node('p','Your prediction: '+e.prediction));
    const note=document.createElement('textarea');note.rows=2;note.maxLength=2000;note.value=e.notes;note.setAttribute('aria-label','Notes for '+e.label);note.placeholder='What did you notice? Or just remember it.';note.oninput=()=>run(async()=>{if(isCurrent(s)){const before=h.notebook.get(s.id,s.owner);await h.notebook.note(s.id,s.owner,e.id,note.value);h.onSavedDesignChange?.(before,h.notebook.get(s.id,s.owner));}});
    const include=document.createElement('input');include.type='checkbox';include.checked=combineSelection.has(e.id);include.setAttribute('aria-label','Combine '+e.label);include.onchange=()=>{if(include.checked)combineSelection.add(e.id);else combineSelection.delete(e.id);};const combineLabel=node('label','Include in a combined test');combineLabel.prepend(include);card.append(combineLabel);
@@ -353,10 +363,16 @@ export function installCoaching(h:Hooks){
  }
  function newBase(){return $<HTMLSelectElement>('experimentStart').value==='continue';}
  function details(){const s=h.current();return {continueTest:newBase(),parents:newBase()&&s.candidate&&s.selectedTest===s.candidate.id?[s.selectedTest]:[],depth,origin:force?origin:sourceOf(s,s.draft)};}
- async function flushDrafts(){
+ function hasUnsavedDrafts(){
+  const s=h.current();
+  return pendingFields.size>0||s.hypothesis!==$<HTMLInputElement>('designPrediction').value||
+   (s.design?.friction||'')!==$<HTMLInputElement>('coachFriction').value;
+ }
+ async function flushDrafts(check=()=>{}){
   // Navigation must not clear a failed field save merely because the main prompt
   // is already durable. Let the caller keep this view open if storage still fails.
-  for(const key of [...pendingFields.keys()])await saveField(key,false);
+  for(const key of [...pendingFields.keys()]){check();await saveField(key,false);}
+  check();
   const s=h.current(),prediction=$<HTMLInputElement>('designPrediction').value,friction=$<HTMLInputElement>('coachFriction').value;
   if(s.hypothesis!==prediction||(s.design?.friction||'')!==friction)await h.notebook.update(s.id,s.owner,x=>{x.hypothesis=prediction;x.design ||= freshDesign();x.design.friction=friction;});
  }
@@ -369,5 +385,5 @@ export function installCoaching(h:Hooks){
   $<HTMLInputElement>('designPrediction').value=s.hypothesis;$<HTMLSelectElement>('coachSupport').value=s.design?.support||'balanced';$<HTMLInputElement>('coachFriction').value=s.design?.friction||'';
   renderPlan(true);
  }
- return {intercept,buildPrompt,buildReadiness,canReassess,reassess,details,renderShelf,renderPlan,flushDrafts,openSession,discuss,busy:()=>thinking||requestInFlight,tryPreset:(prompt:string)=>request(prompt,'helper','tune'),reset:()=>{cancelDiscussion();cancelRequest();helperFields.clear();pendingFields.clear();reviewUnavailable=false;},afterOutcome:async(text:string,testId:string|null)=>{const s=h.current();await h.notebook.observe(s.id,s.owner,text,'runtime',testId);},pauseReflection:async()=>{const s=h.current();await h.notebook.update(s.id,s.owner,x=>{x.design ||= freshDesign();x.design.paused=true;});}};
+ return {intercept,buildPrompt,buildReadiness,canReassess,reassess,details,renderShelf,renderPlan,hasUnsavedDrafts,flushDrafts,openSession,discuss,busy:()=>thinking||requestInFlight,tryPreset:(prompt:string)=>request(prompt,'helper','tune'),reset:()=>{cancelDiscussion();cancelRequest();helperFields.clear();pendingFields.clear();reviewUnavailable=false;},afterOutcome:async(text:string,testId:string|null)=>{const s=h.current();await h.notebook.observe(s.id,s.owner,text,'runtime',testId);},pauseReflection:async()=>{const s=h.current();await h.notebook.update(s.id,s.owner,x=>{x.design ||= freshDesign();x.design.paused=true;});}};
 }

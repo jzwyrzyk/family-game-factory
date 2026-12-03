@@ -1,23 +1,28 @@
+import {rigById} from '../drawing/store';
+import {installPageHistory} from '../design-system/interactions/page-history';
 import {requireParentAccess} from '../parent/access';
 import {closeGameDirections,openGameDirections} from '../learning/early/game-directions';
-import {selectableGrades, gradeLabel, parseGradeOption, withinGrade, isEarlyGrade} from '../learning/grades';
+import {showPracticeRecovery} from '../learning/workspace/practice-recovery';
+import {earlyLearningAvailable,selectableGrades, gradeLabel, parseGradeOption, withinGrade, isEarlyGrade} from '../learning/grades';
 /* UI orchestration: game/learning engines remain independent. */
 import {createIcon,iconMarkup,setIconLabel} from '../brand/icons';
 (function(){
 'use strict';
 const FG=window.FG;
 const $=id=>document.getElementById(id);
-let activeGame=null,activeGameId=null,gameSession=0,learningContext={},checkpointTimer=null,checkpointCount=0;
+let activeGame=null,activeGameId=null,arcadeGameItem=null,gameSession=0,learningContext={},checkpointTimer=null,checkpointCount=0;
 let practiceOwner='',practiceSubject='math';
 function escapeHtml(str){return String(str).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
-function page(which){closeGameDirections();if(isEarlyGrade(FG.store.current().grade)&&['create','feedback'].includes(which)){
+function page(which){if(!window.dispatchEvent(new Event('factory-before-navigation',{cancelable:true})))return false;closeGameDirections();if(isEarlyGrade(FG.store.current().grade)&&['create','feedback'].includes(which)){
  const handled=!window.dispatchEvent(new CustomEvent('factory-early-handoff',{cancelable:true}));if(handled)return;which='parent';
 }FG.learning?.dispose();dismiss();clearInterval(checkpointTimer);checkpointTimer=null;window.dispatchEvent(new CustomEvent('factory-page',{detail:which}));if(which!=='game'&&activeGame){gameSession++;activeGame.unmount();activeGame=null;activeGameId=null}document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$('page-'+which).classList.remove('hidden');document.querySelectorAll('.nav').forEach(n=>{const selected=n.dataset.page===which;n.classList.toggle('active',selected);if(selected)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});if(which==='creations')renderFeedback();if(which==='feedback')loadRemix();if(which==='parent')loadParent();window.scrollTo({top:0,behavior:'instant'});
  // A mounted learning activity scrolls its focused question into view.
  if(which==='lab')loadLab();
 }
 function profiles(){const box=$('profile-choices');box.replaceChildren();FG.store.familyProfiles().forEach(p=>{const b=document.createElement('button');b.type='button';const selected=FG.store.current().id===p.id;b.className='profile-choice'+(selected?' active':'');b.setAttribute('aria-pressed',String(selected));b.textContent=`${p.icon||'⭐'} ${p.name}`;b.addEventListener('click',()=>{if(!FG.store.choose(p.id))return;profiles();window.dispatchEvent(new Event('factory-profile'));if(!$('page-lab').classList.contains('hidden'))loadLab();if(!$('page-parent').classList.contains('hidden'))loadParent();if(!$('page-feedback').classList.contains('hidden'))loadRemix();if(activeGame)page('home')});box.append(b)});window.dispatchEvent(new Event('factory-profile-choices'));}
-function gameOpen(id,options={}){if(FG.store.loadError){page('parent');return}FG.learning?.dispose();gameSession++;checkpointCount=0;learningContext={gameId:id,versionId:options.stateKey||'original-'+id,projectId:options.projectId||id};const g=FG.games[id];if(!g)return;window.dispatchEvent(new CustomEvent('factory-game',{detail:{live:!!options.onOutcome,game:id,stateKey:options.stateKey||'original-'+id,config:options.config}}));if(activeGame)activeGame.unmount();activeGameId=id;page('game');$('game-title').textContent=g.name;$('game-type').textContent=g.type;$('game-instructions').textContent=g.instructions;$('game-control-hint').textContent=g.controls;$('game-status').textContent=FG.store.current().icon+' '+FG.store.current().name+(id==='buckets'?' · '+(!isEarlyGrade(FG.store.current().grade)&&FG.store.current().punish?'Original Challenge: wrong math ends the run':'Practice: hints and recovery'):'');$('stage-overlay').classList.add('hidden');activeGame=new g.build($('game-mount'),{difficulty:FG.store.current().remixes?.[id]||'classic',config:options.config,drawingRigId:options.drawingRigId,stateKey:options.stateKey||'original-'+id,finish:result=>{finish(id,result);options.onOutcome?.(result)}});let modeBox=$('gameMathMode');if(!modeBox){modeBox=document.createElement('div');modeBox.id='gameMathMode';$('page-game').querySelector('.game-bottom').append(modeBox);}FG.learning.modeControl(modeBox,learningContext.projectId);startCheckpointClock();openGameDirections(id,options.config,!!options.onOutcome);}
+function gameOpen(id,options={}){if(!window.dispatchEvent(new Event('factory-before-navigation',{cancelable:true})))return;if(FG.store.loadError){page('parent');return}FG.learning?.dispose();gameSession++;checkpointCount=0;learningContext={gameId:id,versionId:options.stateKey||'original-'+id,projectId:options.projectId||id};const g=FG.games[id];if(!g)return;window.dispatchEvent(new CustomEvent('factory-game',{detail:{live:!!options.onOutcome,game:id,stateKey:options.stateKey||'original-'+id,config:options.config}}));if(activeGame)activeGame.unmount();activeGameId=id;
+ arcadeGameItem=options.projectId&&options.stateKey?JSON.stringify([options.projectId,options.stateKey]):options.drawingRigId?JSON.stringify(['drawing',options.drawingRigId]):id;
+ page('game');$('game-title').textContent=g.name;$('game-type').textContent=g.type;$('game-instructions').textContent=g.instructions;$('game-control-hint').textContent=g.controls;$('game-status').textContent=FG.store.current().icon+' '+FG.store.current().name+(id==='buckets'?' · '+(!isEarlyGrade(FG.store.current().grade)&&FG.store.current().punish?'Original Challenge: wrong math ends the run':'Practice: hints and recovery'):'');$('stage-overlay').classList.add('hidden');activeGame=new g.build($('game-mount'),{difficulty:FG.store.current().remixes?.[id]||'classic',config:options.config,drawingRigId:options.drawingRigId,stateKey:options.stateKey||'original-'+id,finish:result=>{finish(id,result);options.onOutcome?.(result)}});let modeBox=$('gameMathMode');if(!modeBox){modeBox=document.createElement('div');modeBox.id='gameMathMode';$('page-game').querySelector('.game-bottom').append(modeBox);}FG.learning.modeControl(modeBox,learningContext.projectId);startCheckpointClock();openGameDirections(id,options.config,!!options.onOutcome);}
 // Safe event boundaries and active play share one per-child learning budget.
 function deepFocus(){let node=document.activeElement;while(node?.shadowRoot?.activeElement)node=node.shadowRoot.activeElement;return node;}
 function restorePlayFocus(prior){
@@ -83,6 +88,7 @@ function selectLabSubject(subject){
  // Practice is optional: changing subject interrupts the current attempt;
  // it never submits an empty answer or changes the saved in-game subject.
  if(FG.learning.active&&!FG.learning.optionalPractice)return;
+ if(!window.dispatchEvent(new Event('factory-before-navigation',{cancelable:true})))return;
  FG.learning.dispose();practiceSubject=subject;loadLab();
 }
 function loadLab(){
@@ -90,15 +96,23 @@ function loadLab(){
  renderLabReport();renderLabSubjectPicker();
  if(FG.store.loadError){$('lab-question').textContent=FG.store.loadError;$('lab-controls').replaceChildren();return}
  $('lab-question').replaceChildren();
- const button=document.createElement('button');button.id='lab-next';button.className='btn primary';setIconLabel(button,'play','Start practicing');button.onclick=nextLab;
+ const button=document.createElement('button');button.id='lab-next';button.className='btn primary';setIconLabel(button,'play','Start practicing');button.onclick=()=>nextLab();
  $('lab-controls').replaceChildren(button);
+ if(practiceSubject==='language'&&FG.learning.hasUnfinishedWriting()){
+   const resume=document.createElement('button');resume.type='button';resume.className='btn secondary';
+   setIconLabel(resume,'edit','Continue my writing');resume.onclick=()=>nextLab(true);$('lab-controls').append(resume);
+ }
 }
 function renderLabReport(){FG.learning.renderReport($('skill-report'),FG.store.current(),practiceSubject);}
-function nextLab(){
+function nextLab(continueWriting=false){
  $('lab-controls').replaceChildren();
- FG.learning.mount($('lab-question'),{profile:FG.store.current(),practiceSubject,context:{gameId:practiceSubject==='language'?'language-lab':'math-lab',projectId:practiceSubject==='language'?'language-lab':'math-lab',mode:'both',opportunity:'practice'},mode:'both',legacyIds:false,onLeave:()=>$('homeBtn').click(),onSave:renderLabReport,onComplete:()=>{
-   renderLabReport();renderLabSubjectPicker();const b=document.createElement('button');b.id='lab-next';b.className='btn primary';setIconLabel(b,'retry','Try another');b.onclick=nextLab;$('lab-controls').replaceChildren(b);b.focus();
- }});renderLabSubjectPicker();
+ try{
+   FG.learning.mount($('lab-question'),{profile:FG.store.current(),practiceSubject,continueWriting,context:{gameId:practiceSubject==='language'?'language-lab':'math-lab',projectId:practiceSubject==='language'?'language-lab':'math-lab',mode:'both',opportunity:'practice'},mode:'both',legacyIds:false,onLeave:()=>$('homeBtn').click(),onSave:renderLabReport,onComplete:()=>{
+     renderLabReport();renderLabSubjectPicker();const next=document.createElement('button');next.id='lab-next';next.className='btn primary';setIconLabel(next,'retry','Try another');next.onclick=()=>nextLab();$('lab-controls').replaceChildren(next);next.focus();
+   }});renderLabSubjectPicker();
+ }catch{
+   showPracticeRecovery($('lab-question'),()=>nextLab(continueWriting),()=>$('homeBtn').click(),'Back to Games');
+ }
 }
 function renderFeedback(){const box=$('feedbackList');box.replaceChildren();const list=FG.store.data.feedback;
  if(!list.length){const p=document.createElement('p');p.className='muted';p.textContent='Your treasure chest is ready! Tap Create to save your first game dream.';box.append(p);return}
@@ -160,7 +174,7 @@ function bind(){
  document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>gameOpen(b.dataset.game)));$('homeBtn').onclick=()=>page('home');$('playFeatured').onclick=()=>gameOpen('gum');$('exitGame').onclick=()=>page('home');$('improveThis').onclick=()=>{if(activeGameId)window.dispatchEvent(new CustomEvent('factory-remix-request',{cancelable:true,detail:{game:activeGameId}}))};$('gameHelp').onclick=()=>alert(FG.games[activeGameId]?.controls||'Use the controls shown in the game');
  if(FG.store.loadError){const notice=document.createElement('section');notice.id='storageRecovery';notice.className='panel learning-save-warning';notice.setAttribute('role','alert');const message=document.createElement('p');message.textContent=FG.store.loadError;const exportButton=document.createElement('button');exportButton.className='btn secondary';setIconLabel(exportButton,'download','Save original progress for recovery');exportButton.onclick=async()=>{try{const grant=await requireParentAccess('save recovery data');grant.assertCurrent();download(FG.store.recoveryRaw,'family-game-factory-recovery.json');}catch(error){alert(error.message)}};notice.append(message,exportButton);document.querySelector('main').prepend(notice);}
  $('labSubjectMath').onclick=()=>selectLabSubject('math');$('labSubjectLanguage').onclick=()=>selectLabSubject('language');
- $('parentGrade').replaceChildren(...selectableGrades(import.meta.env.MODE === "early-preview").map(g=>new Option(gradeLabel(g),String(g))));
+ $('parentGrade').replaceChildren(...selectableGrades(earlyLearningAvailable(import.meta.env.MODE,document.documentElement.dataset)).map(g=>new Option(gradeLabel(g),String(g))));
  $('parentGrade').onchange=populateSkills;$('parentSubject').onchange=populateSkills;$('parentRate').oninput=e=>$('parentRateValue').textContent=e.target.value;$('saveParent').onclick=saveParent;
  $('feedbackForm').onsubmit=e=>{e.preventDefault();const worked=FG.store.addFeedback({game:$('feedbackGame').value,type:$('feedbackType').value,idea:$('feedbackText').value});if(!worked)$('feedbackStatus').textContent='Could not save. Keep your idea here and try again.';if(worked){$('feedbackText').value='';setIconLabel($('feedbackStatus'),'check','Saved! Find it in My Creations.')}};
  $('inventForm').onsubmit=e=>{e.preventDefault();if(wizardStep!==2)return;const worked=FG.store.addFeedback({game:'new',type:'new game design',idea:designCard()});if(worked){$('inventForm').reset();wizardStep=0;showWizard();page('creations')}else $('createStatus').textContent='Your idea could not be saved. Keep it here and try again.'};
@@ -171,8 +185,43 @@ function bind(){
  // The shared backup coordinator installs these controls after writer-lock and
  // startup recovery checks. It owns all source replacement and rollback.
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bind();profiles();page('home')});else{bind();profiles();page('home')}
-FG.app={page,openGame:gameOpen,refreshProfiles:profiles,choosePracticeSubject:selectLabSubject};
+async function restoreArcadeGame(item){
+ if(Object.hasOwn(FG.games,item)){gameOpen(item);return;}
+ const ref=JSON.parse(item);
+ if(!Array.isArray(ref)||ref.length!==2||!ref.every(value=>typeof value==='string'))throw Error('Choose your saved game again.');
+ if(ref[0]==='drawing'){
+  const owner=FG.store.current().id;
+  if(!await rigById(owner,ref[1])||owner!==FG.store.current().id)throw Error('Open your drawing again in My Creations.');
+  gameOpen('hill',{drawingRigId:ref[1],stateKey:'art-rally-'+ref[1]});
+ }else await FG.factory.reopenRevision(ref[0],ref[1]);
+}
+function installArcadeHistory(){
+ const entry=new URLSearchParams(location.search);
+ if(entry.get('arcade')!=='1'&&entry.get('studio')!=='0')return;
+ const pages=new Set(['home','create','feedback','creations','parent','lab','game']);
+ installPageHistory({
+  owner:()=>FG.store.current().id,home:{page:'home'},current:()=>{
+   const id=document.querySelector('main > .page:not(.hidden):not([hidden])')?.id.slice(5);
+   if(!id||!pages.has(id))return null;
+   return id==='game'&&arcadeGameItem?{page:id,item:arcadeGameItem}:{page:id};
+  },
+  open:async target=>{
+   if(!pages.has(target.page))return;
+   if(FG.learning.active&&!FG.learning.optionalPractice&&target.page!=='home'){
+    FG.learning.focus?.();throw Error('Finish learning, or choose Home to leave the game.');
+   }
+   if(target.page==='game')await restoreArcadeGame(target.item);
+   else page(target.page);
+  },
+  report:text=>{
+   const view=document.querySelector('main > .page:not(.hidden):not([hidden])');
+   if(view){let notice=view.querySelector('.arcade-history-status');if(!notice){notice=document.createElement('p');notice.className='arcade-history-status';notice.setAttribute('role','status');view.prepend(notice);}notice.textContent=text;}
+  },
+ });
+}
+function startShell(){bind();profiles();page('home');}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startShell);else startShell();
+FG.app={page,installArcadeHistory,restoreArcadeGame,arcadeGameItem:()=>arcadeGameItem,openGame:gameOpen,refreshProfiles:profiles,choosePracticeSubject:selectLabSubject};
 // Adult entry/expiry uses the profile event without the family chooser's callback.
 // Refresh original controls as well as reports so no prior learner's values remain.
 window.addEventListener('factory-profile',loadParent);

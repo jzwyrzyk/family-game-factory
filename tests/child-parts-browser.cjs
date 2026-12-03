@@ -97,6 +97,35 @@ const {chromium}=require('playwright');
    assert.equal(result.polygonCount,2,'portable backup preserves both editable polygons');assert.equal(result.sourceHash,result.rigHash);
    await page.evaluate(()=>openParts({rigId:saved[0].id}));await dialog.waitFor({state:'visible'});
    assert.equal(await dialog.getAttribute('data-part-count'),'2','saved parts reopen intact');
+   if(viewport.width===1024){
+    await page.evaluate(()=>{
+      const put=IDBObjectStore.prototype.put;
+      window.restoreDraftWrites=()=>{IDBObjectStore.prototype.put=put;};
+      IDBObjectStore.prototype.put=function(...args){
+        if(this.name==='drafts')throw new DOMException('Draft quota fixture','QuotaExceededError');
+        return put.apply(this,args);
+      };
+    });
+    await dialog.locator('[data-cp-more] summary').click();
+    await dialog.locator('[data-cp-part]').first().click();
+    await dialog.locator('[data-cp-remove]').click();
+    await page.keyboard.press('Escape');
+    const recovery=dialog.locator('[data-movement-recovery]');
+    await recovery.waitFor({state:'visible'});
+    const receipt=page.waitForEvent('download');
+    await recovery.getByRole('button',{name:'Download my changes'}).click();
+    const file=await receipt;
+    const copy=JSON.parse(fs.readFileSync(await file.path(),'utf8'));
+    await page.evaluate(bundle=>childPartsTest.validateArtBundle(bundle),copy);
+    assert.equal(copy.drafts.length,1);
+    assert.equal(copy.drafts[0].assembly.pieces.length,2);
+    assert.equal(copy.drafts[0].parentId,copy.rigs[0].id);
+    page.once('dialog',prompt=>prompt.accept());
+    await recovery.getByRole('button',{name:'Leave editor'}).click();
+    await dialog.waitFor({state:'detached'});
+    await page.evaluate(()=>{restoreDraftWrites();return openParts({rigId:saved[0].id});});
+    assert.equal(await dialog.getAttribute('data-part-count'),'2','prior version survives explicit leave');
+   }
    await page.evaluate(()=>{window.owner='child-b';window.dispatchEvent(new Event('factory-profile'));});
    await dialog.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>saved.length),1,'profile switch creates no new saved version');
    assert.deepEqual(errors,[]);await context.close();

@@ -1,3 +1,4 @@
+import {checkAllocation,type DevFamilyAllocation} from './dev-allocation';
 import type {LearnerSetting,ParentGuidance} from './guidance';
 import {randomUUID} from 'node:crypto';
 import {PARENT_PRIVACY_NOTICE_VERSION} from '../privacy/parent-consent';
@@ -33,6 +34,7 @@ export interface Policy {version:1;invitations:boolean;participation:boolean;sto
 export const closedPolicy=():Policy=>({version:1,invitations:false,participation:false,stop:true,monthlyLimit:0});
 export interface ProviderEvidence {notice:string;expiresAt:number;provider:'openai'|'google-cloud';privacyDigest:string;safetyDigest:string;scope:RemoteScope;zdrApproved?:boolean}
 export interface BetaConfig {
+ devSyntheticFamilyId?:string;devCoachAllocation?:DevFamilyAllocation;
  testReset?:{familyId:string;subject:string};
  environment:string;hubOrigin:string;earlyLearningPreview?:boolean;parentGuidedCreation?:boolean;workerRoute?:'beta-dev'|'beta-test'|'beta-prod';administrator:{audience:string;subject:string;verifier:Pick<FamilyParentAuth,'salt'|'digest'>};
  ownerActivation:string;operatorContact:string;providerEvidence:ProviderEvidence[];
@@ -46,6 +48,12 @@ export function validateBeta(config:BetaConfig|undefined,householdWorkspace:stri
   householdWorkspace.startsWith('beta-')||!/^\/projects\/\d+\/global\/backendServices\/\d+$/.test(config.administrator?.audience)||
   !/^[\w:.@-]{1,200}$/.test(config.administrator?.subject)||!/^([a-f0-9]{32})$/.test(config.administrator?.verifier?.salt)||
   !/^[a-f0-9]{64}$/.test(config.administrator?.verifier?.digest)||!Array.isArray(config.providerEvidence))throw Error('BETA_CONFIGURATION_REQUIRED');
+ if(config.devCoachAllocation){
+  const a=checkAllocation(config.devCoachAllocation),e=config.providerEvidence;
+  if(config.environment!=='dev-private'||a.familyId!==config.devSyntheticFamilyId||e.length!==1||e[0].scope!=='conversation'||e[0].provider!=='openai'||e[0].expiresAt<a.expiresAt)throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
+ }
+ if((config.environment==='dev-private'||config.devSyntheticFamilyId!==undefined)&&
+  (config.environment!=='dev-private'||!uuid(config.devSyntheticFamilyId)||config.workerRoute||(!config.devCoachAllocation&&config.providerEvidence.length)))throw Error('DEV_FAMILY_CONFIGURATION_REQUIRED');
  if(config.testReset&&(config.environment!=='test'||!uuid(config.testReset.familyId)||typeof config.testReset.subject!=='string'||!/^([\w:.@-]{1,200})$/.test(config.testReset.subject)||config.testReset.subject===config.administrator.subject))throw Error('TEST_RESET_IDENTITY_REQUIRED');
  for(const e of config.providerEvidence)if(!remoteScopes.includes(e.scope)||e.notice!==betaNotice||
   e.provider!==(e.scope==='remoteSpeech'?'google-cloud':'openai')||!Number.isSafeInteger(e.expiresAt)||
@@ -54,8 +62,8 @@ export function validateBeta(config:BetaConfig|undefined,householdWorkspace:stri
  if(config.continuity){const c=config.continuity;if(typeof c.enabled!=='boolean'||c.generatedRecovery!==undefined&&typeof c.generatedRecovery!=='boolean'||c.nativeArtworkCopies!==undefined&&typeof c.nativeArtworkCopies!=='boolean'||!/^[-a-z0-9]{8,80}$/.test(c.notice)||!Array.isArray(c.domains)||new Set(c.domains).size!==c.domains.length||c.domains.some(d=>!storageDomains.includes(d)))throw Error('STORAGE_POLICY_REQUIRED');}
  return config;
 }
-export function createFamily(contactRef:string,now=Date.now()):Family{
- const id=randomUUID();
+export function createFamily(contactRef:string,now=Date.now(),id:string=randomUUID()):Family{
+ if(!uuid(id))throw Error('INVALID_FAMILY');
  return {id,workspace:'beta-'+id,status:'invited',guardian:{id:randomUUID(),contactRef},capabilities:defaultCapabilities(),
   allowance:0,paused:true,generationPaused:true,plays:[],createdAt:now};
 }

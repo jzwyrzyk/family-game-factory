@@ -101,7 +101,11 @@ export function installStudioVoice(ui:StudioVoiceOptions){
    for(let i=0;i<event.results.length;i++){
     const item=event.results[i];if(item.isFinal)words.push(item[0]?.transcript||'');
    }
-   finalWords=words.join(' ').trim().slice(0,2000);
+   const thought=words.join(' ').trim();
+   if(thought.length>2000){
+    failed=true;finalWords='';announce('That thought is too long for one message. Try a shorter part.');return;
+   }
+   finalWords=thought;
    if(finalWords)announce('Heard you. Finishing transcription…');
   };
   next.onerror=event=>{
@@ -120,7 +124,7 @@ export function installStudioVoice(ui:StudioVoiceOptions){
    if(scope!==ui.scope()||!ui.canListen())return;
    announce('Words ready. Review them, then choose Send to jems.');
    try{void Promise.resolve(ui.onTranscript(transcript)).catch(()=>{
-    announce('Could not add the words to your draft. Please type instead.');
+    if(seq===generation&&scope===ui.scope())announce('Could not save your words. Check the draft before leaving.');
    });}catch{announce('Could not add the words to your draft. Please type instead.');}
   };
   finalWords='';failed=false;finishing=false;recognition=next;listening=true;buttons();
@@ -155,6 +159,15 @@ export function installStudioVoice(ui:StudioVoiceOptions){
   narrator.cancel();readingButton(false);
   spokenReply=next;replyScope=scope;ui.hearReply.disabled=!spokenReply;
   // Replies are read aloud only when the child explicitly chooses Hear reply.
+ }
+ function stopForBackground(){
+  const retained=replyScope===ui.scope()?spokenReply:'';
+  cancel();
+  if(retained)reply(retained);
+ }
+ if(typeof window.addEventListener==='function')window.addEventListener('pagehide',stopForBackground);
+ if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopForBackground();});
  }
  ui.microphone.onclick=()=>{void listen();};
  ui.installPack.onclick=()=>{void installPack();};

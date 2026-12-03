@@ -4,6 +4,9 @@
 !server/
 !server/**
 !src/
+!src/game-art/
+!src/game-art/roles.ts
+!src/game-art/role-labels.json
 !src/runtime/
 !src/runtime/types.ts
 !src/runtime/manifests.ts

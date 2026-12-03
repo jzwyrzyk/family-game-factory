@@ -12,7 +12,7 @@ const label=(name:string,caption:string,type='text',attrs='')=>`<label>${caption
 const pass=(newPass=false)=>label('passphrase',newPass?'Choose your parent passphrase':'Parent passphrase','password','minlength="12" maxlength="128" autocomplete="'+(newPass?'new-password':'current-password')+'"');
 const code=(name:string,caption:string)=>label(name,caption,'password','maxlength="100" autocomplete="off" spellcheck="false"');
 const check=(name:string,caption:string)=>`<label class="check"><input type="checkbox" name="${name}" required><span>${caption}</span></label>`;
-const form=(id:string,body:string,action:string)=>`<form method="post" id="${id}">${body}<button class="primary">${action}</button></form>`;
+const form=(id:string,body:string,action:string,waitForHandler=false)=>`<form method="post" id="${id}">${body}<button type="submit" class="primary"${waitForHandler?' data-await-handler disabled':''}>${action}</button></form>`;
 const link=(href:string,label:string,cls='secondary')=>`<a class="${cls}" href="${href}">${label}</a>`;
 const terms='<p class="links"><a href="/privacy">Privacy notice</a> · <a href="/terms">Pilot participation terms</a></p>';
 export function publicPage(path:string,config:Pick<BetaConfig,'operatorContact'>,family:boolean,options:{interactive?:boolean}={}):string|undefined{
@@ -37,7 +37,8 @@ export function publicPage(path:string,config:Pick<BetaConfig,'operatorContact'>
   art=true;title='Parents, a quick check before we play!';body='<h1>'+title+'</h1><p>Jems is an experimental AI-powered learning and game creation experience available to invited families.</p>'+terms+
    form('ack',check('adult','I am an adult parent or legal guardian authorized to participate in this pilot.')+
     check('supervise',"I will supervise my child's use and understand that AI-generated content may contain errors.")+
-    check('avoidIdentifying','I will avoid entering personal or identifying information about my child.')+pass(),'Enter Jems')+
+    check('avoidIdentifying','I will avoid entering personal or identifying information about my child.')+pass(),'Enter Jems',true)+
+    '<noscript><p>Enable JavaScript to confirm the family acknowledgement and enter play.</p></noscript>'+
     '<p>'+link('/grown-ups','For parents: family, privacy and help','textlink')+'</p>';
  }else if(path==='/renew-participation'){
   title='Review the updated family notices';body='<h1>'+title+'</h1><p>Your saved work stays here. Review the current notices to continue. Optional remote processing stays off until its separate choices are verified again.</p>'+terms+
@@ -68,4 +69,12 @@ export function page(title:string,body:string,options:{art?:boolean;footer?:stri
  <body><header class="mast"><a href="/" aria-label="jems welcome"><img class="logo" src="/welcome-assets/jems-logo.svg" alt="jems"></a><nav aria-label="Information"><a href="/about">About jems</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></nav></header>
  <main class="${options.art?'hero':'sheet'}"><section class="copy">${body}<p role="status" aria-live="polite" id="message"></p></section>${options.art?mining():''}</main>
  <footer>${options.footer??'Invitation only · Parent-supervised experience'}<nav class="public-policy-links" aria-label="Policies"><a href="/privacy">Privacy notice</a><a href="/terms">Participation terms</a></nav></footer>${options.script?'<script type="module" src="'+options.script+'"></script>':''}</body></html>`;
+}
+
+
+/** Generic recovery for browser document GETs. Never expose the rejected path,
+ * household identity, untrusted input or protected content in this response. */
+export function documentRecovery(household = false): string {
+ const links = household ? '<a href="/">Open the household workshop</a>' : '<a href="/">Welcome to jems</a> · <a href="/login">Family login</a> · <a href="/contact">Get help with access</a>';
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page unavailable · jems</title><main><h1>This page could not open</h1><p>Check your connection and access, then try again.</p><nav aria-label="Continue">'+links+'</nav></main></html>';
 }

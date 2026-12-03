@@ -428,7 +428,13 @@ export function installParentDashboard() {
   window.addEventListener('factory-page', event => { if ((event as CustomEvent).detail !== 'parent') {reportEpoch++; snapshot = null;} });
   window.addEventListener('factory-problem-solving-updated', refreshVisible);
   window.addEventListener('storage', event => { if (event.key === null || event.key.endsWith(PROBLEM_SOLVING_KEY)) refreshVisible(); });
-  center = installParentCenter({host, family: isPrivateFamily(), reports: shell, onReports: () => {void refresh();}, onLearningSettings: () => openTab('settings'), onReturn: async () => {if (FG.studio?.home) await FG.studio.home(); else FG.app.page('home');}, onArt: () => {document.getElementById('studioMenuArt')?.click();}});
+  center = installParentCenter({host, family: isPrivateFamily(), reports: shell, onReports: () => {void refresh();}, onLearningSettings: () => openTab('settings'), onReturn: async lockPending => {
+    if (FG.studio?.home) await FG.studio.home(); else FG.app.page('home');
+    if(lockPending){
+      const notice=document.getElementById('studioGlobalStatus')??document.getElementById('page-home');
+      if(notice){const message=node('p','','Parent controls closed here. Reconnect to confirm the online lock.');message.setAttribute('role','status');notice.prepend(message);}
+    }
+  }, onArt: () => {document.getElementById('studioMenuArt')?.click();}});
   const backupPanel = controls?.querySelector<HTMLElement>(':scope > .panel:nth-child(2)');
   if (backupPanel) center.backupSlot.append(backupPanel);
   adoptPrivacyPanels();

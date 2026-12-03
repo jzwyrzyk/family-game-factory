@@ -19,3 +19,20 @@ export function containDialogFocus(dialog: HTMLDialogElement, fallback: HTMLElem
   dialog.addEventListener('keydown', onKey);
   return () => dialog.removeEventListener('keydown', onKey);
 }
+
+/** Feature-owned work must be settled through the editor before a voluntary
+ * host navigation. Forced access revocation still closes the owning surface. */
+export function protectDialogWork(dialog:HTMLDialogElement, pending:()=>boolean, explain:()=>void) {
+  const lifetime=new AbortController();
+  const options={signal:lifetime.signal};
+  function beforeLeave(event:Event) {
+    if(!event.cancelable || !dialog.open || !pending())return;
+    event.preventDefault();
+    if(event.type==='beforeunload') (event as BeforeUnloadEvent).returnValue='';
+    else explain();
+  }
+  for(const type of ['factory-before-navigation','factory-profile-before-change','beforeunload']) {
+    window.addEventListener(type,beforeLeave,options);
+  }
+  dialog.addEventListener('close',()=>lifetime.abort(),{once:true});
+}

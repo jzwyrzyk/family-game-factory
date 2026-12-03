@@ -20,6 +20,8 @@ Hearing the assessed passage or text through Read with me is tagged as supported
 
 The interface uses question-first focus to avoid surprising a tablet user with a keyboard, reduced-motion behavior, visible, reflowing reading passages, touch-friendly controls, and clear assistance/continuation. All examples are local to the app and avoid provider latency.
 
+Unsubmitted creative writing is saved on this device in the current explorer's language attempt. **Practice → English → Continue my writing** opens the most recent unfinished piece within the explorer's current grade ceiling. It restores the original prompt and exact text, including spacing and paragraph breaks. The prior attempt stays in the bounded history, linked to the continuation. Typing, leaving, and reopening earn no completion or correctness credit. **Save my writing and keep playing** records one unscored exploration after a successful save. A rejected write keeps the text available to edit or copy. Leaving with unsaved changes requires an explicit choice. The limited family workshop offers the same continuation in Math and English.
+
 ## Instruction and adaptation
 
 Learning units form an explicit prerequisite graph. Grade is a **parent-selected ceiling**, never a diagnosis or an estimate derived from a game score. Earlier-grade foundations remain available and existing higher-grade history is retained if the grade scope is lowered. Optional exact skill focus competes with review, confidence work and prerequisite instruction, not replacing them.

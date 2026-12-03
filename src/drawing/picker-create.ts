@@ -28,8 +28,12 @@ export function createPickerArtwork(owner:string, current:()=>boolean):Promise<D
       resolve(allowed()?saved:null);
     },{once:true});
     const close=find('[data-close]');
-    close.onclick=()=>{if(!writing)dialog.close();};
-    dialog.oncancel=e=>{if(writing)e.preventDefault();};
+    const leave=()=>{
+      if(writing && !confirm('Leave while your picture is saving? Check My Art before adding it again.'))return;
+      dialog.close();
+    };
+    close.onclick=leave;
+    dialog.oncancel=e=>{e.preventDefault();leave();};
     find('[data-draw]').onclick=async()=>{
       try{
         const editor=await drawOnTablet(owner,item=>{if(alive())saved=item;},alive);
@@ -51,7 +55,8 @@ export function createPickerArtwork(owner:string, current:()=>boolean):Promise<D
         const file=input.files?.[0];
         if(!alive()||writing||!file)return;
         writing=true;
-        for(const control of dialog.querySelectorAll('button'))control.disabled=true;
+        status.textContent='Adding your picture…';
+        for(const control of dialog.querySelectorAll('button'))control.disabled=control!==close;
         try{
           saved=await saveDrawing(owner,file.name.replace(/\.[^.]+$/,'')||'My drawing',file,undefined,alive);
           // The exact original is durable even if optional cleanup cannot finish.

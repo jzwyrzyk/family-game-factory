@@ -264,6 +264,57 @@ async function childConcernJourney(page: Page) {
     assert.equal(await page.evaluate(key => localStorage.getItem(key), CREATION_KEY), savedCreations);
     assert.deepEqual(await page.evaluate(async id => Array.from(new Uint8Array(await ((await (window as any).FG.drawings.load(id)) as Blob).arrayBuffer())), originalArt.id), originalArt.bytes, 'delayed handoff preserves the exact original artwork bytes');
   } finally {await page.evaluate(() => (window as any).__restoreConcernFlush?.());}
+
+  // Fail the real notebook write before safe exit. Recovering device storage
+  // must make the next explicit adult handoff retry that save, rather than
+  // awaiting the already rejected exit forever or bypassing unsaved work.
+  await page.locator('#parentReturnToPlay').click();
+  await page.locator('#studioContinuePlaying').click();
+  const notebookKey = 'family-game-factory-studio-v1';
+  const durableNotebook = await page.evaluate(key => localStorage.getItem(key), notebookKey);
+  await page.evaluate(key => {
+    const testWindow = window as any, original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(name, value) {
+      if (this === localStorage && name === key) throw new DOMException('Synthetic concern save failure', 'QuotaExceededError');
+      return original.call(this, name, value);
+    };
+    testWindow.__restoreConcernStorage = () => {Storage.prototype.setItem = original; delete testWindow.__restoreConcernStorage;};
+  }, notebookKey);
+  const recoveredDraft = draft + ' Keep my words even when this device cannot save.';
+  try {
+    await page.locator('#studioPrompt').fill(recoveredDraft);
+    await page.locator('#studioDraftStatus').filter({hasText: 'Could not save'}).waitFor();
+    await page.locator('#studioNavMenu').click(); await page.locator('#studioMenuConcern').click();
+    await page.locator('#jemsConcernHelp[open]').waitFor();
+    await page.locator('#jemsConcernHelp [role="status"]').filter({hasText: 'Some work may still need saving'}).waitFor();
+    assert.equal(await page.locator('#page-parent').isVisible(), false, 'failed safe exit does not bypass the save guard');
+    assert.equal(await page.locator('#studioPrompt').inputValue(), recoveredDraft, 'a failed safe exit retains the exact unsaved words');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), notebookKey), durableNotebook, 'a refused notebook write preserves the prior durable bytes');
+    await screenshot(page, 'child-concern-save-failed');
+    await page.evaluate(() => {
+      const testWindow = window as any;
+      testWindow.__restoreConcernStorage(); testWindow.__concernParentEntries = 0;
+      testWindow.__concernCountParentPage = (event: Event) => {if ((event as CustomEvent).detail === 'parent') testWindow.__concernParentEntries++;};
+      window.addEventListener('factory-page', testWindow.__concernCountParentPage);
+      testWindow.__removeConcernCounter = () => {window.removeEventListener('factory-page', testWindow.__concernCountParentPage); delete testWindow.__concernCountParentPage; delete testWindow.__removeConcernCounter;};
+    });
+    await page.locator('#jemsConcernParent').click();
+    await page.waitForFunction(() => Boolean(document.getElementById('parentAccessGate')?.getClientRects().length) ||
+      [...document.querySelectorAll('#jemsConcernHelp [role="status"]')].some(status => status.textContent?.includes('Your grown-up can help here.')));
+    assert.equal(await page.locator('#parentAccessGate').isVisible(), true, 'For parents retries a failed safe exit after storage recovers');
+    await page.locator('#jemsConcernHelp').waitFor({state: 'hidden'});
+    assert.equal(await page.locator('#familyControls').isVisible(), false, 'recovered handoff retains the adult gate');
+    assert.equal(await page.evaluate(() => (window as any).__concernParentEntries), 1, 'one explicit recovered handoff opens parent entry exactly once');
+    await page.locator('#parentLocalContinue').click();
+    await page.locator('#parentSection-help').waitFor({state: 'visible'});
+    assert.equal(await section(page, 'help').getAttribute('aria-current'), 'page');
+    assert.equal(await page.evaluate(text => (window as any).FG.studio.exportNotebook().sessions.some((item: any) => item.draft === text), recoveredDraft), true, 'the retry durably saves the exact new draft');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), CREATION_KEY), savedCreations, 'save recovery preserves existing scenes');
+    assert.deepEqual(await page.evaluate(async id => Array.from(new Uint8Array(await ((await (window as any).FG.drawings.load(id)) as Blob).arrayBuffer())), originalArt.id), originalArt.bytes, 'save recovery preserves the exact original artwork bytes');
+    await page.locator('#parentReturnToPlay').click();
+    await page.locator('#studioContinuePlaying').click();
+    assert.equal(await page.locator('#studioPrompt').inputValue(), recoveredDraft, 'the recovered words reopen after leaving parent Help');
+  } finally {await page.evaluate(() => {(window as any).__restoreConcernStorage?.(); (window as any).__removeConcernCounter?.();});}
 }
 
 async function localJourney(browser: Browser, base: string, name: string, viewport: {width: number; height: number}) {
@@ -334,7 +385,7 @@ async function localJourney(browser: Browser, base: string, name: string, viewpo
     if (name === 'desktop') await childConcernJourney(page);
     assert.equal(observed.posts.length, 0, 'local navigation never implicitly submits a server request');
     assert.deepEqual(observed.errors, []); assert.deepEqual(observed.paid, []);
-    results.push({journey: 'local-' + name, status: 'passed', details: 'explicit local gate, five task groups plus About, canonical mission and approved illustration, report preservation and sibling scope, fit, touch, focus, reduced motion and return relock' + (name === 'desktop' ? '; child safe exit, adult-help gate, delayed real-save completion and exact draft/scenes/original artwork preservation' : '')});
+    results.push({journey: 'local-' + name, status: 'passed', details: 'explicit local gate, five task groups plus About, canonical mission and approved illustration, report preservation and sibling scope, fit, touch, focus, reduced motion and return relock' + (name === 'desktop' ? '; child safe exit, adult-help gate, delayed real-save completion, failed-save retry after storage recovery and exact draft/scenes/original artwork preservation' : '')});
   } catch (error) {
     await screenshot(page, 'failure-local-' + name).catch(() => {});
     results.push({journey: 'local-' + name, status: 'failed', details: String(error)});
@@ -482,6 +533,49 @@ async function standaloneWorkshopJourney(browser: Browser) {
   }
 }
 
+async function familyExitRecovery(browser: Browser) {
+  const fixture=await parentFamilyFixture();
+  const context=await browser.newContext({ignoreHTTPSErrors:true});
+  try {
+    await fixture.connect(context);
+    const p=await context.newPage();
+    const failedDocument=await context.request.get(fixture.local+'/page-that-does-not-exist',{headers:{Accept:'text/html'}});
+    const originalStatus=await context.request.get(fixture.local+'/page-that-does-not-exist',{headers:{Accept:'application/json'}});
+    assert.ok(originalStatus.status()>=400);assert.equal(failedDocument.status(),originalStatus.status());
+    assert.match(await failedDocument.text(),/Get help with access/);
+    const failedApi=await context.request.get(fixture.local+'/entry/no-such-api',{headers:{Accept:'text/html'}});
+    assert.match(failedApi.headers()['content-type'],/application\/json/);
+    await p.route('**/entry/status',route=>route.abort('failed'));
+    await p.goto(fixture.local+'/login');
+    await p.getByRole('button',{name:'Check this device again'}).waitFor();
+    assert.equal(await p.getByRole('link',{name:'Account recovery'}).isVisible(),true);
+    await p.unroute('**/entry/status');
+    await p.getByRole('button',{name:'Check this device again'}).click();
+    await p.waitForURL('**/acknowledge');
+    await p.getByLabel('Parent passphrase').fill(parent);
+    for(const box of await p.getByRole('checkbox').all())await box.check();
+    await p.getByRole('button',{name:'Enter Jems',exact:true}).click();
+    await p.waitForURL('**/play/');
+    await p.route('**/entry/end',route=>route.abort('failed'));
+    await p.getByRole('button',{name:'End play',exact:true}).click();
+    const dialog=p.getByRole('dialog',{name:'Play is closed here'});
+    await dialog.getByRole('status').filter({hasText:'Online sign-out is unconfirmed'}).waitFor();
+    assert.equal(await p.locator('#endFamilyPlay').isVisible(),false);
+    await p.keyboard.press('Escape');
+    assert.equal(await dialog.isVisible(),true);
+    await p.reload();
+    await p.waitForURL('**/acknowledge');
+    assert.equal(await p.locator('#ack').isVisible(),false);
+    await p.unroute('**/entry/end');
+    const endReceipt=p.waitForResponse(response=>response.url()===fixture.local+'/entry/end'&&response.status()===200);
+    await p.getByRole('button',{name:'Check sign-out'}).click();
+    await endReceipt;
+    const check=await context.request.get(fixture.local+'/entry/check');
+    assert.ok(check.status()>=400);
+    results.push({journey:'family-exit-recovery',status:'passed'});
+  } finally {await context.close();await fixture.close();}
+}
+
 async function familyJourney(browser: Browser) {
   const fixture = await parentFamilyFixture();
   let context: BrowserContext | undefined, page: Page | undefined;
@@ -607,6 +701,7 @@ async function familyJourney(browser: Browser) {
     try {
       await p.locator('#parentRequestSubmit').click();
       await p.locator('#parentRequestStatus').filter({hasText: /could not be completed/}).waitFor();
+      assert.equal(await p.evaluate(()=>sessionStorage.getItem('jems-parent-request-reference')),observed.posts.at(-1)!.body.operationId,'only the exact opaque identifier survives an uncertain response');
       const sent = observed.posts.length;
       await p.locator('#parentRequestAnother').click();
       await p.locator('#parentRequestStatus').filter({hasText: 'You can write a new request.'}).waitFor();
@@ -614,6 +709,7 @@ async function familyJourney(browser: Browser) {
       assert.equal(await p.locator('#parentRequestHistory [data-request-id]').count(), 3, 'uncertain accepted request is reconciled into history');
       assert.equal(await p.locator('#parentRequestMessage').isDisabled(), false);
       assert.equal(await p.locator('#parentRequestMessage').inputValue(), '');
+      assert.equal(await p.evaluate(()=>sessionStorage.getItem('jems-parent-request-reference')),null,'authenticated request history reconciles the pending reference');
       await p.locator('#parentRequestMessage').fill('Synthetic fresh draft, intentionally not sent.');
     } finally {await p.unroute('**/entry/requests');}
 
@@ -652,6 +748,16 @@ async function familyJourney(browser: Browser) {
         await screenshot(p, `family-${name}-${key}`);
       }
     }
+
+    // Close the real local proof even when the protected remote request fails.
+    await p.route('**/entry/parent-lock',route=>route.fulfill({status:503,contentType:'application/json',body:'{"errorCode":"SERVICE_UNAVAILABLE"}'}));
+    try {
+      await p.locator('#parentReturnToPlay').click();
+      await p.locator('#page-parent').waitFor({state:'hidden'});
+      await p.getByRole('status').filter({hasText:'Parent controls closed here. Reconnect to confirm the online lock.'}).first().waitFor();
+      await enterFromPlay(p);
+      assert.equal(await p.locator('#familyControls').isVisible(),false);
+    } finally {await p.unroute('**/entry/parent-lock');}
 
     // The direct pre-play page uses the same built shell and still requires its
     // own explicit parent unlock. It does not fabricate local learning records.
@@ -771,6 +877,8 @@ async function main() {
     }
     try {await standaloneWorkshopJourney(browser);}
     catch (error) {failures.push(error); console.error('FAIL parent center standalone-workshop', error);}
+    try {await familyExitRecovery(browser);}
+    catch (error) {failures.push(error);console.error('FAIL family exit recovery',error);}
     try {await familyJourney(browser);}
     catch (error) {failures.push(error); console.error('FAIL parent center verified-family', error);}
     if (failures.length) throw new AggregateError(failures, failures.length + ' independent Parent Center journeys failed.');

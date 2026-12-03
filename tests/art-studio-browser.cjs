@@ -54,7 +54,7 @@ async function archiveAndRestore(page,id){
  assert.equal(await page.locator('[data-art-id="'+id+'"]').count(),0,'Archive removes only the current-shelf card');
  assert.deepEqual(await retainedArt(page,id),{...before,archived:true},'Archive preserves exact original bytes, previews, movement versions, drafts and references');
  assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-workspace-v2')),workspace,'Archive does not rewrite retained game versions');
- await page.reload();await ready(page);await waitForWelcome(page);await page.locator('#studioArt').click();
+ await page.reload();await ready(page);await page.locator('#page-art-studio').waitFor({state:'visible'});
  assert.equal(await page.locator('[data-art-id="'+id+'"]').count(),0,'an archived picture stays archived after reload');
  await page.locator('.art-library-more summary').click();await page.locator('#artShowArchive').click();await page.locator('.art-library-more summary').click();
  await page.locator('[data-art-id="'+id+'"]').click();await page.locator('.art-detail-tools summary').click();
@@ -210,7 +210,10 @@ async function noOverflow(page,label){assert.ok(await page.evaluate(()=>document
   await page.locator('#artSearch').fill('');
   await upload(page,'Mochi monster.png','character');await openArtMore(page);await page.getByLabel('Artwork collection',{exact:true}).selectOption('character');await page.getByRole('button',{name:'Save details',exact:true}).click();await page.waitForFunction(()=>document.getElementById('artStatus').textContent==='Artwork details saved.');
   await upload(page,'Moonflower.png','flower');await openArtMore(page);await page.getByLabel('Artwork collection',{exact:true}).selectOption('prop');await page.getByRole('button',{name:'Save details',exact:true}).click();await page.waitForFunction(()=>document.getElementById('artStatus').textContent==='Artwork details saved.');
-  await page.getByRole('button',{name:'Close artwork details'}).click();await noOverflow(page,'library desktop');await page.screenshot({path:path.join(output,'art-library-desktop.png'),fullPage:true});
+  const selectedBeforeClose=await page.locator('#artDetails').getAttribute('data-drawing-id');
+  await page.getByRole('button',{name:'Close artwork details'}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.artId),selectedBeforeClose);
+  await noOverflow(page,'library desktop');await page.screenshot({path:path.join(output,'art-library-desktop.png'),fullPage:true});
   await page.locator('[data-category="character"]').click();await page.waitForFunction(()=>document.getElementById('artGrid').getAttribute('aria-busy')!=='true');assert.equal(await page.locator('.art-card').count(),1);await page.locator('.art-card').click();
   await openAdvancedParts(page);assert.equal(await page.locator('[data-kind]').inputValue(),'character','the selected collection starts the appropriate editor');
   await page.locator('.drawing-lab [data-save]').click();await page.waitForFunction(()=>document.querySelector('.drawing-lab [data-history]')?.options.length>1&&!document.querySelector('.drawing-lab [data-history]')?.disabled);

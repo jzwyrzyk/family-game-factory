@@ -211,9 +211,12 @@ export function createPalsPage(options: PalsPageOptions) {
     }, 1600);
   });
 
-  const back = button('← My games', 'back', 'pals-button pals-quiet');
+  const back = button('← My Journey', 'back', 'pals-button pals-quiet');
   back.id = 'jemsPalsBack';
-  back.onclick = () => { void perform(() => options.onBack()); };
+  back.onclick = async () => {
+    try { await options.onBack(); }
+    catch (error) { localError = error instanceof Error ? error.message : 'Could not open My Journey. Try again.'; render(); }
+  };
   const heading = el('h1', '', 'My Pals');
   heading.id = 'jemsPalsTitle';
   const intro = el('p', 'pals-lead');
@@ -259,7 +262,7 @@ export function createPalsPage(options: PalsPageOptions) {
       if (!disposed && capturedEpoch === epoch && capturedOwner === state.owner) {
         localSaving = false;
         render();
-        restoreFocus(pendingFocus);
+        if (!element.hidden) restoreFocus(pendingFocus);
         pendingFocus = '';
       }
     }
@@ -312,7 +315,7 @@ export function createPalsPage(options: PalsPageOptions) {
     const isReady = ready(state), busy = localSaving || !!state.saving;
     element.setAttribute('aria-busy', String(state.loading || busy));
     element.dataset.owner = state.owner;
-    back.disabled = busy;
+
     const error = localError || state.error || '';
     message.textContent = error || (state.loading ? 'Opening your saved Pals…' : busy ? 'Saving…' : '');
     message.classList.toggle('is-error', !!error);

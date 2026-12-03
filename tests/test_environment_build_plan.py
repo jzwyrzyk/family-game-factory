@@ -132,6 +132,11 @@ class BuildPlanTests(unittest.TestCase):
             self.assertFalse(build_plan.plan(source=fixture, base=self.initial, kind="test",
                                              repo=self.repo, api=object())["previewRequired"])
             result = build_plan.plan(source=verifier, base=fixture, kind="test", repo=self.repo, api=object())
+        transport = self.commit("tests/environments/protected-browser.cjs", "shared protected browser transport")
+        with patch.object(build_plan.github, "inventory", return_value=self.inventory(verifier)):
+            moved = build_plan.plan(source=transport, base=verifier, kind="test", repo=self.repo, api=object())
+        self.assertTrue(moved["previewRequired"])
+        self.assertEqual(moved["reason"], "TEST_BROWSER_VERIFIER_CHANGED")
         self.assertTrue(result["previewRequired"])
         self.assertEqual(result["reason"], "TEST_BROWSER_VERIFIER_CHANGED")
         self.assertFalse(build_plan.plan(source=verifier, base=fixture, kind="dev", repo=self.repo)["previewRequired"])

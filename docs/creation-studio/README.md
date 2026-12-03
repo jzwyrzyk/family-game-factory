@@ -257,3 +257,9 @@ Use this world creates an independent project from the exact kept version inside
 [Creative Universe compatibility and local playback](../creative-universe/CONSOLIDATION.md)
 
 Shared host presentation now consumes the [central design-system foundations](../design-system/README.md). Existing feature controllers, ownership, saves, original artwork, assessment and rewards remain authoritative; the [migration inventory](../design-system/INVENTORY.md) distinguishes adopted components from pending template work.
+
+## Draft recovery when leaving a scene
+
+Each successful scene edit saves a draft. **My Games**, **My scenes** and **Back to my game** normally save a version before leaving. If that write fails, Creative Studio checks the current owner, base version and complete draft against the working scene. When they match, the child may leave and use **Resume my draft** on return. A missing or different draft keeps the scene open. The learning exit follows the same rule without crediting the interrupted activity. **Keep** still requires a saved version.
+
+Closing **Draw a path** or pressing Escape asks before discarding a changed path, name or speed. While a submit is in progress, the exit explains how to check the blocks before another attempt. The host checks that the path editor is open before a queued change starts.

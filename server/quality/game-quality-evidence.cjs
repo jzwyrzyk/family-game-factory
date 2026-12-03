@@ -11,7 +11,7 @@ function canonical(value){
 }
 function qualityArtifactHash(game){
  return sha(canonical({kind:game.kind,title:game.title,instructions:game.instructions,source:game.source,controls:game.controls,
-  assetsHash:assetPackHash(game.assets)||null,productionPlan:game.productionPlan||null,playthrough:game.playthrough||null}));
+  ...(game.artRoles?{artRoles:game.artRoles}:{}),assetsHash:assetPackHash(game.assets)||null,productionPlan:game.productionPlan||null,playthrough:game.playthrough||null}));
 }
 // A longer observation window changes only how long the isolated tester can
 // play. The game receives normal fixed ticks and the same ordinary controls.
@@ -52,6 +52,7 @@ function validateQualityEvidence(game,value){
  keys(e,['version','motion','artifactHash','sourceHash','codeHash','runtimeVersion','runtimeHash','captures','sessions']);
  if(!c||e.version!=='game-quality-evidence-v1'||e.motion!=='normal'||e.artifactHash!==qualityArtifactHash(game)||e.sourceHash!==sha(game.source)||e.sourceHash!==c.sourceHash||e.codeHash!==sha(c.code)||e.codeHash!==c.codeHash||e.runtimeVersion!==(c.runtimeVersion||'legacy-v1')||e.runtimeHash!==(c.runtimeHash||sha('legacy-v1'))||!HASH.test(e.artifactHash)||!HASH.test(e.sourceHash)||!HASH.test(e.codeHash)||!HASH.test(e.runtimeHash))throw Error('QUALITY_EVIDENCE_BINDING_MISMATCH');
  if(c.tests?.desktop!==true||c.tests.mobile!==true||c.tests.replay!==true||c.tests.isolation!==true||game.kind==='generated-module-v2'&&(c.tests.input!==true||c.tests.resources!==true||c.tests.pause!==true))throw Error('QUALITY_TECHNICAL_ATTESTATION_REQUIRED');
+ if(game.artRoles&&c.tests.artSlots!==true)throw Error('ART_SLOT_ATTESTATION_REQUIRED');
  if(!Array.isArray(e.captures)||e.captures.length<4||e.captures.length>8||!Array.isArray(e.sessions)||e.sessions.length!==2)throw Error('QUALITY_EVIDENCE_INCOMPLETE');
  const ids=new Set();let totalBytes=0;
  const captures=e.captures.map(value=>{

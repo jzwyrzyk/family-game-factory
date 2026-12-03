@@ -79,7 +79,7 @@ export class DevIapVerifier {
   requireDevPolicy(policy);
   this.keys=keys||createRemoteJWKSet(new URL('https://www.gstatic.com/iap/verify/public_key-jwk'));
  }
- async verify(rawAssertion:string|string[]|undefined,now=Date.now()):Promise<DevAdultIdentity>{
+ private async signedIdentity(rawAssertion:string|string[]|undefined,now:number):Promise<DevAdultIdentity>{
   if(typeof rawAssertion!=='string'||rawAssertion.length>16000||!/^[-A-Za-z0-9_]+\.[-A-Za-z0-9_]+\.[-A-Za-z0-9_]+$/.test(rawAssertion))throw Error('DEV_ADULT_ACCESS_REQUIRED');
   try{
    const {payload}=await jwtVerify(rawAssertion,this.keys,{issuer:'https://cloud.google.com/iap',audience:this.policy.iapAudience,
@@ -87,11 +87,21 @@ export class DevIapVerifier {
    if(typeof payload.sub!=='string'||typeof payload.email!=='string'||payload.aud!==this.policy.iapAudience||
     !Number.isSafeInteger(payload.iat)||!Number.isSafeInteger(payload.exp)||payload.exp!<=payload.iat!||payload.exp!-payload.iat!>660||payload.gcip!==undefined)
     throw Error();
-   const subjectHash=identityHash(payload.sub,payload.email);
-   if(!this.policy.adultIdentityHashes.includes(subjectHash))throw Error();
-   const identity=Object.freeze({subjectHash,expiresAt:payload.exp!*1000});identities.add(identity);return identity;
+   return Object.freeze({subjectHash:identityHash(payload.sub,payload.email),expiresAt:payload.exp!*1000});
   }catch{throw Error('DEV_ADULT_ACCESS_REQUIRED');}
  }
+ async verify(rawAssertion:string|string[]|undefined,now=Date.now()):Promise<DevAdultIdentity>{
+  const identity=await this.signedIdentity(rawAssertion,now);
+  if(!this.policy.adultIdentityHashes.includes(identity.subjectHash))throw Error('DEV_ADULT_ACCESS_REQUIRED');
+  identities.add(identity);return identity;
+ }
+ /** Static DEV site only. A machine receives no adult identity or gateway grant. */
+ async verifyStatic(rawAssertion:string|string[]|undefined,reader:{subject:string;email:string},now=Date.now()):Promise<void>{
+  const identity=await this.signedIdentity(rawAssertion,now);
+  if(!this.policy.adultIdentityHashes.includes(identity.subjectHash)&&identity.subjectHash!==identityHash(reader.subject,reader.email))
+   throw Error('DEV_STATIC_ACCESS_REQUIRED');
+ }
+
 }
 export function runWithDevAccess<T>(policy:DevAccessPolicy,identity:DevAdultIdentity,callback:()=>T):T{
  requireDevPolicy(policy);

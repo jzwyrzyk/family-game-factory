@@ -1,3 +1,4 @@
+import {documentRecovery} from './pages';
 import {continuityHttp,storageConsent} from './continuity';
 import {ArtworkCopies,artworkHttp,exportArtworkPage} from './artwork-copies';
 import type {NativeArtworkVerifier} from './native-art';
@@ -10,7 +11,7 @@ import {cookieValue} from '../trusted-devices';
 import {acknowledge,renewParticipation,exact,internalCookies,metadataParent,metadataSession,parentDevices,logout,redeem,requirePlay} from './access';
 import {activeFamily,verifiedGuardian,needsNoticeRenewal,betaNotice,familyOrigin,participationNotice,uuid,type Capabilities} from './model';
 import {exportGuardian,authorizeFamilyExport,unlockFamilyExport,exportReceiptPage,exportStorageMetadataPage,exportWorkspace} from './portability';
-import {previewAdmission,type PreviewRouting} from './preview';
+import {previewAdmission,claimFamilyArtPreview,type PreviewRouting} from './preview';
 import {BetaAdministration,verifyAdministrator} from './admin';
 import type {FamilyDirectory} from './store';
 import {createParentRequest,parentRequests,parentAccount,renameParentDevice,unlockParentRequests,lockBetaParent} from './requests';
@@ -182,15 +183,19 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
      activeFamily(f,p);if(['/v1/sessions/enroll','/v1/devices/invite'].includes(path)&&!p.invitations)throw Error('INVITATIONS_PAUSED');});
    }else{
     const access=await requirePlay(d,id,raw,key,'check'),preview=path.match(/^\/v1\/revisions\/([\w-]+)\/preview$/);
+    const claim=path.match(/^\/v1\/revisions\/([\w-]+)\/art-claim$/);
+    if(claim){if(req.method!=='POST'||!options.preview)throw Error('FORBIDDEN');
+     json(res,200,await claimFamilyArtPreview(d,options.preview,access.session,raw,claim[1],req.headers['x-jems-learner'],await read(req)));return;}
     if(preview){if(req.method!=='GET'||!options.preview)throw Error('FORBIDDEN');
-     json(res,200,await previewAdmission(d,options.preview,access.session,raw,preview[1]));return;}
+     json(res,200,await previewAdmission(d,options.preview,access.session,raw,preview[1],req.headers['x-jems-learner']));return;}
    }
    req.headers.cookie=internalCookies(raw);
    const creative=req.method==='POST'&&(/^(?:\/v1\/jobs(?:\/[^/]+\/retry)?|\/v1\/revisions(?:\/[^/]+\/(?:fork))?|\/v1\/coach(?:\/audio)?)$/.test(path));
-   if(creative){
+   const identifiedArtAccess=!creative&&!!req.headers['x-jems-learner']&&/^\/v1\/(?:jobs|job-requests|creations|revisions)(?:\/|$)/.test(path);
+   if(creative||identifiedArtAccess){
     const access=await requirePlay(d,id,raw,key,'check'),profileId=req.headers['x-jems-learner'],token=req.headers['x-jems-parent-guidance'];
     if(typeof profileId!=='string'||!access.profiles.includes(profileId)||token!==undefined&&typeof token!=='string')throw Error('LEARNER_REQUIRED');
-    await withLearnerRequest({session:access.session,profileId,token,scope:path==='/v1/coach'?'conversation':path==='/v1/coach/audio'?'remoteSpeech':'generation'},async()=>{await (await options.runtime(id))(req,res);});
+    await withLearnerRequest({identityOnly:identifiedArtAccess,session:access.session,profileId,token,scope:path==='/v1/coach'?'conversation':path==='/v1/coach/audio'?'remoteSpeech':'generation'},async()=>{await (await options.runtime(id))(req,res);});
    }else await (await options.runtime(id))(req,res);
   }catch(e){
    if(res.headersSent){res.end();return;}
@@ -200,6 +205,11 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
     ['PLAY_REQUIRED','UNAUTHENTICATED'].includes(reason)?401:['COMMAND_CANCELLED','COMMAND_VERSION_CONFLICT','COMMAND_ID_REUSED','ARTWORK_OPERATION_REUSED','ARTWORK_IMMUTABLE_CONFLICT','ARTWORK_OBJECT_PENDING','ARTWORK_BASE_UNAVAILABLE','ARTWORK_DRAFT_REMOVED','ARTWORK_OPERATION_EXPIRED','ARTWORK_BRANCH_LIMIT','PROFILE_VERSION_CONFLICT','STORAGE_CONFLICT','STORAGE_OPERATION_REUSED','STORAGE_CONSENT_CHANGED','TEST_RESET_CONFLICT','TEST_RESET_BUSY','REQUEST_OPERATION_REUSED','REQUEST_VERSION_CONFLICT'].includes(reason)?409:['RATE_LIMIT','PARENT_LOCKED','REQUEST_LIMIT','ARTWORK_VALIDATOR_BUSY','ARTWORK_RATE_LIMIT','ARTWORK_VALIDATION_RATE_LIMIT','ARTWORK_VALIDATION_BUSY'].includes(reason)?429:
     /^(FORBIDDEN|ADMIN_REQUIRED|INVALID_(PARENT_ACCESS|INVITATION)|.*_REQUIRED|FAMILY_ACCESS_PAUSED|INVITATIONS_PAUSED|INVALID_LIFECYCLE|DELETION_PENDING|CONTINUITY_DISABLED|CONTINUITY_DENIED|STORAGE_DOMAIN_DENIED|ARTWORK_COPIES_DISABLED|ARTWORK_ERASED|STORAGE_SCOPE_DENIED|ARTWORK_SOURCE_REJECTED|ARTWORK_SOURCE_MISMATCH)$/.test(reason)?403:
     /^(INVALID_|STORAGE_(?:CURSOR|PAGE|RECORD|OPERATION)_|BETA_CAPACITY|RECEIPT_REUSED|REQUEST_PENDING)/.test(reason)?400:503;
+   const path=req.url?.split('?')[0]??'';
+   if(req.method==='GET'&&req.headers.accept?.includes('text/html')&&!/^\/(?:v1|entry|health)(?:\/|$)/.test(path)&&!path.startsWith('/manage/')&&!/\.[a-z0-9]+$/i.test(path)){
+    res.writeHead(status,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});
+    res.end(documentRecovery());return;
+   }
    json(res,status,{errorCode:status===503?'SERVICE_UNAVAILABLE':reason});
   }
  };

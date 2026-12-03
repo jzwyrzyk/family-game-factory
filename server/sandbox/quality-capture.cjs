@@ -3,6 +3,9 @@
 // a verdict. The separate reviewer receives actual pixels and action receipts.
 const {createHash}=require('node:crypto');
 const {renderGeneratedV2}=require('./preview-v2.cjs');
+const {observeSlots}=require('./art-slots.cjs');
+// Owned by the capture controller. Never attached to diagnostics or sent to the model.
+const roleObservations=new WeakMap();
 const {touchGesture}=require('./playtest-v2.cjs');
 const {qualityArtifactHash,validateQualityEvidence,captureLimits,captureHorizon,usesPremiumCapture}=require('../quality/game-quality-evidence.cjs');
 const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -38,6 +41,11 @@ async function read(frame,diagnostics){
  if(diagnostics){diagnostics.lastTick=raw.tick;diagnostics.lastState=['idle','loading','playing','won','lost','error'].includes(raw.state)?raw.state:'unknown';diagnostics.paused=raw.paused==='true';diagnostics.reads++;}
  if(raw.state==='error'||!Number.isFinite(raw.tick))throw Error('QUALITY_CAPTURE_RUNTIME_FAILED');
  let commands;try{commands=JSON.parse(raw.snapshot);}catch{throw Error('QUALITY_CAPTURE_RUNTIME_FAILED');}
+ const slots=roleObservations.get(frame);
+ if(slots&&slots.seen.size<slots.roles.length&&raw.tick!==slots.lastTick&&
+    slots.roles.some(role=>!slots.seen.has(role)&&commands.some(c=>c.type==='image'&&c.assetId==='slot_'+role))){
+  slots.lastTick=raw.tick;await observeSlots(frame.locator('#game'),slots.roles,slots.seen);
+ }
  return {...raw,sceneHash:digest(JSON.stringify(commands.filter(c=>c.type!=='text')))};
 }
 async function waitTicks(page,frame,target,diagnostics){
@@ -110,6 +118,8 @@ async function captureSession(browser,game,device){
   // follow a replacement frame; neither is appropriate for bound evidence.
   const iframe=await page.locator('iframe').elementHandle(),frame=await iframe.contentFrame();
   if(!frame)throw Error('QUALITY_CAPTURE_FRAME_MISSING');
+  const slots=game.artRoles?{roles:game.artRoles,seen:new Set(),lastTick:-1}:undefined;
+  if(slots)roleObservations.set(frame,slots);
   await page.bringToFront();
   await frame.getByRole('button',{name:'Play!',exact:true}).click();
   await frame.locator('#game[data-snapshot]').waitFor();
@@ -138,6 +148,7 @@ async function captureSession(browser,game,device){
   captures.push(await capture(page,frame,device,final.state==='playing'?'progress':'outcome',captures.length,diagnostics));
   // Independent technical acceptance is required for this exact compiled game.
   // Also check fresh ordinary pause/replay here; no generated callback is trusted.
+  if(slots&&slots.seen.size!==slots.roles.length)throw Error('ART_SLOT_NOT_VISIBLE');
   diagnostics.phase='replay';await frame.getByRole('button',{name:'Play again',exact:true}).click();
   await frame.locator('#game[data-snapshot]').waitFor();
   const replay=await read(frame,diagnostics);if(replay.initial!==first.initial||replay.state!=='playing')throw Error('QUALITY_REPLAY_FAILED');
@@ -157,7 +168,7 @@ async function captureSession(browser,game,device){
   return {captures,session:{device,inputs:final.inputs,visibleChanges:actionTrace.filter(t=>t.action.type!=='wait'&&t.beforeHash!==t.afterHash).length,
    simulatedTicks:final.tick,outcome:final.state,replay:true,pause:true,touch,consoleErrors:0,actionTrace}};
  }catch(error){
-  const safeCodes=new Set(['QUALITY_CAPTURE_RUNTIME_FAILED','QUALITY_CAPTURE_STALLED','QUALITY_CAPTURE_FRAME_MISSING','QUALITY_CAPTURE_FRAME_DETACHED','QUALITY_CAPTURE_CANVAS_MISSING','QUALITY_CAPTURE_CONTROL_INACCESSIBLE','QUALITY_CAPTURE_LAYOUT_TOO_TALL','QUALITY_CAPTURE_IMAGE_LIMIT','QUALITY_INITIAL_STATE_INVALID','QUALITY_REPLAY_FAILED','QUALITY_PAUSE_FAILED','QUALITY_CAPTURE_ISOLATION_FAILED','QUALITY_PLAYTHROUGH_INVALID','QUALITY_PLAYTHROUGH_CONTROL_MISSING']);
+  const safeCodes=new Set(['ART_SLOT_NOT_VISIBLE','QUALITY_CAPTURE_RUNTIME_FAILED','QUALITY_CAPTURE_STALLED','QUALITY_CAPTURE_FRAME_MISSING','QUALITY_CAPTURE_FRAME_DETACHED','QUALITY_CAPTURE_CANVAS_MISSING','QUALITY_CAPTURE_CONTROL_INACCESSIBLE','QUALITY_CAPTURE_LAYOUT_TOO_TALL','QUALITY_CAPTURE_IMAGE_LIMIT','QUALITY_INITIAL_STATE_INVALID','QUALITY_REPLAY_FAILED','QUALITY_PAUSE_FAILED','QUALITY_CAPTURE_ISOLATION_FAILED','QUALITY_PLAYTHROUGH_INVALID','QUALITY_PLAYTHROUGH_CONTROL_MISSING']);
   const failure=Error(safeCodes.has(error?.message)?error.message:'QUALITY_CAPTURE_BROWSER_FAILED');
   // Counts and trusted phase/state only. Never log child source, console text,
   // exception messages, URLs, artwork bytes or generated drawing commands.
@@ -169,6 +180,7 @@ async function collectQualityEvidence(browser,game){
  const captures=[],sessions=[];
  for(const device of ['desktop','tablet']){const result=await captureSession(browser,game,device);captures.push(...result.captures);sessions.push(result.session);}
  const c=game.compiled;
+ if(game.artRoles)c.tests.artSlots=true;
  return validateQualityEvidence(game,{version:'game-quality-evidence-v1',motion:'normal',artifactHash:qualityArtifactHash(game),
   sourceHash:c.sourceHash,codeHash:c.codeHash,runtimeVersion:c.runtimeVersion,runtimeHash:c.runtimeHash,captures,sessions});
 }

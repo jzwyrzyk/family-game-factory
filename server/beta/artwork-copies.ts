@@ -7,13 +7,14 @@ import {activeFamily,uuid,type Family} from './model';
 import {exact,metadataSession,metadataParent,metadataPlay} from './access';
 import {artworkStorageGrant} from './continuity';
 import {ARTWORK_RATE_LIMITS,consumeArtworkRequest,reserveArtworkValidation,releaseArtworkValidation} from './artwork-budget';
-import {admitArtwork,admitPictureArtwork,pictureProofKey,pictureRecipeFingerprint,ChromiumNativeArtworkVerifier,type NativeArtworkVerifier} from './native-art';
+import {admitArtwork,admitPictureArtwork,pictureProofKey,pictureRecipeFingerprint,BrowserNativeArtworkVerifier,type NativeArtworkVerifier} from './native-art';
 import {ARTWORK_COPY_LIMITS as LIMIT,artworkCanonical,artworkImageIdentity,artworkHash,artworkObjects,validateArtworkManifest,
   type ArtworkObject,type ArtworkManifest,type ArtworkCopyReceipt,type ArtworkCopyStatus,type ArtworkSketchTombstone} from '../../src/family-beta/artwork-contract';
 
 type PictureAdmission=Awaited<ReturnType<typeof admitPictureArtwork>>;
 type Admission=Awaited<ReturnType<typeof admitArtwork>>|PictureAdmission;
-interface ValidationAttempt {attempts:number;failed?:string}
+const artworkReplayVersion = 2;
+interface ValidationAttempt {attempts:number;failed?:string;failedWith?:number}
 export interface ArtworkStoredObject extends ArtworkObject {schema:'jems.artwork-object.v1';operation:string;published:boolean;admission:Admission|null;verifiedAt:number|null;validation?:ValidationAttempt&{token?:string;expiresAt?:number;pictureKey?:string};pictureProofs?:Record<string,PictureAdmission>;pictureAttempts?:Record<string,ValidationAttempt>}
 export interface ArtworkStoredSnapshot {manifest:ArtworkManifest;receipt:ArtworkCopyReceipt;base:string|null}
 interface Operation {schema:'jems.artwork-operation.v1';id:string;profile:string;device:string;epoch:string;erasureVersion:number;fingerprint:string;base:string|null;manifest:ArtworkManifest;newObjects:string[];reservedBytes:number;createdAt:number;expiresAt:number;state:'pending'|'committed'|'expired';receipt?:ArtworkCopyReceipt}
@@ -64,7 +65,7 @@ async function assertNotErased(d:FamilyDirectory,tx:Documents,id:string){if(awai
 async function assertNotQuarantined(d:FamilyDirectory,tx:Documents,id:string){if(await tx.get(d.path(id)+'/metadata/artwork-restore-quarantine'))throw Error('ARTWORK_RESTORE_QUARANTINED');}
 
 export class ArtworkCopies {
-  constructor(readonly directory:FamilyDirectory,private key:string,private verifier:NativeArtworkVerifier=new ChromiumNativeArtworkVerifier()){}
+  constructor(readonly directory:FamilyDirectory,private key:string,private verifier:NativeArtworkVerifier=new BrowserNativeArtworkVerifier()){}
   private async authorize(tx:Documents,id:string,profile:string,raw:string|undefined,epoch?:string,mode:'play'|'parent'|'session'='play',now=Date.now()){
     const d=this.directory,f=await d.family(tx,id);activeFamily(f,await d.policy(tx));
     if(f.request?.kind==='deletion')throw Error('DELETION_PENDING');
@@ -148,12 +149,12 @@ export class ArtworkCopies {
       const parent=image?await tx.get<ArtworkStoredObject>(context.p.object(image.sourceSha256!)):null;
       if(image&&(!parent?.admission||parent.sha256!==image.sourceSha256||!parent.published&&parent.operation!==operation))throw Error('ARTWORK_TRANSFORM_SOURCE_UNAVAILABLE');
       const attempt=pictureKey?object.pictureAttempts?.[pictureKey]:object.validation;
-      if(attempt?.failed)throw Error(attempt.failed);
+      if(attempt?.failed && attempt.failedWith===artworkReplayVersion)throw Error(attempt.failed);
       if(object.validation?.token&&(object.validation.expiresAt??0)>Date.now())throw Error('ARTWORK_VALIDATION_BUSY');
       if((attempt?.attempts??0)>=ARTWORK_RATE_LIMITS.attemptsPerObject)throw Error('ARTWORK_VALIDATION_ATTEMPTS_REQUIRED');
       if(pictureKey&&new Set([...Object.keys(object.pictureProofs??{}),...Object.keys(object.pictureAttempts??{}),pictureKey]).size>LIMIT.pictureProofsPerObject)throw Error('ARTWORK_PICTURE_CAPACITY_REQUIRED');
       const lease=await reserveArtworkValidation(d,tx,id,context.auth.session.deviceId!,profile,sha256),counter={attempts:(attempt?.attempts??0)+1};
-      const leaseMetadata={token:lease.token,expiresAt:lease.expiresAt},validation=pictureKey?{attempts:object.validation?.attempts??0,...(object.validation?.failed?{failed:object.validation.failed}:{}),pictureKey,...leaseMetadata}:{...counter,...leaseMetadata};
+      const leaseMetadata={token:lease.token,expiresAt:lease.expiresAt},validation=pictureKey?{attempts:object.validation?.attempts??0,...(object.validation?.failed?{failed:object.validation.failed}:{}),...(object.validation?.failedWith?{failedWith:object.validation.failedWith}:{}),pictureKey,...leaseMetadata}:{...counter,...leaseMetadata};
       tx.set(context.p.object(sha256),{...object,validation,...(pictureKey?{pictureAttempts:{...object.pictureAttempts,[pictureKey]:counter}}:{})});
       return {op:context.op,auth:context.auth,object,image,pictureKey,parent,lease};
     });
@@ -180,7 +181,7 @@ export class ArtworkCopies {
         if(await tx.get(artworkErasurePath(d.config.environment,id)))return;
         const p=paths(id,profile),object=await tx.get<ArtworkStoredObject>(p.object(sha256));await releaseArtworkValidation(d,tx,id,start.lease!.token);
         if(object&&object.validation?.token===start.lease!.token){
-          const code=error instanceof Error?error.message:'',failed=/^ARTWORK_SOURCE_(MISMATCH|REJECTED)$/.test(code)?{failed:code}:{};
+          const code=error instanceof Error?error.message:'',failed=/^ARTWORK_SOURCE_(MISMATCH|REJECTED)$/.test(code)?{failed:code,failedWith:artworkReplayVersion}:{};
           const {token:_token,expiresAt:_expires,pictureKey:_key,...validation}=object.validation;
           tx.set(p.object(sha256),{...object,validation:{...validation,...(!start.pictureKey?failed:{})},...(start.pictureKey?{pictureAttempts:{...object.pictureAttempts,[start.pictureKey]:{...object.pictureAttempts![start.pictureKey],...failed}}}:{})});
         }

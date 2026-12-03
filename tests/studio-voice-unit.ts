@@ -29,9 +29,11 @@ class FakeRecognition {
   stop(){if(!stalledStop)this.onend?.();}
   abort(){stops++;this.onend?.();}
 }
+const lifecycle=new EventTarget();
 const savedWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
 const savedUtterance=Object.getOwnPropertyDescriptor(globalThis,'SpeechSynthesisUtterance');
 (globalThis as any).window={
+  addEventListener:lifecycle.addEventListener.bind(lifecycle),
   SpeechRecognition:FakeRecognition,
   speechSynthesis:{
     getVoices:()=>[{name:'Samantha',voiceURI:'Samantha',lang:'en-US',localService:true}],
@@ -94,8 +96,13 @@ async function run(){
 
   await voice.listen();
   assert.equal(starts,4);
-  voice.cancel();
-  assert.ok(stops>=1,'stop revokes the active microphone');
+  voice.reply('Read this when you return.');
+  const beforeBackground=transcripts.length,interrupted=current();
+  lifecycle.dispatchEvent(new Event('pagehide'));
+  interrupted.onresult?.({results:[{isFinal:true,0:{transcript:'late words'}}]});interrupted.onend?.();
+  assert.equal(transcripts.length,beforeBackground,'background dictation cannot replace a draft');
+  assert.equal(hearReply.disabled,false,'an existing reply is available for an explicit read on return');
+  assert.ok(stops>=1,'backgrounding closes the active microphone');
   assert.equal(microphone.attrs['aria-pressed'],'false');
 
   allowed=false;
@@ -145,7 +152,14 @@ async function run(){
   // A browser may never complete its stop() event. The child must be able to
   // cancel the stuck transcription instead of being trapped by a disabled mic.
   (window as any).SpeechRecognition=FakeRecognition;
-  mode='available';stalledStop=true;
+  mode='available';
+  await voice.listen();
+  const beforeLong=transcripts.length;
+  current().onresult?.({results:[{isFinal:true,0:{transcript:'a'.repeat(2001)}}]});
+  current().onend?.();
+  assert.equal(transcripts.length,beforeLong,'long dictation never inserts a silently truncated thought');
+  assert.match(status.textContent,/shorter part/);
+  stalledStop=true;
   await voice.listen();
   current().onresult?.({results:[{isFinal:true,0:{transcript:'Unfinished private words'}}]});
   await voice.listen();

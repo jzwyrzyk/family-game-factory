@@ -4,11 +4,24 @@ import {familyFetch} from '../builder/session';
 import {openPreviewFrame} from '../builder/open-preview';
 import {freshDesign,validateCoachReply,type CoachContext} from '../studio/design';
 import {installStudioPrivateSpeech} from '../studio/private-speech';
+import {isEarlyGrade} from '../learning/grades';
+import {hasParentGuidance} from './guidance';
 
 interface Notebook {draft:string;conversation:CoachContext['conversation'];turn?:{requestId:string;context:CoachContext};submission?:BuildSubmission;job?:JobView;revision?:string}
-export async function open(root:HTMLElement){
- const config=validateBuilderConfig(await (await fetch('/play/factory-config.json',{cache:'no-store'})).json());
- const profile=String((window as any).FG.store.current().id),caps=JSON.parse(document.documentElement.dataset.capabilities!);
+export async function open(root:HTMLElement,home:()=>void){
+ const current=()=>(window as any).FG.store.current();
+ const profile=String(current().id),caps=JSON.parse(document.documentElement.dataset.capabilities!);
+ const admitted=()=>String(current().id)===profile&&(!isEarlyGrade(current().grade)||hasParentGuidance(profile));
+ function handoff(){
+  const title=document.createElement('h2'),message=document.createElement('p'),back=document.createElement('button');
+  title.textContent='Make a game with a grown-up';
+  message.textContent='Ask your grown-up to check Make together in the full family workshop.';
+  back.type='button';back.textContent='Back to activities';back.onclick=home;
+  root.replaceChildren(title,message,back);title.tabIndex=-1;title.focus();
+ }
+ if(!admitted()){handoff();return;}
+ const config=validateBuilderConfig(await (await fetch('/play/factory-config.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})).json());
+ if(!admitted()){handoff();return;}
  const namespace='jems-beta-remote-v1:'+profile;
  const read=():Notebook=>JSON.parse(localStorage.getItem(namespace)??'{"draft":"","conversation":[]}');
  const write=(edit:(n:Notebook)=>void)=>{const n=read();edit(n);localStorage.setItem(namespace,JSON.stringify(n));};
@@ -21,7 +34,7 @@ export async function open(root:HTMLElement){
  render();
  function action(title:string,fn:()=>Promise<void>){
   const btn=add('button',title);btn.onclick=async()=>{btn.disabled=true;try{
-   await navigator.locks.request(namespace,{ifAvailable:true},async lock=>{if(!lock)throw Error('This workshop is busy in another tab.');await fn();});
+   await navigator.locks.request(namespace,{ifAvailable:true},async lock=>{if(!active||!admitted())return;if(!lock)throw Error('This workshop is busy in another tab.');await fn();});
   }catch(error){if(active)status.textContent=error instanceof Error?error.message:'This activity is currently unavailable.';}finally{btn.disabled=false;}};
  }
  const client=new BuilderClient(config,(job,id)=>{if(!active)return;write(n=>{n.job=job;if(id===n.submission?.clientRequestId)delete n.submission;if(job.revisionId)n.revision=job.revisionId;});status.textContent='Game build · '+job.status;});
@@ -65,12 +78,15 @@ export async function open(root:HTMLElement){
   });
  }
  const microphone=add('button','Speak');microphone.hidden=true;
- const speech=installStudioPrivateSpeech({button:microphone,status,scope:()=>active?profile:'',canListen:()=>active&&caps.remoteSpeech===true,
+ const speech=installStudioPrivateSpeech({button:microphone,status,scope:()=>active&&admitted()?profile:'',canListen:()=>active&&admitted()&&caps.remoteSpeech===true,
   available:async signal=>{const r=await familyFetch(location.origin,'/v1/coach/audio/status',{method:'GET',credentials:'same-origin',signal});if(!r.ok)return false;const v=await r.json();return v.available===true&&v.mode==='private';},
   transcribe:async(blob,signal)=>{const r=await familyFetch(location.origin,'/v1/coach/audio',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',signal,headers:{'Content-Type':blob.type,'X-Factory-Request':'1','X-Factory-Audio-Id':crypto.randomUUID()},body:blob});
    if(!r.ok)throw Error('Transcription unavailable.');const result=await r.json();if(typeof result.text!=='string'||!result.text.trim()||result.text.length>2000)throw Error('Transcription unavailable.');return result.text;},
   onTranscript:text=>{if(active){draft.value=(draft.value+' '+text).trim().slice(0,draft.maxLength);draft.dispatchEvent(new Event('input'));}}});
  if(caps.remoteSpeech)void speech.refresh();
  heading.tabIndex=-1;heading.focus();
- return ()=>{active=false;speech.cancel();client.disconnect();};
+ const dispose=()=>{active=false;speech.cancel();client.disconnect();window.removeEventListener('factory-parent-guidance',checkGuidance);};
+ function checkGuidance(){if(!admitted()){dispose();handoff();}}
+ window.addEventListener('factory-parent-guidance',checkGuidance);
+ return dispose;
 }

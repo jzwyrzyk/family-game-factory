@@ -3,11 +3,14 @@
 ARG JEMS_GATEWAY_BASE
 FROM ${JEMS_GATEWAY_BASE}
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends chromium \
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/jems-artwork-browsers
+RUN apt-get update && apt-get install -y --no-install-recommends chromium bubblewrap \
+    && ./node_modules/.bin/playwright install --with-deps webkit \
+    && node -e "require('node:fs').symlinkSync(require('node:path').dirname(require('playwright').webkit.executablePath()), '/opt/jems-artwork-browsers/current')" \
     && rm -rf /var/lib/apt/lists/*
+COPY --chmod=0755 server/artwork-webkit.sh /usr/local/bin/jems-artwork-webkit
 COPY --chown=node:node src/drawing/native-art-replay.ts src/drawing/png-replay.ts /app/src/drawing/
 COPY --chown=node:node public/jems-art/gem_blue.webp public/jems-art/gem_gold.webp public/jems-art/gem_mint.webp /app/public/jems-art/
 USER node
-# The verifier supplies a scrubbed environment to a fresh sandboxed Chromium
-# process. No model client, account data or library credentials enter its page.
+# Both renderers receive a scrubbed environment in a fresh process. No model client, account data or library credentials enter its page.
 ENV JEMS_ARTWORK_CHROMIUM_PATH=/usr/bin/chromium

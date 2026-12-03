@@ -16,12 +16,13 @@ import time
 
 PROJECT='family-game-factory-jzw'
 SANDBOX='ghcr.io/jzwyrzyk/family-game-factory-sandbox'
-SANDBOX_SCOPE=['.dockerignore','server/sandbox','server/agent/game-assets.cjs','server/quality/game-quality-evidence.cjs']
+ART_ROLE_LABELS = 'src/game-art/role-labels.json'
+SANDBOX_SCOPE=[ART_ROLE_LABELS,'.dockerignore','server/sandbox','server/agent/game-assets.cjs','server/quality/game-quality-evidence.cjs']
 REQUIRED_SANDBOX_FILES=['server/sandbox/Dockerfile','server/sandbox/worker.cjs','server/sandbox/quality-capture.cjs','server/sandbox/source-validator.cjs','server/agent/game-assets.cjs','server/quality/game-quality-evidence.cjs']
 BUILDER='factory-service-builder@'+PROJECT+'.iam.gserviceaccount.com'
 SERVICE_SCOPE=['package.json','package-lock.json','.dockerignore','server','src/runtime/types.ts','src/runtime/manifests.ts','src/builder/submission.ts','src/storage/record-contract.ts','src/storage/sync-contract.ts','src/storage/cloud-recovery.ts','src/storage/recovery-format.ts','src/learning/grades.ts','src/studio/design.ts','src/studio/creation-readiness.ts','src/studio/conversation-view.ts','src/drawing/animation-path.ts','src/creation/movement-worlds.ts','src/creation/illustrated-art.ts','src/creation/model.ts','src/creation/projects.ts','src/pals/catalog.ts','src/pals/catalog-artwork.generated.ts','src/pals/historical-scene-art.json']
 # Shared static public/parent story imported by the gateway's entry pages.
-SERVICE_SCOPE += ['src/brand/about-jems.ts']
+SERVICE_SCOPE += ['src/brand/about-jems.ts', 'src/game-art/roles.ts', ART_ROLE_LABELS]
 # Exact pure parser/replay inputs and the three reviewed stamps. Do not replace
 # these with a drawing, family UI or public-library directory inclusion.
 SERVICE_SCOPE += ['src/drawing/model.ts','src/drawing/part-selection.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
@@ -108,25 +109,31 @@ def preflight(region,bucket):
             raise RuntimeError('Dedicated builder is missing a scoped grant: '+', '.join(sorted(allowed))+'. No IAM was changed.')
 
 
+def verify_copy_inputs(context, dockerfile):
+    for line in dockerfile.read_text().replace('\\\n',' ').splitlines():
+        tokens=shlex.split(line,comments=True)
+        if not tokens or tokens[0].upper()!='COPY':continue
+        if any(token.startswith('--from=') for token in tokens[1:]):continue
+        inputs=[token for token in tokens[1:] if not token.startswith('--')][:-1]
+        if not inputs:raise RuntimeError('Unsupported service Dockerfile COPY syntax: '+str(dockerfile.relative_to(context)))
+        for name in inputs:
+            path=Path(name)
+            if path.is_absolute() or '..' in path.parts or any(char in name for char in '[]*?${}'):
+                raise RuntimeError('Unsupported service Dockerfile COPY source: '+name)
+            if not (context/path).exists():
+                raise RuntimeError('Reviewed service source is incomplete: '+name+' ('+dockerfile.name+' COPY)')
+
+
 def verify_service_copy_inputs(context):
-    # Validate the selected source's Dockerfiles, not the publisher's checkout:
-    # older reviewed releases legitimately have no Creation source dependency.
-    for kind in ('gateway','preview','coach','artwork-gateway'):
-        dockerfile=context/('server/Dockerfile.'+kind)
-        # Older reviewed rollback sources predate the separate coach image.
-        if kind in ('coach','artwork-gateway') and not dockerfile.is_file():continue
-        for line in dockerfile.read_text().replace('\\\n',' ').splitlines():
-            tokens=shlex.split(line,comments=True)
-            if not tokens or tokens[0].upper()!='COPY':continue
-            if any(token.startswith('--from=') for token in tokens[1:]):continue
-            inputs=[token for token in tokens[1:] if not token.startswith('--')][:-1]
-            if not inputs:raise RuntimeError('Unsupported service Dockerfile COPY syntax: '+kind)
-            for name in inputs:
-                path=Path(name)
-                if path.is_absolute() or '..' in path.parts or any(char in name for char in '[]*?${}'):
-                    raise RuntimeError('Unsupported service Dockerfile COPY source: '+name)
-                if not (context/path).exists():
-                    raise RuntimeError('Reviewed service source is incomplete: '+name+' (Dockerfile.'+kind+' COPY)')
+    # Validate the selected commit. Historical releases may omit a later image.
+    for kind in ('gateway', 'preview', 'coach', 'artwork-gateway'):
+        dockerfile = context / ('server/Dockerfile.' + kind)
+        if kind in ('coach', 'artwork-gateway') and not dockerfile.is_file():
+            continue
+        verify_copy_inputs(context, dockerfile)
+    sandbox = context / 'server/sandbox/Dockerfile'
+    if sandbox.is_file():
+        verify_copy_inputs(context, sandbox)
 
 
 def source_archive(root,tmp,sha,*,scope=None):
@@ -247,6 +254,7 @@ def main():
             stage_sources(root,tmp,sha,SANDBOX_SCOPE)
             missing=[name for name in REQUIRED_SANDBOX_FILES if not (Path(tmp)/name).is_file()]
             if missing:raise RuntimeError('Reviewed sandbox source incomplete: '+', '.join(missing))
+            verify_copy_inputs(Path(tmp), Path(tmp) / 'server/sandbox/Dockerfile')
             run(['docker','buildx','version'])
             run(['docker','buildx','inspect','--bootstrap'])
             run(['env','DOCKER_BUILDKIT=1','docker','build','--pull','--label','org.opencontainers.image.revision='+sha,

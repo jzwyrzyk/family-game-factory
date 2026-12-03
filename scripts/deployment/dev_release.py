@@ -43,6 +43,10 @@ def environment(m: dict, component: str) -> dict[str, str]:
     if component == "gateway":
         env["FACTORY_ACTIONS_APPROVED"] = str(m["generationEnabled"]).lower()
     if component == "coach":
+        if "familyCoach" in m:
+            f = m["familyCoach"]
+            env.update({"JEMS_DEV_FAMILY_COACH_POLICY_SHA256": f["policySha256"], "JEMS_DEV_FAMILY_COACH_TERMS_SHA256": f["termsSha256"],
+                        "JEMS_DEV_FAMILY_COACH_EXPIRES_AT": str(f["expiresAt"])})
         env.update({"FACTORY_COACH_EXECUTION_ENV": "dedicated-cloud-run",
                     "FACTORY_COACH_PRIVATE_AUDIENCE": native_origin(m, "coach"),
                     "FACTORY_COACH_GATEWAY_SERVICE_ACCOUNT": account(m, "gateway")})
@@ -216,6 +220,8 @@ def verify_access(m: dict, cloud: Cloud, component: str, *, allow_missing: bool 
     policy = cloud.run("run", "services", "get-iam-policy", service(component), "--region", m["region"])
     expected = {"allUsers"} if component == "gateway" else {"serviceAccount:" + account(m, "gateway")} if component == "coach" else {
         f"serviceAccount:service-{m['projectNumber']}@gcp-sa-iap.iam.gserviceaccount.com"}
+    if component == "coach" and "familyCoach" in m:
+        expected.add("serviceAccount:jems-dev-family-gateway@jems-jzw-dev.iam.gserviceaccount.com")
     found = set()
     for binding in policy.get("bindings", []):
         if binding.get("role") == "roles/run.invoker":
@@ -226,6 +232,8 @@ def verify_access(m: dict, cloud: Cloud, component: str, *, allow_missing: bool 
         iap = cloud.run("iap", "web", "get-iam-policy", "--region", m["region"],
                         "--resource-type", "cloud-run", "--service", service(component))
         allowed = {"user:" + adult["email"] for adult in m["allowedAdults"]}
+        if component == "app" and "workshopReader" in m["iap"]:
+            allowed.add("serviceAccount:" + m["iap"]["workshopReader"]["email"])
         found = set()
         for binding in iap.get("bindings", []):
             if binding.get("role") == "roles/iap.httpsResourceAccessor":

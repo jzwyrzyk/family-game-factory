@@ -1,19 +1,18 @@
 import type {CreativeAssetChoice} from '../assets/creative-library';
 import {validSemanticIdentity} from '../assets/art-lineage';
 // Local notebook references. Only the role and game-local handle may enter game code.
-export const roleLabels = {
-  player: 'Main player', character: 'Other character', vehicle: 'Vehicle',
-  challenge: 'Challenge character', collectible: 'Collectible', obstacle: 'Obstacle',
-  decoration: 'Decoration', background: 'Background', environment: 'World object',
-} as const;
-export type GameArtRole = keyof typeof roleLabels;
+import {roleLabels, validateArtRoles, type GameArtRole} from './roles';
+export {roleLabels, type GameArtRole} from './roles';
 export interface GameArtPin extends Pick<CreativeAssetChoice,'logicalId'|'originalSha256'|'drawingId'|'sha256'|'semanticIdentity'> {
   role: GameArtRole;
   name: string;
   intent?: string;
 }
 export interface ArtTest { id: string; parent: string | null; program: string; pins: GameArtPin[] }
-export interface GameArtPlan { version: 1; pins: GameArtPin[]; tests: ArtTest[]; kept: string | null }
+export interface ArtEdition {
+  requestId:string; api:string; digest?:string; job:string|null; revision:string|null; pins:GameArtPin[];
+}
+export interface GameArtPlan { version: 1; pins: GameArtPin[]; tests: ArtTest[]; editions?:ArtEdition[]; kept: string | null }
 export const emptyArtPlan = (): GameArtPlan => ({version: 1, pins: [], tests: [], kept: null});
 const record = (value: unknown, keys: string[]) => !!value && typeof value === 'object' &&
   !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value,key));
@@ -35,8 +34,19 @@ function validPins(pins: GameArtPin[]): boolean {
     pins.every(validPin) && new Set(pins.map(p=>p.role)).size===pins.length;
 }
 export function validateGameArt(plan: GameArtPlan) {
-  if (!record(plan,['version','pins','tests','kept']) || plan.version !== 1 || !validPins(plan.pins) ||
+  if (!record(plan,['version','pins','tests','kept',...(plan?.editions===undefined?[]:['editions'])]) || plan.version !== 1 || !validPins(plan.pins) ||
       !Array.isArray(plan.tests) || plan.tests.length > 32) throw Error('This saved game art plan needs recovery.');
+  if (plan.editions !== undefined) {
+    if (!Array.isArray(plan.editions) || plan.editions.length > 128 ||
+        new Set(plan.editions.map(e=>e?.requestId)).size !== plan.editions.length ||
+        new Set(plan.editions.filter(e=>e?.revision).map(e=>JSON.stringify([e.api,e.revision]))).size!==plan.editions.filter(e=>e?.revision).length) throw Error('Invalid saved game pictures.');
+    for (const e of plan.editions) {
+      if (!record(e,['requestId','api','job','revision','pins',...(e?.digest===undefined?[]:['digest'])]) || !id(e.requestId) ||
+          typeof e.api!=='string' || !e.api || e.api.length>500 ||
+          e.digest!==undefined&&(!hash(e.digest)||e.revision===null) || e.job!==null&&!id(e.job) || e.revision!==null&&!id(e.revision) || !validPins(e.pins)) throw Error('Invalid saved game pictures.');
+      validateArtRoles(e.pins.map(p=>p.role).sort());
+    }
+  }
   const seen = new Set<string>();
   for (const test of plan.tests) {
     if (!record(test,['id','parent','program','pins']) || !id(test.id) || seen.has(test.id) ||
@@ -46,7 +56,7 @@ export function validateGameArt(plan: GameArtPlan) {
   }
   if (plan.kept !== null && !seen.has(plan.kept)) throw Error('The kept art test is missing.');
 }
-export const retainedPins = (plan: GameArtPlan) => [...plan.pins,...plan.tests.flatMap(test => test.pins)];
+export const retainedPins = (plan: GameArtPlan) => [...plan.pins,...plan.tests.flatMap(test => test.pins),...(plan.editions??[]).flatMap(e=>e.pins)];
 export function selectGameArt(plan: GameArtPlan, pin: GameArtPin) {
   plan.pins = [...plan.pins.filter(p => p.role !== pin.role), {...pin}];
   validateGameArt(plan);

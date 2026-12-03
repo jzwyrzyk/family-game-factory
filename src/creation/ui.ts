@@ -367,7 +367,7 @@ export function installCreationStudio(host: Host) {
       void act(action);
     };
     const asked = FG.learning.checkpoint(learningDialog, { gameId: 'creation', projectId: entryId, versionId: revisionId }, done, {
-      onLeave: () => act(async () => { await saveVersion(); host.home(); }),
+      onLeave: () => act(async () => { if(await readyToLeaveScene()) host.home(); }),
     });
     if (asked) {
       stop();
@@ -411,11 +411,37 @@ export function installCreationStudio(host: Host) {
     }
   }
   function updateUndo() { $<HTMLButtonElement>('creationUndo').disabled = !undo.length; $<HTMLButtonElement>('creationRedo').disabled = !redo.length; }
+  const savingVersions=new WeakMap<CreationProject,Promise<void>>();
   async function saveVersion() {
     if (!scene || !dirty) return;
     if (recoveryPending) throw Error(recoveryMessage);
-    const revision = await (await store()).save(entryId, sceneOwner, scene, revisionId); revisionId = revision.id; dirty = false;
-    $('creationSaveState').textContent = 'Version saved · ready to keep';
+    const project=scene, id=entryId, profile=sceneOwner, base=revisionId, view=viewEpoch;
+    const pending=savingVersions.get(project);
+    if(pending)return pending;
+    const current=()=>project===scene && id===entryId && profile===owner() && view===viewEpoch;
+    const write=async()=>{
+      const collection=await store();
+      if(!current())throw Error('Reopen this scene in its own profile.');
+      const revision=await collection.save(id,profile,project,base);
+      if(!current())throw Error('Reopen this scene to see its saved version.');
+      revisionId=revision.id;dirty=false;
+      $('creationSaveState').textContent='Version saved · ready to keep';
+    };
+    const result=write();savingVersions.set(project,result);
+    try{await result;}finally{savingVersions.delete(project);}
+  }
+  async function readyToLeaveScene() {
+    const leavingScene=scene, leavingId=entryId, leavingOwner=sceneOwner, leavingView=viewEpoch;
+    const sameView=()=>scene===leavingScene && entryId===leavingId && owner()===leavingOwner && viewEpoch===leavingView;
+    try { await saveVersion(); }
+    catch (error) {
+      if (!sameView() || !leavingScene || recoveryPending) throw error;
+      const {draft}=await (await store()).load(leavingId,leavingOwner);
+      if (!sameView()) return false;
+      if (draft?.baseRevisionId!==revisionId || JSON.stringify(draft.scene)!==JSON.stringify(leavingScene)) throw error;
+      return confirm('Your new version could not be saved. Leave with your saved draft? Choose Resume my draft when you return.');
+    }
+    return !leavingScene || sameView();
   }
   async function loadScene(id: string) {
     prediction=null;
@@ -443,12 +469,12 @@ export function installCreationStudio(host: Host) {
   async function enter() { if (!await host.enter()) return false; visible = true; page.classList.remove('hidden'); startCheckpointTimer(); return true; }
   async function open(id?: string) { await act(async () => { if (!await enter()) return; if (id) await loadScene(id); else if (await shelf() && introduction.needed()) { $('creationShelf').hidden=true;introduction.show(); } }); }
   async function openChallenges() { await act(async () => { if (!await enter()) return; await shelf('challenge'); }); }
-  async function shelf(mode: 'landing' | 'free' | 'challenge' = 'landing') {
+  async function shelf(mode: 'landing' | 'free' | 'challenge' = 'landing', userExit=false) {
     if (locked()) return false;
     const capturedOwner = owner(), previousView = viewEpoch;
+    if(userExit){if(!await readyToLeaveScene())return false;}else await saveVersion();
     $('creationSavedSection').hidden = true;
     $('creationSaved').replaceChildren();
-    await saveVersion();
     if (viewEpoch !== previousView || owner() !== capturedOwner) return false;
     const view = ++viewEpoch;
     const currentView = () => viewEpoch === view && owner() === capturedOwner;
@@ -685,7 +711,7 @@ export function installCreationStudio(host: Host) {
       artButton.onclick=async ()=>await act(async ()=>{assertEditing();await saveVersion();if(FG.artStudio?.open)FG.artStudio.open();else status('My Art is still opening. Try again in a moment.');});
       box.append(artButton);
     }
-    if (sourceSessionId) { const button = iconNode('button', 'creation-text-button', 'arrow', 'Back to my game'); button.onclick = async () => await act(async () => { await saveVersion(); stop(); void host.openGame(sourceSessionId); }); box.append(button); }
+    if (sourceSessionId) { const button = iconNode('button', 'creation-text-button', 'arrow', 'Back to my game'); button.onclick = async () => await act(async () => { stop(); await host.openGame(sourceSessionId); }); box.append(button); }
   }
   function renderBrief() {
     predictionReader?.dispose();predictionReader=null;
@@ -931,15 +957,19 @@ export function installCreationStudio(host: Host) {
     closeMotionEditor?.();
     closeMotionEditor=openMotionEditor(page,{
       scene:project, actor, image:art.image, current,
+      returnFocus:()=>{
+        if(isCurrent() && view===viewEpoch && owner()===profile && selectedActor===actorId && !FG.learning.active && pathButton.isConnected)
+          pathButton.focus({preventScroll:true});
+      },
       listScenes:async()=>(await (await store()).list(profile)).filter(entry=>entry.keptId),
       loadPaths:async id=>{
         const revision=await (await store()).keptRevision(id,profile);
         return revision?reusablePaths(revision.scene):[];
       },
-      apply:async path=>{
+      apply:async (path,open)=>{
         let saved=false;
         await act(async()=>{
-          assertEditing();if(!current())throw Error('Reopen this path in your scene.');
+          assertEditing();if(!current() || !open())throw Error('Reopen this path in your scene.');
           await mutation(next=>{
             let program=next.programs.find(item=>item.actorId===actorId && item.id===programId);
             if(!program){
@@ -1305,9 +1335,9 @@ export function installCreationStudio(host: Host) {
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear();
     $<HTMLDialogElement>('creationActorDialog').close(); $<HTMLDialogElement>('creationVersionPicker').close(); learningDialog.close();
   }
-  $('creationHome').onclick = async () => await act(async () => { await saveVersion(); host.home(); });
-  $('creationBack').onclick = async () => await act(async () => await shelf());
-  $('creationMoreScenes').onclick = async () => await act(async () => { $<HTMLDetailsElement>('creationMore').open = false; await shelf(); });
+  $('creationHome').onclick = async () => await act(async () => { if(await readyToLeaveScene()) host.home(); });
+  $('creationBack').onclick = async () => await act(async () => await shelf('landing',true));
+  $('creationMoreScenes').onclick = async () => await act(async () => { $<HTMLDetailsElement>('creationMore').open = false; await shelf('landing',true); });
   function setWorkspaceView(view: 'code' | 'play') {
     cleanPreview = view === 'play';
     page.dataset.workspaceView = view;
@@ -1712,6 +1742,7 @@ export function installCreationStudio(host: Host) {
     rawSnapshot: () => profileStorage(localStorage).getItem(CREATION_KEY),
     restoreRawSnapshot: (raw: string | null) => { const storage = profileStorage(localStorage); if (raw === null) storage.removeItem(CREATION_KEY); else storage.setItem(CREATION_KEY, raw); },
     restore: (value:unknown)=>{if(import.meta.env.MODE==='storage-preview')throw Error('Restore the complete recovery copy for prepared scenes.');new CreationStore(profileStorage(localStorage),owner).restore(value);},
+    readyToLeave: async () => !visible || await readyToLeaveScene(),
     flush: async () => { if (visible && sceneOwner === owner()) await saveVersion(); },
     snapshot: () => engine?.snapshot() || null,
     scene: () => scene ? clone(scene) : null,

@@ -126,6 +126,12 @@ export function installArtStudio(host:Host){
     for(const filter of $('artFilters').querySelectorAll<HTMLButtonElement>('button'))filter.setAttribute('aria-pressed',String(filter.dataset.category===category));
     setIconLabel($('artShowArchive'),'clock',archive?'Show current art':'Show archived art');
   }
+  function closeDetails(id:string) {
+    selected='';$('artDetails').hidden=true;page.classList.remove('art-saved-view');renderGrid();
+    const card=Array.from($('artGrid').querySelectorAll<HTMLButtonElement>('[data-art-id]')).find(item=>item.dataset.artId===id);
+    const target=card ?? $('artSearch');
+    target.scrollIntoView({behavior:'auto',block:'nearest'});target.focus({preventScroll:true});
+  }
   async function details(id:string){
     const captured=owner(),run=epoch,request=++detailsRun;
     const valid=()=>current(captured,run) && selected===id && request===detailsRun;
@@ -133,12 +139,12 @@ export function installArtStudio(host:Host){
     const item=await drawing(captured,id);if(!valid())return;
     const pane=$('artDetails');pane.replaceChildren();pane.classList.remove('is-kept');page.classList.remove('art-saved-view');pane.dataset.drawingId=id;pane.hidden=false;
     const heading=node('div','art-detail-heading'),title=node('h2','',item.name);title.id='artDetailTitle';title.tabIndex=-1;
-    const close=button('','close',()=>{selected='';pane.hidden=true;page.classList.remove('art-saved-view');renderGrid();});close.setAttribute('aria-label','Close artwork details');heading.append(title,close);pane.append(heading);
+    const close=button('','close',()=>closeDetails(id));close.setAttribute('aria-label','Close artwork details');heading.append(title,close);pane.append(heading);
     const preview=node('div','art-detail-image art-checker'),img=node('img');img.src=imageUrl(item);img.alt=item.name;preview.append(img);pane.append(preview);
     const metadata=node('form','art-metadata'),label=node('label','','Name'),name=node('input');name.value=item.name;name.maxLength=60;name.setAttribute('aria-label','Artwork name');label.append(name);
     const subjectLabel=node('label','','What is it? (optional)'),subject=node('input');subject.value=item.semanticIdentity??'';subject.maxLength=60;subjectLabel.append(subject);
     const kindLabel=node('label','','Collection'),kind=node('select');kind.setAttribute('aria-label','Artwork collection');for(const [key,text]of Object.entries(categories)){const option=node('option','',text);option.value=key;kind.append(option);}kind.value=item.category??'other';kindLabel.append(kind);
-    const metadataSave=button('Save details','check',async()=>{await updateDrawing(captured,id,{name:name.value,category:kind.value as DrawingCategory,semanticIdentity:subject.value.trim()},()=>current(captured,run));if(!current(captured,run)||!await refresh())return;status('Artwork details saved.');notify(captured);});metadata.append(label,subjectLabel,kindLabel,metadataSave);metadata.onsubmit=e=>{e.preventDefault();metadataSave.click();};
+    const metadataSave=button('Save details','check',async()=>{await updateDrawing(captured,id,{name:name.value,category:kind.value as DrawingCategory,semanticIdentity:subject.value.trim()},()=>current(captured,run));if(!current(captured,run)||!await refresh())return;status('Artwork details saved.');notify(captured);if(selected===id)focusSelectedArtwork(id,captured,run);else $('artSearch').focus();});metadata.append(label,subjectLabel,kindLabel,metadataSave);metadata.onsubmit=e=>{e.preventDefault();metadataSave.click();};
     const more=node('details','art-more-choices');more.append(node('summary','','More choices'),metadata);
     const versions=rigs.filter(r=>r.assembly.sourceId===id),versionLabel=node('label','art-version-label','Movement version'),choice=node('select');choice.id='artVersion';choice.setAttribute('aria-label','Movement version');
     const original=node('option','','Original picture');original.value='';choice.append(original);
@@ -272,9 +278,7 @@ export function installArtStudio(host:Host){
     const move=$<HTMLButtonElement>('artEditMovement');
     const done=button('Done','check',async()=>{
       if(!current(captured,run)) return;
-      selected=''; pane.hidden=true;page.classList.remove('art-saved-view'); renderGrid();
-      const card=Array.from($('artGrid').querySelectorAll<HTMLButtonElement>('[data-art-id]')).find(card=>card.dataset.artId===saved.id);
-      card?.scrollIntoView({behavior:'auto',block:'center'});card?.focus({preventScroll:true});
+      closeDetails(saved.id);
     },true);done.dataset.artDone='';
     move.classList.remove('art-primary');
     move.dataset.variant='secondary';

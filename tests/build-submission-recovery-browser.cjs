@@ -68,14 +68,16 @@ const current=page=>page.evaluate(()=>{const n=FG.studio.exportNotebook();return
       };
      });
      await page.reload();await page.waitForFunction(()=>FG.studio?.mode()==='remote');
-     await page.locator(`[data-session="${saved.id}"] .studio-saved-open`).click();
+     await page.locator('#page-studio').waitFor({state:'visible'});
+     assert.equal((await current(page)).id,saved.id,'reload reopens the same owned Studio project');
      if(variant==='ready-save-failure'){
       await page.waitForFunction(()=>window.candidateSaveFailures>0);
       let partial=await current(page);assert.equal(partial.job.status,'ready');assert.ok(partial.pendingSubmission);assert.equal(partial.experiments.length,0);
       assert.equal(await page.locator('#studioRetry').isDisabled(),false,'failed candidate save leaves read-only recovery usable');
       assert.equal(await page.locator('#studioBuildProgress').getAttribute('data-phase'),'uncertain','an unsaved candidate is not advertised as playable');
       await page.reload();await page.waitForFunction(()=>FG.studio?.mode()==='remote');
-      await page.locator(`[data-session="${saved.id}"] .studio-saved-open`).click();
+      await page.locator('#page-studio').waitFor({state:'visible'});
+      assert.equal((await current(page)).id,saved.id,'reload reopens the same owned Studio project');
       await page.waitForFunction(()=>window.candidateSaveFailures>0);
       partial=await current(page);assert.ok(partial.pendingSubmission,'reload keeps identity until the actual result is saved');
       await page.evaluate(()=>{window.blockReadyCandidate=false;});await page.click('#studioRetry');
@@ -89,7 +91,7 @@ const current=page=>page.evaluate(()=>{const n=FG.studio.exportNotebook();return
      await page.waitForFunction(()=>FG.studio.exportNotebook().sessions.some(s=>s.job?.id==='accepted-initial'&&!s.pendingSubmission));
      assert.equal(posts,1);assert.ok(lookups>=1);
      assert.deepEqual((await current(page)).messages,transcript);assert.equal(await page.inputValue('#studioPrompt'),newerDraft);
-     if(variant==='ready-save-failure'){assert.equal((await current(page)).experiments.filter(e=>e.candidate.remoteId==='accepted-revision').length,1);assert.equal(await page.locator('#studioRetry').isVisible(),false);}else assert.equal(await page.locator('#studioRetry').innerText(),'Try build again','only a confirmed failure offers a paid retry');
+     if(variant==='ready-save-failure'){assert.equal((await current(page)).experiments.filter(e=>e.candidate.remoteId==='accepted-revision').length,1);assert.equal(await page.locator('#studioRetry').isVisible(),false);}else assert.equal((await page.locator('#studioRetry').innerText()).trim(),'Try build again','only a confirmed failure offers a paid retry');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
      assert.deepEqual(errors,[]);
      await page.screenshot({path:`test-results/initial-submission-${device}-${variant}.png`});

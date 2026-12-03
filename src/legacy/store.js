@@ -1,5 +1,5 @@
 import {betaProfileSettings,saveBetaLearningGrade} from '../family-beta/guidance';
-import {isGrade,isEarlyGrade} from '../learning/grades';
+import {earlyLearningAvailable,isGrade,isEarlyGrade} from '../learning/grades';
 import {getSkill} from '../learning/curriculum';
 import {validateFamilyState as validate} from '../storage/family-state';
 /* Versioned device state. Beta grade changes also save minimal parent-authorized metadata. */
@@ -14,7 +14,7 @@ import {assertRewardSourceWritable} from '../rewards/write-guard';
 'use strict';
 const FG = window.FG = window.FG || {};
 const KEY = 'family-game-factory-state-v1';
-const earlyPreview=import.meta.env?.MODE==='early-preview';
+const earlyPreview=earlyLearningAvailable(import.meta.env?.MODE,typeof document==='undefined'?undefined:document.documentElement?.dataset);
 const heldGrade=grade=>isEarlyGrade(grade)&&!earlyPreview;
 const previewMessage='This learning level needs the early learning preview. A grown-up can switch players or restore a supported backup.';
 

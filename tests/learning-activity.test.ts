@@ -24,13 +24,29 @@ async function mount(item:MathItem,mode:LearningMode='checkpoint',hints=false,ch
     const w=window as any;w.profile={id:'test-child',grade,age:9,skills:{},hints};w.results=[];w.saves=0;
     // Native methods remain self-contained when Playwright serializes this
     // function; tsx's named-arrow transform would reference a Node-only helper.
-    w.activity=w.LearningUITest.mountMathActivity(document.getElementById('mount'),{profile:w.profile,item,mode,legacyIds:true,challenge,onLeave:leave?function(){w.left=true;}:undefined,onComplete(result:unknown){w.results.push(result);},onSave(){w.saves++;}});
+    w.activity=w.LearningUITest.mountMathActivity(document.getElementById('mount'),{profile:w.profile,item,mode,legacyIds:true,challenge,onLeave:leave?function(){w.left=true;}:undefined,onComplete(result:unknown){w.results.push(result);},onSave(attempt:any){w.saves++;return !(w.failCompletion&&attempt.outcome!=='open');}});
   },{item,mode,hints,challenge,grade:layout.grade??4,leave:layout.leave??false});
   return page;
 }
 const multiply=()=>generateItem('g3-multiply',{factId:'mul:8x7',representation:'symbolic',random:()=>0});
 async function evidence(page:Page){return page.evaluate(()=>{const w=window as any;return {profile:w.profile,results:w.results,saves:w.saves};});}
 
+test('a rejected checkpoint save keeps the game paused with a retry and a working exit',async()=>{
+  const item=multiply(),page=await mount(item,'checkpoint',false,false,{leave:true});
+  try{
+    await page.evaluate(()=>{(window as any).failCompletion=true;});
+    await page.fill('#math-answer',String(item.answer));await page.click('#math-submit');
+    const retry=page.getByRole('button',{name:'Retry saving progress'});
+    await retry.waitFor();await retry.click();
+    assert.equal((await evidence(page)).results.length,0);
+    assert.equal(await page.locator('[data-action="leave-game"]').isEnabled(),true);
+    assert.equal(await retry.evaluate(button=>document.activeElement===button),true);
+    const original=(await evidence(page)).profile.learning.attempts[0];
+    await page.evaluate(()=>{(window as any).failCompletion=false;});await retry.click();
+    const saved=await evidence(page);
+    assert.equal(saved.results.length,1);assert.deepEqual(saved.profile.learning.attempts[0],original);
+  }finally{await page.close();}
+});
 test('a below-fold question receives visible heading focus without opening a text input',async()=>{
   const page=await mount(multiply(),'checkpoint',false,false,{offset:1100,height:568});try{
     const state=await page.locator('.math-activity h2').evaluate(node=>{

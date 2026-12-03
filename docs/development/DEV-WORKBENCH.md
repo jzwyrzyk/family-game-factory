@@ -2,9 +2,14 @@
 
 The November 28 release instruction retains static PR previews and adds the existing isolated DEV runtime to the consolidated #226 application. This supersedes the activation instructions of public #106. Private worker #16 remains the clean DEV export preparation. Neither source preparation nor fixture success establishes a deployed or authorized paid service.
 
+Use the [complete-experience inventory and gap audit](DEV-EXPERIENCE-ACCEPTANCE.md)
+for every full-DEV completion claim. It keeps household, private-family,
+live-provider, recovery and actual-device proof distinct. Chat/read-aloud funding,
+early-grade selectors and a successful image promotion cannot close that inventory.
+
 ## Isolation and ordinary development
 
-A stable `jems-dev-app` serves the current application behind native Cloud Run IAP. Every request requires a verified, explicitly listed adult Google identity. Its same-origin proxy preserves trusted-device sessions and forwards the signed IAP assertion to the independent DEV gateway. It strips unrelated credentials and cannot proxy worker callbacks. Gateway and preview verify their exact service origins and project metadata before opening DEV storage. There is no offline cache of the authenticated shell and no child-data or production-data import.
+A stable `jems-dev-app` serves the current application behind native Cloud Run IAP. Household and API access requires a verified, explicitly listed adult Google identity. The optional drawing-workshop observer can read static files through its separately configured service account. Its same-origin proxy preserves trusted-device sessions and forwards the signed IAP assertion to the independent DEV gateway. It strips unrelated credentials and cannot proxy worker callbacks. Gateway and preview verify their exact service origins and project metadata before opening DEV storage. There is no offline cache of the authenticated shell and no child-data or production-data import.
 
 On the second Cloud Run request, the site puts the Google-signed assertion it verified into `X-Jems-Dev-Iap-Assertion`. It builds the outgoing headers itself. The gateway verifies the signature, issuer, app audience, time limits and adult allowlist before checking the Jems session. A conflicting pair of native and relayed assertions fails closed. Google reserves and strips its own IAP headers at load-balancer ingress. [Google IAP identity documentation](https://docs.cloud.google.com/iap/docs/identity-howto)
 
@@ -12,7 +17,7 @@ Roll out the compatible gateway before the site. With hosted providers disabled,
 
 The synthetic workspace supports adult-operated child-style UI testing without inventing guardian consent. Its device-bound grant expires after at most one hour and is checked again before dispatch and at completion. Actual Adult workspace operation retains the existing separately recorded adult permit and tab proof. Neither authorization substitutes for the other. Existing family beta, household, TEST, premium, retry and receipt-recovery behavior remains authoritative outside explicit DEV configuration.
 
-The DEV project, artifact bucket, workspace, secrets, runtime accounts, provider credentials, worker repository and spending records are separate from TEST and production. Worker dispatch binds a private `-dev` repository, exact owner/repository IDs, protected main, the reviewed full SHA, `jems-dev-execution-<SHA>`, `factory-private-dev.yml` and three distinct DEV stage identities. Production worker main and release controls do not become DEV controls. The current operational static project `jems-jzw-nonprod` cannot be selected as this live DEV project.
+The DEV project, artifact bucket, workspace, secrets, runtime accounts, provider credentials, worker repository and spending records are separate from TEST and production. Worker dispatch binds a private `-dev` repository, exact owner/repository IDs, protected main, the reviewed full SHA, `jems-dev-execution-<SHA>`, `factory-private-dev.yml` and three distinct DEV stage identities. Before dispatch, the gateway reads the lightweight execution tag, the main ref and the protected-branch record. All three must bind the reviewed worker SHA. A missing tag or unverifiable protection stops before workflow dispatch. Production worker main and release controls do not become DEV controls. The current operational static project `jems-jzw-nonprod` cannot be selected as this live DEV project.
 
 ## Spending authority
 
@@ -21,6 +26,14 @@ The DEV project, artifact bucket, workspace, secrets, runtime accounts, provider
 One durable `devSpend.admittedMicroUsd` counter reserves maximum cost for generation, coach, dictation, hosted narration and additional premium repair holds. Only one paid operation is admitted at a time. Errors, cancellation, uncertain results, month rollover, a new IAP grant, allowance UI changes or synthetic fixture cleanup cannot refill it. Expiry or exhaustion denies new paid work; existing local editing and saved work remain available. Renewal requires an explicit reviewed increase/expiry update against the retained counter, never erasure or recreation of that counter. The private coach remains model-keyed; app, gateway and preview remain model-keyless.
 
 The lifetime admission counter is an application control, not a cap on Cloud Run, worker, registry, storage or network charges. Infrastructure and model/provider entitlement decisions are separate. Default provider and narration flags remain off; enable only the individually approved capabilities with current prices, isolated credentials and verified project bindings.
+
+### Synthetic provider allowance
+
+The [allowance operator](../../scripts/deployment/dev_provider_allowance.py) carries forward the chat and narration preparation in [#258](https://github.com/jzwyrzyk/family-game-factory/pull/258). The default `chat-read-aloud` scope requires at least one of those two reviewed capabilities and keeps generation and microphone transcription disabled. Select `--capabilities full-synthetic-ai` only for an independently approved manifest with all four capabilities already enabled. The helper checks the serving app, gateway, preview and private Coach images, configuration, traffic and access policies. Use the exact private manifest SHA-256, approved UTC billing month and explicit monthly limit in micro-USD. The default command only plans. The established authorized operator can apply the reviewed values with `--apply` and verify the readback.
+
+The transaction updates only the synthetic monthly ledger and records its prior value. It preserves existing reservations, incurred charges and the retained cumulative admission counter. The reviewed month and expiry must both be current. The [November 28 budget decision](../operations/RELEASE-EXECUTION-2026-11-28.md#planning-decision--november-28-follow-up) supplies planning ceilings. The owner separately specifies the activation time, authorization and limits. The helper neither rolls out configuration nor provisions worker access, grants a device session or calls a provider. Ordinary DEV image updates preserve the existing manifest's capability settings.
+
+Before claiming acceptance, use an enrolled adult-operated synthetic device, current grant and approved provider/worker inputs. Observe private transcription into an editable draft, explicit Send, a substantive private Coach review, audible narration/cancellation and a child-initiated Build through play, edit, Keep and reopen. Verify the authorized cost settlements and absence of a duplicate request after interruption. Private receipts bind those observations to the exact release.
 
 ## Reused preparation and qualification
 

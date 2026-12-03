@@ -1,4 +1,4 @@
-const test = require('node:test');
+const { after, before, describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { configuration, identity, requestAllowed, anonymousDenied, closeJourneyContext, installJourneyRoutes, handleJourneyRequest, INCOMPLETE } = require('./deployed-smoke.cjs');
@@ -144,52 +144,82 @@ test('DEV preserves request failures and bounds a stalled drain', async t => {
   }
 });
 
-test('DEV drains two intercepted Chromium requests and denies a new request before it reaches the server', {timeout: 20000}, async t => {
-  const { createServer } = require('node:http');
-  const { existsSync } = require('node:fs');
-  const { chromium } = require('playwright');
-  const requests = [];
-  const server = createServer((req, res) => {
-    requests.push(req.url);
-    res.writeHead(200, { 'Content-Type': req.url === '/' ? 'text/html' : 'text/plain' });
-    res.end(req.url === '/' ? '<!doctype html><title>Local fixture</title>' : 'fixture');
+
+describe('DEV Chromium protected transport', () => {
+  let browser;
+  before(async () => {
+    const { existsSync } = require('node:fs');
+    const { chromium } = require('playwright');
+    const executablePath = process.env.CHROMIUM_PATH || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
+    browser = await chromium.launch({ headless: true, executablePath });
   });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
-  const executablePath = process.env.CHROMIUM_PATH || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
-  const browser = await chromium.launch({ headless: true, executablePath });
-  t.after(() => browser.close());
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const base = new URL('http://127.0.0.1:' + server.address().port);
-  const held = new Map(['/one', '/two'].map(name => [name, {
-    ready: Promise.withResolvers(), release: Promise.withResolvers(), finished: Promise.withResolvers(),
-  }]));
-  const refused = [];
-  const close = await installJourneyRoutes(context, 'dev', async (route, closing) => {
-    const request = route.request(), path = new URL(request.url()).pathname;
-    assert.ok(requestAllowed(request.url(), request.method(), { base }));
-    if (closing) { refused.push(path); return handleJourneyRequest(route, closing, { base }, { blockedRequests: 0 }); }
-    const response = await route.fetch({ maxRedirects: 0, timeout: 5000 });
-    const requestGate = held.get(path);
-    if (requestGate) { requestGate.ready.resolve(); await requestGate.release.promise; }
-    await route.fulfill({ response });
-    requestGate?.finished.resolve();
+  after(() => browser?.close());
+
+  test('DEV drains two intercepted Chromium requests and denies a new request before it reaches the server', {timeout: 20000}, async t => {
+    const { createServer } = require('node:http');
+    const { once } = require('node:events');
+    const token = 'synthetic-route-guard-test';
+    const received = [];
+    const held = new Map(['/one', '/two'].map(path => [path, {
+      arrived: Promise.withResolvers(), finished: Promise.withResolvers(),
+    }]));
+    const server = createServer((req, res) => {
+      received.push({ path: req.url, auth: req.headers.authorization });
+      res.writeHead(200, { 'Content-Type': req.url === '/' ? 'text/html' : 'text/plain' });
+      const gate = held.get(req.url);
+      if (gate) gate.arrived.resolve(res);
+      else res.end(req.url === '/' ? '<!doctype html><title>Local fixture</title>' : 'fixture');
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    const page = await context.newPage();
+    const base = new URL('http://127.0.0.1:' + server.address().port);
+    const refused = [];
+    const routeError = Promise.withResolvers();
+    const close = await installJourneyRoutes(context, 'dev', async (route, closing) => {
+      try {
+        const req = route.request(), path = new URL(req.url()).pathname;
+        assert.ok(requestAllowed(req.url(), req.method(), { base }));
+        if (closing) refused.push(path);
+        await handleJourneyRequest(route, closing, { base, token }, { blockedRequests: 0 });
+        held.get(path)?.finished.resolve();
+      } catch (error) {
+        // DEV retains failures for close(). Also wake the waiting test immediately.
+        routeError.reject(error);
+        throw error;
+      }
+    });
+
+    let closing;
+    async function exercise() {
+      await page.goto(base.href);
+      await page.evaluate(() => { for (const path of ['/one', '/two']) void fetch(path).catch(() => {}); });
+      const [one, two] = await Promise.all([...held.values()].map(gate => gate.arrived.promise));
+      closing = close();
+      closing.catch(routeError.reject);
+      // Join the real browser's offline transition, rather than racing its CDP command.
+      await page.waitForFunction(() => !navigator.onLine);
+      const wasDenied = path => page.evaluate(url => fetch(url).then(() => false, () => true), path);
+      assert.equal(await wasDenied('/during-close'), true);
+      one.end('first');
+      await held.get('/one').finished.promise;
+      assert.equal(await wasDenied('/after-first-finished'), true);
+      two.end('second');
+      await closing;
+      assert.deepEqual(refused, ['/during-close', '/after-first-finished']);
+      for (const path of refused) assert.equal(received.some(req => req.path === path), false);
+      assert.ok(received.every(req => req.auth === 'Bearer ' + token));
+      assert.deepEqual(received.map(req => req.path).filter(path => held.has(path)).sort(), ['/one', '/two']);
+    }
+    try {
+      await Promise.race([exercise(), routeError.promise]);
+    } finally {
+      server.closeAllConnections();
+      if (closing) await closing.catch(() => {});
+    }
   });
-  await page.goto(base.href);
-  await page.evaluate(() => { for (const path of ['/one', '/two']) void fetch(path).catch(() => {}); });
-  await Promise.all([...held.values()].map(gate => gate.ready.promise));
-  const closing = close();
-  try {
-    assert.equal(await page.evaluate(() => fetch('/during-close').then(() => true, () => false)), false);
-    held.get('/one').release.resolve();
-    await held.get('/one').finished.promise;
-    await page.evaluate(() => true);
-  } finally {
-    for (const gate of held.values()) gate.release.resolve();
-    await closing;
-  }
-  assert.ok(refused.includes('/during-close'));
-  assert.equal(requests.includes('/during-close'), false);
-  assert.deepEqual(requests.filter(path => held.has(path)).sort(), ['/one', '/two']);
 });
