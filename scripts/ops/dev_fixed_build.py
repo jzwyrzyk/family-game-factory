@@ -272,13 +272,13 @@ def execute(parser, store, root, source, execution):
         # The native verifier independently checked protected source, the exact CI ZIP, both source
         # trees, native WebKit, the actual reviewer and this request. The same signed admission and
         # the live run and main must still be valid before *each* immutable build-group claim.
-        statement = witness.verify(stamp, value, pin, utc(), keys)
-        api.current_main(req['source'])
-        verify_run(api.get, req)
+        witness.verify(stamp, value, pin, utc(), keys)
         selected, _ = pinned_request(store, parser, source, utc())
         need(selected['generation'] == meta['generation'] and selected['name'] == meta['name'],
              'FIXED_BUILD_ADMISSION_CHANGED')
-        return statement
+        api.current_main(req['source'])
+        verify_run(api.get, req)
+        return witness.verify(stamp, value, pin, utc(), keys)
 
     statement = revalidate(request)
     # Git objects are data. Never check out or execute a candidate. A single shallow fetch

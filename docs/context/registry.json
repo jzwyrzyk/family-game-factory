@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T22:43:04.584Z",
-      "sourceDigest": "1ee5cb52161a563e7b628df386cf48a31ba3dd2f7331d02139d6aa6757c6d236",
+      "reviewedAt": "2026-12-03T23:05:33.997Z",
+      "sourceDigest": "0a05b8dac56ee39b1184884c2982846123a4ac84b0aff97f01b46e2b10e30c26",
       "reviewOutcome": "updated",
-      "reviewReason": "The protected workflow selects the verified fixed executor after the privileged installation and published digest readback. The release contract documents native witness trust, scoped access, costs, enablement and suspension.",
+      "reviewReason": "The fixed job now uses the SDK bundled interpreter and rechecks its certificate after native readback immediately before each protected intent. A regression covers expiry during that readback.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

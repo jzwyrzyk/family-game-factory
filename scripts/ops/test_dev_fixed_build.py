@@ -183,3 +183,21 @@ class TransportTests(unittest.TestCase):
         for value in ('HOLD','','main',SHA+' ','A'*40):
             with self.assertRaises(ERROR):build.pinned_source({build.SOURCE:value})
         self.assertEqual(build.pinned_source({build.SOURCE:SHA}),SHA)
+
+    def test_witness_expiring_during_live_reads_stops_before_intent(self):
+        row={'name':tx.slot(NOW),'generation':'12'}
+        store=Mock()
+        store.metadata.return_value={'generation':'13'}
+        store.contents.return_value=b'{"statement":{},"signature":[]}'
+        with patch.object(build,'pinned_request',return_value=(row,VALUE)), \
+             patch.object(build,'witness_pin',return_value=PIN), patch.object(proof,'issuer_keys',return_value={}), \
+             patch.object(proof,'verify',side_effect=[{},ERROR('FIXED_BUILD_WITNESS_EXPIRED')]) as certify, \
+             patch.object(tx.PublicReads,'current_main') as main, patch.object(build,'verify_run') as live_run, \
+             patch.object(tx,'git') as fetch, patch.object(build.images,'submit') as submit:
+            with self.assertRaisesRegex(ERROR,'EXPIRED'):
+                build.execute(Mock(),store,Path('/unused'),SHA,EXEC)
+            self.assertEqual(certify.call_count,2)
+            main.assert_called_once_with(SHA)
+            live_run.assert_called_once()
+            fetch.assert_not_called()
+            submit.assert_not_called()
