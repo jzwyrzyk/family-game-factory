@@ -43,6 +43,22 @@ env:
   DEV_IMAGE_PLAN_SHA256: ${{ inputs.plan_sha256 }}
   DEV_IMAGE_SERVICES_RETRY: ${{ inputs.services_retry }}
 jobs:
+  verify-fixed-request:
+    if: inputs.operation == 'build' && github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor_id == '362406375' && inputs.source == github.sha && vars.DEV_FIXED_BUILD_CONTROLLER_SOURCE != '' && vars.DEV_FIXED_BUILD_CONTROLLER_SOURCE != 'HOLD'
+    uses: jzwyrzyk/family-game-factory/.github/workflows/jems-dev-fixed-build-witness.yml@c5b61553df1e678f36f7b9f425cb15a50645c6d1
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      checks: read
+      pull-requests: read
+      id-token: write
+    with:
+      source: ${{ inputs.source }}
+      candidate: ${{ inputs.candidate }}
+      plan_run_id: ${{ inputs.plan_run_id }}
+      plan_sha256: ${{ inputs.plan_sha256 }}
+      controller: ${{ vars.DEV_FIXED_BUILD_CONTROLLER_SOURCE }}
   plan:
     if: inputs.operation == 'plan' && github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha && github.actor_id == '356692244'
     runs-on: ubuntu-24.04
@@ -81,6 +97,7 @@ jobs:
     env:
       DEV_IMAGE_DISPATCHER_ID: ${{ vars.DEV_IMAGE_DISPATCHER_ID }}
       DEV_IMAGE_DISPATCHER_LOGIN: ${{ vars.DEV_IMAGE_DISPATCHER_LOGIN }}
+      JEMS_BUILD_CONTROLLER_SOURCE: ${{ vars.DEV_FIXED_BUILD_CONTROLLER_SOURCE }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -88,12 +105,39 @@ jobs:
           persist-credentials: false
       - name: Verify exact reviewed DEV plan and owner approval before authentication
         run: python3 scripts/ops/dev_runtime_images.py preflight
+      - name: Check the installed DEV build route
+        if: env.JEMS_BUILD_CONTROLLER_SOURCE != ''
+        run: |
+          python3 - <<'PY'
+          import os, re
+          if not re.fullmatch('[a-f0-9]{40}', os.environ['JEMS_BUILD_CONTROLLER_SOURCE']):
+              raise SystemExit('DEV fixed build route is held.')
+          PY
       - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
+        if: env.JEMS_BUILD_CONTROLLER_SOURCE == ''
         with:
           workload_identity_provider: projects/300049441641/locations/global/workloadIdentityPools/jems-dev-operations/providers/github-dev-runtime-images
           service_account: jems-dev-image-submit@jems-jzw-dev.iam.gserviceaccount.com
           create_credentials_file: true
           export_environment_variables: true
+      - name: Prepare reviewed inputs for fixed DEV build
+        if: env.JEMS_BUILD_CONTROLLER_SOURCE != ''
+        run: python3 scripts/ops/dev_fixed_build.py prepare
+      - name: Authenticate the fixed DEV job invoker
+        if: env.JEMS_BUILD_CONTROLLER_SOURCE != ''
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
+        with:
+          workload_identity_provider: projects/300049441641/locations/global/workloadIdentityPools/jems-dev-build-invoke/providers/github-approved-image-build
+          service_account: jems-dev-build-invoke@jems-jzw-dev.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
       - name: Submit once per reviewed image group and verify the immutable results
+        if: env.JEMS_BUILD_CONTROLLER_SOURCE == ''
         run: python3 scripts/ops/dev_runtime_images.py build
+      - name: Submit one reviewed request to the fixed DEV build job
+        if: env.JEMS_BUILD_CONTROLLER_SOURCE != ''
+        run: python3 scripts/ops/dev_fixed_build.py invoke
+      - name: Verify fixed DEV build execution and immutable image receipts
+        if: env.JEMS_BUILD_CONTROLLER_SOURCE != ''
+        run: python3 scripts/ops/dev_fixed_build.py verify

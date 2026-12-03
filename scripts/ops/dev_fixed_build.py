@@ -165,9 +165,22 @@ def verify_result(result, request, source, expected):
 
 
 def pinned_request(store, parser, source, now):
-    meta = transport.current_request(store, now)
-    value = parser.request(store.contents(meta, parser.MAX_REQUEST_BYTES), meta, controller_source=source, now=now)
-    return meta, value
+    def read(meta):
+        return parser.request(store.contents(meta, parser.MAX_REQUEST_BYTES), meta, controller_source=source, now=now)
+
+    def finished(meta):
+        value = read(meta)
+        result = store.metadata(result_key(value['submitRunId']))
+        if result is None:
+            return False
+        row = images.ci_evidence.parse_json(store.contents(result, 16384))
+        request = {'source':value['operatorSource'],'candidate':value['candidate'],'run':value['submitRunId'],
+                   'planRun':value['planRunId'],'planSha256':value['planSha256']}
+        verify_result(row, request, source, {'execution':row.get('execution'),'requestGeneration':meta['generation']})
+        return True
+
+    meta = transport.current_request(store, now, finished)
+    return meta, read(meta)
 
 
 def load_archives(store, api, value, parser):
@@ -263,7 +276,7 @@ def execute(env, parser, store, root, source, execution):
         statement = witness.verify(stamp, value, pin, utc(), keys)
         api.current_main(req['source'])
         verify_run(api.get, req)
-        selected = transport.current_request(store, utc())
+        selected, _ = pinned_request(store, parser, source, utc())
         need(selected['generation'] == meta['generation'] and selected['name'] == meta['name'],
              'FIXED_BUILD_ADMISSION_CHANGED')
         return statement

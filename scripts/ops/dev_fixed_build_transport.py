@@ -111,14 +111,14 @@ def slot(now):
     return 'build-job-requests/' + now.strftime('%Y%m%dT%H%MZ.json')
 
 
-def current_request(store, now):
+def current_request(store, now, finished=None):
     rows = []
     for offset in range(61):
         item = store.metadata(slot(now - timedelta(minutes=offset)))
         if item is not None:
             created = images.datetime.fromisoformat(item['timeCreated'].replace('Z', '+00:00'))
             need(created <= now + timedelta(minutes=1), 'FIXED_BUILD_OBJECT_FUTURE')
-            if now - created < timedelta(hours=1):
+            if now - created < timedelta(hours=1) and (finished is None or not finished(item)):
                 rows.append(item)
     need(len(rows) == 1, 'FIXED_BUILD_EXACTLY_ONE_CURRENT_REQUEST_REQUIRED')
     return rows[0]

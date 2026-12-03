@@ -46,7 +46,7 @@ def request_oidc(aud):
 
 def verify_signature(parts, jwks):
     header = tx.images.ci_evidence.parse_json(decode(parts[0]))
-    need(header.get('alg') == 'RS256' and header.get('typ') == 'JWT' and
+    need(header.get('alg') == 'RS256' and header.get('typ','JWT') == 'JWT' and
          set(header) <= {'alg', 'typ', 'kid', 'x5t'} and re.fullmatch('[A-Za-z0-9_-]{1,128}', header.get('kid','')),
          'FIXED_BUILD_PROOF_HEADER')
     keys = [k for k in jwks['keys'] if k.get('kid') == header['kid'] and k.get('kty') == 'RSA'
