@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:51:13.170Z",
-      "sourceDigest": "54cb1c9b656a6d284fab09199cd86d4deb551faa1f79ca79ed35f833fd73ac0b",
+      "reviewedAt": "2026-12-03T14:59:43.814Z",
+      "sourceDigest": "0e31aaa02a8426f3d3239540c6f704e15829f8e188d337c8a3a39d6254ef67fa",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the source-pinned promotion evidence and independent service checks, interrupted and retired stages, sealed digest readback, and the separate gate on provider funds after the real #294 release.",
+      "reviewReason": "Describe the retained release permissions, independent configuration custody and two fixed finite financial jobs in the prepared provider path. The genuine promoted predecessor and its sealed readbacks are still required before installing the exact successor.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
