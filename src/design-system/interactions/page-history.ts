@@ -30,7 +30,11 @@ export function installPageHistory(host: {
   function write(next: PageEntry, replace: boolean) {
     const state = { ...history.state, [key]: next };
     if (replace) history.replaceState(state, '');
-    else history.replaceState(state, '');
+    else {
+      const destination = new URL(location.href);
+      destination.hash = 'jems-view-' + next.index;
+      history.pushState(state, '', destination);
+    }
     entry = next;
   }
   function record() {
