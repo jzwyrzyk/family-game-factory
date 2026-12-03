@@ -10,8 +10,10 @@ from dev_contract import fingerprint, require, service
 BASE_GENERATION = '1796099212986783'
 PROOF = 'drawingSaveRelease'
 REOPEN_PROOF = 'drawingReopenRelease'
-FEEDBACK_PROOF = 'mobileFeedbackRelease'
-GUARDED_PROOFS = (REOPEN_PROOF, FEEDBACK_PROOF)
+FEEDBACK_PROOF = images.FEEDBACK_PROOF
+DESIGN_PROOF = images.DESIGN_PROOF
+APPROVED_PROOF = images.APPROVED_PROOF
+GUARDED_PROOFS = (REOPEN_PROOF, FEEDBACK_PROOF, DESIGN_PROOF, APPROVED_PROOF)
 PROOFS = (PROOF, *GUARDED_PROOFS)
 REOPEN_PREVIOUS = 'da181678b59aaa522bf20342a326743db97de724'
 REOPEN_PREVIOUS_GENERATION = '1796140435626022'
@@ -19,6 +21,19 @@ REOPEN_PREVIOUS_MANIFEST = '074e67d24d8be06b02a6301e631cbde6d506d419deccd9cf82fa
 FEEDBACK_PREVIOUS = 'df96ff7c28aa23c39c3436b63ab71fe23daf0325'
 FEEDBACK_PREVIOUS_GENERATION = '1796164463981564'
 FEEDBACK_PREVIOUS_MANIFEST = '60dd5b7f0198568efb287fbba4a63e1195dcbce085b909ef16c401c2633c8307'
+DESIGN_PREVIOUS = '4db5dbe5347089fab716d08341765c7e79b2ba12'
+DESIGN_PREVIOUS_GENERATION = '1796235941433601'
+DESIGN_PREVIOUS_MANIFEST = '2e9eecc591958f8105206d6e5351e0f6dfad6da13828b4ff2c148e6426556d0e'
+PREVIOUS_PROMOTE_RUN = '46959783097'
+PREVIOUS_PROMOTE_GENERATION = '1796243564182081'
+PREVIOUS_STAGE_RUN = '46940761662'
+PREVIOUS_STAGE_GENERATION = '1796239592727003'
+PREVIOUS_STAGE_DIGEST = '9572d548b38625989c574e8861b44d4f6953c2f10115d8141002bae10a3165a4'
+
+
+def predecessor_marker(previous):
+    return {REOPEN_PREVIOUS: REOPEN_PROOF, FEEDBACK_PREVIOUS: FEEDBACK_PROOF,
+            DESIGN_PREVIOUS: DESIGN_PROOF}.get(previous)
 
 
 def marker(evidence, candidate):
@@ -45,13 +60,27 @@ def qualified(proof, candidate):
                         for k in ('runId', 'receiptArtifactId', 'receiptArchiveSha256'))
                 and regressions.get('commands') == [list(command) for command in images.REOPEN_COMMANDS],
                 'DEV_DRAWING_REOPEN_REGRESSIONS_REQUIRED')
+    if name in (DESIGN_PROOF, APPROVED_PROOF):
+        native = proof.get('nativeWebKitStorage')
+        art = proof.get('designOriginalArtworkWebKit')
+        require(isinstance(native, dict) and native.get('workflowId') == images.NATIVE_WORKFLOW_ID
+                and native.get('stepName') == images.NATIVE_STORAGE_STEP
+                and all(images.ci_evidence.positive(native.get(k)) for k in ('runId', 'jobId', 'stepNumber'))
+                and isinstance(art, dict) and art.get('stepName') == images.DESIGN_ARTWORK_STEP
+                and all(art.get(k) == native[k] for k in ('workflowId', 'runId', 'jobId'))
+                and images.ci_evidence.positive(art.get('stepNumber')) and art['stepNumber'] != native['stepNumber']
+                and proof.get('designTwoDeviceWebKit') == {**native, 'selectedInputs': images.DESIGN_STORAGE_INPUTS}
+                and proof.get('designConnectedArt') == {**regressions, 'suiteId': images.DESIGN_ART_SUITE,
+                                                        'commands': [list(cmd) for cmd in images.DESIGN_ART_COMMANDS]},
+                'DEV_DESIGN_FIRST_PUSH_EVIDENCE_REQUIRED')
     return name
 
 
 def verify_baseline_input(request, previous, name):
     expected = {PROOF: (revisions.CANDIDATE, BASE_GENERATION, revisions.MANIFEST_SHA),
                 REOPEN_PROOF: (REOPEN_PREVIOUS, REOPEN_PREVIOUS_GENERATION, REOPEN_PREVIOUS_MANIFEST),
-                FEEDBACK_PROOF: (FEEDBACK_PREVIOUS, FEEDBACK_PREVIOUS_GENERATION, FEEDBACK_PREVIOUS_MANIFEST)}.get(name)
+                FEEDBACK_PROOF: (FEEDBACK_PREVIOUS, FEEDBACK_PREVIOUS_GENERATION, FEEDBACK_PREVIOUS_MANIFEST),
+                DESIGN_PROOF: (DESIGN_PREVIOUS, DESIGN_PREVIOUS_GENERATION, DESIGN_PREVIOUS_MANIFEST)}.get(name)
     require(expected is not None and request['previousManifestKind'] == 'update'
             and (request['previousCandidate'], request['previousManifestGeneration'],
                  request['previousManifestSha256']) == expected
