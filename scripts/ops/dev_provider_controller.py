@@ -24,7 +24,7 @@ PHASES = ('plan', 'stage', 'promote', 'fund', 'readback')
 PERMISSIONS = {'contents': 'read', 'variables': 'read', 'metadata': 'read'}
 PRIVATE_FILES = {
     'scripts/provider_activation.py': 'cbfea3aae2efb921e35eae2736de811d989b1563e402f00dc31a1a39ef75e881',
-    'scripts/provider_finance.py': 'bc46c8b17953b5c3dfff4c84c676e44145ed9cf018579f8eaa8f940e28e44383',
+    'scripts/provider_finance.py': 'fcc1922f0bf6312ac8741ac01607748f5d5056329473722e83835254ad56cafe',
     'scripts/provider_finance_job.cjs': '0314cfd255d79edc2a0caf401da6a90c51cd48d0d6e6673443e3d03478be6bf7',
     'approvals/2026-12-03-adult-synthetic-dev.json': '129c2971e3c1fac49a5c142f8e257e2647af2af332c47ae935f9eac5c7222af6',
 }
