@@ -3,7 +3,8 @@ import type {BuildSubmission} from '../builder/submission';
 import {familyFetch} from '../builder/session';
 import {openPreviewFrame} from '../builder/open-preview';
 import {freshDesign,validateCoachReply,type CoachContext} from '../studio/design';
-import {installStudioPrivateSpeech} from '../studio/private-speech';
+import {addDictatedWords,installStudioPrivateSpeech} from '../studio/private-speech';
+import {createReadAloudControl} from '../speech/read-aloud-control';
 import {isEarlyGrade} from '../learning/grades';
 import {hasParentGuidance} from './guidance';
 
@@ -29,7 +30,20 @@ export async function open(root:HTMLElement,home:()=>void){
  function add<K extends keyof HTMLElementTagNameMap>(tag:K,text=''){const el=document.createElement(tag);el.textContent=text;root.append(el);return el;}
  const heading=add('h2','Your creative workshop'),history=add('div'),label=add('label','Your game idea'),draft=add('textarea'),status=add('p');
  status.setAttribute('role','status');draft.id='family-idea';label.htmlFor=draft.id;draft.maxLength=1200;draft.value=read().draft;
- const render=()=>{if(!active)return;history.replaceChildren();for(const line of read().conversation){const p=document.createElement('p');p.textContent=(line.role==='child'?'You · ':'Jems · ')+line.text;history.append(p);}};
+ let speech:ReturnType<typeof installStudioPrivateSpeech>|undefined;
+ const readers:ReturnType<typeof createReadAloudControl>[]=[];
+ function clearReaders(){for(const reader of readers.splice(0))reader.dispose();}
+ function render(){
+  if(!active)return;
+  clearReaders();history.replaceChildren();
+  for(const line of read().conversation){
+   const p=document.createElement('p');p.textContent=(line.role==='child'?'You · ':'Jems · ')+line.text;history.append(p);
+   if(line.role==='helper'){
+    const reader=createReadAloudControl({text:()=>line.text,deviceOnly:true,canRead:()=>active&&admitted()&&!speech?.active()});
+    history.append(reader.element);readers.push(reader);
+   }
+  }
+ }
  draft.oninput=()=>{try{write(n=>{n.draft=draft.value;});}catch{status.textContent='Your device could not save this idea. Keep this screen open.';}};
  render();
  function action(title:string,fn:()=>Promise<void>){
@@ -78,14 +92,20 @@ export async function open(root:HTMLElement,home:()=>void){
   });
  }
  const microphone=add('button','Speak');microphone.hidden=true;
- const speech=installStudioPrivateSpeech({button:microphone,status,scope:()=>active&&admitted()?profile:'',canListen:()=>active&&admitted()&&caps.remoteSpeech===true,
+ const microphoneHelp=add('p','Speak records one short thought for the family-approved speech service. Review your words before sending.');
+ microphoneHelp.id='family-microphone-help';microphoneHelp.hidden=true;microphone.setAttribute('aria-describedby',microphoneHelp.id);
+ speech=installStudioPrivateSpeech({button:microphone,status,scope:()=>active&&admitted()?profile:'',canListen:()=>active&&admitted()&&caps.remoteSpeech===true,
+  onAvailability:ready=>{microphoneHelp.hidden=!ready;},
   available:async signal=>{const r=await familyFetch(location.origin,'/v1/coach/audio/status',{method:'GET',credentials:'same-origin',signal});if(!r.ok)return false;const v=await r.json();return v.available===true&&v.mode==='private';},
   transcribe:async(blob,signal)=>{const r=await familyFetch(location.origin,'/v1/coach/audio',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',signal,headers:{'Content-Type':blob.type,'X-Factory-Request':'1','X-Factory-Audio-Id':crypto.randomUUID()},body:blob});
    if(!r.ok)throw Error('Transcription unavailable.');const result=await r.json();if(typeof result.text!=='string'||!result.text.trim()||result.text.length>2000)throw Error('Transcription unavailable.');return result.text;},
-  onTranscript:text=>{if(active){draft.value=(draft.value+' '+text).trim().slice(0,draft.maxLength);draft.dispatchEvent(new Event('input'));}}});
+  onTranscript:text=>{
+   if(!active||!admitted()||!addDictatedWords(draft,text,status))return;
+   draft.dispatchEvent(new Event('input'));draft.focus();
+  }});
  if(caps.remoteSpeech)void speech.refresh();
  heading.tabIndex=-1;heading.focus();
- const dispose=()=>{active=false;speech.cancel();client.disconnect();window.removeEventListener('factory-parent-guidance',checkGuidance);};
+ const dispose=()=>{active=false;speech?.dispose();clearReaders();client.disconnect();window.removeEventListener('factory-parent-guidance',checkGuidance);};
  function checkGuidance(){if(!admitted()){dispose();handoff();}}
  window.addEventListener('factory-parent-guidance',checkGuidance);
  return dispose;

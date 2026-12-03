@@ -26,13 +26,15 @@ class FakeRecorder {
 }
 const stream={getTracks:()=>[{stop(){trackStops++;}}]};
 Object.defineProperty(globalThis,'window',{configurable:true,value:{
- MediaRecorder:FakeRecorder,addEventListener:(name:string,cb:()=>void)=>windowEvents.set(name,cb)
+ MediaRecorder:FakeRecorder,addEventListener:(name:string,cb:()=>void)=>windowEvents.set(name,cb),
+ removeEventListener:(name:string,cb:()=>void)=>{if(windowEvents.get(name)===cb)windowEvents.delete(name);}
 }});
 Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
  mediaDevices:{getUserMedia:async()=>{if(!captureAllowed)throw Error('PERMISSION_DENIED');return permission??stream;}}
 }});
 Object.defineProperty(globalThis,'document',{configurable:true,value:{
- hidden:false,addEventListener:(name:string,cb:()=>void)=>documentEvents.set(name,cb)
+ hidden:false,addEventListener:(name:string,cb:()=>void)=>documentEvents.set(name,cb),
+ removeEventListener:(name:string,cb:()=>void)=>{if(documentEvents.get(name)===cb)documentEvents.delete(name);}
 }});
 const tick=()=>new Promise<void>(resolve=>setImmediate(resolve));
 let count=0;async function test(name:string,fn:()=>Promise<void>){
@@ -166,6 +168,27 @@ async function main(){
    assert.equal(laterMessage.active,true,'stale capture cannot cancel the new profile reading');
    assert.equal(synth.speaking,true);
   }finally{permission=null;scope='player:game-one';speech.cancel();stopReadAloud();delete (window as any).speechSynthesis;}
+ });
+ await test('changing the active learner before the recorder stops discards its captured audio',async()=>{
+  const priorUploads=privateUploads,priorStops=trackStops;
+  await speech.refresh();button.onclick?.();await tick();
+  assert.equal(button.attrs['aria-pressed'],'true');
+  scope='other-player:game-two';
+  button.onclick?.();await tick();
+  assert.equal(privateUploads,priorUploads);
+  assert.equal(trackStops,priorStops+1);
+  assert.equal(speech.active(),false);
+  assert.match(status.textContent,/recording was discarded/);
+ });
+ await test('unmounting a family microphone releases its page listeners and discards further status probes',async()=>{
+  const field=new Button();let probes=0;
+  const mounted=installStudioPrivateSpeech({button:field as unknown as HTMLButtonElement,status:status as unknown as HTMLElement,
+   scope:()=>scope,canListen:()=>true,available:async()=>{probes++;return true;},
+   transcribe:async()=>{throw Error('No recording expected');},onTranscript:()=>{}});
+  await mounted.refresh();assert.equal(probes,1);
+  mounted.dispose();await mounted.refresh();
+  assert.equal(probes,1);assert.equal(field.onclick,null);
+  assert.equal(windowEvents.has('pagehide'),false);assert.equal(documentEvents.has('visibilitychange'),false);
  });
  assert.equal(drafts.length,1,'no cross-child audio transcript; no automatic chat turn or build');
  console.log(count+' private voice interaction tests passed; no live microphone or cloud STT was used.');
