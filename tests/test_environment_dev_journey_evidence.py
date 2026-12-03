@@ -56,6 +56,20 @@ class JourneyEvidenceTests(unittest.TestCase):
         return verifier.collect(self.manifest, verifier.fingerprint(self.manifest), self.cloud, self.site,
                                 clock=kwargs.pop("clock", lambda: NOW), **kwargs)
 
+    def test_operations_receipt_keeps_the_existing_journey_proofs_independent(self):
+        from test_environment_dev_operational_receipt import fixture, POLICY
+        baseline = self.collect()
+        self.assertEqual(baseline["permanentOperations"], {"status": "outstanding"})
+        api = fixture()
+        api.data.update(sourceSha=self.manifest["sourceSha"], entrySha256=baseline["observedEntrySha256"],
+                        manifestSha256=verifier.fingerprint(self.manifest),
+                        servingSha256=verifier.audit.digest(verifier.verify_serving(self.manifest, self.cloud)))
+        api.archive(name="operations.json")
+        result = self.collect(operations_run=11, operations_producer=POLICY, operations_actions=api)
+        self.assertEqual(result["permanentOperations"]["status"], "verified")
+        self.assertEqual(result["outstandingProofs"], baseline["outstandingProofs"])
+        self.assertFalse(result["functionalAcceptanceVerified"])
+
     def test_unavailable_readiness_and_unqualified_releases_stay_visible(self):
         report = self.collect()
         self.assertEqual(set(report["observedReleaseFields"]), {"sourceSha", "deploymentManifestSha256",

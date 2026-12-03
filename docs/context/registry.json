@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T22:54:32.096Z",
-      "sourceDigest": "1c9f412105fa8c76065be67274941910f27634296f1557c49de0d9dd48e2ef2a",
+      "reviewedAt": "2026-12-03T23:02:14.129Z",
+      "sourceDigest": "b93c1f5e0431c4f65f0389d32ca3f3c923557f659cb4e704f7376aac3f80d69d",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV acceptance contract requires a fresh authenticated operations receipt for the serving release.",
+      "reviewReason": "The acceptance workflow tests original operations receipts and preserves outstanding journey evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,8 +1390,8 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T22:54:32.741Z",
-      "sourceDigest": "62a4349bd7a2d0c7dbe38cc698de7988240e6ffc2c0f15b6afd027042266eccd",
+      "reviewedAt": "2026-12-03T23:02:14.656Z",
+      "sourceDigest": "1ecf00057267fccc8f83f6ffe7c39f20dd59cd23325c9ff50fa03164a4b6017d",
       "reviewOutcome": "updated",
       "reviewReason": "Delivery records the current operational qualification gate and open live evidence.",
       "reviewHistory": [
@@ -1718,7 +1718,7 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T22:54:33.479Z",
+      "reviewedAt": "2026-12-03T23:02:15.152Z",
       "sourceDigest": "c0b26befbeda7cc60cc398485c511753b971552c51e4e6d0ea100cc24a3105a3",
       "reviewOutcome": "updated",
       "reviewReason": "Application architecture and contributor requirements keep original operational evidence private.",
