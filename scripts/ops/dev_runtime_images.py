@@ -194,8 +194,13 @@ def verify_update_candidate(request, api=None):
         return verify_current(request)
     require(original['state'] == 'closed' and original['merged'] is True and original['draft'] is False
             and original['merge'] == environment_github.DEV_ONLY_MERGED_SOURCE, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
-    protected.current_main(source)
-    api = api or source_api(candidate)
+    return reviewed_release(request, api or source_api(candidate), protected.current_main)
+
+
+def reviewed_release(request, api, current_main):
+    """Check the installed release set, including its application and operator trees."""
+    candidate, source = request['candidate'], request['source']
+    current_main(source)
     require(environment_github.reviewed_dev_repair(api, candidate), 'DEV_IMAGE_REVIEWED_REPAIR_REQUIRED')
     if source != candidate:
         require(environment_github._descends_from(api, source, candidate), 'DEV_IMAGE_REPAIR_NOT_IN_HELD_MAIN')
@@ -207,7 +212,7 @@ def verify_update_candidate(request, api=None):
                     and environment_github.dev_feedback.operator_matches(environment_github, api, candidate, source,
                                                                          candidate_files, current),
                     'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
-            protected.current_main(source)
+            current_main(source)
             return 'release'
         delta = environment_github._file_delta(candidate_files, current)
         # An application repair can own a previously operational document.
@@ -229,7 +234,7 @@ def verify_update_candidate(request, api=None):
         else:
             require(all(environment_github._dev_only_operation_path(path) and path not in reviewed for path in delta),
                     'DEV_IMAGE_REPAIR_OPERATOR_CHANGED_APPLICATION')
-    protected.current_main(source)
+    current_main(source)
     return 'release'
 
 
@@ -310,7 +315,7 @@ def feedback_marker(api, candidate):
     return FEEDBACK_PROOF
 
 
-def repaired_ci(request, api):
+def repaired_ci(request, api, *, recheck=None):
     """Tie every required check, release-specific WebKit step and full receipt to first-attempt main pushes."""
     candidate = request['candidate']
     proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
@@ -356,7 +361,7 @@ def repaired_ci(request, api):
                 if candidate != environment_github.DEV_OFFLINE_CANDIDATE:
                     proof['drawingParentJourneys'] = repaired_webkit_step(row, job, current, PARENT_RECOVERY_STEP)
     require(workflow_runs[ci_evidence.WORKFLOW]['id'] == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
-    require(verify_update_candidate(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
+    require((recheck or verify_update_candidate)(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
     if candidate not in (environment_github.DEV_ARTWORK_BASE, environment_github.DEV_OFFLINE_CANDIDATE):
         if environment_github.is_drawing_save_merge(api, candidate):
             proof['drawingSaveRelease'] = candidate
@@ -387,8 +392,8 @@ def qualify_image_source(request, api=None):
     return kind
 
 
-def plan_creation_time(request, phase):
-    run = github(f"actions/runs/{request['planRun']}")
+def plan_creation_time(request, phase, *, get=None):
+    run = (get or github)(f"actions/runs/{request['planRun']}")
     suffix = ' services-only retry' if request.get('servicesRetry') else ''
     require(str(run.get('id')) == request['planRun'] and run.get('path') == WORKFLOW_PATH
             and run.get('head_sha') == request['source'] and run.get('head_branch') == 'main'
@@ -546,13 +551,16 @@ def verify_retry_predecessor(cloud, manifest, retry, root):
     return {'buildId': app['buildId'], 'receiptGeneration': generation, 'images': app['images']}
 
 
-def submit(cloud, proposal, request, *, root=ROOT, verify_source=qualify_image_source, clock=protected.utc_now):
+def submit(cloud, proposal, request, *, root=ROOT, verify_source=qualify_image_source, clock=protected.utc_now,
+           fixed_admission=None):
     cloud.verify_target()
     manifest = {**proposal['target'], 'sourceSha': proposal['candidate']}
     pending = {}
     for name, spec in proposal['builds'].items():
         key = f"{proposal['candidate']}/{name}/"
         evidence = {'planRunId': proposal['planRunId'], 'planSha256': request['planSha256'], 'submitRunId': request['run']}
+        if fixed_admission is not None:
+            evidence['fixedBuildAdmission'] = fixed_admission
         retry = proposal.get('servicesRetry')
         attempt_key = key
         if retry:

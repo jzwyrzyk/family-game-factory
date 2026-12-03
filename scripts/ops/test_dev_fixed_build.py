@@ -1,0 +1,158 @@
+import base64
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+import io
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+import zipfile
+
+import dev_fixed_build as build
+import dev_fixed_build_proof as proof
+import dev_fixed_build_transport as tx
+
+NOW = datetime(2026, 12, 3, 18, 0, 0, tzinfo=timezone.utc)
+SHA = 'a' * 40
+PIN = 'b' * 40
+DIGEST = 'c' * 64
+RUN = '212'
+REQUEST = {'run':RUN,'source':SHA,'candidate':'d'*40,'planRun':'211','planSha256':DIGEST}
+VALUE = {'version':1, 'controllerSource':SHA,'operatorSource':SHA,'candidate':'d'*40,'planRunId':'211',
+         'submitRunId':RUN,'planSha256':DIGEST,
+         'artifacts':{'ci':{'id':'401','runId':'201','size':200,'sha256':'1'*64},
+                      'plan':{'id':'402','runId':'211','size':300,'sha256':'2'*64}}}
+EXEC = tx.JOB + '-ks9c7'
+ERROR = build.images.planner.foundation.DevError
+
+
+def b64(data):
+    return base64.urlsafe_b64encode(data).decode().rstrip('=')
+
+
+def zipbytes(data):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out,'w') as z:
+        for name,row in data:
+            z.writestr(name,row)
+    return out.getvalue()
+
+
+class ProofTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.key = Path(cls.tmp.name)/'key'
+        subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(cls.key)],
+                       stderr=subprocess.DEVNULL,check=True)
+        modulus = subprocess.check_output(['openssl','rsa','-in',str(cls.key),'-modulus','-noout']).decode().split('=')[1]
+        cls.jwks = {'keys':[{'alg':'RS256','use':'sig','kty':'RSA','kid':'native','e':'AQAB',
+                             'n':b64(bytes.fromhex(modulus))}]}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def signed(self, **changes):
+        repo = build.planner.REPOSITORY
+        statement = {'version':1,'release':deepcopy(VALUE),'reviewerId':356692244,'environment':build.ENV,
+                     'policySha256':DIGEST,'ciTree':SHA,'created':(NOW-timedelta(seconds=60)).isoformat(),
+                     'reviewBy':(NOW+timedelta(seconds=3540)).isoformat(),'ciStarted':NOW.isoformat(),
+                     'ciCompleted':NOW.isoformat()}
+        epoch = int(NOW.timestamp())
+        claims = {'iss':proof.ISSUER,'aud':proof.audience(statement),'sub':f'repo:{repo}:ref:refs/heads/main',
+                  'repository':repo,'repository_id':'1458033181','repository_owner_id':'356692244',
+                  'repository_visibility':'public','ref':'refs/heads/main','ref_type':'branch','event_name':'workflow_dispatch',
+                  'run_id':RUN,'run_attempt':'1','runner_environment':'github-hosted','actor':build.BOT['login'],
+                  'actor_id':str(build.BOT['id']),'sha':SHA,'workflow_sha':SHA,
+                  'workflow_ref':f'{repo}/{proof.CALLER}@refs/heads/main','job_workflow_ref':f'{repo}/{proof.WITNESS}@{PIN}',
+                  'job_workflow_sha':PIN,'iat':epoch-1,'nbf':epoch-3,'exp':epoch+300,**changes}
+        parts = [b64(json.dumps({'kid':'native','alg':'RS256','typ':'JWT'}).encode()), b64(json.dumps(claims).encode())]
+        sig = subprocess.check_output(['openssl','dgst','-sha256','-sign',str(self.key)],input='.'.join(parts).encode())
+        return {'statement':statement,'signature':[*parts,b64(sig)]}
+
+    def test_independent_signed_exact_request(self):
+        item = self.signed()
+        self.assertEqual(proof.verify(item, VALUE, PIN, NOW, self.jwks),item['statement'])
+
+    def test_native_identity_time_and_replay(self):
+        for change in ({'job_workflow_sha':SHA},{'job_workflow_ref':f'{proof.WITNESS}@main'},
+                       {'workflow_sha':PIN},{'actor_id':'356692244'}, {'run_attempt':'2'},
+                       {'run_id':'213'},{'environment':'jems-dev-runtime-images'},{'iat':int(NOW.timestamp())-301},
+                       {'aud':'https://iam.googleapis.com/'},{'iss':'https://another.example'},{'runner_environment':'self-hosted'}):
+            with self.subTest(change=change), self.assertRaises(ERROR):
+                proof.verify(self.signed(**change), VALUE, PIN, NOW, self.jwks)
+
+    def test_mutated_bytes_wrong_artifact_or_forged_signature(self):
+        packet = self.signed()
+        packet['statement']['release']['artifacts']['ci']['id'] = '801'
+        with self.assertRaises(ERROR): proof.verify(packet, packet['statement']['release'], PIN, NOW, self.jwks)
+        packet = self.signed()
+        packet['signature'][2] = b64(b'X'*256)
+        with self.assertRaises(ERROR): proof.verify(packet,VALUE,PIN,NOW,self.jwks)
+
+
+class TransportTests(unittest.TestCase):
+    def test_only_expected_single_regular_file(self):
+        data = zipbytes([('dev-image-plan.json',b'{}')])
+        self.assertEqual(tx.plan_document(data),b'{}')
+        for archive in (zipbytes([('../dev-image-plan.json',b'{}')]),zipbytes([('dev-image-plan.json',b'{}'),('extra',b'{}')])):
+            with self.assertRaises(ERROR): tx.plan_document(archive)
+
+    def test_multiple_live_minutes_fail_closed(self):
+        store = Mock()
+        def meta(slot):
+            for n in range(2):
+                when = NOW - timedelta(minutes=n)
+                if slot == tx.slot(when):
+                    return {'timeCreated':when.isoformat(),'name':slot}
+        store.metadata.side_effect = meta
+        with self.assertRaisesRegex(ERROR,'EXACTLY_ONE'): tx.current_request(store,NOW)
+
+    def test_only_empty_job_invocation_and_create_only_inputs(self):
+        store = Mock()
+        def create(name,raw,kind): return {'name':name,'generation':'981','timeCreated':NOW.isoformat()}
+        store.create.side_effect = create
+        store.call.return_value=json.dumps({'metadata':{'name':tx.RESOURCE+'/executions/'+EXEC}}).encode()
+        expected = build.submit_request(store,VALUE,{'ci':b'ci','plan':b'plan'}, {'statement':{}},clock=lambda:NOW)
+        self.assertEqual(expected,{'execution':EXEC,'requestGeneration':'981'})
+        self.assertEqual(store.call.call_args.kwargs,{'data':b'{}'})
+        self.assertEqual([c.args[0] for c in store.create.call_args_list],
+                         [f'build-job-inputs/{RUN}/witness.json',build.input_key(RUN,'plan'),
+                          build.input_key(RUN,'ci'),tx.slot(NOW)])
+        for bad in ('projects/another/jobs/'+tx.JOB+'/executions/'+EXEC,tx.RESOURCE+'/executions/unrelated'):
+            store.call.return_value=json.dumps({'metadata':{'name':bad}}).encode()
+            with self.assertRaisesRegex(ERROR,'EXECUTION_ID'):build.submit_request(store,VALUE,{'ci':b'','plan':b''},{},clock=lambda:NOW)
+
+    def test_failed_or_ambiguous_invocation_never_replayed(self):
+        store=Mock()
+        store.create.return_value={'generation':'891','timeCreated':NOW.isoformat()}
+        store.call.side_effect=TimeoutError
+        with self.assertRaises(TimeoutError):build.submit_request(store,VALUE,{'ci':b'','plan':b''},{},clock=lambda:NOW)
+        self.assertEqual(store.call.call_count,1)
+
+    def test_current_run_rejects_closed_mismatched_approvers_or_rerun(self):
+        run={'id':int(RUN),'path':build.images.WORKFLOW_PATH,'event':'workflow_dispatch','run_attempt':1,
+             'head_branch':'main','head_sha':SHA,'status':'in_progress','actor':build.BOT,'triggering_actor':build.BOT,
+             'repository':{'id':1458033181},'head_repository':{'id':1458033181},
+             'display_title':f"DEV images build {REQUEST['candidate']} on {SHA} with plan {DIGEST}"}
+        build.verify_run(lambda path:run,REQUEST)
+        for changed in ({'status':'completed'},{'triggering_actor':{'id':1}}, {'run_attempt':2},{'head_sha':PIN}):
+            with self.assertRaises(ERROR):build.verify_run(lambda path:{**run,**changed},REQUEST)
+
+    def test_immutable_results_all_five_images(self):
+        expected={'execution':EXEC,'requestGeneration':'981'}
+        rows={}
+        for index,(group,components) in enumerate(build.images.GROUPS.items(),1):
+            images={}
+            for component in components:
+                registry='jems-dev-sandbox' if component=='sandbox' else 'jems-dev-images'
+                images[component]=f'us-east5-docker.pkg.dev/jems-jzw-dev/{registry}/{component}@sha256:'+DIGEST
+            rows[group]={'buildId':f'00000000-0000-0000-0000-{index:012d}','receiptGeneration':str(index),'images':images}
+        result={'status':'DEV_FIXED_IMAGES_VERIFIED','controllerSource':PIN,'operatorSource':SHA,'candidate':REQUEST['candidate'],
+                'submitRunId':RUN,'planRunId':'211','planSha256':DIGEST,**expected,'builds':rows}
+        build.verify_result(result,REQUEST,PIN,expected)
+        del rows['services']['images']['sandbox']
+        with self.assertRaisesRegex(ERROR,'IMAGES'):build.verify_result(result,REQUEST,PIN,expected)
