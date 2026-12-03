@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:13:59.459Z",
-      "sourceDigest": "2641303361f92b0be74135f04ab2e1aaee0e82550563e89b4a34ae45c3c6c89a",
+      "reviewedAt": "2026-12-03T15:48:40.187Z",
+      "sourceDigest": "68928ff0ee4c86f47d76d1bcc03d78f8bbd68f0ff301931604da431457d419ad",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the expired protected image plan with no submitted build, separate worker and owner dependencies, and reviewed runtime and acceptance controls with scoped hosted and local evidence.",
+      "reviewReason": "Record the current-readiness, attended Studio and private two-device recovery evidence boundaries. Include the initial stacked documentation failure and corrected R01 check. The operational and physical live proofs remain outstanding.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
