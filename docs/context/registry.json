@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:49:43.652Z",
-      "sourceDigest": "86e7706157fac11af71dd152f8be7b9977338f1c8b953b050e0d44547c576650",
+      "reviewedAt": "2026-12-03T15:13:59.459Z",
+      "sourceDigest": "2641303361f92b0be74135f04ab2e1aaee0e82550563e89b4a34ae45c3c6c89a",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled installed controller operations and TEST hold with the dated protected merge, image plan, synchronized application CI and verified disconnected PR-preview browser receipt. The existing project-admin renewal, real traffic, provider and physical acceptance obligations remain open.",
+      "reviewReason": "Recorded the expired protected image plan with no submitted build, separate worker and owner dependencies, and reviewed runtime and acceptance controls with scoped hosted and local evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
