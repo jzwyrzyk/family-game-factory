@@ -84,7 +84,7 @@ the exact tuple. Any tuple change, including configuration or allowance renewal,
 invalidates old declarations. Later reuse needs independently reviewed evidence
 rebinding; the checker does not silently carry it forward.
 
-## The trust boundary remains open
+## Public declaration review
 
 This tool verifies shape, declared coverage, equality and time limits. It does
 **not** authenticate an artifact or establish that its declared proof kind is
@@ -216,8 +216,8 @@ each of the 41 DEV cells. Provider settlement, source-unavailable restoration,
 human coaching quality and physical-device operation require measurements from
 those actual operating surfaces.
 
-A completed collection exits 2 with its bounded observations. Failed collection
-exits 1. A returned report always carries `functionalAcceptanceVerified:false`
+The ordinary collector exits 2 with its bounded observations. Failed collection
+exits 1. A workshop or partial collection carries `functionalAcceptanceVerified:false`
 and `authorizesMutation:false`. The public PR workflow runs offline regression
 tests. Live access and evidence stay in the private operator context.
 
@@ -254,3 +254,21 @@ The original #290 source corrections addressed a narrower pair of reproducible
 defects: parent help retries a failed save-first exit when the adult explicitly
 tries again, and the early-grade experiment shelf explains availability and
 offers guarded Make a scene. Their regression evidence retains its original scope. The current application, worker and controller candidates are tracked together in [delivery state](../../DELIVERY-STATE.md).
+
+## Authenticate current household readiness
+
+The operator can close the `household-dev / current-paid-capabilities / current-readiness` cell for one release. The producer must observe the four available modes in a real trusted synthetic session and find its retained, current-month, full-synthetic allowance for the exact approved manifest. The reader checks the four modes and the retained allowance again. The result expires at the earliest of five minutes from the first status read, the allowance deadline and UTC month end. A new source, revision, worker configuration or allowance invalidates it. Conversation quality, funded jobs, actual microphone or audible output, physical devices, parent supervision and private-family journeys each require their own evidence.
+
+Install the reviewed workflow under its exact name in the protected private dispatcher. Restrict the runner group `jems-dev-household-acceptance` to that workflow on protected main. Independently bind the dedicated runner and group IDs, the reviewed private controller commit, the immutable public probe commit, the approved serving manifest digest and the approved worker configuration digest. Pin the public probe both in the private controller source and in its protected settings. The runner requires vetted installations of Python, Git, GitHub CLI, Google Cloud CLI, OpenSSL and crane with access to read the DEV registry. Use a dedicated previously authorized adult synthetic session. Installation and access to this producer are separate from the static workshop and the Android tablet. The public PR workflow runs offline tests. [Private workflow template](../../scripts/environments/templates/dev-household-readiness.yml)
+
+On the private runner, the authorized operator supplies its existing Google and GitHub read identities, plus a private `/run/jems-dev-acceptance/` directory containing the reviewed `manifest.json`, original `app-verified.json` and `services-verified.json` build receipts, current `iap-token` and `synthetic-session`. Keep these inputs outside the checkout. The observer needs the serving revisions and IAM readbacks, original build and registry reads, the signed sandbox statement and Google's public verifier key, the fixed private DEV worker's repository/environment settings and its synthetic Firestore allowance document. It uses GETs on the protected app and reuses the installed receipt, source and permission checks. The private workflow accepts no dispatch input.
+
+The observer verifies original Cloud Build recipes, Git source archives, output digests and all four serving revision identities. It obtains the actual app image filesystem from that immutable registry digest, enumerates the bounded `/app/site` files and measures each served response. It includes DEV's dynamically transformed HTML, config, banner and service worker. It checks the private worker's protected main, execution tag and effective repository/environment settings, and verifies the DSSE signature on the matching sandbox image and original build using the Google-hosted worker's fixed verification key. A missing signed statement keeps the proof open. [Cloud Build provenance verification](https://docs.cloud.google.com/build/docs/securing-builds/generate-validate-build-provenance)
+
+Dispatch the installed private workflow once. The independent reviewer needs a current authorized session, the separately protected manifest and worker-config digests and the `JEMS_DEV_READINESS_CONTROLLER_SHA`, `JEMS_DEV_READINESS_PROBE_SHA`, `JEMS_DEV_READINESS_RUNNER_ID` and `JEMS_DEV_READINESS_RUNNER_GROUP_ID` bindings. Supply only the original run ID as evidence input.
+
+```sh
+python3 scripts/environments/dev_journey_evidence.py --manifest "$PRIVATE_REVIEWED_MANIFEST" --readiness-run "$RUN_ID"
+```
+
+The reader checks the private repository, controller, owner, runner, successful probe step, first attempt, observation interval and original GitHub ZIP and member digests. It compares the typed report with its fresh release, worker, allowance and capability observations, then repeats its reads. `verifiedProofs` identifies the exact cell, receipt, release digest and expiry. `verifiedJourneys` lists a journey only after all of its catalogue cells close. The other 40 cells remain in `outstandingProofs`. The household tuple can carry a null private-family identity. Global DEV qualification still requires the independent private-family tuple and its outstanding journeys. The private operator retains evidence. This command grants no release or mutation authority. [Readiness receipt verification](../../scripts/environments/dev_readiness_evidence.py)

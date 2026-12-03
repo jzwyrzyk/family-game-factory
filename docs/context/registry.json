@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T14:54:47.317Z",
-      "sourceDigest": "996781edffde572fd13b627dc085215888d99332f1665ff53931312b4904a25b",
+      "reviewedAt": "2026-12-03T15:06:09.159Z",
+      "sourceDigest": "f9a24dd3cddb9390a76ff25ed9513ae5f6340eb8a477305a3ad3a9a837b596c3",
       "reviewOutcome": "updated",
-      "reviewReason": "The native workflow now explicitly requests both runner labels required by its authenticated intake. Pinned runner ID, group, source, actor and attended device evidence remain mandatory.",
+      "reviewReason": "Documented authenticated household readiness capture and tested its private runner, exact source and allowance, five-minute lifetime and remaining forty DEV acceptance cells.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:54:47.792Z",
-      "sourceDigest": "4c015efc3529945a253a84cf9a61603f9a58ac80cecff7be7b33f6e7627193d0",
+      "reviewedAt": "2026-12-03T15:06:09.446Z",
+      "sourceDigest": "352edd42e4e6e2d2d5f02d8307a0aafaaba1182d0fc6b61ab6d893670d43a025",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the private tablet installation template against its documented enrolled self-hosted group, both required job labels, protected source pins and separately authenticated operator.",
+      "reviewReason": "Documented private installation and evidence intake for the read-only household readiness observer while keeping release and mutation controls separate.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
