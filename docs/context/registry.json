@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:50:20.000Z",
-      "sourceDigest": "95c46892e8111f747fc446e620679d7d018239397f2545161b3dd3726e0faf05",
+      "reviewedAt": "2026-12-03T22:52:09.153Z",
+      "sourceDigest": "b42d15ea22d8c0028514b351331b622ea9130606de0c998251811a5b4ed103c1",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV runtime guide records which nested GitHub repository activity fields can drift between historical PR reads and how the verifier continues checking every other field, release ancestry and membership.",
+      "reviewReason": "Documented the original protected prepare stop, separately observed HTTP 503, verified immutable Git reads, live approval and CI readbacks, and bounded safe-read retry behavior.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
