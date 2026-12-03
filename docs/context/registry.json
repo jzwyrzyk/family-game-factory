@@ -888,10 +888,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:13:36.678Z",
-      "sourceDigest": "1cd4a19339d34bf593137efaa95680dfbbc2139dde561a180174b0700d603287",
+      "reviewedAt": "2026-12-03T22:48:03.001Z",
+      "sourceDigest": "ef864cb4b2294885c62b5d65e30989f1ed879bf7fe61fd88c28b1b4340c547b5",
       "reviewOutcome": "updated",
-      "reviewReason": "The game-art contract describes role-only generator input, independently qualified captures, pinned original editions and protected runtime delivery. The worker and sandbox require their own activation and verification.",
+      "reviewReason": "Clarified how the reviewed generated-car fixture proves movement on two joined wheels and a win at the goal in the existing independent-gameplay contract.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
