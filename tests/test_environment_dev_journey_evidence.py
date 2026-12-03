@@ -73,6 +73,20 @@ class JourneyEvidenceTests(unittest.TestCase):
         self.assertEqual(set(verifier.NEEDS), verifier.audit.PROOFS)
         self.assertEqual([p for p, anon in self.site.requests if p.startswith("/v1/")], list(verifier.STATUS.values()))
 
+    def test_android_run_attaches_only_observed_android_steps(self):
+        from test_environment_dev_android_evidence import AndroidAPI
+        api=AndroidAPI()
+        self.site.session=None
+        entry=verifier.entry_identity(self.site,self.manifest["sourceSha"])
+        api.data.update(sourceSha=self.manifest["sourceSha"],beforeSha256=entry,afterSha256=entry)
+        api.archive("android-workshop.json")
+        result=self.collect(android_run=11,android_producer=api.producer,android_actions=api)
+        self.assertEqual([(row["requirement"],row["proof"]) for row in result["observations"]],
+                         [("navigation-and-safe-exits","physical-android-tablet"),("original-art-drafts-and-keep","physical-android-tablet")])
+        self.assertEqual(len(result["outstandingProofs"]),41)
+        self.assertFalse(result["functionalAcceptanceVerified"])
+        self.assertFalse(result["authorizesMutation"])
+
     def test_existing_workshop_producer_only_covers_its_observed_steps(self):
         self.site.session = None
         api = FixtureAPI()

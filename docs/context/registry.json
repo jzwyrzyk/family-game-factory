@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:21.756Z",
-      "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
+      "reviewedAt": "2026-12-03T14:42:09.508Z",
+      "sourceDigest": "739b09948d56837bafca3d1628c3729c5e2df44e50d3e1e200a28897978a6d8f",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions.",
+      "reviewReason": "The native drawing evidence improves validation of the existing Keep, owner and version commitments without changing the product doctrine or child creative journey.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:43:46.130Z",
-      "sourceDigest": "38ade3ac64dbd6af3a9cc213055bf82eb88d11b6fa178b9c5ba4c3fbbcdb5ba4",
+      "reviewedAt": "2026-12-03T15:17:34.226Z",
+      "sourceDigest": "0c203a636d6c177f32358d6178c3c1f6688d3cfe76dc4d08e847abacb4573292",
       "reviewOutcome": "updated",
-      "reviewReason": "Regression checks bind the exact current document to a native history entry, reload it immediately and verify the selected immutable game. Both family profiles must return a confirmed server lock and device denial before notice renewal.",
+      "reviewReason": "The protected Android workflow now loads both reviewed commits and the repository-local retention action. Offline cases cover role substitution, protected main, exact checkout, unretained credentials and reused checkout refusal.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T13:07:24.296Z",
-      "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+      "reviewedAt": "2026-12-03T15:17:34.784Z",
+      "sourceDigest": "da2488d24253a59b3c3d19e2c39041d96f6e17e48a0e81c1d731802e97652689",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate.",
+      "reviewReason": "The enrolled physical workflow uses the private dispatcher’s own action and verifies its independently approved protected source. The operating contract documents the required actionable hardware, workspace and installation controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1681,6 +1681,20 @@
           "sourceDigest": "6cb820d400ff093c2436dfe8c1239d1fdc38f410d7a8b1e2719b642d14840f19",
           "reviewOutcome": "updated",
           "reviewReason": "Reconciled PR282's complete historical db130493 and 063061f private-preview receipts with current main's separately verified PR279 stable DEV promotion. Preserved both exact-source delivery review records and every earlier failure, cancellation, artifact and acceptance limit. Explicitly scoped those preview receipts away from mobile-feedback source 81e0cf0; no new hosted success, stable DEV deployment, TEST/production release or owner acceptance is claimed."
+        },
+        {
+          "sourceCommit": "6cb2fae81844001054134e660293149df19aa68d",
+          "reviewedAt": "2026-12-03T13:07:24.296Z",
+          "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate."
+        },
+        {
+          "sourceCommit": "11978aec751e61edddc1ae4a976b0ed9a0e6fe70",
+          "reviewedAt": "2026-12-03T14:41:19.989Z",
+          "sourceDigest": "368707b846a19415cf233eaf11e7cceb337c650276b20edf30154830db37a384",
+          "reviewOutcome": "updated",
+          "reviewReason": "The DEV acceptance contract documents the separately installed native producer, private evidence intake and remaining hardware, authentication and consent dependencies."
         }
       ]
     },
@@ -2005,10 +2019,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4e1090ff441f028a04ecc14a51137281a64d5a272a30064b73fa6de39c76aed8",
-      "reviewedAt": "2026-12-03T05:32:40.729Z",
+      "sourceDigest": "54df57da9733db472d8edc62aae68e9861974ffbf2b432c61b02624282c7f11b",
+      "reviewedAt": "2026-12-03T14:41:20.478Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Drawing close and navigation exercises now wait for a durable receipt or verify the explicit discard decision. Original-art replay and two-device recovery assertions are independently checked.",
+      "reviewReason": "Drawing evidence separates the native tablet and operator observation from local rehearsals and checks original-byte, owner and derivative continuity after reopening.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
