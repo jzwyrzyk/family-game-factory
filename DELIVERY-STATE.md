@@ -1,5 +1,12 @@
 # Jems delivery state
 
+
+## December 3 · Approved synthetic DEV scope
+
+The application submitted in [#292](https://github.com/jzwyrzyk/family-game-factory/pull/292) at `6de6e61e5b914e15a8819022f0544fc251eca609` passed all 17 first-attempt PR workflows. The [WebKit family job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47052320404/job/144067050081) covered actual browser reloads, a second synthetic device restoring the saved game and its exact original artwork, and fresh guardian entry. The independent [controller in #293](https://github.com/jzwyrzyk/family-game-factory/pull/293) pins that source and its complete file delta. Their protected integration and serving evidence remain separate.
+
+The owner approved the static workshop identity, one bounded adult-operated synthetic provider window, and preparation of a callback restricted to the assigned private family job. The private operational record holds the approved limits, accounts and installation materials. This successor adds permanent window and game-lineage accounting, early-family callback checks and recovery of dictated drafts. The static observer has no family processing authority. Application source, worker scope, real provider entitlement, guardian and device acceptance, installation and spending receipts are independently identified. TEST and PROD remain held.
+
 ## December 2–3 UTC · Design intent integration candidate
 
 The application integration starts at protected main `4db5dbe5347089fab716d08341765c7e79b2ba12` and includes the exact #290 and #291 heads `bd58125dd11b2f06a1d3c0e372f26aec5a4fc347` and `4eb1b28c3f585b2ac3c3ec18f61a4f9f72ad167d`. The incremental provider allowance preparation comes from #258. Earlier alternative feature and production branches retain their existing disposition. The existing private DEV worker and operational-access work supply the companion integration points. [Navigation audit and prior PR dispositions](docs/design-system/navigation-audit-2026-12-02/README.md) · [DEV workbench](docs/development/DEV-WORKBENCH.md)

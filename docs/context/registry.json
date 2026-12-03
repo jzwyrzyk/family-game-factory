@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:24.606Z",
-      "sourceDigest": "06456cd674d59c9d54359f7297e9c729a8f0f67d4817a0b79abfd0761020d448",
+      "reviewedAt": "2026-12-03T11:32:54.647Z",
+      "sourceDigest": "9180adb4823f02ba94db28cf13095017f64890e2e23abb952a75c01e5e563fb7",
       "reviewOutcome": "updated",
-      "reviewReason": "Browser reload returns to the exact saved session with an explicit Play action for its named paused preview. The Studio and child journey tests exercise both direct resumption and reopening from the shelf.",
+      "reviewReason": "Studio and the compact family workshop preserve dictated drafts, identify overflow, and cancel device read-aloud when a recording, navigation or learner change interrupts the session.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -928,10 +928,10 @@
         "docs/issue-28/*.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:37:16.279Z",
-      "sourceDigest": "6330007560e59b42aeadcd06f3ed0e13122819d1cbd9202b6296edc4e6dae542",
+      "reviewedAt": "2026-12-03T11:32:55.164Z",
+      "sourceDigest": "d745b94066fcb9a62bcdadd383016e9e09f61fbbf70649c88c7a0130bb92de5a",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the supervised DEV conversation scope, verified guardian and Coach consent, profile grants and cumulative turn reservation.",
+      "reviewReason": "The speech contracts describe exact draft preservation, the separate device reader and voice fallback, and the funded authority needed for remote operations.",
       "reviewHistory": [
         {
           "sourceCommit": "212209dbc11be8d1a3dd0ac7de678497ed7bea80",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:30:11.679Z",
-      "sourceDigest": "fa87ffe6b95528eec4f16096fab139a1c3e16a8942facbd7767a53351dfd2107",
+      "reviewedAt": "2026-12-03T11:32:55.256Z",
+      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
       "reviewOutcome": "updated",
-      "reviewReason": "The joined worker, guardian and financial regression and isolated callback signer checks distinguish source evidence from actual deployed family acceptance.",
+      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T11:30:12.236Z",
-      "sourceDigest": "6d7c7b84857b532b64b14f4f7933d7fb0d6f4cd5334f4e7d37d12d2e9f2a6f02",
+      "reviewedAt": "2026-12-03T11:32:55.463Z",
+      "sourceDigest": "344e5d955a740aecb5d955905c0eef964345a7e406a6fb1e8b2c5d7e49a62caf",
       "reviewOutcome": "updated",
-      "reviewReason": "The family deployment contract records isolated signing material, opt-in manifest and secret inputs, shared financial transfer and outstanding IAM installation.",
+      "reviewReason": "The application records the owner-approved scope, separate worker and provider installation gates, first-attempt application CI and independent protected integration requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1704,10 +1704,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:09:32.318Z",
-      "sourceDigest": "725b287322442c07b17c28ad0f1419b6025b6918359048a3013ab711b1ecbd9f",
+      "reviewedAt": "2026-12-03T11:32:55.687Z",
+      "sourceDigest": "b9211816c6807d5907fa6f368519e320f80e968b18829250acbd324dc7dba7c7",
       "reviewOutcome": "updated",
-      "reviewReason": "AGENTS, the documentation index and PR template identify the single integration branch, companion revisions, evidence scope and separate private activation authorities.",
+      "reviewReason": "The PR template and agent entrypoint require concrete spending-window, game-lineage, and worker assignment and revocation regressions for applicable changes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
