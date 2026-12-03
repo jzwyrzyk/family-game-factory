@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T15:18:18.250Z",
-      "sourceDigest": "c26b69ddaf64ebbbb80a50091f9f79031e7395bdc6eaef3d8fa22002ef0c8e34",
+      "reviewedAt": "2026-12-03T15:35:59.657Z",
+      "sourceDigest": "21153f05ad514d993d0ee1108ffd258a82a1041cb06b1dc5b6a4e780cc13ce45",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented strict financial journal and readiness retention on the protected operator, alongside the Android observer using the same credential-free preparation path.",
+      "reviewReason": "The family-router and private-serving regressions check two signed device-specific parent sessions, completed TLS responses, traffic drift and redacted results.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:18:18.550Z",
-      "sourceDigest": "9e3dcd10ab69efdbe062afcfe42a3a4c810226881f86b402161818cbc805d453",
+      "reviewedAt": "2026-12-03T15:36:00.240Z",
+      "sourceDigest": "84c33f550e89fab4a7b55e48cdd4228626d773cac0f212e01484c8fc5191620c",
       "reviewOutcome": "updated",
-      "reviewReason": "Integrated the restricted first-party receipt installation for both Android and household readiness, preserving separate live operator enrollment and evidence prerequisites.",
+      "reviewReason": "The operator guide records private-family serving identity and the attended device readback, with source-loss and restore-time original/reference verification still open.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
