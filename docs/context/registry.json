@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T15:39:40.327Z",
-      "sourceDigest": "34c581b9b6287efb91ed528787af94cc4b2191af54525f13b6a97ab7ba8093fd",
+      "reviewedAt": "2026-12-03T05:15:25.581Z",
+      "sourceDigest": "06274e836fc494693789eeb191b110d386c5db11f61aeaf748e2197f56bcacc3",
       "reviewOutcome": "updated",
-      "reviewReason": "Synchronized frozen checkpoint 4ccf778 with protected controls merge 1a6b760 using the reviewed two-parent composition. Recovery and operations documents preserve the original failed main receipt, exact-source first-push gates, df96 predecessor and independent release approvals; no runtime deployment, TEST or paid activation is claimed.",
+      "reviewReason": "Reviewed the protected DEV controller, immutable design-intent source, static TEST hold, first-push evidence and independent approvals in the runtime update runbook.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
