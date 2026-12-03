@@ -4,6 +4,15 @@ const {reloadPreparedStudio}=require('./prepared-studio-reload.cjs');
 const {clickFittedControl}=require('./studio-fitted-input.cjs');
 const {start}=require('./browser-server.cjs'),{exploreWelcome,openProfiles,waitForRestoredStudio}=require('./studio-entry.cjs');
 const {installNativeResizeTrace,installNativeResizeErrorCapture}=require('./native-resize-trace.cjs');
+async function activeRallyEdition(){
+ const owner=FG.store.current().id,book=await FG.studio.captureNotebook();
+ const session=book.sessions.find(row=>row.owner===owner&&row.id===book.active[owner]);
+ const workspace=await FG.factory.captureWorkspace();
+ const project=workspace.projects.find(row=>row.owner===owner&&row.id===session?.projectId);
+ const version=workspace.revisions.find(row=>row.projectId===project?.id&&row.id===project?.headId);
+ if(!session||!project||!version)throw Error('The active player has no saved Rally edition');
+ return {owner,session:session.id,project:project.id,revision:version};
+}
 async function checkHillResizeTransition(page){
  // Studio removes its fitted play layout when returning to editing. Hold that
  // ordinary layout transition long enough to deliver the real stage observer:
@@ -136,19 +145,32 @@ async function checkUnwrappedNativeLifecycle(context,url,viewport){
    if(process.env.STUDIO_NOTEBOOK==='1')assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-studio-v1')),originalNotebook,'Indexed notebook original preserved');
    assert.deepEqual(await page.evaluate(()=>window.__hillResizeEffects),[],'prepared Keep and copy do not write canvas dimensions during observer delivery');
    phase='reload kept copy';
-   const copyId=await page.evaluate(async()=>{const book=await FG.studio.captureNotebook();return book.active[FG.store.current().id];});
-   await reloadPreparedStudio(page,{action:'reopen kept copy',viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1'},()=>waitForRestoredStudio(page,copyId));
+   const copy=await page.evaluate(activeRallyEdition);
+   assert.equal(copy.revision.config.wheelSize,.57);
+   await reloadPreparedStudio(page,{action:'reopen kept copy',viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1'},()=>waitForRestoredStudio(page,copy.session));
+   assert.deepEqual(await page.evaluate(activeRallyEdition),copy);
    await page.locator('#studioTitle').filter({hasText:'Indexed road trip'}).waitFor();
    await checkPlaySubscriptions(page,false);
-   // The restored editor waits for a deliberate Play. Return to My Games to
-   // exercise the distinct saved-card opening across its empty-host read gap.
+   // Browser traversal must preserve the kept edition without starting a round.
+   // The child's separate saved-card action below deliberately starts Play.
+   const copyUrl=page.url();
    await page.locator('#studioHome').click();
    await page.locator('#page-studio-library').waitFor({state:'visible'});
+   await page.waitForFunction(()=>history.state?.jemsPage?.page==='page-studio-library');
+   const libraryUrl=page.url();
+   phase='browser Back to the same kept copy';
+   await page.goBack();await waitForRestoredStudio(page,copy.session);
+   assert.equal(page.url(),copyUrl);
+   assert.deepEqual(await page.evaluate(activeRallyEdition),copy);
+   assert.equal(await page.locator('#page-studio').evaluate(node=>node.classList.contains('studio-play-mode')),false);
+   phase='browser Forward to My Games';
+   await page.goForward();await page.locator('#page-studio-library').waitFor({state:'visible'});
+   assert.equal(page.url(),libraryUrl);
    await observeEmptyPlayHost(page);await page.locator('#studioLibrary .studio-saved-open').filter({hasText:'Indexed road trip'}).click();await page.waitForSelector('.quality-hill');await page.waitForFunction(()=>document.getElementById('page-studio').classList.contains('studio-play-mode'));await checkPlaySubscriptions(page,true);const emptyHost=await page.evaluate(()=>{window.__stopEmptyPlayHostObservation();return window.__emptyPlayHostSubscriptions;});assert.ok(emptyHost.length,'saved opening exposes its real empty host while the indexed revision loads');assert.ok(emptyHost.every(targets=>targets.length===0),'the revealed empty host has no inactive play subscriptions');assert.equal(await page.evaluate(()=>FG.runtime.snapshot().config.wheelSize),.57);
    phase='edit draft and switch away';await clickFittedControl(page,'#studioChange');await page.fill('#studioPrompt','Private saved thought');await openProfiles(page);await page.locator('.profile-choice').nth(1).click();await page.waitForFunction(()=>document.getElementById('studioPrompt').value==='');assert.equal(await page.locator('#studioLibrary [data-session]').count(),0);
    phase='switch back and reopen saved Rally';await openProfiles(page);await page.locator('.profile-choice').first().click();await page.locator('#studioLibrary .studio-saved-open').filter({hasText:'Indexed road trip'}).click();await page.waitForSelector('.quality-hill');await page.waitForFunction(()=>document.getElementById('page-studio').classList.contains('studio-play-mode'));await clickFittedControl(page,'#studioChange');assert.equal(await page.inputValue('#studioPrompt'),'Private saved thought');await page.waitForFunction(()=>!document.querySelector('.quality-hill'));await checkPlaySubscriptions(page,false);assert.deepEqual(await page.evaluate(()=>window.__hillResizeEffects),[],'saved Rally transitions do not write canvas dimensions during observer delivery');assert.deepEqual(errors,[]);
    phase='Change during pending local revision';await checkPendingNativeChange(page);await checkPlaySubscriptions(page,false);assert.deepEqual(errors,[]);
-   console.log(JSON.stringify({browser:process.env.STORAGE_BROWSER??'chromium',viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1',checks:['active-only fitted play observations','unobserved real empty-host revision-loading gap','observer-safe Rally layout transition','same-tab migration selects authority','native Keep','compound copy','reload exact revision','profile switch and draft isolation','Change wins in both pending local read gaps','later explicit Play preserves owner/draft/kept revision']}));await page.close();
+   console.log(JSON.stringify({browser:process.env.STORAGE_BROWSER??'chromium',viewport,indexedNotebook:process.env.STUDIO_NOTEBOOK==='1',checks:['active-only fitted play observations','unobserved real empty-host revision-loading gap','observer-safe Rally layout transition','same-tab migration selects authority','native Keep','compound copy','reload exact revision','browser Back reopens the owned kept revision without play','browser Forward returns to My Games','profile switch and draft isolation','Change wins in both pending local read gaps','later explicit Play preserves owner/draft/kept revision']}));await page.close();
    await checkUnwrappedNativeLifecycle(context,`http://127.0.0.1:${server.address().port}/arcade/?studio=1`,viewport);await context.close();
   }
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

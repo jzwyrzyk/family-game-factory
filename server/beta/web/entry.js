@@ -15,6 +15,12 @@ function bind(id,fn){
  const submit=el.querySelector('[data-await-handler]');if(submit)submit.disabled=false;
 }
 const here=location.pathname;
+// A 303 inherits the old URL fragment. The workshop's opaque history marker
+// has no destination on a new guardian entry document. Keep recovery fragments.
+const workshopView=/^#jems-view-(?:[0-9]{1,16}|[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/;
+if((here==='/acknowledge'||here==='/renew-participation')&&workshopView.test(location.hash)){
+ history.replaceState(null,'',location.pathname+location.search);
+}
 if(here==='/acknowledge'&&location.hash==='#parent-lock-unconfirmed')status('Parent controls closed here. Reconnect to confirm the online lock.');
 let exportEpoch=0;
 addEventListener('pagehide',()=>{exportEpoch++;});

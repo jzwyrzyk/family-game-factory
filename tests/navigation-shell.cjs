@@ -217,19 +217,37 @@ async function retainedArcadeHistory(browser,base){
 }
 
 async function historyJourney(browser,base) {
-  const {context,page,errors,posts}=await open(browser,base,{width:390,height:844});
+  const initial=base+'?source=history-fixture#saved-work';
+  const {context,page,errors,posts}=await open(browser,initial,{width:390,height:844});
   try {
-    await exploreWelcome(page);
+    await exploreWelcome(page,{firstVisit:true});
+    assert.equal(page.url(),initial,'the first history entry preserves the query and existing fragment');
     await navigate(page,'#studioNavJourney');
     await page.locator('#page-jems-journey').waitFor({state:'visible'});
+    const journey=page.url();
     await navigate(page,'#studioMenuArt');
     await page.locator('#page-art-studio').waitFor({state:'visible'});
+    const art=page.url();
+    for(const address of [journey,art]){
+      const url=new URL(address);
+      assert.match(url.hash,/^#jems-view-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+      url.hash='saved-work';assert.equal(url.href,initial,'routing leaves the original path and query intact');
+    }
+    assert.notEqual(journey,art,'each browser entry gets its own URL');
     await page.goBack();
+    await page.locator('#page-jems-journey').waitFor({state:'visible'});
+    assert.equal(page.url(),journey);
+    await page.goBack();
+    await page.locator('#page-studio-library').waitFor({state:'visible'});
+    assert.equal(page.url(),initial,'Back restores the original anchor');
+    await page.goForward();
     await page.locator('#page-jems-journey').waitFor({state:'visible'});
     await page.goForward();
     await page.locator('#page-art-studio').waitFor({state:'visible'});
+    assert.equal(page.url(),art);
     await page.reload();
     await page.locator('#page-art-studio').waitFor({state:'visible'});
+    assert.equal(page.url(),art);
     await page.goBack();
     await page.locator('#page-jems-journey').waitFor({state:'visible'});
     await navigate(page,'#studioMenuParent');
@@ -239,8 +257,26 @@ async function historyJourney(browser,base) {
     await page.goForward();
     await page.locator('#parentAccessGate').waitFor({state:'visible'});
     assert.equal(await page.locator('#familyControls').isVisible(),false);
+    const parentUrl=page.url();
+    await openProfiles(page);
+    await page.locator('#profile-choices .profile-choice').nth(1).click();
+    await page.waitForFunction(()=>history.state.jemsPage.owner==='player2');
+    await page.goBack();
+    await page.waitForFunction(()=>history.state.jemsPage.owner==='player2'&&history.state.jemsPage.page==='page-studio-library');
+    assert.equal(page.url(),parentUrl);
+    assert.equal(await page.locator('#page-parent').isVisible(),false,'an old explorer entry reopens the current explorer’s Home');
+
+    const copied=await browser.newContext();
+    try{
+      const other=await copied.newPage();await other.goto(parentUrl);
+      await other.waitForFunction(()=>history.state?.jemsPage?.page==='page-studio-library');
+      assert.equal(await other.locator('#page-parent').isVisible(),false,'a pasted private view marker grants no parent access');
+      const direct=new URL(parentUrl);direct.searchParams.set('art','1');
+      await other.goto(direct.href);await other.locator('#page-art-studio').waitFor({state:'visible'});
+      assert.equal(other.url(),direct.href,'the explicit My Art query remains the initial entry even with a stale marker');
+    }finally{await copied.close();}
     assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
-    console.log('PASS browser Back, Forward and refresh reopen guarded destinations and preserve parent lock');
+    console.log('PASS browser Back, Forward and reload preserve guarded destinations, original anchors and current owners; copied fragments reopen the ordinary entrance');
   } finally {await context.close();}
 }
 
@@ -251,6 +287,12 @@ async function saveGuardJourney(browser, base) {
     await navigate(page, '#studioNavCreate');
     await page.fill('#studioPrompt', 'Fixture: a little leaf boat game.');
     await page.waitForFunction(() => window.FG.studio.exportNotebook().sessions.some(session => session.draft === 'Fixture: a little leaf boat game.'));
+    const workUrl=page.url();
+    await navigate(page,'#studioNavJourney');
+    await page.locator('#page-jems-journey').waitFor({state:'visible'});
+    await page.goBack();
+    await page.locator('#studioPrompt').waitFor({state:'visible'});
+    assert.equal(page.url(),workUrl);
     await page.evaluate(key => {
       window.navigationShellSetItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function(name, value) {
@@ -261,6 +303,18 @@ async function saveGuardJourney(browser, base) {
     const draft = 'Fixture: keep these new words when navigation cannot save.';
     await page.fill('#studioPrompt', draft);
     await page.waitForFunction(() => document.getElementById('studioDraftStatus').textContent.includes('Could not save'));
+    for(const direction of ['goBack','goForward']){
+      await page.evaluate(()=>{
+        window.navigationShellTraversal=[];
+        function observed(){window.navigationShellTraversal.push(location.href);if(window.navigationShellTraversal.length===2)removeEventListener('popstate',observed);}
+        addEventListener('popstate',observed);
+      });
+      await page[direction]();
+      await page.waitForFunction(()=>window.navigationShellTraversal.length===2);
+      const [refused,restored]=await page.evaluate(()=>window.navigationShellTraversal);
+      assert.notEqual(refused,workUrl);assert.equal(restored,workUrl);
+      assert.equal(await page.inputValue('#studioPrompt'),draft,'a refused browser traversal preserves the exact current words');
+    }
     await openProfiles(page);
     await page.locator('#profile-choices .profile-choice').nth(1).click();
     assert.equal(await page.evaluate(() => FG.store.current().id), 'player1', 'switching explorer obeys the same unsaved-work guard');
@@ -313,7 +367,7 @@ async function saveGuardJourney(browser, base) {
     assert.equal(await page.evaluate(id => window.FG.studio.exportNotebook().sessions.find(s => s.id === id).draft, saved.id),
       draft, 'leaving after persistent failure preserves the previous durable version');
     assert.deepEqual(errors, []); assert.deepEqual(posts, []);
-    console.log('PASS compact navigation recovery: failed draft save blocks drawer navigation; retry preserves the exact draft');
+    console.log('PASS failed draft save blocks Back, Forward and drawer navigation, restores the original entry and preserves the exact draft');
   } finally { await context.close(); }
 }
 

@@ -814,8 +814,8 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:58:20.542Z",
-      "sourceDigest": "e49e9c2bddc2f4b2d089ea5dddb25b9c92904df276fb3f3bfa9043704c19c684",
+      "reviewedAt": "2026-12-03T06:29:24.753Z",
+      "sourceDigest": "5942c03d054063c7c15929b9c5fae30d9a9f66d72fc3218b4edc5ffa857c1952",
       "reviewOutcome": "updated",
       "reviewReason": "Bound the private synthetic family Coach gateway and executor identities to exact reviewed terms and documented operation.",
       "reviewHistory": [
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:58:21.022Z",
-      "sourceDigest": "015bdadf473dad729e2f8c5e059a63abf99178843f5ca2585cfe015b4cd3eaaf",
+      "reviewedAt": "2026-12-03T06:29:25.323Z",
+      "sourceDigest": "f4e7779845bee18bc73360d443d2bd13c206e84f6ebd912b4819f0e8decc4f9e",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified separate signed household and family callers, a denied mismatched audience, interrupted funding recovery and a settled supervised turn.",
+      "reviewReason": "The WebKit regressions exercise real history traversal, a full page reload, fresh family acknowledgement and the saved project, game revision and exact configuration.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T05:58:21.782Z",
-      "sourceDigest": "e269b9003977e33826322bfc008c3e35f4821dcba6f1b15baf0584267ac44732",
+      "reviewedAt": "2026-12-03T06:29:26.160Z",
+      "sourceDigest": "124d3fb6c7432e8a53e692d5a48ef9530cd5fc45c7e6564b93753a8188994984",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented reviewed allocation preparation, isolated IAM readback, operator settlement, recovery from partial transfer, and pending hosted qualification.",
+      "reviewReason": "Recorded the first-attempt hosted failures and native-history diagnostic evidence for the WebKit repair.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "12e70dca20bcc7c90d81f7a01296a192c61d3c9006fa09f1141cf5a6ea444e0d",
-      "reviewedAt": "2026-12-03T05:09:34.984Z",
+      "sourceDigest": "96bd5f8a09588806a35df9c053408a6ce3fcd8c782286a3d7a70add70cd12c32",
+      "reviewedAt": "2026-12-03T06:29:26.698Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The design contracts record actual small-screen contrast, accessible names, art export and zoom controls, modal focus restoration and shared page history across the exercised destinations.",
+      "reviewReason": "Shared browser history now creates native fragment entries, attaches owner-scoped state on commit, and preserves ordinary browser Back and Forward on WebKit.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

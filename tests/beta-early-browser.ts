@@ -146,15 +146,22 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    for(const pair of family.cookies.split('; ')){const at=pair.indexOf('=');await ctx.addCookies([{name:pair.slice(0,at),value:pair.slice(at+1),url:origin,secure:true,httpOnly:true,sameSite:'Strict'}]);}
    await page.goto(origin+'/grown-ups');await page.getByLabel('Parent passphrase').fill(parent);await page.getByRole('button',{name:'Unlock family controls'}).click();
    await page.getByRole('button',{name:'Add an explorer'}).waitFor();
+   await page.goto(origin+'/acknowledge#parent-lock-unconfirmed');
+   await page.getByText('Parent controls closed here. Reconnect to confirm the online lock.').waitFor();
+   assert.equal(page.url(),origin+'/acknowledge#parent-lock-unconfirmed');
    pendingEntryModule=new Promise<void>(resolve=>{releaseEntryModule=resolve;});
-   await page.goto(origin+'/acknowledge',{waitUntil:'commit'});
+   const marker='#jems-view-'+randomUUID();
+   const redirected=await page.goto(origin+'/play/'+marker,{waitUntil:'commit'});
+   assert.equal(redirected?.status(),200);
+   assert.equal(redirected?.request().redirectedFrom()?.url(),origin+'/play/','A consumed play entry actually redirects to the guardian.');
    const enter=page.getByRole('button',{name:'Enter Jems'});
    await enter.waitFor();assert.equal(await enter.isDisabled(),true,'The acknowledgement cannot submit before its authenticated handler is ready.');
    await page.getByLabel('Parent passphrase').fill(parent);for(const checkbox of await page.getByRole('checkbox').all())await checkbox.check();
    await page.getByLabel('Parent passphrase').press('Enter');
-   assert.equal(page.url(),origin+'/acknowledge');
+   assert.equal(new URL(page.url()).pathname,'/acknowledge');
    assert.equal(observedResponses.filter(response=>response.request().method()==='POST'&&response.url().endsWith('/acknowledge')).length,0);
    releaseEntryModule();pendingEntryModule=undefined;
+   await page.waitForURL(origin+'/acknowledge');
    await enterAcknowledgedPlay();await page.waitForFunction(()=>Boolean((window as any).FG?.studio));
    assert.deepEqual(await page.evaluate(()=>(window as any).FG.store.familyProfiles().map((p:any)=>p.id)),profiles);
    let creativeRequests=0;page.on('request',request=>{if(/\/v1\/(?:jobs|revisions|coach)(?:\/|$)/.test(new URL(request.url()).pathname)&&request.method()==='POST')creativeRequests++;});

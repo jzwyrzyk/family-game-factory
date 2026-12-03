@@ -134,6 +134,8 @@ WCAG provides testable accessibility requirements; it does not require Back, Nex
 
 The Studio shell and retained Arcade entry use the same browser-history adapter. Each entry names a page and, where needed, an opaque project identifier. Text, pictures, credentials and parent authorization stay out of the URL and history state. A return invokes the existing guarded entry function and verifies the visible page. Refused Back or Forward actions restore the previous history position. Owner changes reopen the current owner's home. Opening the parent entrance requires a fresh local proof after departure.
 
+Keep the initial path, query and fragment intact. For each later app page, the shell uses native fragment navigation and attaches its page state when that entry commits. The random fragment carries no page, owner or saved-item information. A copied address follows its ordinary entry query. Only a reload or browser traversal can resume an owned destination from browser state. Storage-preview journeys exercise a real reload, Back to the exact indexed copy and Forward to My Games.
+
 Parent controls close locally before a remote lock can settle. A delayed or rejected lock gives the adult a clear outcome. Unsent family-request text clears on lock or exit. After an uncertain submission, the parent can compare the exact request reference with authenticated history. Ending family play closes the interactive workshop during the network request. Reconnect to confirm the original end-play or forget-device operation.
 
 Keep browser-history journeys in the compact navigation suite, parent lock-failure checks in the Parent Center suite, and pending-Pal exits in the Pals UI suite. Record actual browser, build and backend scope when reporting results.

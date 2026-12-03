@@ -22,22 +22,26 @@ export function installPageHistory(host: {
   // A fresh document navigation to the same URL may carry the old entry in
   // Chromium. Only reload and browser traversal should resume its view.
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  const previous = navigation?.type === 'navigate' ? undefined : readEntry(history.state);
+  const previous = navigation?.type === 'reload' || navigation?.type === 'back_forward'
+    ? readEntry(history.state) : undefined;
   const initial = host.direct ?? host.current() ?? host.home;
   let entry: PageEntry = previous ?? { ...initial, owner: host.owner(), index: 0, series: crypto.randomUUID() };
   let restoring = false, queued: PageEntry | undefined;
   let reversing: number | undefined;
-  function write(next: PageEntry, replace: boolean) {
-    const state = { ...history.state, [key]: next };
-    if (replace) history.replaceState(state, '');
-    else history.pushState(state, '');
+  let pending: { hash: string; entry: PageEntry } | undefined;
+  function replace(next: PageEntry) {
+    history.replaceState({ ...history.state, [key]: next }, '');
     entry = next;
   }
   function record() {
-    if (restoring || reversing !== undefined) return;
+    if (pending || restoring || reversing !== undefined) return;
     const page = host.current(), owner = host.owner();
     if (!page || (entry.owner === owner && samePage(entry, page))) return;
-    write({ ...page, owner, series: entry.series, index: entry.index + 1 }, false);
+    // Ask the browser to create a genuine fragment-navigation entry. WebKit
+    // can fail to reload or leave a document with synthetic pushState entries.
+    const hash = '#jems-view-' + crypto.randomUUID();
+    pending = { hash, entry: { ...page, owner, series: entry.series, index: entry.index + 1 } };
+    location.hash = hash;
   }
   async function restore(target: PageEntry, reload = false) {
     if (restoring) { queued = target; return; }
@@ -50,14 +54,14 @@ export function installPageHistory(host: {
       }
       if (!samePage(host.current(), page)) throw Error('Finish the current activity or use its exit to leave.');
       entry = target;
-      if (target.owner !== host.owner()) write({ ...page, owner: host.owner(), series: target.series, index: target.index }, true);
+      if (target.owner !== host.owner()) replace({ ...page, owner: host.owner(), series: target.series, index: target.index });
     } catch (error) {
       host.report(error instanceof Error ? error.message : 'This page could not open.');
       if (!queued && !reload && target.series === entry.series && target.index !== entry.index) {
         reversing = entry.index;
         history.go(entry.index - target.index);
       } else if (!queued) {
-        write({...(host.current() ?? host.home), owner: host.owner(), series: target.series, index: target.index}, true);
+        replace({...(host.current() ?? host.home), owner: host.owner(), series: target.series, index: target.index});
       }
     } finally {
       restoring = false;
@@ -71,7 +75,17 @@ export function installPageHistory(host: {
   for (const page of document.querySelectorAll('main > .page')) {
     observer.observe(page, {attributes: true, attributeFilter: ['hidden', 'class']});
   }
+  window.addEventListener('hashchange', event => {
+    // Bind only the entry created by this document, once the browser commits
+    // it. A pasted or traversed URL alone never selects an owner or a project.
+    if (!pending || event.newURL !== location.href || pending.hash !== location.hash) return;
+    replace(pending.entry);
+    pending = undefined;
+    record(); // A later page/profile may already be visible.
+  });
   window.addEventListener('popstate', event => {
+    if (pending?.hash === location.hash) return;
+    pending = undefined;
     const target = readEntry(event.state);
     if (!target) return;
     if (reversing === target.index) { reversing = undefined; return; }
@@ -81,7 +95,7 @@ export function installPageHistory(host: {
   window.addEventListener('factory-profile', () => queueMicrotask(record));
   if (previous) void restore(previous, true);
   else {
-    write(entry, true);
+    replace(entry);
     if (host.direct) void restore(entry, true);
   }
 }
