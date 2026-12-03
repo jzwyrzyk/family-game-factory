@@ -168,6 +168,7 @@ def assess(identity=None, records=None, *, now=None, include_external=False):
             "status": "EVIDENCE_REPORTED_NOT_AUTHENTICATED" if complete else "EXPERIENCE_EVIDENCE_INCOMPLETE",
             "catalogueSha256": digest(value), "releaseIdentitySha256": expected,
             "functionalAcceptanceVerified": False, "authorizesMutation": False,
+            "permanentOperations": {"status": "outstanding"},
             "reportedCoverageComplete": complete, "requiredJourneys": len(rows),
             "requiredProofs": sum(len(r["proofs"]) for r in rows), "blockers": blockers, "gaps": gaps}
 
@@ -176,6 +177,7 @@ def markdown(report):
     titles = {r["id"]: r["title"] for r in catalog()["requirements"]}
     lines = ["## DEV experience evidence", "", "**Functional acceptance is unverified.** This read-only gap audit does not activate or approve anything.",
              "", "Build, deployment and fixture results cannot close live-provider, recovery or physical-device requirements.",
+             "Permanent DEV operational access also requires a current authenticated qualification receipt.",
              "No authenticated acceptance evidence is attached by the source-check workflow.", "",
              "| Journey | Surface | Missing or insufficient proof |", "| --- | --- | --- |"]
     grouped = {}
