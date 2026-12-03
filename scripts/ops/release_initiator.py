@@ -6,6 +6,7 @@ application execution or approval API. TEST/PROD require separately reviewed lan
 """
 import argparse
 import base64
+import hashlib
 import json
 import os
 import pathlib
@@ -146,8 +147,43 @@ def context(env):
     return source
 
 
+def provider_intent(env, source):
+    # The installed App can initiate this fixed operation only after the private
+    # owner has installed this exact caller, controller and one reviewed packet.
+    require(env.get('DEV_PROVIDER_DISPATCH_APPROVED_SHA') == env['GITHUB_SHA'] and
+            env.get('DEV_PROVIDER_CONTROLLER_SHA') == source and
+            env.get('GITHUB_REPOSITORY_ID') == '1475811670' and env.get('GITHUB_REPOSITORY_OWNER_ID') == '357047835',
+            'dev_provider_dispatch_not_installed')
+    require(not any(env.get(k) for k in ('RELEASE_PLAN_RUN_ID', 'RELEASE_PLAN_GENERATION', 'RELEASE_PLAN_SHA256',
+            'RELEASE_IMAGE_CANDIDATE', 'RELEASE_APP_IMAGE_GENERATION', 'RELEASE_SERVICE_IMAGE_GENERATION',
+            'RELEASE_IMAGE_SERVICES_RETRY')), 'mixed_provider_inputs')
+    raw = env.get('RELEASE_RUNTIME_UPDATE', '')
+    require(isinstance(raw, str) and 0 < len(raw) <= 1500, 'exact_dev_provider_request_required')
+    try:
+        req = json.loads(raw)
+    except ValueError:
+        raise Stop('exact_dev_provider_request_required') from None
+    require(isinstance(req, dict) and set(req) == {'phase', 'packet', 'previous', 'application', 'operator', 'controller'}
+            and json.dumps(req, sort_keys=True, separators=(',', ':')) == raw and
+            req['phase'] in ('plan', 'stage', 'promote', 'fund', 'readback') and isinstance(req['application'], str)
+            and re.fullmatch(r'[a-f0-9]{40}', req['application']) and req['operator'] == env['GITHUB_SHA'] and
+            req['controller'] == source, 'exact_dev_provider_request_required')
+    def immutable(value):
+        return (isinstance(value, dict) and set(value) == {'generation', 'sha256'}
+                and isinstance(value['generation'], str) and re.fullmatch(r'[1-9][0-9]{0,19}', value['generation'])
+                and isinstance(value['sha256'], str) and re.fullmatch(r'[a-f0-9]{64}', value['sha256']))
+    require(immutable(req['packet']) and (req['previous'] is None if req['phase'] == 'plan' else immutable(req['previous'])),
+            'exact_dev_provider_receipts_required')
+    pin = ':'.join((req['application'], req['packet']['generation'], req['packet']['sha256']))
+    require(env.get('DEV_PROVIDER_PACKET_PIN') == pin, 'dev_provider_packet_not_installed')
+    return UPDATE_WORKFLOW, UPDATE_ENVIRONMENT, {'source': source, 'operation': 'provider-' + req['phase'], 'request': raw,
+                                                'provider_request_sha256': hashlib.sha256(raw.encode()).hexdigest()}
+
+
 def intent(env, source):
     operation = env.get('RELEASE_OPERATION', 'plan')
+    if operation == 'activate-dev-provider':
+        return provider_intent(env, source)
     inputs = {'source': source}
     runtime_update = env.get('RELEASE_RUNTIME_UPDATE', '')
     if operation == 'update-dev-runtime':

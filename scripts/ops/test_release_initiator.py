@@ -72,6 +72,40 @@ class InitiatorTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(r.Stop):
                 r.intent({**settings, **change}, 'b' * 40)
 
+    def test_provider_fixed_dispatch_through_real_app_transport(self):
+        state = env()
+        packet = {"generation": "67", "sha256": "c" * 64}
+        request = {"phase": "plan", "previous": None, "packet": packet, "controller": state["RELEASE_SOURCE"],
+                   "operator": state["GITHUB_SHA"], "application": "e" * 40}
+        state.update(RELEASE_OPERATION="activate-dev-provider", GITHUB_REPOSITORY_ID="1475811670", DISPATCH_REPOSITORY_ID="1475811670",
+                     GITHUB_REPOSITORY_OWNER_ID="357047835", DEV_PROVIDER_DISPATCH_APPROVED_SHA=state["GITHUB_SHA"],
+                     DEV_PROVIDER_CONTROLLER_SHA=state["RELEASE_SOURCE"], DEV_PROVIDER_PACKET_PIN="e"*40+":67:"+packet["sha256"])
+        for phase in ("plan", "stage", "promote", "fund", "readback"):
+            request.update(phase=phase, previous=None if phase == "plan" else {"generation": "4", "sha256": "e" * 64})
+            raw=json.dumps(request, separators=(",", ":"), sort_keys=True)
+            state["RELEASE_RUNTIME_UPDATE"]=raw
+            api=FakeGitHub()
+            result=r.initiate(api, state, signer=lambda *_: "fixture-jwt")
+            dispatches=[row for row in api.calls if row[0].endswith("/dispatches")]
+            self.assertEqual(len(dispatches), 1)
+            self.assertEqual(dispatches[0][0], "/repos/"+r.REPOSITORY+"/actions/workflows/"+r.UPDATE_WORKFLOW+"/dispatches")
+            self.assertEqual(dispatches[0][3], {"ref":"main","return_run_details":True,"inputs":{"operation":"provider-"+phase,
+                "request":raw,"source":state["RELEASE_SOURCE"],"provider_request_sha256":r.hashlib.sha256(raw.encode()).hexdigest()}})
+            self.assertEqual(result["installation_token"], "revoked")
+            self.assertEqual(api.calls[-1][0], "/installation/token")
+        for edits in ({"DEV_PROVIDER_CONTROLLER_SHA":""},{"DEV_PROVIDER_DISPATCH_APPROVED_SHA":""},{"DEV_PROVIDER_PACKET_PIN":""},
+                      {"GITHUB_REPOSITORY_OWNER_ID":"9"},{"RELEASE_IMAGE_CANDIDATE":"b"*40},{"GITHUB_RUN_ATTEMPT":"2"},{"GITHUB_ACTOR_ID":"5"},
+                      {"RELEASE_RUNTIME_UPDATE":json.dumps({**request,"phase":"rollback"},sort_keys=True,separators=(",",":"))},
+                      {"RELEASE_RUNTIME_UPDATE":json.dumps({**request,"operator":"0"*40},sort_keys=True,separators=(",",":"))},
+                      {"RELEASE_RUNTIME_UPDATE":json.dumps({**request,"command":"ignored"},sort_keys=True,separators=(",",":"))},
+                      {"RELEASE_RUNTIME_UPDATE":json.dumps({**request,"phase":"plan"},sort_keys=True,separators=(",",":"))}):
+            api=FakeGitHub()
+            signer=Mock()
+            with self.subTest(edits=edits), self.assertRaises(r.Stop):
+                r.initiate(api,{**state,**edits},signer=signer)
+            signer.assert_not_called()
+            self.assertEqual(api.calls, [])
+
     @staticmethod
     def http_error(status, headers):
         return HTTPError('https://example.invalid/private-raw-url', status, 'private detail', headers,
