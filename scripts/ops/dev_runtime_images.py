@@ -295,6 +295,21 @@ def drawing_regressions(api, run, proof, design):
     return result
 
 
+FEEDBACK_PROOF = 'mobileFeedbackRelease'
+DESIGN_PROOF = 'designIntentRelease'
+APPROVED_PROOF = 'approvedApplicationRelease'
+
+
+def feedback_marker(api, candidate):
+    feedback = environment_github.dev_feedback
+    release = feedback.matching_release(environment_github, api, candidate)
+    if release is not None and release.pr == feedback.DESIGN_PR:
+        return DESIGN_PROOF
+    if release is not None and release.pr == feedback.APPROVED_PR:
+        return APPROVED_PROOF
+    return FEEDBACK_PROOF
+
+
 def repaired_ci(request, api):
     """Tie every required check, release-specific WebKit step and full receipt to first-attempt main pushes."""
     candidate = request['candidate']
@@ -352,9 +367,8 @@ def repaired_ci(request, api):
                 name = 'drawingReopenRelease'
             else:
                 require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
-                name = 'mobileFeedbackRelease'
-                feedback = environment_github.dev_feedback
-                design = feedback.release_shape(environment_github, api, feedback.design_release(), candidate)
+                name = feedback_marker(api, candidate)
+                design = name in (DESIGN_PROOF, APPROVED_PROOF)
             if design:
                 files = environment_github._files(api, candidate)
                 require(all(files.get(path) == ('100644', 'blob', sha) for path, sha in DESIGN_STORAGE_INPUTS.items()),

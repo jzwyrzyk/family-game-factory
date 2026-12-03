@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T12:35:17.095Z",
-      "sourceDigest": "fd0cf1309911b4b41aed3f36e437ccc2a6e8840b069bc13f113d9d4de4a0a96c",
+      "reviewedAt": "2026-12-03T13:07:24.296Z",
+      "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled the design-intent application delivery record with the protected release controls installed by PR #293. Reviewed exact source and native artwork and recovery evidence requirements, protected DEV qualification and the continuing TEST hold.",
+      "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
