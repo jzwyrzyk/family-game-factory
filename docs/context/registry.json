@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T23:02:14.129Z",
-      "sourceDigest": "b93c1f5e0431c4f65f0389d32ca3f3c923557f659cb4e704f7376aac3f80d69d",
+      "reviewedAt": "2026-12-03T23:35:01.278Z",
+      "sourceDigest": "417c98f46d90e7cd6fce702a984ebd41482acd7a78b87062f15f116a4890eec5",
       "reviewOutcome": "updated",
-      "reviewReason": "The acceptance workflow tests original operations receipts and preserves outstanding journey evidence.",
+      "reviewReason": "The experience workflow verifies the private operations receipt against the current release. Family recovery tests also require two separately enrolled guardian devices and matching serving revisions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T23:02:14.656Z",
-      "sourceDigest": "1ecf00057267fccc8f83f6ffe7c39f20dd59cd23325c9ff50fa03164a4b6017d",
+      "reviewedAt": "2026-12-03T23:35:01.599Z",
+      "sourceDigest": "044fa9b217235243f6c3fe0654e6a8d5ab99d47e016423bf468b7da5de3a5b5f",
       "reviewOutcome": "updated",
-      "reviewReason": "Delivery records the current operational qualification gate and open live evidence.",
+      "reviewReason": "The DEV guide records both guardian devices and private serving revisions. The release record preserves the separate permanent operations receipt and attended restore requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
