@@ -150,7 +150,14 @@ def validate(raw: object, *, release: bool = False) -> dict:
         if value is None and (not release or (name == "coach-key" and m["coachEnvironment"].get("FACTORY_COACH_APPROVED") != "true")):
             continue
         require(isinstance(value, str) and bool(re.fullmatch(r"[1-9][0-9]*", value)), "Numeric DEV secret versions required; latest is forbidden")
-    iap = record(m["iap"], {"oauthConfigured", "appAudience", "previewAudience"}, "iap")
+    iap_fields = {"oauthConfigured", "appAudience", "previewAudience"}
+    if isinstance(m["iap"], dict) and "workshopReader" in m["iap"]:
+        iap_fields.add("workshopReader")
+        reader = record(m["iap"]["workshopReader"], {"subject", "email"}, "workshopReader")
+        require(isinstance(reader["subject"], str) and re.fullmatch(r"accounts\.google\.com:[1-9][0-9]{5,29}", reader["subject"])
+                and reader["email"] == f"jems-dev-workshop@{m['projectId']}.iam.gserviceaccount.com"
+                and reader["subject"] not in seen and reader["email"] not in emails, "Distinct DEV static workshop service account required")
+    iap = record(m["iap"], iap_fields, "iap")
     require(type(iap["oauthConfigured"]) is bool, "iap.oauthConfigured must be boolean")
     for component in ("app", "preview"):
         value = iap[component + "Audience"]

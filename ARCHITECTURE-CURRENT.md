@@ -2,6 +2,14 @@
 
 The browser owns play, local creation and the learning host. The family gateway owns authorization and durable job admission. A separate preview origin runs generated content. The private worker and private coach have independent credentials, consent and spending boundaries. The family beta adds per-family workspaces and isolated origins. [Family architecture](docs/family-beta/ARCHITECTURE.md) · [Deployment and acceptance](DELIVERY-STATE.md)
 
+## DEV integration candidate
+
+The browser routes Back, Forward and reload through the existing feature owners. Studio, drawing tools, parent requests and learning checkpoints each own their pending work. A failed write keeps its original owner and offers recovery. An uncertain paid operation uses its existing request identity during reconciliation. Historical game revisions remain independently addressable. [Navigation and recovery](docs/design-system/PAGE_NAVIGATION.md) · [First creation](docs/child-journey/FIRST-CREATION.md) · [Learning workspace](docs/learning/LEARNING_WORKSPACE_STANDARD.md)
+
+The candidate builds on the existing protected generation, preview and recovery services. Ordinary game assets and original child pixels have separate delivery paths. An authorized viewer needs the exact owner and version for the selected picture. A parent-approved recovery point must retain playable revisions as well as the notebook references that reopen them. [Generated game art](docs/game-art/README.md) · [Storage and recovery](docs/storage/ROLLOUT.md)
+
+The DEV application and the private operational controller have independent release identities. The proposed machine observer reads static application files through IAP and exercises a disposable local drawing. The application continues to require its existing human authorization for service calls. The source audit, protected receipt reader, provider settlement and physical-device observations each cover a different part of the experience. [DEV acceptance contract](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
+
 ## Family production development candidate
 
 The approved [family production contract](docs/family-beta/PRODUCTION-READINESS.md)

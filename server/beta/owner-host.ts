@@ -1,3 +1,4 @@
+import {documentRecovery} from './pages';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import type {IncomingMessage,ServerResponse} from 'node:http';
@@ -8,7 +9,7 @@ import type {GatewayConfig} from '../gateway';
 export interface HouseholdHost {audience:string;subject:string;sourceOrigin?:string}
 type Handler=(req:IncomingMessage,res:ServerResponse)=>Promise<void>;
 const types:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.gif':'image/gif','.woff':'font/woff','.woff2':'font/woff2','.jpg':'image/jpeg','.mp3':'audio/mpeg','.wav':'audio/wav'};
-export function protectedHousehold(config:Pick<GatewayConfig,'platformMode'|'householdPrivateHost'|'appOrigin'|'gatewayOrigin'|'previewOrigin'|'familyId'|'workspace'>,directory:string,api:Handler,identify=verifyAdministrator):Handler{
+export function protectedHousehold(config:Pick<GatewayConfig,'platformMode'|'householdPrivateHost'|'appOrigin'|'gatewayOrigin'|'previewOrigin'|'familyId'|'workspace'>,directory:string,api:Handler,identify=verifyAdministrator,gameArtSlots=false):Handler{
  const owner=config.householdPrivateHost;
  if(!owner||config.platformMode==='PRIVATE_FAMILY_BETA'||config.platformMode==='PUBLIC'||config.appOrigin!==config.gatewayOrigin||
   !/^https:\/\/[a-z0-9.-]+$/.test(config.appOrigin)||/^https:\/\/f-[a-f0-9-]{36}\./.test(config.appOrigin)||
@@ -34,7 +35,7 @@ export function protectedHousehold(config:Pick<GatewayConfig,'platformMode'|'hou
    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self'; frame-src "+config.previewOrigin+"; frame-ancestors 'none'; form-action 'self' "+config.previewOrigin+"; object-src 'none'; base-uri 'none'");
    let file=path.slice(1);
    if(path==='/factory-config.json'){
-    res.setHeader('Content-Type','application/json');res.end(JSON.stringify({version:1,mode:'remote',apiBaseUrl:config.gatewayOrigin,previewOrigin:config.previewOrigin}));return;
+    res.setHeader('Content-Type','application/json');res.end(JSON.stringify({version:1,mode:'remote',apiBaseUrl:config.gatewayOrigin,previewOrigin:config.previewOrigin,...(gameArtSlots?{gameArtSlots:true}:{})}));return;
    }
    if(path.startsWith('/household-transfer/')){
     if(!owner.sourceOrigin)throw Error();
@@ -53,6 +54,12 @@ export function protectedHousehold(config:Pick<GatewayConfig,'platformMode'|'hou
    const name=resolve(root,file);
    if(!name.startsWith(root+sep)||!types[extname(name)]||!(await stat(name)).isFile())throw Error();
    res.setHeader('Content-Type',types[extname(name)]);res.end(await readFile(name));
-  }catch{if(!res.headersSent)res.writeHead(403);res.end('Private household access required.');}
+  }catch{
+   if(!res.headersSent&&req.method==='GET'&&req.headers.accept?.includes('text/html')&&!req.url?.startsWith('/v1/')&&req.url!=='/health'){
+    res.writeHead(403,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});
+    res.end(documentRecovery(true));return;
+   }
+   if(!res.headersSent)res.writeHead(403);res.end('Private household access required.');
+  }
  };
 }

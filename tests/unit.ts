@@ -67,6 +67,8 @@ import './trusted-devices.test';
 import './session-client.test';
 
 import './generated-art.test';
+import './art-slot-policy.test';
+import './connected-game-art.test';
 import './illustrations.test';
 import './presentation-quality.test';
 import './quality-pipeline.test';

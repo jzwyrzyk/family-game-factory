@@ -42,6 +42,9 @@ Practice always displays usable Math and English choices before Start practicing
 
 The host owns the grade ceiling, selected subject, question budget, pause/resume, provenance and profile. The subject engine selects and evaluates the item, updates the existing attempt, persists evidence and handles rewards through the existing saved-source path. The presentation owns transient edits and reports only the existing answer, help, delivery and completion events. It must never award gems, create a second attempt on switching tools or infer learning from a gesture. [Math integration](../adaptive-math/integration.md) · [English integration](../adaptive-language/integration.md) · [Rewards](../rewards/README.md)
 
+A completed Math or English checkpoint waits for the profile write before the host resumes play. If the write fails, the workspace shows **Retry saving progress** and keeps its existing game exit available. Retrying persists the same attempt and reward receipt. Optional Practice also provides a contextual retry and exit when a question fails to mount. Opening, interrupting or continuing a writing draft records no scored answer.
+
+
 | Event | Effect on the existing attempt |
 | --- | --- |
 | Inspect a given, mark a location, move counters, rearrange a tile, erase a sketch, change screen orientation | Continue the same attempt. No response or credit for the edit. Record the actual representation where the subject contract distinguishes visual construction. |

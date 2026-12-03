@@ -12,6 +12,8 @@ import {requireResourceAudience} from './pipeline/audience';
 import {startBootstrap} from './bootstrap';
 import {validateDevAccess,DevIapVerifier,assertDevProjectBinding,devCloudTarget,devServiceOrigin,type DevAccessConfig} from './dev-access';
 import type {JWTVerifyGetKey} from 'jose';
+import {familyDevAccess,guardFamilyDev} from './beta/dev-host';
+import {familyDevTarget} from './beta/dev-family-target.mjs';
 export interface PreviewConfig {previewOrigin:string;previewKey:string;projectId:string;artifactBucket?:string;workspace:string;devAccess?:DevAccessConfig}
 export function previewDevPolicy(config:PreviewConfig){
  return config.devAccess!==undefined||process.env.FACTORY_ENVIRONMENT==='development'?
@@ -38,14 +40,17 @@ async function main(){
  if(process.env.FACTORY_BOOTSTRAP==='true'){startBootstrap();return;}
  if(!process.env.FACTORY_PRIVATE_CONFIG)throw Error('PRIVATE_PREVIEW_CONFIG_REQUIRED');
  const raw=JSON.parse(await readFile(process.env.FACTORY_PRIVATE_CONFIG,'utf8'));
+ const familyDev=familyDevAccess('preview',raw);
+ if(familyDev)await assertDevProjectBinding(familyDevTarget);
  if(process.env.K_SERVICE==='jems-test-preview'&&(raw.environment!=='test'||raw.projectId!=='jems-jzw-nonprod'||
    raw.artifactBucket!=='jems-jzw-nonprod-jems-test-artifacts'||raw.platformMode!=='PRIVATE_FAMILY_BETA'))throw Error('TEST_PREVIEW_ISOLATION_REQUIRED');
  if(platformMode(raw.platformMode)==='PRIVATE_FAMILY_BETA'){
-  if(Object.keys(raw).some(k=>!['platformMode','environment','hubOrigin','previewOrigin','previewKey','projectId','artifactBucket','householdViewer'].includes(k))||!raw.projectId||!raw.artifactBucket)throw Error('PREVIEW_CONFIGURATION_REQUIRED');
+  if(Object.keys(raw).some(k=>!['platformMode','environment','hubOrigin','previewOrigin','previewKey','projectId','artifactBucket','householdViewer',...(familyDev?['devSyntheticFamilyId','devIapSubject']:[])].includes(k))||!raw.projectId||!raw.artifactBucket)throw Error('PREVIEW_CONFIGURATION_REQUIRED');
   const store=firestoreStore(databaseFor(raw)),artifacts=(w:string)=>new GcsPrivateArtifacts(raw.artifactBucket,w);
   if(raw.householdViewer&&(raw.householdViewer.previewKey===raw.previewKey||raw.householdViewer.appOrigin===raw.hubOrigin))throw Error('HOUSEHOLD_VIEWER_ISOLATION_REQUIRED');
   const handle=familyPreview(raw,store,artifacts),owner=raw.householdViewer?ownerPreview(raw.householdViewer,raw.previewOrigin,store,artifacts):undefined;
-  createServer((req,res)=>{void (req.url==='/household-preview'&&owner?owner:handle)(req,res);}).listen(Number(process.env.PORT)||8080);return;
+  const serve=familyDev?guardFamilyDev(familyDev,handle):(req:Parameters<typeof handle>[0],res:Parameters<typeof handle>[1])=>(req.url==='/household-preview'&&owner?owner:handle)(req,res);
+  createServer((req,res)=>{void serve(req,res);}).listen(Number(process.env.PORT)||8080);return;
  }
  const {platformMode:_householdMode,...config}=raw as PreviewConfig&{platformMode?:string};
  const dev=previewDevPolicy(config);

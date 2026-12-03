@@ -56,6 +56,10 @@ even a fully reported submission exits 3 and cannot authenticate acceptance.
 Its CI success must never be presented as live readiness. Real closure requires
 the protected receipt path and observed provider, recovery and device journeys.
 
+For a change spanning the application, generation worker and DEV operations, identify the single application integration branch, fetch the current heads, and record which private dependencies supply code, which are installed and which require owner action. Keep worker credentials and operational evidence in their private repositories. Exercise the normal user entry with failure, retry, refresh and an owner/profile change wherever a new save or remote call crosses those boundaries.
+
+The persistent DEV static workshop can use an independently authorized keyless observer on a protected workflow. Keep its scope limited to the reviewed static journey. Family sessions, parent actions, live paid behavior, audible speech and physical-device observations require their own applicable evidence. Record the original failure and each subsequent attempt separately.
+
 ## Invariants to preserve
 
 The [doctrine](PRODUCT-DOCTRINE.md) and feature contracts provide the detail. In particular:

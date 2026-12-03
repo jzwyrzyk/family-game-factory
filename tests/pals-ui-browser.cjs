@@ -133,6 +133,10 @@ window.palsFixture={page,widget,cameo,state,empty,control,update(next){page.upda
     assert.equal(await page.locator('#jemsPalPlay .pals-portrait').evaluate(element=>getComputedStyle(element).animationName),'none');
     assert.equal(await page.evaluate(()=>JSON.stringify(window.palsFixture.state.profile)),before,'play does not add rewards or growth');
     results.push('keyboard create callback, focus continuity, playful reaction without false growth');
+    await page.evaluate(()=>{const f=window.palsFixture;f.page.update({...f.state,saving:true});});
+    await page.locator('#jemsPalsBack').click();
+    await page.waitForFunction(()=>window.palActions.some(action=>action[0]==='back'));
+    await page.evaluate(()=>{const f=window.palsFixture;f.page.update(f.state);});
 
     const noOverflow=async()=>{
       const overflow=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,items:[...document.querySelectorAll('body *')].filter(element=>element.getBoundingClientRect().right>innerWidth+2).map(element=>({tag:element.tagName,class:element.className,right:element.getBoundingClientRect().right})).slice(0,8)}));

@@ -226,6 +226,8 @@ def verify_access(m: dict, cloud: Cloud, component: str, *, allow_missing: bool 
         iap = cloud.run("iap", "web", "get-iam-policy", "--region", m["region"],
                         "--resource-type", "cloud-run", "--service", service(component))
         allowed = {"user:" + adult["email"] for adult in m["allowedAdults"]}
+        if component == "app" and "workshopReader" in m["iap"]:
+            allowed.add("serviceAccount:" + m["iap"]["workshopReader"]["email"])
         found = set()
         for binding in iap.get("bindings", []):
             if binding.get("role") == "roles/iap.httpsResourceAccessor":

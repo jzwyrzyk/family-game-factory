@@ -1,3 +1,4 @@
+import {protectDialogWork} from '../design-system/interactions/dialog';
 import {artChoice,resolvePrivateArt} from '../creation/private-art';
 import type {SceneWorldId} from '../creation/movement-worlds';
 import {WORLD_PLATES} from '../creation/movement-worlds';
@@ -76,6 +77,19 @@ export async function openAnimationEditor(owner: string, source: Drawing, parent
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const active = () => current() && dialog.open;
   const snapshot = ():DrawingMotion => ({move,durationMs:duration,world,sprite:prior?.sprite || (parent?'cutout':'original'),...(move==='path'?{points}: {})});
+  // Include a path that is temporarily hidden while another move is selected.
+  const editState = () => JSON.stringify([move, world, duration, points]);
+  const initialState = editState();
+  function closeEditor() {
+    if (!active()) return false;
+    if (saving) {
+      if(confirm('Leave while your animation is saving? Check My Art before saving again.'))dialog.close();
+      return false;
+    }
+    if (editState() !== initialState && !confirm('Leave this animation without saving your changes?')) return false;
+    dialog.close();
+    return true;
+  }
   function hasPath() {return points.length>=2 && points.some(p=>p.x!==points[0].x || p.y!==points[0].y);}
   function paint(phase: number) {
     const pose = motionPose(snapshot(),phase);
@@ -173,9 +187,12 @@ export async function openAnimationEditor(owner: string, source: Drawing, parent
   stage.onpointercancel=event=>{if(drag?.id===event.pointerId)cancelStroke();};
   stage.onlostpointercapture=event=>{if(drag?.id===event.pointerId)cancelStroke();};
   undo.onclick=()=>{if(!history.length||saving)return;reset();points=history.pop()!;redraw();state.textContent='Last path change undone.';};
-  q('[data-close]').onclick=()=>{if(!saving)dialog.close();};
-  dialog.oncancel=event=>{if(saving)event.preventDefault();};
-  q('[data-parts]').onclick=async()=>{if(saving||!active())return;dialog.close();await openParts();};
+  protectDialogWork(dialog,()=>saving || editState()!==initialState,()=>{
+    state.textContent='Save or close your animation before leaving.';
+  });
+  q('[data-close]').onclick=closeEditor;
+  dialog.oncancel=event=>{event.preventDefault();closeEditor();};
+  q('[data-parts]').onclick=async()=>{if(closeEditor())await openParts();};
   save.onclick=async()=>{
     if(!active()||saving||drag)return;
     reset();saving=true;redraw();state.textContent='Saving your animation…';

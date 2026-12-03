@@ -1,5 +1,5 @@
 import {gameArtReview} from './review-mode';
-import {encodeReviewRaster} from '../../tools/creative-game-art/raster';
+import {encodeReviewRaster} from './raster';
 import archive from './review-package';
 import {resolveArtTest,type ReviewScope} from './resolve';
 import {drawingHash} from '../assets/private-drawings';

@@ -1,3 +1,5 @@
+import {protectDialogWork} from '../design-system/interactions/dialog';
+import {movementExit} from './movement-exit';
 import {drawingBlob,drawingHash,type Drawing} from '../assets/private-drawings';
 import {iconMarkup} from '../brand/icons';
 import {createFixedClock} from '../quality/clock';
@@ -87,7 +89,7 @@ export async function openChildParts(owner:string,source:Drawing,isCurrent:()=>b
   const pointers=new Map<number,{x:number;y:number}>();
   let gesture=false,pinch:{distance:number;zoom:number;anchor:OutlinePoint}|null=null;
   const alive=()=>!disposed&&!leaving&&current()&&dialog.open;
-  const draftAlive=()=>!disposed&&sameOwner()&&(isCurrent()||leaving);
+  const draftAlive=()=>!disposed&&dialog.open&&sameOwner()&&(isCurrent()||leaving);
   const canEdit=()=>alive()&&!saving&&rewardSourceWritable();
   const reader=createReadAloudControl({text:()=>hint.textContent||DEFAULT_HINT,canRead:alive,label:'Hear help'});
   q('[data-cp-reader]').append(reader.element);
@@ -281,11 +283,15 @@ export async function openChildParts(owner:string,source:Drawing,isCurrent:()=>b
   for(const button of dialog.querySelectorAll<HTMLButtonElement>('[data-cp-zoom]'))button.onclick=()=>{
     if(!canEdit()||simulation)return;clearGesture();zoom=button.dataset.cpZoom==='fit'?1:clamp(zoom*(button.dataset.cpZoom==='in'?1.5:1/1.5),1,4);if(zoom===1)center={x:.5,y:.5};refresh();
   };
-  async function close(){
-    if(saving)return;stopPreview();clearGesture();try{await flushDraft();if(!disposed)dialog.close();}catch(error){message((error as Error).message);}
-  }
-  q('[data-cp-close]').onclick=()=>void close();
-  dialog.addEventListener('cancel',event=>{event.preventDefault();void close();});
+  const exit=movementExit(dialog,{
+    current:()=>!disposed && sameOwner(),saving:()=>saving,
+    flush:async()=>{stopPreview();clearGesture();await flushDraft();},
+    copy:()=>({owner,assembly,parentId:parent?.id??null}),message,
+  });
+  protectDialogWork(dialog,()=>saving || savedSequence<sequence,()=>{
+    exit.show('Save or close your movement before leaving.');
+  });
+  q('[data-cp-close]').onclick=()=>void exit.close();
   dialog.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();restore(event.shiftKey?'redo':'undo');}});
   q('[data-cp-save]').onclick=async()=>{
     if(!canEdit()||stroke||pointers.size)return;
@@ -299,7 +305,7 @@ export async function openChildParts(owner:string,source:Drawing,isCurrent:()=>b
       assemblyRig(copy,aspect);
       const saved=await saveRig(owner,copy,parent?.id??null,alive);
       if(!alive())return;dirty=false;parent=saved;assembly=copy;dialog.close();await onSaved(saved);
-    }catch(error){if(alive())message('Could not save yet. '+(error as Error).message+' Try Done again.');}
+    }catch(error){if(alive())exit.show('Could not save yet. '+(error as Error).message);}
     finally{saving=false;if(alive())refresh();}
   };
   q('[data-cp-advanced]').onclick=async()=>{
@@ -308,7 +314,7 @@ export async function openChildParts(owner:string,source:Drawing,isCurrent:()=>b
     catch(error){if(alive())message((error as Error).message);}
   };
   const profileChanged=()=>{if(!sameOwner()){leaving=true;dialog.close();}};
-  const pageChanged=()=>{if(!isCurrent()){leaving=true;stopPreview();void flushDraft().then(()=>{if(!disposed)dialog.close();}).catch(error=>message((error as Error).message));}};
+  const pageChanged=()=>{if(!isCurrent()){leaving=true;stopPreview();void exit.close();}};
   const resize=new ResizeObserver(()=>draw());
   dialog.addEventListener('close',()=>{
     disposed=true;stopPreview();reader.dispose();resize.disconnect();pointers.clear();

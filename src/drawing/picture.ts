@@ -52,12 +52,15 @@ export async function editPicture(owner:string,source:Drawing,onSaved:(drawing:D
   $<HTMLButtonElement>('[data-save]').onclick=async()=>{
     if(busy||closed||saved||!valid())return;busy=true;$<HTMLButtonElement>('[data-save]').disabled=true;status.textContent='Saving your new picture…';
     try{assertRewardSourceWritable();const recipe=parsePictureTransform(edit);const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Your picture could not be prepared.')),'image/png'));
-      if(closed||!valid())return;const result=await saveDrawing(owner,$<HTMLInputElement>('[data-name]').value,blob,source.id,()=>!closed&&valid(),undefined,undefined,undefined,recipe);
+      if(!dialog.open||closed||!valid())return;const result=await saveDrawing(owner,$<HTMLInputElement>('[data-name]').value,blob,source.id,()=>dialog.open&&!closed&&valid(),undefined,undefined,undefined,recipe);
       saved=result;
-      if(closed||!valid())return;await onSaved(result);if(!closed)dialog.close();
+      if(!dialog.open||closed||!valid())return;await onSaved(result);if(!closed)dialog.close();
     }catch(error){if(!closed&&valid())status.textContent=saved?'Your new picture is saved. We could not refresh the art shelf. Close these tools and reopen Art Studio to see it.':(error as Error).message;}finally{busy=false;if(!closed){$<HTMLButtonElement>('[data-save]').disabled=!!saved;if(saved)for(const control of dialog.querySelectorAll<HTMLInputElement|HTMLButtonElement>('input,button:not([data-close])'))control.disabled=true;}}
   };
-  const close=()=>{if(busy)return;if(!saved&&undo.length&&!confirm('Leave these picture edits? Your saved original is safe.'))return;dialog.close();};
+  const close=()=>{if(busy){
+    if(confirm('Leave while your picture is saving? Check My Art before saving again.'))dialog.close();
+    return;
+  }if(!saved&&undo.length&&!confirm('Leave these picture edits? Your saved original is safe.'))return;dialog.close();};
   $<HTMLButtonElement>('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
   const profile=()=>{if(!valid())dialog.close();};window.addEventListener('factory-profile',profile);window.addEventListener('factory-page',profile);
   dialog.addEventListener('close',()=>{closed=true;window.removeEventListener('factory-profile',profile);window.removeEventListener('factory-page',profile);base.width=base.height=canvas.width=canvas.height=1;dialog.remove();if(valid()&&previous?.isConnected)previous.focus();},{once:true});

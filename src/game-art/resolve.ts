@@ -1,6 +1,6 @@
 import {selectedCreativeImage} from '../assets/creative-library';
 import {drawing, drawingHash, inspectDrawingBytes} from '../assets/private-drawings';
-import {validateGameArt, type ArtTest, type GameArtPlan} from './bindings';
+import {validateGameArt, type ArtTest, type GameArtPlan, type GameArtPin} from './bindings';
 
 export interface ReviewScope {origin:string;owner:string; game:string; version:string}
 interface ActiveReview {owner:string; game:string; plan:GameArtPlan}
@@ -27,13 +27,19 @@ export async function resolveArtTest(scope: ReviewScope, active: () => ActiveRev
       throw error;
     }
   };
+  const assets = await resolveGamePictures(scope.owner,test.pins,assertCurrent);
+  return {assets,program:test.program,assertCurrent};
+}
+
+/** Only host-held references from an owned, immutable edition may reach this function. */
+export async function resolveGamePictures(owner:string,pins:GameArtPin[],assertCurrent:()=>void) {
   const assets = [];
-  for (const pin of test.pins) {
+  for (const pin of pins) {
     assertCurrent();
-    const item = await drawing(scope.owner,pin.drawingId).catch(() => null);
+    const item = await drawing(owner,pin.drawingId).catch(() => null);
     if (!item || item.id !== pin.drawingId || item.sha256 !== pin.sha256 || await drawingHash(item.bytes) !== pin.sha256)
       throw Error('A picture is missing. Restore its original in My Art, or choose a new picture for another test.');
-    const choice=await selectedCreativeImage(scope.owner,pin.drawingId);
+    const choice=await selectedCreativeImage(owner,pin.drawingId);
     if(choice.logicalId!==pin.logicalId || choice.originalSha256!==pin.originalSha256 || choice.sha256!==pin.sha256)
       throw Error('Restore the original version of this drawing in My Art.');
     const size = inspectDrawingBytes(item.bytes,item.mime);
@@ -41,5 +47,5 @@ export async function resolveArtTest(scope: ReviewScope, active: () => ActiveRev
     assets.push({id:'slot_'+pin.role, mime:item.mime, bytes:item.bytes, ...size});
   }
   assertCurrent();
-  return {assets,program:test.program,assertCurrent};
+  return assets;
 }

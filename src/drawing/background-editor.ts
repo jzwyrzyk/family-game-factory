@@ -80,7 +80,7 @@ export async function editBackground(owner:string, source:Drawing, onSaved:(item
   let gesture=false,pinch:{distance:number;x:number;y:number;scale:number;ox:number;oy:number}|undefined;
   let scale=1,offsetX=0,offsetY=0;
   let committedPixels:ImageData|undefined,previewPixels:ImageData|undefined,originalAlpha:Uint8Array|undefined;
-  const active=()=>!closed && valid();
+  const active=()=>!closed && dialog.open && valid();
   const canEdit=()=>active()&&!busy&&!saved;
   const reader=createReadAloudControl({text:()=>q('.art-bg-hint').textContent||'',canRead:active,buttonClass:'art-bg-read'});
   q('[data-reader]').append(reader.element);
@@ -187,7 +187,10 @@ export async function editBackground(owner:string, source:Drawing, onSaved:(item
   q('[data-zoom-in]').onclick=()=>{scale=Math.min(4,scale*1.5);layout();};
   q('[data-zoom-out]').onclick=()=>{scale=Math.max(1,scale/1.5);layout();};
   q('[data-fit]').onclick=()=>{scale=1;offsetX=offsetY=0;layout();};
-  const close=()=>{if(busy)return;if(!saved&&undo.length&&!confirm('Leave these background edits? Your saved picture is safe.'))return;dialog.close();};
+  const close=()=>{if(busy){
+    if(confirm('Leave while your picture is saving? Check My Art before saving again.'))dialog.close();
+    return;
+  }if(!saved&&undo.length&&!confirm('Leave these background edits? Your saved picture is safe.'))return;dialog.close();};
   q('[data-close]').onclick=close;dialog.oncancel=event=>{event.preventDefault();close();};
   q('[data-save]').onclick=async()=>{
     if(!canEdit()||pointer!==null||gesture)return;

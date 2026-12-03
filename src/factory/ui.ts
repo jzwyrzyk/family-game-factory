@@ -154,7 +154,9 @@ export async function initLiveRemix() {
     }finally{if(sequence===renderSequence){$('liveEditor').inert=false;$('liveEditor').removeAttribute('aria-busy');}}
   }
   async function play(r:Revision){
-    const p=(await project()),capturedOwner=owner();$('playedVersion').hidden=false;$('playedVersion').textContent=`Playing ${p.name}: ${playableMechanics(p.game,r.config).map(m=>`${m.label} ${display(m.key,r.config[m.key])}`).join(' · ')}`;$('returnLive').hidden=false;
+    const capturedOwner=owner(),p=await project();
+    if(owner()!==capturedOwner||p.owner!==capturedOwner||p.id!==r.projectId)throw Error('Open the saved version from its explorer’s collection.');
+    $('playedVersion').hidden=false;$('playedVersion').textContent=`Playing ${p.name}: ${playableMechanics(p.game,r.config).map(m=>`${m.label} ${display(m.key,r.config[m.key])}`).join(' · ')}`;$('returnLive').hidden=false;
     FG.app.openGame(p.game,{config:r.config,stateKey:r.id,projectId:p.id,onOutcome:(outcome:PlayOutcome)=>guarded(async()=>{
       const record=await store.record(p.id,capturedOwner,r.id,outcome);if(owner()===capturedOwner){coach.observe(record,r);renderCoach();$('playedVersion').textContent=`${coach.summary} Tap “Back to Live Remix” to reflect or change your game.`;}
     })});
@@ -198,6 +200,18 @@ export async function initLiveRemix() {
   window.addEventListener('factory-profile',async()=>{clearCollection();++renderSequence;const turn=++profileSequence,profile=owner();store.close();const opened=await NativeWorkspace.open(profileStorage(localStorage),owner);if(turn!==profileSequence||owner()!==profile){opened.close();return;}store=opened;$<HTMLInputElement>('livePrompt').value='';$<HTMLInputElement>('coachAnswer').value='';active=null;clearPending();coach.reset();guarded(render);});
   window.addEventListener('factory-page',(event)=>{const page=(event as CustomEvent<string>).detail;if(page==='feedback'||page==='creations')guarded(render);else clearCollection();if(page==='home'){$('returnLive').hidden=true;$('playedVersion').hidden=true;}});
   // Keep new data in the parent's existing JSON backup without changing the progress schema/key.
-  FG.factory={privateCopyStore:()=>store.indexed,refreshPrivateCopies:async()=>{active=null;await render();},exportWorkspace:()=>store.legacySnapshot(),captureWorkspace:()=>store.snapshot(),indexedStoragePreview:indexedStoragePreview(),prepareIndexedWorkspace:async()=>{await prepareIndexedNative(profileStorage(localStorage),owner);store.close();store=await NativeWorkspace.open(profileStorage(localStorage),owner);active=null;await render();},validateWorkspace:migrateWorkspace,restoreWorkspace:(data:unknown)=>{store.restoreLegacy(JSON.stringify(data));active=null;clearPending();coach.reset();void guarded(render);}};
+  async function reopenRevision(projectId:string, revisionId:string){
+    const capturedOwner=owner();
+    const version=await store.revision(projectId,capturedOwner,revisionId);
+    if(owner()!==capturedOwner)throw Error('Open the game in the explorer who owns it.');
+    active=projectId;await play(version);
+  }
+  async function reopenEditor(id:string){
+    const captured=owner();
+    await store.project(id,captured);
+    if(owner()!==captured)throw Error('Open the project from its explorer’s collection.');
+    active=id;coach.reset();clearPending();FG.app.page('feedback');await render();
+  }
+  FG.factory={reopenEditor,selectedProject:()=>active,reopenRevision,privateCopyStore:()=>store.indexed,refreshPrivateCopies:async()=>{active=null;await render();},exportWorkspace:()=>store.legacySnapshot(),captureWorkspace:()=>store.snapshot(),indexedStoragePreview:indexedStoragePreview(),prepareIndexedWorkspace:async()=>{await prepareIndexedNative(profileStorage(localStorage),owner);store.close();store=await NativeWorkspace.open(profileStorage(localStorage),owner);active=null;await render();},validateWorkspace:migrateWorkspace,restoreWorkspace:(data:unknown)=>{store.restoreLegacy(JSON.stringify(data));active=null;clearPending();coach.reset();void guarded(render);}};
   await render();
 }

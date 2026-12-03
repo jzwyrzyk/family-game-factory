@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T21:59:55.861Z",
-      "sourceDigest": "08f1ff2c2cfa15f701ab475210c251a429e8f4467456d9a63a8a152ec86a83b8",
+      "reviewedAt": "2026-12-03T05:09:27.504Z",
+      "sourceDigest": "e3ef0d29e4b4bfda9e4bf99f87b7c54d405947ea9d5c45c128e474b97a580254",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The early experiment shelf now explains its existing Grade 1 content boundary and routes younger learners to guarded local scene creation. Child ownership, exact art, parent authority and learning evidence in the doctrine remain unchanged.",
+      "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T04:22:43.065Z",
-      "sourceDigest": "560b5b96d1889d7e0842042c5643df366a46ac3e559d068426d5785b5746feb3",
+      "reviewedAt": "2026-12-03T05:13:35.211Z",
+      "sourceDigest": "4f54d91d058b6e42b0a1c90007a945423c1d523a8810f0ec38f75f1e36f1a6b0",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented short shared actions, Game/My ideas navigation, optional More tools and visible save errors for ordinary editing, alongside the integrated thumbnail review.",
+      "reviewReason": "The navigation and first-creation contracts describe guarded browser history, recoverable writing and Studio drafts, access failures and exact edition reopening.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "171d3e48df2e019431825a0cbe06203bc742d7bf4a2e541023e9135a52e45da6",
-      "reviewedAt": "2026-12-02T04:22:43.842Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The scene entry moves into the existing More disclosure; guarded scene conversion, source revision identity and all interpreter/learning semantics remain unchanged. The placement is documented in Play View.",
+      "sourceDigest": "4c7f1ef8949d57569bac9335279c3379a10376f558c5722eda5e181c33227100",
+      "reviewedAt": "2026-12-03T05:09:28.820Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "Creative Studio now documents owner-bound scene draft recovery, explicit editor exit decisions and returning to the original game after an interrupted version save.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -592,10 +592,10 @@
         "docs/rewards/previews/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "abc6ebd3ef7a90931abf1138f1f0bef94e3d1caccd389c12b1644295d0f8c745",
-      "reviewedAt": "2026-12-02T01:32:45.280Z",
+      "sourceDigest": "9e378bb343fd14a6feeda7d2258bddcad8c143a9b1262b60a2d44e7416b3a11d",
+      "reviewedAt": "2026-12-03T05:09:29.276Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed standard reward action role mapping and Help fixture migration. Architecture documents the shared presentation adapter; earning rules, source receipts, ledger persistence, ownership and cosmetic toast suppression remain unchanged.",
+      "reviewReason": "The design and navigation contracts document readable Rewards status on narrow screens, reachable Pals Back during a pending write and reward preservation when learning storage fails.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -759,10 +759,10 @@
         "tests/theme-workspace.test.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T01:32:46.050Z",
-      "sourceDigest": "6e12fd6cd55e7ba1874ced75afac180cde81ba4f0bb2127cd6a221383ad0e7fb",
+      "reviewedAt": "2026-12-03T05:09:29.783Z",
+      "sourceDigest": "c03f751d676d90efa658715fec8060bbf9e75d31d5457316679920fe7cf8f071",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented text-sufficient make-ten/missing-addend routing, compact numeric responses, shared Help, essential English content and conditional editing controls. Reviewed same-attempt/assistance/focus tests and migration to the single guarded parent form.",
+      "reviewReason": "English keeps unsent owner-scoped writing through exit, and both subjects expose a retry before continuing a checkpoint. The early guidance evidence retains guardian authority and sibling isolation.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-20T19:05:57.591Z",
@@ -790,7 +790,8 @@
         "docs/privacy/*.md",
         "docs/family-beta/*.md",
         "docs/development/DEV-WORKBENCH.md",
-        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md"
+        "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
+        "infra/nonproduction/family-beta/DEV.md"
       ],
       "sources": [
         "server/*.ts",
@@ -806,16 +807,17 @@
         "server/Dockerfile.dev-site-source",
         "infra/production/public-front-door/**",
         "server/Dockerfile.artwork-gateway",
+        "server/artwork-webkit.sh",
         "server/Dockerfile.artwork-gateway.dockerignore",
         "src/brand/about-jems.ts",
         "src/drawing/picture-transform.ts",
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-01T18:36:10.689Z",
-      "sourceDigest": "d85feeceff9e5dcd12174e06160509c75b5357c45789272df9e965398a200ee9",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The native artwork validator loads exact sheet replay from the PNG module already present in its private image. Both packaging contracts pass with the existing file allowlists.",
+      "reviewedAt": "2026-12-03T05:13:35.913Z",
+      "sourceDigest": "4e031dfe9875f2fdde6a6a24bb53a56b3903f7a051ced98bfb7290ec17de4062",
+      "reviewOutcome": "updated",
+      "reviewReason": "The architecture and private hosting contracts distinguish the synthetic family router, exact signed IAP identities, keyless static reads and revision-bound generated playback.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -886,10 +888,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-11-28T06:14:10.840Z",
-      "sourceDigest": "9fceae690b440f8118c3f01022e13f82a683e904b18d95b283f3825060191508",
+      "reviewedAt": "2026-12-03T05:13:36.678Z",
+      "sourceDigest": "1cd4a19339d34bf593137efaa95680dfbbc2139dde561a180174b0700d603287",
       "reviewOutcome": "updated",
-      "reviewReason": "Preserved current request recovery, premium lineage and settlement; documented DEV cumulative allowance, expiry, worker namespace and additional repair admission. Reviewed coordinator and pipeline diff against consolidated source.",
+      "reviewReason": "The game-art contract describes role-only generator input, independently qualified captures, pinned original editions and protected runtime delivery. The worker and sandbox require their own activation and verification.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -1093,15 +1095,16 @@
         "scripts/connected-universe-browser.cjs",
         "infra/production/public-front-door/**",
         "server/Dockerfile.artwork-gateway",
+        "server/artwork-webkit.sh",
         "server/Dockerfile.artwork-gateway.dockerignore",
         "scripts/check-navigation.mjs",
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T21:59:56.424Z",
-      "sourceDigest": "516e15e9430372e987727bdf28bf879b2af02cb268e4edc9e9a2b99a538ccdcf",
+      "reviewedAt": "2026-12-03T05:13:37.266Z",
+      "sourceDigest": "fd5ee4a774b31d99c0b63c408b9c550986db67b9fc54c83c129d561284942071",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed failure-before-fix and successful Parent Center browser recovery, early-grade scene alternative and typography, and the declared-proof rejection tests. The new DEV evidence audit documents local fixture versus live/device/provenance limits and leaves all acceptance authority false.",
+      "reviewReason": "The acceptance and navigation contracts distinguish the executed Chromium fault paths, private synthetic family journeys, protected workshop receipt intake and outstanding live and device evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1359,7 +1362,8 @@
         "docs/operations/DEPENDENCY-SECURITY-2026-11-28.md",
         "docs/design-system/README.md",
         "docs/design-system/PAGE_NAVIGATION.md",
-        "docs/design-system/navigation-audit-2026-12-02/*.md"
+        "docs/design-system/navigation-audit-2026-12-02/*.md",
+        "infra/nonproduction/family-beta/DEV.md"
       ],
       "sources": [
         ".github/workflows/**",
@@ -1382,13 +1386,14 @@
         "scripts/development/**",
         "infra/production/public-front-door/**",
         "server/Dockerfile.artwork-gateway",
+        "server/artwork-webkit.sh",
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-02T21:59:57.010Z",
-      "sourceDigest": "14cc77a5b96f74af54b9e9d5eacf53b19be44de32bef72ea71458d606ad28a10",
+      "reviewedAt": "2026-12-03T05:13:37.903Z",
+      "sourceDigest": "2dc59e054f6efcfe447c57e5bc6b4e17a00ca275d7276b5346099859f7152856",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the read-only DEV experience workflow, complete-tuple gap checker and catalogue against existing production receipt authentication. Documentation separates persistent DEV from PR previews, records unresolved capability paths and retains the protected image-only updater and TEST/PROD holds.",
+      "reviewReason": "The delivery entry records the selected source, current access result, local evidence and pending DEV rollout. Source packaging checks preserve legacy and role-enabled sandbox inputs before a build.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1699,10 +1704,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-02T21:59:57.661Z",
-      "sourceDigest": "38d29d59902757bf045e1543fa0ccd8635132114bef0ed9940549e7853fd304c",
+      "reviewedAt": "2026-12-03T05:09:32.318Z",
+      "sourceDigest": "725b287322442c07b17c28ad0f1419b6025b6918359048a3013ab711b1ecbd9f",
       "reviewOutcome": "updated",
-      "reviewReason": "AGENTS, the documentation index and PR template now require the cross-feature DEV gap report before completeness claims. Explicit exit/status semantics prevent a source-check success or submitted all-success JSON from becoming authenticated acceptance.",
+      "reviewReason": "AGENTS, the documentation index and PR template identify the single integration branch, companion revisions, evidence scope and separate private activation authorities.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1827,10 +1832,10 @@
         "tests/backup-guide*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4ad54d98e3b45e405a558ad8a8062af6c2ccc77618c237b7aed57db75afc67d4",
-      "reviewedAt": "2026-12-02T21:59:58.243Z",
+      "sourceDigest": "31d15cc36a94fca9ccfcaf0f1e7e8f07f0ad5d68b4ba1d0d300978fc27f02f22",
+      "reviewedAt": "2026-12-03T05:09:32.723Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The child-help safe-exit retry preserves the adult gate, one handoff and exact draft/scene/art data after a real notebook write failure. The Parent experience review records this correction separately from live or physical-device acceptance.",
+      "reviewReason": "The family owner and operations contracts cover failed remote lock and sign-out, retained request references, and errors accessible inside the operator dialog. Guardian-only scope remains enforced.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-19T17:17:56.552Z",
@@ -1868,10 +1873,10 @@
         "tests/problem-solving-*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "b4d081cf0feab9ace94eedf2f6525bee9620dd12686e48fdbb6093d5bc3aaa69",
-      "reviewedAt": "2026-12-02T21:59:58.769Z",
+      "sourceDigest": "8023562ab352af8c1cd82cae0e47e7e2b81b1ff98fbc94255d9570fc74188b18",
+      "reviewedAt": "2026-12-03T05:09:33.093Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Early learners now get an honest Grade 1 experiment availability message, device-only reading and guarded Make a scene plus return. Shared action typography is preserved; no task admission, grade, subject or evidence authority changes.",
+      "reviewReason": "The early activity shelf offers a guarded scene when no authored experiment is available. Its exit and spoken action requirements are recorded in the activity and navigation contracts.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2000,10 +2005,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "46390bf460c65bc230de9c78f4d4c70d7dc2eb252a7f07f35f282951ca9cdb0b",
-      "reviewedAt": "2026-12-02T04:22:44.430Z",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Only the existing Use my art entry placement changes for saved-game editing, with new-idea composer placement retained. Original bytes, private ownership, preparation, Keep and recovery contracts are unchanged; Play View documents the placement.",
+      "sourceDigest": "b354db53a095207ff8afd096ae546c0869a86be22fb4aeef90917684c0dd5eb4",
+      "reviewedAt": "2026-12-03T05:13:38.631Z",
+      "reviewOutcome": "updated",
+      "reviewReason": "The art and scene contracts describe editor failure recovery, pinned versions, focus return and bounded IndexedDB operations. Each retained drawing stays with its original owner.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2059,10 +2064,10 @@
         "public/jems-pals-extra/**"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "7b2460f04c16ba0b8ea7b62ed394f9e946301dd15669333b34417a1c367d0bd6",
-      "reviewedAt": "2026-12-02T01:51:48.971Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "Opened the real shared Help disclosure before the decorated Navi hint and preserved assisted-completion, reward, ownership and art checks. Reviewed the shared 48px collection back-target correction; the unchanged full 170-variant fidelity suite now passes exact header alignment and typography on four viewports.",
+      "sourceDigest": "4aa1984261a9f9c46883a8c6f69bcbc52a6e0232c3d915c22642d2b195785196",
+      "reviewedAt": "2026-12-03T05:09:33.979Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the Pals pending-write Back path and observed Rewards readability. The navigation and design contracts cover these changes; ownership, progression and character-form decisions are retained.",
       "reviewHistory": [
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
@@ -2118,10 +2123,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "e394148910efb55b7e9d91748f9c55c5348f47712b6e2ed3592276aed9ba7f0c",
-      "reviewedAt": "2026-11-30T22:11:18.952Z",
+      "sourceDigest": "877232b24cf151797fec8a25f5574545e152e76d78e2fdbd20e11e761d760630",
+      "reviewedAt": "2026-12-03T05:13:39.407Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the distinction between cancelling a pending read-only artwork status request and allowing an admitted outbox transaction to finish its existing durable recovery path.",
+      "reviewReason": "The storage contracts cover bounded IndexedDB operations, verified WebKit replay, linked device and workshop recovery, additive restores and immutable historical records.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -2161,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "40b2cb54ef2d592f83146d8d25bc93a124512ae335720e6ba4bb9ed4a6b5e2c3",
-      "reviewedAt": "2026-12-02T22:09:48.438Z",
+      "sourceDigest": "12e70dca20bcc7c90d81f7a01296a192c61d3c9006fa09f1141cf5a6ea444e0d",
+      "reviewedAt": "2026-12-03T05:09:34.984Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed navigation standard, 175-record inventory and fixed-source audit; normalized final document endings without changing evidence or behavior.",
+      "reviewReason": "The design contracts record actual small-screen contrast, accessible names, art export and zoom controls, modal focus restoration and shared page history across the exercised destinations.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

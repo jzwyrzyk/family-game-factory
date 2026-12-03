@@ -1,18 +1,20 @@
+import {checkProtectedArt,type ProtectedGameArt} from '../game-art/edition';
+import {validateArtRoles,type GameArtRole} from '../game-art/roles';
 import {familyFetch} from './session';
 import {identifyBuildRequest,validateBuildSubmission,type BuildSubmission} from './submission';
 import type {CreationProject} from '../creation/model';
 import {validateSavedCreationManifest} from '../creation/projects';
 export type JobStatus='draft'|'queued'|'building'|'testing'|'ready'|'failed'|'cancelled';
-export interface BuilderConfig {version:1;mode:'unavailable'|'remote';apiBaseUrl?:string;previewOrigin?:string}
-export interface RequestChange {gameId:string;baseRevisionId:string|null;prompt:string;config?:Record<string,number|boolean>}
+export interface BuilderConfig {version:1;mode:'unavailable'|'remote';apiBaseUrl?:string;previewOrigin?:string;gameArtSlots?:true}
+export interface RequestChange {gameId:string;baseRevisionId:string|null;prompt:string;artRoles?:GameArtRole[];config?:Record<string,number|boolean>}
 export interface JobView {jobId:string;status:JobStatus;revisionId?:string;errorCode?:string;adapter?:string;phase?:string;attempts?:number;retryJobId?:string}
-export interface Preview {grant?:string;revisionId:string;projectId?:string;url:string;artifactId:string;expiresAt:number;adapter?:string;kind?:string;title?:string}
+export interface Preview {art?:ProtectedGameArt;grant?:string;revisionId:string;projectId?:string;url:string;artifactId:string;expiresAt:number;adapter?:string;kind?:string;title?:string}
 export interface CreationManifestResponse {revisionId:string;projectId:string;manifest:CreationProject|null}
 const loopback=(url:URL)=>['127.0.0.1','localhost','[::1]'].includes(url.hostname);
 export function validateBuilderConfig(input:unknown):BuilderConfig {
  const config=input as BuilderConfig;if(!config||config.version!==1||!['unavailable','remote'].includes(config.mode))throw Error('BUILDER_UNAVAILABLE');if(config.mode==='unavailable')return {version:1,mode:'unavailable'};
  const api=new URL(config.apiBaseUrl!),preview=new URL(config.previewOrigin!);if((api.protocol!=='https:'&&!loopback(api))||(preview.protocol!=='https:'&&!loopback(preview))||api.hostname===preview.hostname||api.username||api.password||preview.username||preview.password)throw Error('UNSAFE_BUILDER_CONFIGURATION');
- return {version:1,mode:'remote',apiBaseUrl:api.href.replace(/\/$/,''),previewOrigin:preview.origin};
+ return {version:1,mode:'remote',apiBaseUrl:api.href.replace(/\/$/,''),previewOrigin:preview.origin,...(config.gameArtSlots===true?{gameArtSlots:true}:{})};
 }
 /** Adaptive polling avoids thousands of status reads during a long build. */
 export function buildPollDelay(elapsedMs:number){return elapsedMs<15000?1000:elapsedMs<60000?3000:8000;}
@@ -73,7 +75,7 @@ export class BuilderClient {
   const request=validateBuildSubmission(input),known=await this.lookupSubmission(request);
   if(known!==null)return known;
   const token=this.generation,{gameId,baseRevisionId,prompt,clientRequestId}=request;
-  const ack=validateJob(await this.api('/v1/jobs',{gameId,baseRevisionId,prompt,clientRequestId}));
+  const ack=validateJob(await this.api('/v1/jobs',{gameId,baseRevisionId,prompt,clientRequestId,...(request.artRoles?{artRoles:request.artRoles}:{})}));
   if(!await this.publish(ack,token,clientRequestId))return;
   return ack;
  }
@@ -116,7 +118,7 @@ export class BuilderClient {
   const token=++this.generation,input=this.request!;let baseRevisionId=input.baseRevisionId;
   if(input.config&&baseRevisionId){const base=await this.api('/v1/revisions',{gameId:input.gameId,localRevisionId:baseRevisionId,config:input.config});baseRevisionId=base.revisionId;}
   if(token!==this.generation)return; // Profile changed while registering the starting revision.
-  const body={gameId:input.gameId,baseRevisionId,prompt:input.prompt.trim(),clientRequestId:this.requestId};
+  const body={gameId:input.gameId,baseRevisionId,prompt:input.prompt.trim(),clientRequestId:this.requestId,...(input.artRoles?{artRoles:validateArtRoles(input.artRoles)}:{})};
   const submission=await identifyBuildRequest(body);
   if(token!==this.generation)return;
   await saveSubmission(submission);
@@ -161,6 +163,11 @@ export class BuilderClient {
   const projectId=data.projectId===undefined?revisionId:data.projectId;
   if(url.origin!==this.config.previewOrigin||typeof data.artifactId!=='string'||!Number.isFinite(data.expiresAt)||data.expiresAt<=Date.now()
     ||typeof projectId!=='string'||!/^[\w-]{1,100}$/.test(projectId)||['__proto__','constructor','prototype'].includes(projectId))throw Error('UNSAFE_PREVIEW');
+  if(data.art!==undefined){
+   if(data.artifactId!==revisionId||typeof data.grant!=='string'||!['/household-preview','/family-preview'].includes(url.pathname)||url.search||url.hash)
+    throw Error('UNSAFE_PREVIEW');
+   data.art=checkProtectedArt(data.art);
+  }
   return {...data,revisionId,projectId};
  }
 }

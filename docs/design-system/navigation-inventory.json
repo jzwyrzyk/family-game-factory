@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sourceSha": "4db5dbe5347089fab716d08341765c7e79b2ba12",
-  "scope": "Fixed-source audit; overlapping page/state families are not counts of URLs or executed tests. Read each evidence and issue.",
+  "scope": "The December 2 fixed-source audit anchors the inventory. Candidate repairs are labeled separately in each updated record. Local synthetic observations and source review do not establish authenticated DEV acceptance.",
   "audit": "docs/design-system/navigation-audit-2026-12-02/README.md",
   "records": [
     {
@@ -32,18 +32,17 @@
       "entry": "Invent a game or saved project",
       "primaryAction": "Edit an idea, explicitly send/build, play or inspect versions",
       "exit": "My Games / Done for now",
-      "leavePolicy": "Draft flush guards navigation; failed storage needs independent recovery/leave choice.",
-      "status": "gap",
-      "issues": [
-        "N-02: Studio exit depends on draft persistence."
-      ],
+      "leavePolicy": "Save first. On rejection or timeout, retry, download the current words privately, or explicitly leave unsaved work. An uncertain paid request is never replayed by recovery.",
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "create"
       ],
       "evidence": [
         "Live cloud Chromium marker 4db5dbe53470: LIVE-11/LIVE-12; see navigation-audit-2026-12-02/live-observations.json.",
         "Normal-path observation only. Nested states, injected failures, real devices, grade and trusted-role combinations are not thereby passed.",
-        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12."
+        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12.",
+        "Integration candidate: Chromium navigation-shell.cjs exercises quota rejection and recovery; studio-guidance-browser.cjs exercises a delayed IndexedDB write and late settlement. Real-device and serving-release checks are pending."
       ]
     },
     {
@@ -74,18 +73,17 @@
       "entry": "Creative Studio from Home/menu",
       "primaryAction": "Make scene, choose world/experiment, code/play/keep",
       "exit": "My Games / My Scenes / contextual Back / Exit view",
-      "leavePolicy": "Scene draft and versions use CreationWorkspace; local exits await version saving.",
-      "status": "gap",
-      "issues": [
-        "creative:C5"
-      ],
+      "leavePolicy": "On failed version save, offer confirmed departure only after verifying the exact persisted owner, base and draft. Keep remains strict.",
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "coding"
       ],
       "evidence": [
         "Live cloud Chromium marker 4db5dbe53470: LIVE-08/LIVE-09; see navigation-audit-2026-12-02/live-observations.json.",
         "Normal-path observation only. Nested states, injected failures, real devices, grade and trusted-role combinations are not thereby passed.",
-        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12."
+        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12.",
+        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run."
       ]
     },
     {
@@ -96,18 +94,17 @@
       "entry": "Home/menu or originating idea/scene",
       "primaryAction": "Draw, upload, edit or reuse artwork",
       "exit": "My Games or originating idea/scene",
-      "leavePolicy": "Retain owner-scoped originals/revisions; nested editors have distinct failure policies.",
-      "status": "gap",
-      "issues": [
-        "creative:C6: selected-detail focus restoration."
-      ],
+      "leavePolicy": "Closing details focuses the surviving artwork card. Metadata saves restore focus inside refreshed details.",
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "art"
       ],
       "evidence": [
         "Live cloud Chromium marker 4db5dbe53470: LIVE-02; see navigation-audit-2026-12-02/live-observations.json.",
         "Normal-path observation only. Nested states, injected failures, real devices, grade and trusted-role combinations are not thereby passed.",
-        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12."
+        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12.",
+        "Integration candidate: tests/art-studio-browser.cjs checks detail dismissal and refreshed metadata focus on the composed surface."
       ]
     },
     {
@@ -116,21 +113,20 @@
       "kind": "page",
       "source": "index.html",
       "entry": "Home/menu \u2192 Practice",
-      "primaryAction": "Choose Math/English and Start",
-      "exit": "Back to games / My Games",
-      "leavePolicy": "Unanswered optional activity records interruption; unsent creative writing lacks capture.",
-      "status": "gap",
-      "issues": [
-        "FL-02: unsent writing can be lost.",
-        "FL-11: failed mount recovery needs verification."
-      ],
+      "primaryAction": "Choose Math or English, start practice, or continue unfinished writing",
+      "exit": "Back to Games or My Games",
+      "leavePolicy": "Switching subjects or leaving interrupts optional practice. Writing is saved to the current explorer. Failed mounts provide a retry and a return.",
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "powers"
       ],
       "evidence": [
         "Live cloud Chromium marker 4db5dbe53470: LIVE-03; see navigation-audit-2026-12-02/live-observations.json.",
         "Normal-path observation only. Nested states, injected failures, real devices, grade and trusted-role combinations are not thereby passed.",
-        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12."
+        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12.",
+        "tests/language-integration.ts exercises the built app in Chromium, including storage rejection, subject switch, exit, refresh and mount retry.",
+        "Local synthetic engineering evidence. Authenticated deployed DEV and physical-device acceptance are outstanding."
       ]
     },
     {
@@ -201,18 +197,17 @@
       "entry": "Journey \u2192 My Pals",
       "primaryAction": "Inspect/choose/grow when eligible",
       "exit": "Back / Journey / Gems",
-      "leavePolicy": "Owner-scoped mutations; Back disabled while saving.",
-      "status": "gap",
-      "issues": [
-        "FL-10: unbounded pending-save risk; ordinary return worked."
-      ],
+      "leavePolicy": "My Journey is available while the owner-scoped save is pending. Its completion cannot restore focus into a hidden page.",
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "pals"
       ],
       "evidence": [
         "Live cloud Chromium marker 4db5dbe53470: LIVE-04 (no mutation); see navigation-audit-2026-12-02/live-observations.json.",
         "Normal-path observation only. Nested states, injected failures, real devices, grade and trusted-role combinations are not thereby passed.",
-        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12."
+        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12.",
+        "Integration candidate: tests/pals-ui-browser.cjs invokes the real Back control while the controller reports saving."
       ]
     },
     {
@@ -223,18 +218,17 @@
       "entry": "For parents",
       "primaryAction": "Unlock eligible controls or access help",
       "exit": "Back to jems",
-      "leavePolicy": "Scrub sensitive local UI; remote-lock failure can block Back.",
-      "status": "gap",
-      "issues": [
-        "FL-01: remote-lock rejection prevents unlocked Back callback."
-      ],
+      "leavePolicy": "Close local controls and invalidate proofs immediately. Return after the bounded lock check and report an unconfirmed remote lock. Unsent private text clears on lock or exit.",
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "parent"
       ],
       "evidence": [
         "Live cloud Chromium marker 4db5dbe53470: LIVE-10 (locked only); see navigation-audit-2026-12-02/live-observations.json.",
         "Normal-path observation only. Nested states, injected failures, real devices, grade and trusted-role combinations are not thereby passed.",
-        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12."
+        "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12.",
+        "Integration candidate: tests/parent-center-browser.ts exercises a rejected lock, exit and locked re-entry against the synthetic family backend. Pre-play entry uses the same bounded decision and acknowledgment document."
       ]
     },
     {
@@ -345,15 +339,14 @@
       "entry": "Visit internal destinations",
       "primaryAction": "Restore supported prior/next app context",
       "exit": "Browser departure and explicit app returns",
-      "leavePolicy": "History must share draft, profile, privacy and learning guards.",
-      "status": "gap",
-      "issues": [
-        "N-01: Back left Jems; Forward reopened Home."
-      ],
+      "leavePolicy": "Replay the existing guarded action, verify the visible page, and restore the prior history position on refusal. Browser entries hold opaque owner and saved-item references.",
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [],
       "evidence": [
         "LIVE-05 failed on DEV marker 4db5dbe53470.",
-        "src/legacy/ui.js:13\u201318 toggles pages without history integration; source search found no application pushState/popstate/hashchange routing."
+        "src/legacy/ui.js:13\u201318 toggles pages without history integration; source search found no application pushState/popstate/hashchange routing.",
+        "Integration candidate: tests/navigation-shell.cjs exercises Back, Forward, reload, locked parent re-entry, and a retained Arcade saved revision. Creative browser journeys verify repeated explicit deep links."
       ]
     },
     {
@@ -364,16 +357,15 @@
       "entry": "Edit idea then leave while pending",
       "primaryAction": "Save or retry",
       "exit": "Home, collection, profile and destinations call flushDraft",
-      "leavePolicy": "Retain draft; permanent failure needs independent recovery and explicit leave.",
-      "status": "gap",
-      "issues": [
-        "N-02: Keep this page open error rethrows before destination."
-      ],
+      "leavePolicy": "Save first. On rejection or timeout, retry, download the current words privately, or explicitly leave unsaved work. An uncertain paid request is never replayed by recovery.",
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [],
       "evidence": [
         "src/studio/ui.ts:859\u2013866,1125,1133,1823.",
         "tests/navigation-shell.cjs:185\u2013201 restores storage before retry; permanent-failure escape not established.",
-        "No fault injection executed."
+        "No fault injection executed.",
+        "Integration candidate: Chromium navigation-shell.cjs exercises quota rejection and recovery; studio-guidance-browser.cjs exercises a delayed IndexedDB write and late settlement. Real-device and serving-release checks are pending."
       ]
     },
     {
@@ -797,17 +789,16 @@
       "entry": "Art card \u2192 Keep drawing / Make it move / Use in Creative Studio / make game",
       "primaryAction": "Keep drawing, Make it move, use the selected version in a scene or explicitly save metadata.",
       "exit": "X closes details; My Games",
-      "leavePolicy": "X loses focus (C6); metadata fields require Save details; no dirty warning for unsaved metadata",
+      "leavePolicy": "Closing details focuses the surviving artwork card. Metadata saves restore focus inside refreshed details.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G; `drawing/studio.ts:129\u2013256`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
         "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
-        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage."
+        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage.",
+        "Integration candidate: tests/art-studio-browser.cjs checks detail dismissal and refreshed metadata focus on the composed surface."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C6"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "creative:original",
         "creative:revision"
@@ -860,16 +851,15 @@
       "entry": "Picker \u2192 Draw here / Upload / Take a photo",
       "primaryAction": "Draw, upload an image or take a photo for the current picker.",
       "exit": "Back, native Escape while idle",
-      "leavePolicy": "Upload disables all buttons/cancel until save+cleanup resolve; nested drawing retains target",
+      "leavePolicy": "Back stays available during import. Confirm leave while a write is pending and reconcile any already-durable original on reopening.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G C2; `drawing/picker-create.ts:8\u201366`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract."
+        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
+        "Integration candidate: Drawing import and owner-guard source review. A composed stalled capture/import case still needs observation."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C2"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -916,17 +906,16 @@
       "entry": "Draw here or Keep drawing \u2192 Save",
       "primaryAction": "Draw with the tools and Save the picture.",
       "exit": "Visible Close/ESC",
-      "leavePolicy": "Normal drafts, Retry/Download/Leave page on rejected saves; stalled flush locks exit (C2); opener restored",
+      "leavePolicy": "Drawing and crayon editors offer local download and confirmed departure while a save is pending.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G C2; `drawing/paint.ts:131\u2013174,209\u2013246,516\u2013585`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
         "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
-        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage."
+        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage.",
+        "Integration candidate: Drawing editor source and shared navigation contracts. Composed indefinitely pending persistence still needs observation."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C2"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "art-draw"
       ]
@@ -939,16 +928,15 @@
       "entry": "Keep drawing of legacy source \u2192 Save",
       "primaryAction": "Continue legacy editable drawing and save a new version.",
       "exit": "Close/ESC",
-      "leavePolicy": "Serialized draft; failed save Retry/Download/Leave; stalled flush risk; opener restored",
+      "leavePolicy": "Drawing and crayon editors offer local download and confirmed departure while a save is pending.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: S/B with C2; `drawing/legacy-crayon-editor.ts:136\u2013168`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract."
+        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
+        "Integration candidate: Drawing editor source and shared navigation contracts. Composed indefinitely pending persistence still needs observation."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C2"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -959,16 +947,15 @@
       "entry": "Details \u2192 Save new picture",
       "primaryAction": "Save a new trimmed/turned/cleaned-up picture.",
       "exit": "Close/ESC uses discard confirm",
-      "leavePolicy": "Prior original retained; no edit discard while busy; opener restored; pending deadline gap",
+      "leavePolicy": "While saving a picture, background or path, the child may explicitly leave. Check the current owner and editor again before applying delayed completion.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: S/B with C2; `drawing/picture.ts:31\u201363`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract."
+        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
+        "Integration candidate: Drawing editor source review. Each composed pending-write boundary still requires authenticated DEV evidence."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C2"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -979,16 +966,15 @@
       "entry": "Details or saved panel \u2192 Save copy",
       "primaryAction": "Save a background-cleaned copy.",
       "exit": "Close/ESC with dirty confirm",
-      "leavePolicy": "Original preserved, reversible derivative; busy blocks close; opener restored",
+      "leavePolicy": "While saving a picture, background or path, the child may explicitly leave. Check the current owner and editor again before applying delayed completion.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: S/B with C2; `drawing/background-editor.ts:184\u2013211`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract."
+        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
+        "Integration candidate: Drawing editor source review. Each composed pending-write boundary still requires authenticated DEV evidence."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C2"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -999,18 +985,17 @@
       "entry": "Make it move \u2192 Done; Advanced",
       "primaryAction": "Create/preview moving parts and Done; optionally open Advanced.",
       "exit": "Close/ESC awaits draft",
-      "leavePolicy": "Persistent failed draft blocks exit+Done; original safe; C1",
+      "leavePolicy": "Wait for an existing movement write. After failure or timeout, offer Retry, a portable draft with ancestry, or a confirmed leave. Preserve the prior version.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G; `drawing/child-parts.ts:97\u2013107,284\u2013320`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
         "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
         "Existing coverage source read; not rerun by this audit agent: tests/child-parts-browser.cjs.",
-        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage."
+        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage.",
+        "Integration candidate: child-parts-browser.cjs exercises quota failure, exact backup and prior-version preservation. Advanced and arrow editors use the same exit helper. Their composed persistent-failure paths still need observation."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C1"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "creative:parts"
       ]
@@ -1023,16 +1008,15 @@
       "entry": "Advanced \u2192 save version / use in game",
       "primaryAction": "Save a parts version or use it in the scene/game.",
       "exit": "Close/ESC awaits draft; preview Back to scene",
-      "leavePolicy": "Persistent failed draft blocks exit; queued writes; original preserved",
+      "leavePolicy": "Wait for an existing movement write. After failure or timeout, offer Retry, a portable draft with ancestry, or a confirmed leave. Preserve the prior version.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G C1; `drawing/lab.ts:123\u2013142,457\u2013458,597\u2013657`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract."
+        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
+        "Integration candidate: child-parts-browser.cjs exercises quota failure, exact backup and prior-version preservation. Advanced and arrow editors use the same exit helper. Their composed persistent-failure paths still need observation."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C1"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -1043,16 +1027,15 @@
       "entry": "More choices \u2192 arrows, Save, Edit parts",
       "primaryAction": "Build an arrow path and save it; optionally edit parts.",
       "exit": "Close/ESC after draft success",
-      "leavePolicy": "Failure prevents close; close does not retry; no explicit focus return",
+      "leavePolicy": "Wait for an existing movement write. After failure or timeout, offer Retry, a portable draft with ancestry, or a confirmed leave. Preserve the prior version.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G C1; `drawing/step-editor.ts:130\u2013171`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract."
+        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
+        "Integration candidate: child-parts-browser.cjs exercises quota failure, exact backup and prior-version preservation. Advanced and arrow editors use the same exit helper. Their composed persistent-failure paths still need observation."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C1"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -1063,16 +1046,15 @@
       "entry": "More choices \u2192 path / Play path / Save path",
       "primaryAction": "Draw/play a movement path and Save path.",
       "exit": "Close/ESC confirms unsaved path",
-      "leavePolicy": "Previous rig retained; busy blocks close; opener restored",
+      "leavePolicy": "While saving a picture, background or path, the child may explicitly leave. Check the current owner and editor again before applying delayed completion.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: S/B with C2; `drawing/motion-editor.ts:44\u201375,167\u2013193`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract."
+        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
+        "Integration candidate: Drawing editor source review. Each composed pending-write boundary still requires authenticated DEV evidence."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C2"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -1083,19 +1065,17 @@
       "entry": "More choices \u2192 Save animation / parts",
       "primaryAction": "Choose movement, world, pace and path, then Save animation.",
       "exit": "Close/ESC",
-      "leavePolicy": "Unsaved design discarded without confirmation; busy blocks close; opener restored",
+      "leavePolicy": "Close, Escape and changing to moving parts require a decision before losing edited animation.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G C3; `drawing/animation-editor.ts:33\u201378,175\u2013200`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
         "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
         "Existing coverage source read; not rerun by this audit agent: tests/animation-editor-browser.cjs.",
-        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage."
+        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage.",
+        "Integration candidate: animation-editor-browser.cjs exercises changed animation, guarded profile switching and focus on desktop and phone viewports."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C2",
-        "creative:C3"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "creative:animation"
       ]
@@ -1211,19 +1191,18 @@
       "entry": "Add action \u2192 Play / Keep",
       "primaryAction": "Edit blocks and characters, Play, then Keep a version.",
       "exit": "My Games, My scenes; More \u2192 My scenes",
-      "leavePolicy": "Version-save failure blocks local exits (C5); draft saved before committed edit; global route separate",
+      "leavePolicy": "On failed version save, offer confirmed departure only after verifying the exact persisted owner, base and draft. Keep remains strict.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G; `creation/ui.ts:398\u2013418,1308\u20131315`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
         "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
         "Existing coverage source read; not rerun by this audit agent: tests/creation-learner-browser.cjs.",
         "Existing coverage source read; not rerun by this audit agent: tests/creation-recovery-browser.cjs.",
-        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage."
+        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage.",
+        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C5"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "coding-editor",
         "creative:kept-world",
@@ -1412,16 +1391,15 @@
       "entry": "Private actor \u2192 Draw a path \u2192 Add path to my blocks",
       "primaryAction": "Draw a path and Add path to my blocks.",
       "exit": "Close/native Escape",
-      "leavePolicy": "Uncommitted path silently discarded; Close disabled while submit but Escape not (C4)",
+      "leavePolicy": "Guard Close and Escape for edited or pending paths. Recheck the open editor before applying delayed work and restore the original focus.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G; `creation/motion-editor.ts:41\u201346,86\u201392`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract."
+        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
+        "Integration candidate: creation-motion-browser.cjs exercises path editing, dismissal, focus return and saved path reuse."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C4"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -1432,17 +1410,16 @@
       "entry": "Play/check after due checkpoint \u2192 answer/continue",
       "primaryAction": "Answer the required learning activity and continue when its gate is complete.",
       "exit": "Visible My Games; Escape intentionally prevented",
-      "leavePolicy": "Leaving awaits version save (C5); no fabricated completion",
+      "leavePolicy": "On failed version save, offer confirmed departure only after verifying the exact persisted owner, base and draft. Keep remains strict.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G conditional; `creation/ui.ts:146\u2013147,356\u2013377`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
         "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
-        "Existing coverage source read; not rerun by this audit agent: tests/creation-learner-browser.cjs."
+        "Existing coverage source read; not rerun by this audit agent: tests/creation-learner-browser.cjs.",
+        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run."
       ],
-      "status": "gap",
-      "issues": [
-        "creative:C5"
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": []
     },
     {
@@ -1638,16 +1615,15 @@
       "entry": "Welcome, approval check, session exit, or direct /login on a family host.",
       "primaryAction": "Trusted device, invitation, recovery; redirects to acknowledgment, renewal, parent setup or export according to state",
       "exit": "Public exit",
-      "leavePolicy": "FL-06: initial failure leaves all contextual choices hidden; replace removes transitional login from Back; Entry pagehide resets forms/outputs and hides family controls; successful enrollment/renewal/acknowledgment use document replacement.",
+      "leavePolicy": "Failed initialization exposes trusted-device and recovery choices and a fresh status check.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "server/beta/pages.ts:26\u201327",
-        "server/beta/web/entry.js:23\u201328"
+        "server/beta/web/entry.js:23\u201328",
+        "Integration candidate: tests/parent-center-browser.ts verifies failed login initialization, visible account recovery, and successful retry to the protected acknowledgment page."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-06: initial login status failure leaves contextual choices hidden and has no Retry control."
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "betaRoutes": [
         "/login"
       ]
@@ -1815,17 +1791,16 @@
       "entry": "For parents link, no-profile workshop redirect, or direct /grown-ups.",
       "primaryAction": "Same six Parent sections; open workshop via acknowledgment links",
       "exit": "Back to jems \u2192 /acknowledge; Public exit",
-      "leavePolicy": "Parent-state matrix below; no profiles routes here; FL-01 inherited",
+      "leavePolicy": "Close local controls and invalidate proofs immediately. Return after the bounded lock check and report an unconfirmed remote lock. Unsent private text clears on lock or exit.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "server/beta/pages.ts:47\u201348",
         "src/parent/entry.ts:9\u201312",
-        "server/beta/hosting.ts:43"
+        "server/beta/hosting.ts:43",
+        "Integration candidate: tests/parent-center-browser.ts exercises a rejected lock, exit and locked re-entry against the synthetic family backend. Pre-play entry uses the same bounded decision and acknowledgment document."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-01: unlocked Parent Center Back depends on remote lock success and can repeat with stale access state."
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "betaRoutes": [
         "/grown-ups"
       ]
@@ -1937,16 +1912,15 @@
       "entry": "Successful acknowledgment opens /play/ with all local capabilities and an authorized play session.",
       "primaryAction": "Full Jems page inventory",
       "exit": "Persistent For parents, End play, Forget device",
-      "leavePolicy": "Expiry/idle/bfcache checks; FL-05 for failed exits; app draft handling belongs to feature",
+      "leavePolicy": "Close local play during sign-out, retain only the pending action name, and confirm the original operation after reconnection. Reload follows the protected one-time entry rules.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "server/beta/hosting.ts:41\u201350",
-        "server/beta/web/play-session.js:5\u201325"
+        "server/beta/web/play-session.js:5\u201325",
+        "Integration candidate: tests/parent-center-browser.ts exercises end-play POST failure, closed controls, Escape, reload to acknowledgment, and successful authenticated retry. Forget-device shares the action path; its live revocation evidence is separate."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-05: End play/Forget device navigate only after remote success; failure retains interactive play."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:FE-18",
@@ -1991,17 +1965,16 @@
       "kind": "beta",
       "source": "server/beta/router.ts",
       "entry": "Direct beta document request reaches router error handling: denied, unknown, unavailable, or failed service.",
-      "primaryAction": "None in catch response",
-      "exit": "Browser navigation only",
-      "leavePolicy": "FL-04 raw JSON; source-specific conditional route; no invented 404 UI",
+      "primaryAction": "Choose Welcome, Family login or access help",
+      "exit": "Same-origin public links",
+      "leavePolicy": "The browser document exposes a visible safe destination while retaining private data and access controls.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "server/beta/router.ts:195\u2013203"
+        "server/beta/router.ts:195\u2013203",
+        "Integration candidate: The family fixture verifies a safe document response and the existing error status. API errors continue to use JSON."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-04: router document errors return raw JSON without human-facing navigation or recovery."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:FE-21",
@@ -2009,17 +1982,16 @@
       "kind": "beta",
       "source": "server/beta/owner-host.ts",
       "entry": "Protected household document request fails host, identity, route, or file validation.",
-      "primaryAction": "None",
-      "exit": "Browser navigation only",
-      "leavePolicy": "FL-04 bare text; auth must remain enforced",
+      "primaryAction": "Open the household workshop",
+      "exit": "Same-origin workshop entrance",
+      "leavePolicy": "The browser document exposes a visible safe destination while retaining private data and access controls.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "server/beta/owner-host.ts:56"
+        "server/beta/owner-host.ts:56",
+        "Integration candidate: Source review of owner-host.ts and pages.ts. The shared static denial page contains no private identity or content. IAP and actual deployed denial remain unverified."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-04: protected-household denial is bare text without application recovery navigation."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:FE-22",
@@ -2027,19 +1999,18 @@
       "kind": "beta",
       "source": "server/beta/web/transfer.html",
       "entry": "Direct /household-transfer/ on a protected household host configured with sourceOrigin.",
-      "primaryAction": "Copy source / restore target",
-      "exit": "No in-app exit",
-      "leavePolicy": "Gated by sourceOrigin; FL-03; no timeout/cancel while busy; copied originals retained by transfer design",
+      "primaryAction": "Save or restore the selected private copy",
+      "exit": "Back to the workshop",
+      "leavePolicy": "The browser document exposes a visible safe destination while retaining private data and access controls.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "server/beta/owner-host.ts:39\u201345",
         "server/beta/web/transfer.html:1",
-        "server/beta/web/transfer.js:4\u201332"
+        "server/beta/web/transfer.js:4\u201332",
+        "Integration candidate: Source review of server/beta/web/transfer.html. The workshop link is present before script initialization and survives mapping failure. Live source/target transfer is pending."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-03: household-transfer source/target/success/error states have no in-application exit or completion destination."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:PC-01",
@@ -2182,17 +2153,16 @@
       "entry": "Select Learning settings, an explorer settings action, or the guarded learning-setup API.",
       "primaryAction": "Save learning settings; read-aloud/voice choices",
       "exit": "Report tabs; Parent exit",
-      "leavePolicy": "FL-07 unsaved choices discarded on reload of form; invalid facts/failed persistence use native alerts; child-level settings access guarded; Parent shell clears sensitive local content on lock/leave/expiry. Its unresolved remote Back path is tracked separately in FL-01 / family:PC-20.",
+      "leavePolicy": "Leaving or locking clears unsent private text and unapplied settings. The composer keeps only an opaque uncertain request reference for later authenticated history review.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "index.html:57",
         "src/legacy/ui.js:122\u2013145",
-        "src/learning/profile-setup.ts:22\u201326"
+        "src/learning/profile-setup.ts:22\u201326",
+        "Integration candidate: Parent Center and request-desk source plus tests/parent-center-browser.ts exercise owner isolation, exact request references, uncertain response and authenticated history. Physical-device recovery remains pending."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-07: leaving/reloading settings can discard unsaved choices without an explicit leave decision."
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "parent:settings",
         "learning-setup"
@@ -2278,15 +2248,14 @@
       "entry": "Parent privacy/removal/account/help action chooses a request kind and opens the request composer.",
       "primaryAction": "Send request; refresh; start another",
       "exit": "Parent exit; no dedicated Cancel draft",
-      "leavePolicy": "FL-07 in-memory draft; unknown-outcome handling; no automatic child attachments; Parent shell clears sensitive local content on lock/leave/expiry. Its unresolved remote Back path is tracked separately in FL-01 / family:PC-20.",
+      "leavePolicy": "Leaving or locking clears unsent private text and unapplied settings. The composer keeps only an opaque uncertain request reference for later authenticated history review.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "src/parent/request-desk.ts:21\u201354,129\u2013164"
+        "src/parent/request-desk.ts:21\u201354,129\u2013164",
+        "Integration candidate: Parent Center and request-desk source plus tests/parent-center-browser.ts exercise owner isolation, exact request references, uncertain response and authenticated history. Physical-device recovery remains pending."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-07: lock/leave/expiry clears unsent request text and the in-memory uncertain-submission identity without a leave decision."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:PC-14",
@@ -2404,16 +2373,14 @@
       "entry": "Press Lock or Back from unlocked Parent Center, or encounter expiry/revocation while it is open.",
       "primaryAction": "Re-unlock or retry",
       "exit": "Back to jems; public/app routes",
-      "leavePolicy": "Local content/password/code/request drafts scrubbed; expired active timer returns gate; error copy truthful",
+      "leavePolicy": "Close local controls and invalidate proofs immediately. Return after the bounded lock check and report an unconfirmed remote lock. Unsent private text clears on lock or exit.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "src/parent/center.ts:292\u2013345"
+        "src/parent/center.ts:292\u2013345",
+        "Integration candidate: tests/parent-center-browser.ts exercises a rejected lock, exit and locked re-entry against the synthetic family backend. Pre-play entry uses the same bounded decision and acknowledgment document."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-01: remote lock rejection skips the Back navigation callback; captured unlocked state can repeat the failure.",
-        "FL-07: leave, lock and expiry scrub pending parent drafts; draft/recovery policy is not explicit."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:PC-21",
@@ -2803,17 +2770,16 @@
       "kind": "dialog",
       "source": "src/studio/early-handoff.ts",
       "entry": "An early-grade learner attempts a creation path that needs the early handoff.",
-      "primaryAction": "Grown-ups / Play games / Create a scene",
-      "exit": "Native Escape; no visible Close/Cancel",
-      "leavePolicy": "FL-08; save failure reopens dialog; source gated by early grade and eligibility",
+      "primaryAction": "Grown-ups, Play games, or Create a scene",
+      "exit": "Stay here or Escape",
+      "leavePolicy": "Dismissing leaves the learner at the opener. Grown-ups opens gated Make together settings on a full family host. Household setup uses connection help.",
       "evidence": [
-        "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "src/studio/early-handoff.ts:9\u201329"
+        "src/studio/early-handoff.ts:9\u201329",
+        "tests/early-journey.cjs exercised touch and keyboard dismissal on the early-preview build. tests/beta-early-browser.ts exercised the child handoff, gated parent settings and sibling isolation on a local authenticated synthetic family.",
+        "Local synthetic engineering evidence. Authenticated deployed DEV and physical-device acceptance are outstanding."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-08: early-grade handoff offers destinations and native Escape but no visible dismiss-in-place control."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:JR-01",
@@ -2933,13 +2899,14 @@
       "kind": "state",
       "source": "src/legacy/ui.js",
       "entry": "Practice navigation opens the optional practice landing with Math/English choices.",
-      "primaryAction": "Start practicing; switch subject; Rebuild a scene / Try an experiment",
-      "exit": "Page My Games",
-      "leavePolicy": "Load error clears activity controls but page exit remains; selection disposes previous activity; FL-11 for thrown mount",
+      "primaryAction": "Choose a subject, start practicing, or continue unfinished writing",
+      "exit": "My Games",
+      "leavePolicy": "Subject changes dispose the optional activity. A thrown mount leaves a focused retry and a return to games.",
       "evidence": [
-        "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "src/legacy/ui.js:85\u2013101",
-        "src/studio/world-navigation.ts:26\u201348"
+        "src/studio/world-navigation.ts:26\u201348",
+        "tests/language-integration.ts exercised the production Practice rail and a mount fault in local Chromium.",
+        "Local synthetic engineering evidence. Authenticated deployed DEV and physical-device acceptance are outstanding."
       ],
       "status": "source-reviewed",
       "issues": [],
@@ -3017,16 +2984,15 @@
       "source": "src/language/activity.ts",
       "entry": "English Practice or an eligible checkpoint selects a creative-writing item.",
       "primaryAction": "Save my writing and keep playing",
-      "exit": "Activity Back/page My Games; subject switch",
-      "leavePolicy": "FL-02 unsent textarea lost on dispose; invalid empty input stays; submit persistence needs failure verification",
+      "exit": "Activity Back, My Games, or subject switch",
+      "leavePolicy": "The owner-scoped attempt saves exact text on input. Practice offers eligible unfinished writing. A failed write keeps text in place and offers retry or a deliberate unsaved exit. Explicit submission records one unscored exploration.",
       "evidence": [
-        "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "src/language/activity.ts:213\u2013238"
+        "src/language/activity.ts:213\u2013238",
+        "tests/language-integration.ts exercised exact text after subject change, activity Back, reload and persistent storage rejection. tests/language-engine.test.ts checks owner and grade eligibility.",
+        "Local synthetic engineering evidence. Authenticated deployed DEV and physical-device acceptance are outstanding."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-02: creative-writing textarea is read only on submit; ordinary leave/subject-switch disposal loses unsent writing."
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "learn:creative-writing"
       ]
@@ -3107,18 +3073,17 @@
       "kind": "state",
       "source": "src/learning/host.ts",
       "entry": "Practice startup/mount or attempt persistence encounters damaged, unsupported, or unwritable state.",
-      "primaryAction": "Save warning/ask grown-up; native mount fault needs retry",
-      "exit": "Page My Games remains; activity Back if mounted",
-      "leavePolicy": "No UI retry for failing attempt persistence in host; source guard retains original stored data; FL-11 bounded recovery gap",
+      "primaryAction": "Retry the mount or failed save",
+      "exit": "Back to Games or My Games",
+      "leavePolicy": "A thrown practice mount exposes retry and exit. Failed checkpoint completion holds the game and keeps an explicit retry.",
       "evidence": [
-        "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "src/learning/host.ts:57\u2013107",
-        "src/legacy/ui.js:91,98\u2013101"
+        "src/legacy/ui.js:91,98\u2013101",
+        "tests/language-integration.ts exercises mount failure in the built app. The shared completion retry is covered in tests/learning-activity.test.ts and tests/language-activity.test.ts.",
+        "Local synthetic engineering evidence. Authenticated deployed DEV and physical-device acceptance are outstanding."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-11: nextLab removes Start before mounting; a thrown mount has no contextual catch/retry, although page My Games survives."
-      ],
+      "status": "source-reviewed",
+      "issues": [],
       "reviewActions": [
         "learn:save-failure"
       ]
@@ -3129,18 +3094,17 @@
       "kind": "state",
       "source": "src/family-beta/learning.ts",
       "entry": "Partial-capability beta workshop opens Math and English and selects a subject.",
-      "primaryAction": "Choose subject; complete \u2192 workshop",
-      "exit": "Back to activities; persistent My workshop",
-      "leavePolicy": "Later subject mount has no local catch; outer import/open catch returns home; same raw creative-writing concern applies",
+      "primaryAction": "Choose a subject, resume unfinished writing, or retry a failed mount",
+      "exit": "Back to activities or My workshop",
+      "leavePolicy": "The partial family shell keeps its exit and checks pending writing. The subject adapter offers contextual retry after a failed mount.",
       "evidence": [
-        "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "src/family-beta/learning.ts:1\u201316",
-        "src/family-beta/shell.ts:10\u201326"
+        "src/family-beta/shell.ts:10\u201326",
+        "tests/beta-browser.ts exercised a subject mount fault, retry and workshop return using the authenticated synthetic family over local HTTPS. tests/theme-workspace.test.ts also exercises the component in Chromium.",
+        "Local synthetic engineering evidence. Authenticated deployed DEV and physical-device acceptance are outstanding."
       ],
-      "status": "blocked",
-      "issues": [
-        "No authenticated partial-beta learning context was exercised; later subject-mount failure also requires a fault test (FL-11 risk)."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:LE-10",
@@ -3183,18 +3147,17 @@
       "kind": "beta",
       "source": "server/beta/hosting.ts",
       "entry": "An authorized administrator directly opens /manage.",
-      "primaryAction": "Successful refresh builds console",
-      "exit": "Public exit; browser reload on failure",
-      "leavePolicy": "FL-09 no Retry on initial failed state; auth required; no logout link in application shell; Operator pagehide clears console/dialog content; pending-command identity is separately retained. Section changes are local state, not browser-history navigation.",
+      "primaryAction": "Check operator access or refresh the unavailable summary",
+      "exit": "Public navigation and a visible contextual retry",
+      "leavePolicy": "A failed state read removes stale controls and exposes a read-only retry. Unavailable summary sections expose a snapshot refresh.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
         "server/beta/hosting.ts:32\u201335",
-        "server/beta/web/manage.js:185\u2013191,245\u2013246"
+        "server/beta/web/manage.js:185\u2013191,245\u2013246",
+        "Integration candidate: Source review of server/beta/web/manage.js. The action does not replay a pending operator command. Authenticated operator acceptance remains open."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-09: authoritative initial-load failure leaves only error text and no Retry control."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:AD-02",
@@ -3202,17 +3165,16 @@
       "kind": "beta",
       "source": "server/beta/web/manage.js",
       "entry": "Authorized /manage initial load or Overview navigation.",
-      "primaryAction": "Attention item \u2192 selected family",
-      "exit": "Six-section nav; public exit",
-      "leavePolicy": "Metric-unavailable panel says Refresh without a matching control; Operator pagehide clears console/dialog content; pending-command identity is separately retained. Section changes are local state, not browser-history navigation.",
+      "primaryAction": "Check operator access or refresh the unavailable summary",
+      "exit": "Public navigation and a visible contextual retry",
+      "leavePolicy": "A failed state read removes stale controls and exposes a read-only retry. Unavailable summary sections expose a snapshot refresh.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "server/beta/web/manage.js:143\u2013161"
+        "server/beta/web/manage.js:143\u2013161",
+        "Integration candidate: Source review of server/beta/web/manage.js. The action does not replay a pending operator command. Authenticated operator acceptance remains open."
       ],
-      "status": "gap",
-      "issues": [
-        "FL-09: unavailable metrics asks the operator to Refresh without providing a dedicated Refresh control."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:AD-03",
@@ -3312,15 +3274,14 @@
       "entry": "Choose an operator command that requires passphrase confirmation.",
       "primaryAction": "Confirm with password; pending command identity created",
       "exit": "Cancel; native Escape",
-      "leavePolicy": "Native modal; no explicit custom focus trap/return code; failure closes to global status with Check pending command; Operator pagehide clears console/dialog content; pending-command identity is separately retained. Section changes are local state, not browser-history navigation.",
+      "leavePolicy": "Named native confirmation dialog. Cancel and Escape return focus to the surviving action. A missing reply looks up the same command receipt and offers recovery for an uncertain result. Pagehide clears console content. The pending identity survives separately.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "server/beta/web/manage.js:45\u201364"
+        "server/beta/web/manage.js:45\u201364",
+        "Integration candidate: tests/beta-operator-browser.ts exercised Chromium with its authenticated local synthetic operator. Cancel restored the irreversible-deletion trigger without submitting. Real operator and physical-device qualification remain pending."
       ],
-      "status": "blocked",
-      "issues": [
-        "No authorized operator confirmation was exercised; native keyboard/focus and pending cancellation remain unverified."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "family:AD-09",
@@ -3330,15 +3291,14 @@
       "entry": "Choose Check pending command after an uncertain operator command, including a restored command identity.",
       "primaryAction": "Check result; Retry same command when payload in memory; Cancel if not committed",
       "exit": "Close; native Escape",
-      "leavePolicy": "SessionStorage retains nonsecret identity; error helper writes outside modal, so failure feedback visibility/focus needs test; Operator pagehide clears console/dialog content; pending-command identity is separately retained. Section changes are local state, not browser-history navigation.",
+      "leavePolicy": "The named pending-command dialog reports errors through its own live status. Escape or Close returns to the surviving recovery control. Session storage retains the nonsecret command identity. The original passphrase and command parameters stay out of storage.",
       "evidence": [
         "Source inspection only at 4db5dbe5347089fab716d08341765c7e79b2ba12; no local browser or live execution is claimed for this record.",
-        "server/beta/web/manage.js:13,26\u201344"
+        "server/beta/web/manage.js:13,26\u201344",
+        "Integration candidate: tests/beta-operator-browser.ts withheld a synthetic create reply and its first receipt check. A rate-limited check reported inside the modal. Escape restored the trigger. Reopening and checking the original receipt confirmed exactly one creation. Live service and physical-device checks remain pending."
       ],
-      "status": "blocked",
-      "issues": [
-        "No uncertain operator command was exercised; pending-dialog errors write to status outside the modal and need keyboard/visibility verification."
-      ]
+      "status": "source-reviewed",
+      "issues": []
     },
     {
       "key": "shell:unsupported-storage-guard",
@@ -3346,16 +3306,15 @@
       "kind": "state",
       "source": "src/rewards/write-guard.ts",
       "entry": "Initial writer acquisition when navigator.locks.request is unavailable",
-      "primaryAction": "Only text instructs opening a current supported browser; no in-page action is exposed.",
-      "exit": "No application-provided recovery/help destination in this state; ordinary browser departure remains.",
-      "leavePolicy": "Keep writes blocked; a recovery fix must not dismiss the safety guard into editable content.",
-      "status": "gap",
-      "issues": [
-        "N-03: unsupported-storage notice hides the sole Retry control and makes all sibling content inert, without an accessible static/help exit."
-      ],
+      "primaryAction": "Open \u201cHow to open my saved work\u201d",
+      "exit": "Keep the original device data and reopen jems in a supported browser.",
+      "leavePolicy": "Writing stays blocked. Keyboard users can focus and expand static recovery instructions.",
+      "status": "source-reviewed",
+      "issues": [],
       "evidence": [
         "Source-only inspection: src/rewards/write-guard.ts:26\u201350,58\u201365.",
-        "This branch was not executed; no tested keyboard-trap or universal browser incompatibility claim."
+        "This branch was not executed; no tested keyboard-trap or universal browser incompatibility claim.",
+        "Integration candidate: tests/navigation-shell.cjs injects unsupported Web Locks in a fresh Chromium context and verifies the accessible help control and inert workshop."
       ],
       "reviewActions": []
     },
@@ -3398,18 +3357,15 @@
       "label": "Offline generated game-art review page and playtest",
       "kind": "state",
       "source": "tools/creative-game-art/review-page.ts",
-      "entry": "Standalone generated offline review artifact",
-      "primaryAction": "Try local art/playtest or inspect candidate",
-      "exit": "Close playtest; ordinary browser departure from standalone artifact",
-      "leavePolicy": "Offline review authority only; initialization/error and disposal require a separate executed tooling check.",
-      "status": "gap",
-      "issues": [
-        "TOOL-01: initialization error can leave Try and Close disabled, with only error text and browser departure."
-      ],
+      "entry": "Open the standalone synthetic review and choose Try the rock.",
+      "primaryAction": "Try the local rock playtest. After a preparation failure, Try is available again.",
+      "exit": "Close playtest during preparation or playback. Focus returns to Try.",
+      "leavePolicy": "Closing disposes the active view. A late result cannot reopen it. The synthetic fixture stays in the review database namespace.",
+      "status": "source-reviewed",
+      "issues": [],
       "evidence": [
-        "Source-only: tools/creative-game-art/review-page.ts and review.ts.",
-        "Tooling surface, not a production application route or paid-provider verification.",
-        "Source-only: review.ts:20 writes error message; template starts Try/Close disabled; review-page.ts:43\u201346 awaits initialization before handlers at60+."
+        "The fixed-source December 2 audit records TOOL-01 before the correction. tests/creative-game-art-browser.ts now exercises failure, in-document retry, close during delayed initialization, one frame, keyboard input and ordinary close.",
+        "This isolated Chromium journey exercises the offline tool. It supplies no hosted provider, child data or physical-device observation."
       ],
       "reviewActions": []
     },

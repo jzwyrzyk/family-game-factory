@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const { start } = require('./browser-server.cjs');
 const { waitForWelcome, exploreWelcome, navigate, openProfiles } = require('./studio-entry.cjs');
 
+const {assertSurfaceAccess, assertLabelSize, assertLibraryReading, assertDrawingAccess} = require('./helpers/child-surface-access.cjs');
+
 const NOTEBOOK = 'family-game-factory-studio-v1';
 const SECONDARY = [
   'studioNavNotifications', 'studioNavScenes', 'studioNavJourney', 'studioNavRewards',
@@ -57,6 +59,7 @@ async function menuGeometry(page, viewport) {
 
 async function shellJourney(browser, base, viewport) {
   const { context, page, errors, posts } = await open(browser, base, viewport);
+  const accessibility = await context.newCDPSession(page);
   try {
     // Parents can find session access before character selection. This must not
     // reveal a play-first shortcut or imply that opening a menu grants access.
@@ -87,6 +90,8 @@ async function shellJourney(browser, base, viewport) {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'studioNavMenu', 'Escape returns focus to Menu');
     assert.equal(await page.locator('#studioNavMenu').getAttribute('aria-expanded'), 'false');
     await exploreWelcome(page);
+    await assertSurfaceAccess(accessibility, page, 'My Games');
+    await assertLibraryReading(page);
 
     const primary = page.locator('.studio-shell-navigation > button');
     assert.deepEqual(await primary.evaluateAll(buttons => buttons.filter(button => button.getClientRects().length).map(button => button.id)),
@@ -136,6 +141,14 @@ async function shellJourney(browser, base, viewport) {
     ]) {
       await navigate(page, '#' + id);
       await page.locator(target).waitFor({ state: 'visible' });
+      await assertSurfaceAccess(accessibility, page, target);
+      if (id === 'studioNavJourney') await assertLabelSize(page, '#jemsJourneyCreate');
+      if (id === 'studioNavPowers') await assertLabelSize(page, '.practice-activity .learning-subject-switch button');
+      if (id === 'studioNavRewards') await assertLabelSize(page, '.jems-rewards-maker-state, .jems-rewards-maker-next, .jems-rewards-milestone-state, #jemsRewardsExplanationTitle');
+      if (id === 'studioMenuArt') {
+        assert.match(await page.locator('#artHome').innerText(), /scene/i, 'My Art retains its contextual return');
+        await assertDrawingAccess(accessibility, page);
+      }
       assert.equal(await page.locator('#studioMenuDialog').isVisible(), false, `${id} closes the menu before navigating`);
       if (id.startsWith('studioNav')) {
         assert.equal(await page.locator('#' + id).getAttribute('aria-current'), 'page', `${id} retains current-route semantics`);
@@ -144,6 +157,7 @@ async function shellJourney(browser, base, viewport) {
     }
     await navigate(page, '#studioMenuParent');
     await page.locator('#page-parent').waitFor({ state: 'visible' });
+    await assertSurfaceAccess(accessibility, page, 'Parent gate');
     await navigate(page, '#studioNavHome');
     await page.locator('[data-starter="factory"]').click();
     await page.waitForFunction(() => window.FG.runtime.snapshot()?.config.orderSize === 2);
@@ -160,11 +174,74 @@ async function shellJourney(browser, base, viewport) {
       'leaving play restores the same profile picker to the header');
     assert.deepEqual(errors, [], 'no runtime errors while navigating real pages');
     assert.deepEqual(posts, [], 'navigation and choosing a character never submit a build');
-    console.log(`PASS compact navigation ${viewport.width}px: parent entry before onboarding, three primary controls, drawer keyboard/touch layout, existing destinations and game-safe placement`);
+    console.log(`PASS compact navigation ${viewport.width}px: parent entry before onboarding, three primary controls, named controls across destinations, child label sizes and contrast, drawing keyboard and touch controls, game-safe placement`);
   } catch (error) {
     await page.screenshot({ path: `test-results/navigation-shell-${viewport.width}-failure.png`, fullPage: false, timeout: 5000 }).catch(() => {});
     throw error;
   } finally { await context.close(); }
+}
+
+async function unavailableWriter(browser,base){
+  const context=await browser.newContext();
+  try{
+    await context.addInitScript(()=>Object.defineProperty(navigator,'locks',{value:undefined,configurable:true}));
+    const page=await context.newPage();await page.goto(base);
+    const notice=page.getByRole('dialog',{name:'One Jems tab at a time'});
+    const help=notice.locator('summary');
+    await help.waitFor();await help.focus();await page.keyboard.press('Enter');
+    assert.equal(await notice.getByText(/Use the browser and device/).isVisible(),true);
+    assert.equal(await notice.getByRole('button',{name:'Try this tab'}).count(),0);
+    assert.equal(await page.locator('#app').evaluate(node=>node.inert),true);
+    console.log('PASS unsupported safe saving exposes keyboard help while the workshop stays inert');
+  }finally{await context.close();}
+}
+
+async function retainedArcadeHistory(browser,base){
+  const context=await browser.newContext();
+  try{
+    const page=await context.newPage();await page.goto(base+'?arcade=1');
+    await page.waitForFunction(()=>history.state?.jemsPage?.page==='home');
+    await page.locator('.nav[data-page="feedback"]').first().click();
+    await page.locator('#newLiveGame').click();
+    await page.locator('#livePlay').click();
+    const game=page.locator('#page-game');
+    await game.waitFor({state:'visible'});
+    const version=await page.locator('#playedVersion').innerText();
+    await page.goBack();await page.locator('#page-feedback').waitFor({state:'visible'});
+    await page.goForward();await game.waitFor({state:'visible'});
+    assert.equal(await page.locator('#playedVersion').innerText(),version);
+    await page.reload();await game.waitFor({state:'visible'});
+    assert.equal(await page.locator('#playedVersion').innerText(),version);
+    console.log('PASS retained Arcade reopens an owned saved version on Forward and reload');
+  }finally{await context.close();}
+}
+
+async function historyJourney(browser,base) {
+  const {context,page,errors,posts}=await open(browser,base,{width:390,height:844});
+  try {
+    await exploreWelcome(page);
+    await navigate(page,'#studioNavJourney');
+    await page.locator('#page-jems-journey').waitFor({state:'visible'});
+    await navigate(page,'#studioMenuArt');
+    await page.locator('#page-art-studio').waitFor({state:'visible'});
+    await page.goBack();
+    await page.locator('#page-jems-journey').waitFor({state:'visible'});
+    await page.goForward();
+    await page.locator('#page-art-studio').waitFor({state:'visible'});
+    await page.reload();
+    await page.locator('#page-art-studio').waitFor({state:'visible'});
+    await page.goBack();
+    await page.locator('#page-jems-journey').waitFor({state:'visible'});
+    await navigate(page,'#studioMenuParent');
+    await page.locator('#parentAccessGate').waitFor({state:'visible'});
+    await page.goBack();
+    await page.locator('#page-jems-journey').waitFor({state:'visible'});
+    await page.goForward();
+    await page.locator('#parentAccessGate').waitFor({state:'visible'});
+    assert.equal(await page.locator('#familyControls').isVisible(),false);
+    assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
+    console.log('PASS browser Back, Forward and refresh reopen guarded destinations and preserve parent lock');
+  } finally {await context.close();}
 }
 
 async function saveGuardJourney(browser, base) {
@@ -192,11 +269,49 @@ async function saveGuardJourney(browser, base) {
     assert.equal(await page.locator('#page-studio').isVisible(), true, 'the drawer route obeys the existing save guard');
     assert.equal(await page.inputValue('#studioPrompt'), draft, 'an unsuccessful route retains the exact unsaved words');
     assert.equal(await page.locator('#page-jems-journey').isVisible(), false);
+    const recovery = page.locator('#studioDraftRecovery');
+    await recovery.waitFor({state: 'visible'});
+    // A previously rendered experiments shelf can still be mounted but hidden.
+    // Its text is not part of this project's private recovery download.
+    await page.evaluate(() => {
+      const card = document.createElement('article'), note = document.createElement('textarea');
+      card.className = 'experiment-card'; card.dataset.owner = 'player2'; card.dataset.project = 'other-project';
+      card.hidden = true; note.value = 'Another explorer’s private test note.';
+      card.append(note); document.getElementById('page-studio').append(card);
+    });
+    const downloadEvent = page.waitForEvent('download');
+    await recovery.getByRole('button', {name: 'Download my words'}).click();
+    const download = await downloadEvent;
+    const savedText = fs.readFileSync(await download.path(), 'utf8');
+    assert.equal(download.suggestedFilename(), 'jems-studio-words.txt');
+    assert.ok(!savedText.includes('Another explorer'), 'a stale experiment from another project stays private');
+    assert.ok(savedText.includes(draft), 'the device download contains the exact current words under quota failure');
+    page.once('dialog', dialog => dialog.dismiss());
+    await recovery.getByRole('button', {name: 'Leave for My Games'}).click();
+    assert.equal(await page.inputValue('#studioPrompt'), draft, 'canceling leave retains the editable words');
+    await recovery.getByRole('button', {name: 'Try saving again'}).click();
+    assert.equal(await recovery.isVisible(), true, 'a second failure keeps the recovery actions usable');
     await page.evaluate(() => { Storage.prototype.setItem = window.navigationShellSetItem; });
     await navigate(page, '#studioNavJourney');
     await page.locator('#page-jems-journey').waitFor({ state: 'visible' });
     assert.ok(await page.evaluate(text => window.FG.studio.exportNotebook().sessions.some(session => session.draft === text), draft),
       'retrying the guarded navigation saves the draft');
+    const saved = await page.evaluate(text => window.FG.studio.exportNotebook().sessions.find(s => s.draft === text), draft);
+    await page.evaluate(id => window.FG.studio.open(id), saved.id);
+    await page.locator('#studioPrompt').waitFor({state:'visible'});
+    await page.evaluate(key => {
+      Storage.prototype.setItem = function(name, value) {
+        if (this === localStorage && name === key) throw new DOMException('Persistent notebook fault', 'QuotaExceededError');
+        return window.navigationShellSetItem.call(this, name, value);
+      };
+    }, NOTEBOOK);
+    await page.fill('#studioPrompt', 'A separate unsaved thought.');
+    await recovery.waitFor({state:'visible'});
+    page.once('dialog', dialog => dialog.accept());
+    await recovery.getByRole('button', {name: 'Leave for My Games'}).click();
+    await page.locator('#page-studio-library').waitFor({state:'visible'});
+    assert.equal(await page.evaluate(id => window.FG.studio.exportNotebook().sessions.find(s => s.id === id).draft, saved.id),
+      draft, 'leaving after persistent failure preserves the previous durable version');
     assert.deepEqual(errors, []); assert.deepEqual(posts, []);
     console.log('PASS compact navigation recovery: failed draft save blocks drawer navigation; retry preserves the exact draft');
   } finally { await context.close(); }
@@ -211,6 +326,9 @@ async function saveGuardJourney(browser, base) {
       headless: true, args: ['--no-sandbox'],
     });
     const base = `http://127.0.0.1:${server.address().port}/arcade/`;
+    await retainedArcadeHistory(browser,base);
+    await unavailableWriter(browser,base);
+    await historyJourney(browser, base);
     for (const viewport of [{ width: 1280, height: 900 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 320, height: 740 }]) {
       await shellJourney(browser, base, viewport);
     }

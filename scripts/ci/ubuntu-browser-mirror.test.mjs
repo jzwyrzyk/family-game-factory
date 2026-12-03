@@ -87,5 +87,9 @@ test('family workflow retains its deadline and complete locked browser installat
   assert.match(workflow, /timeout-minutes: 25/);
   assert.match(workflow, /sudo python3 scripts\/ci\/ubuntu-browser-mirror\.py\n\s+npx playwright install --with-deps chromium webkit/);
   assert.match(workflow, /name: WebKit transactional storage and complete recovery/);
+  const joinedTest = 'tests/beta-generated-recovery.test.ts';
+  const pattern = 'newly enrolled device';
+  assert.ok(workflow.includes(`run_storage node --import tsx --test --test-name-pattern='${pattern}' ${joinedTest}`));
+  assert.match(readFileSync(joinedTest, 'utf8'), new RegExp(`test\\('[^']*${pattern}[^']*'`));
   assert.doesNotMatch(workflow, /--allow-unauthenticated|AllowUnauthenticated|AllowInsecureRepositories|continue-on-error/);
 });

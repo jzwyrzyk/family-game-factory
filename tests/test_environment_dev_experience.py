@@ -35,26 +35,51 @@ def records(current=None):
 class DevExperienceAuditTests(unittest.TestCase):
     def test_all_critical_intent_families_remain_in_the_catalogue(self):
         rows = {r["id"]: r for r in audit.catalog()["requirements"]}
-        self.assertEqual(set(rows), {
-            "access-and-profile-isolation", "current-paid-capabilities", "child-led-create-to-keep",
-            "intent-faithful-edit-and-repair", "conversation-and-job-continuity", "waiting-and-ready-handoff",
-            "navigation-and-safe-exits", "dictation-draft-and-send", "read-aloud-and-cancellation",
-            "learning-settings-and-evidence", "practice-and-early-local-activities", "original-art-drafts-and-keep",
-            "capacity-and-recovery", "art-in-generated-games", "rewards-pals-and-return", "parent-controls-and-help",
-            "bounded-operations-and-recovery", "early-parent-guided-ai", "native-art-copy-portability",
-            "fresh-device-whole-experience", "independent-artwork-recovery", "consent-revocation-and-late-work",
-            "family-lifecycle-and-support", "public-domain-and-migration",
-        })
-        self.assertIn("live-studio-ui", rows["child-led-create-to-keep"]["proofs"])
-        self.assertIn("observed-coaching-quality", rows["child-led-create-to-keep"]["proofs"])
-        self.assertIn("live-studio-ui", rows["art-in-generated-games"]["proofs"])
-        self.assertIn("native-copy-webkit", rows["native-art-copy-portability"]["proofs"])
-        self.assertIn("physical-ipad-safari", rows["dictation-draft-and-send"]["proofs"])
-        self.assertEqual(rows["early-parent-guided-ai"]["surface"], "private-family-dev")
+        # Preserve the owner's starting obligations as the inventory grows.
+        # Moving a live DEV journey out of scope or dropping even one device
+        # or recovery proof must appear as an explicit contract change.
+        ipad, android, desktop = "physical-ipad-safari", "physical-android-tablet", "physical-desktop"
+        household = {
+            "access-and-profile-isolation": ["deployed-ui"],
+            "current-paid-capabilities": ["current-readiness"],
+            "child-led-create-to-keep": ["live-studio-ui", "observed-coaching-quality"],
+            "intent-faithful-edit-and-repair": ["live-studio-ui"],
+            "conversation-and-job-continuity": ["live-studio-ui"],
+            "waiting-and-ready-handoff": ["live-studio-ui"],
+            "navigation-and-safe-exits": ["deployed-ui", ipad, android, desktop],
+            "dictation-draft-and-send": ["live-voice-ui", ipad, android, desktop],
+            "read-aloud-and-cancellation": ["live-voice-ui", ipad, android, desktop],
+            "learning-settings-and-evidence": ["deployed-ui", "live-studio-ui"],
+            "practice-and-early-local-activities": ["deployed-ui", ipad, android],
+            "original-art-drafts-and-keep": ["deployed-ui", ipad, android],
+            "capacity-and-recovery": ["deployed-recovery"],
+            "art-in-generated-games": ["live-studio-ui"],
+            "rewards-pals-and-return": ["deployed-ui"],
+            "parent-controls-and-help": ["deployed-ui"],
+            "bounded-operations-and-recovery": ["operational-receipt", "deployed-recovery"],
+        }
+        private_family = {
+            "early-parent-guided-ai": ["live-studio-ui"],
+            "native-art-copy-portability": ["native-copy-chromium", "native-copy-webkit", ipad, android],
+            "fresh-device-whole-experience": ["fresh-device-recovery"],
+            "independent-artwork-recovery": ["source-unavailable-recovery"],
+            "consent-revocation-and-late-work": ["deployed-recovery"],
+        }
+        external_family = {
+            "family-lifecycle-and-support": ["operational-receipt", "deployed-recovery"],
+            "public-domain-and-migration": ["operational-receipt", "deployed-recovery"],
+        }
+        for surface, required in [("household-dev", household), ("private-family-dev", private_family),
+                                  ("external-family-release", external_family)]:
+            for name, proofs in required.items():
+                with self.subTest(journey=name):
+                    self.assertIn(name, rows)
+                    self.assertEqual(rows[name]["surface"], surface)
+                    self.assertLessEqual(set(proofs), set(rows[name]["proofs"]))
 
     def test_no_evidence_never_means_no_required_journeys(self):
         report = audit.assess(now=NOW)
-        self.assertEqual(report["requiredJourneys"], 22)
+        self.assertGreaterEqual(report["requiredJourneys"], 22)
         self.assertEqual(len(report["gaps"]), report["requiredProofs"])
         self.assertFalse(report["reportedCoverageComplete"])
         self.assertFalse(report["functionalAcceptanceVerified"])
@@ -70,7 +95,7 @@ class DevExperienceAuditTests(unittest.TestCase):
 
     def test_external_release_has_additional_requirements_without_activating_it(self):
         report = audit.assess(now=NOW, include_external=True)
-        self.assertEqual(report["requiredJourneys"], 24)
+        self.assertGreaterEqual(report["requiredJourneys"], 24)
         self.assertTrue(any(r["surface"] == "external-family-release" for r in report["gaps"]))
         self.assertFalse(report["authorizesMutation"])
 

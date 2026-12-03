@@ -69,3 +69,11 @@ export function page(title:string,body:string,options:{art?:boolean;footer?:stri
  <main class="${options.art?'hero':'sheet'}"><section class="copy">${body}<p role="status" aria-live="polite" id="message"></p></section>${options.art?mining():''}</main>
  <footer>${options.footer??'Invitation only · Parent-supervised experience'}<nav class="public-policy-links" aria-label="Policies"><a href="/privacy">Privacy notice</a><a href="/terms">Participation terms</a></nav></footer>${options.script?'<script type="module" src="'+options.script+'"></script>':''}</body></html>`;
 }
+
+
+/** Generic recovery for browser document GETs. Never expose the rejected path,
+ * household identity, untrusted input or protected content in this response. */
+export function documentRecovery(household = false): string {
+ const links = household ? '<a href="/">Open the household workshop</a>' : '<a href="/">Welcome to jems</a> · <a href="/login">Family login</a> · <a href="/contact">Get help with access</a>';
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page unavailable · jems</title><main><h1>This page could not open</h1><p>Check your connection and access, then try again.</p><nav aria-label="Continue">'+links+'</nav></main></html>';
+}

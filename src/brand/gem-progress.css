@@ -27,7 +27,7 @@ body.studio-review #page-studio-library .studio-home-hero::before{content:'';dis
 body.studio-review #page-studio-library .studio-home-hero::after{display:none}
 body.studio-review #page-studio-library .studio-home-intro,body.studio-review #page-studio-library .studio-home-action{position:relative;z-index:2;width:52%;max-width:540px}
 body.studio-review #page-studio-library .studio-home-intro h1{font-size:clamp(29px,3.5vw,47px);line-height:1.08;max-width:440px;margin:0;letter-spacing:-1.7px}
-body.studio-review #page-studio-library .studio-home-intro p{margin:14px 0 0;font-size:15px;color:#52627e}
+body.studio-review #page-studio-library .studio-home-intro p{margin:14px 0 0;font-size:var(--jems-child-body);color:var(--jems-color-description)}
 body.studio-review #page-studio-library .studio-home-action{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px}
 body.studio-review #page-studio-library .studio-make-tile{display:flex;width:auto;max-width:100%;min-height:57px;padding:12px 17px;gap:10px;border-radius:15px}
 body.studio-review #page-studio-library .studio-make-tile .studio-make-icon{display:none}
@@ -35,7 +35,7 @@ body.studio-review #page-studio-library .studio-make-tile .studio-make-copy stro
 body.studio-review #page-studio-library .studio-make-tile small{display:none}
 body.studio-review #page-studio-library .studio-hero-sparkles{display:none}
 body.studio-review #page-studio-library .studio-creation-note:empty{display:none}
-body.studio-review #page-studio-library .studio-home-action .studio-creation-note{order:3;flex-basis:100%;margin:0;font-size:11px}
+body.studio-review #page-studio-library .studio-home-action .studio-creation-note{order:3;flex-basis:100%;margin:0;padding:5px 9px;border-radius:8px;color:var(--jems-color-description);background:var(--jems-color-surface);font-size:var(--jems-child-label)}
 .jems-home-journey{background:none;border:0;padding:10px 0;min-height:44px;font-size:13px;line-height:1.3;font-weight:750;color:#5f3b96;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .jems-home-characters{position:absolute;z-index:1;bottom:0;right:3%;width:40%;height:100%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
 .jems-home-characters>.jems-character-art{width:245px;max-width:100%;flex:none;filter:drop-shadow(0 12px 10px #6e3f8f18)}
@@ -59,12 +59,12 @@ body.studio-review #page-studio-library .studio-home-action .studio-creation-not
  body.studio-review #page-studio-library .studio-home-hero{padding:25px 22px 0;min-height:370px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:start;gap:16px 8px;border-radius:23px}
  body.studio-review #page-studio-library .studio-home-intro{grid-column:1/-1;width:100%;max-width:310px}
  body.studio-review #page-studio-library .studio-home-intro h1{font-size:32px;max-width:300px;letter-spacing:-1.2px}
- body.studio-review #page-studio-library .studio-home-intro p{font-size:12px;margin-top:10px;max-width:260px}
+ body.studio-review #page-studio-library .studio-home-intro p{margin-top:10px;max-width:260px}
  body.studio-review #page-studio-library .studio-home-action{grid-column:1;grid-row:2;width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
  body.studio-review #page-studio-library .studio-make-tile{min-height:47px;padding:10px 12px}
  body.studio-review #page-studio-library .studio-make-tile .studio-make-copy strong{font-size:var(--jems-child-body)}
  body.studio-review #page-studio-library .studio-make-arrow{font-size:19px}
- body.studio-review #page-studio-library .studio-home-action .studio-creation-note{font-size:10px;max-width:170px}
+ body.studio-review #page-studio-library .studio-home-action .studio-creation-note{max-width:100%}
  body.studio-review #page-studio-library .studio-home-hero::before{background-image:linear-gradient(180deg,#fff 2%,#ffffffb5 35%,transparent 75%),var(--journey-world);background-position:center,right bottom}
  .jems-home-characters{position:relative;grid-column:2;grid-row:2;align-self:end;height:auto;bottom:auto;right:auto;width:100%}
  .jems-home-characters>.jems-character-art{width:164px}

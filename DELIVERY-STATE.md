@@ -1,5 +1,13 @@
 # Jems delivery state
 
+## December 2–3 UTC · Design intent integration candidate
+
+The application integration starts at protected main `4db5dbe5347089fab716d08341765c7e79b2ba12` and includes the exact #290 and #291 heads `bd58125dd11b2f06a1d3c0e372f26aec5a4fc347` and `4eb1b28c3f585b2ac3c3ec18f61a4f9f72ad167d`. The incremental provider allowance preparation comes from #258. Earlier alternative feature and production branches retain their existing disposition. The existing private DEV worker and operational-access work supply the companion integration points. [Navigation audit and prior PR dispositions](docs/design-system/navigation-audit-2026-12-02/README.md) · [DEV workbench](docs/development/DEV-WORKBENCH.md)
+
+The preceding application completed protected DEV promotion. Its release record includes a partial owner metadata check. In this integration session the persistent app requested adult authentication and the connected diagnostics identity was denied a Cloud Run metadata read. No new serving identity or authenticated live journey was established by those checks. The protected observer proposal permits keyless, scoped static checks. The private operational records retain the deployment, identity and access details.
+
+Local Chromium exercised guarded browser history, failed saves, recovered drafts and editions, original artwork, learning checkpoints and supervised early creation. Synthetic family and provider fixtures exercised their separate authorization and recovery paths. The 22-journey catalogue retains its deployed, provider, recovery and device obligations. New application, worker and controller revisions require their own qualification, protected rollout and fresh observations. TEST and PROD remain held. [Navigation contract](docs/design-system/PAGE_NAVIGATION.md) · [DEV experience evidence](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
+
 ## December 2 · Navigation completeness audit and development standard
 
 UAT feedback identified missing or unreliable ways to leave pages. The [navigation audit](docs/design-system/navigation-audit-2026-12-02/README.md) reviews source `4db5dbe5347089fab716d08341765c7e79b2ba12`, maps every existing UI-review action and inspects normal entry/return for all 16 main DOM page containers on DEV displaying `4db5dbe53470`. Browser Back/Forward failed to retain the internal page sequence. Source inspection identifies additional save-dependent exits, unfinished-draft loss and conditional family/public recovery gaps; trusted-role and injected-failure acceptance remains open.

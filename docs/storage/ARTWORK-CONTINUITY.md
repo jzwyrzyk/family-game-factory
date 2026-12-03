@@ -283,8 +283,8 @@ inferred from the source limits or UI wording.
 ## Runtime and evidence boundaries
 
 The ordinary gateway image receives only the parser's source dependencies. The
-optional `server/Dockerfile.artwork-gateway` adds the Chromium runtime and trusted
-replay module/stamps to an explicitly selected immutable gateway base. This is
+optional `server/Dockerfile.artwork-gateway` adds the Chromium and WebKit runtimes, the isolated WebKit
+launcher and the trusted replay module/stamps to an explicitly selected immutable gateway base. This is
 a material browser-image footprint; build size, sandbox support, cold start and
 memory/concurrency need measurements in the chosen private runtime. No worker
 credentials or model permissions belong in that runtime. Default verification
@@ -317,3 +317,31 @@ The opt-in container and its sandbox, hosted TEST, actual independent cloud
 capture/recovery, cost/latency at the stated maxima and physical-device behavior
 remain separate required evidence. The original denied attempt remains a
 historical failure; it is not substituted for the subsequent Chromium result.
+
+### WebKit original and derivative replay
+
+The copy verifier recognizes the fixed full-precision RGB or RGBA significant-bits
+declaration from WebKit's PNG encoder. The chunk can select a replay engine
+only when its position, cardinality, CRC, channel count and every significant-bit
+value pass validation. The authorized operation receives one independent replay
+against the exact retained image. Parent identity, recipe and every decoded
+channel must agree. A renderer mismatch or unavailable runtime keeps the copy
+pending. A refusal recorded under the earlier validator may be tried under
+the new implementation within the original per-object and per-device limits.
+
+The opt-in artwork gateway image includes the WebKit binary from the repository's
+locked Playwright package. Its fixed launcher requires an isolated filesystem,
+PID namespace and network namespace. Hosts that deny namespace creation cannot
+serve that validator. The ordinary gateway retains its existing image boundary.
+The synthetic Chromium/WebKit compatibility suites require successful native and
+derivative replay. Qualification of the deployed image and actual Safari devices
+requires separate observations.
+
+### Interrupted browser storage
+
+My Art and complete recovery use the same 15-second timeout for each IndexedDB
+open or transaction. A blocked or expired open closes a late connection and
+aborts a late upgrade before schema changes. A stalled transaction attempts
+abort and reports that its result could not be confirmed. Checking the durable
+drawing, version or recovery receipt determines what was saved. Original art
+and unfinished edits follow their existing Keep and draft rules.

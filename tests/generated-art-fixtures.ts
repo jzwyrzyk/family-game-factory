@@ -1,3 +1,5 @@
+import type {BuiltRevision} from '../server/pipeline/types';
+import {randomUUID} from 'node:crypto';
 import {deflateSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {transformSync} from 'esbuild';
@@ -24,4 +26,11 @@ export const illustratedGame=():GeneratedGame=>({kind:'generated-module-v2',titl
 export function compileArtFixture(game:GeneratedGame):GeneratedGame{
  const code=transformSync(game.source,{loader:'ts',format:'iife',globalName:'GameModule'}).code,runtime=runtimeBundle();
  return {...game,compiled:{code,sourceHash:hash(game.source),codeHash:hash(code),runtimeVersion:runtime.version,runtimeHash:runtime.hash,assetsHash:assetPackHash(game.assets),tests:{desktop:true,mobile:true,replay:true,isolation:true,input:true,resources:true,pause:true}}};
+}
+
+export function boundRevision(familyId:string,owner:string):BuiltRevision{
+ const source=pixelGame();
+ const game=compileArtFixture({...source,assets:undefined,artRoles:['player'],source:source.source.replace('twoColors','slot_player').replace('height:64','height:128')});
+ game.compiled!.tests.artSlots=true;
+ return {id:randomUUID(),familyId,parentId:null,projectId:randomUUID(),game,artRoles:['player'],artOwner:owner,artRequestId:randomUUID()};
 }

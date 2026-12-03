@@ -26,9 +26,17 @@ export async function transferredAdultMappings():Promise<AdultRecoveryMapping[]>
  if(!source||!receipt)throw Error('Complete the approved household transfer before recovering an earlier private workspace.');
  if(!Array.isArray(response.mappings))throw Error('The private recovery mapping is invalid.');return response.mappings.filter((mapping:AdultRecoveryMapping)=>mapping&&mapping.familyId===receipt.familyId&&mapping.workspace===receipt.workspace&&mapping.sourceOrigin===source.origin&&mapping.targetOrigin===location.origin&&adult(mapping.sourceAudience)&&mapping.targetAudience===target&&Number.isSafeInteger(mapping.expiresAt)&&mapping.expiresAt>Date.now());
 }
+export function remoteSessionReferences(session:import('../studio/notebook').StudioSession):string[]{
+ const refs=new Set<string>();
+ if(session.remoteId)refs.add(session.remoteId);
+ for(const candidate of [session.candidate,session.undone,...(session.experiments??[]).map(item=>item.candidate)]){
+  if(candidate?.remoteId){refs.add(candidate.remoteId);if(candidate.baseId)refs.add(candidate.baseId);}
+ }
+ for(const kept of session.keptExperiments??[])if(kept.kind==='remote'){refs.add(kept.revisionId);refs.add(kept.baseId);}
+ return [...refs];
+}
 export function remoteRecoveryReferences(snapshot:CompleteBackup):string[]{
- const result=new Set<string>();for(const session of completeSources(snapshot).notebooks.flatMap(row=>row.notebook.sessions)){if(session.remoteId)result.add(session.remoteId);for(const candidate of [session.candidate,session.undone,...(session.experiments??[]).map((x:any)=>x.candidate)])if(candidate?.remoteId){result.add(candidate.remoteId);if(candidate.baseId)result.add(candidate.baseId);}for(const kept of session.keptExperiments??[])if(kept.kind==='remote'){result.add(kept.revisionId);result.add(kept.baseId);}}
- return [...result];
+ return [...new Set(completeSources(snapshot).notebooks.flatMap(row=>row.notebook.sessions.flatMap(remoteSessionReferences)))];
 }
 /** Maps only schema-owned identity fields. Authored words, original picture
  * bytes and the source archive remain untouched. Server mappings are needed
@@ -43,6 +51,13 @@ export async function mapTransferredAdultBackup(archive:RecoveryArchive,mapping:
  const book=p.factoryStudio;for(const key of ['active','avatars','guidance','notifications'])if(book[key])book[key]=Object.fromEntries(Object.entries(book[key]).map(([owner,value])=>{if(owner!==source)throw Error('Private preferences belong to another player.');return [target,value];}));outbox(book.rewardOutbox);for(const chapter of book.conversationChapters??[])changeOwner(chapter);
  const revision=(id:string)=>{const mapped=remote.revisionMap[id];if(typeof mapped!=='string'||!/^[\w:-]{1,160}$/.test(mapped))throw Error('Recover the matching original workshop games before moving their notebook.');return mapped;};
  for(const session of book.sessions){changeOwner(session);const hasRemote=!!session.remoteId||[session.candidate,session.undone,...(session.experiments??[]).map((x:any)=>x.candidate)].some(c=>c?.remoteId);const pending=!!session.pendingSubmission||!!session.pendingCopy||!!session.job;
+  if(session.gameArt?.editions){
+   session.gameArt.editions=session.gameArt.editions.filter((edition:{revision:string|null})=>edition.revision!==null);
+   for(const edition of session.gameArt.editions){
+    if(edition.api!==mapping.sourceOrigin)throw Error('This picture edition belongs to a different workshop.');
+    edition.api=mapping.targetOrigin;edition.revision=revision(edition.revision!);edition.job=null;delete edition.digest;
+   }
+  }
   if(session.remoteId)session.remoteId=revision(session.remoteId);for(const candidate of [session.candidate,session.undone,...(session.experiments??[]).map((x:any)=>x.candidate)])if(candidate?.remoteId){candidate.remoteId=revision(candidate.remoteId);if(candidate.baseId)candidate.baseId=revision(candidate.baseId);}
   for(const experiment of session.experiments??[])if(experiment.candidate?.remoteId&&experiment.baseId)experiment.baseId=revision(experiment.baseId);
   for(const kept of session.keptExperiments??[])if(kept.kind==='remote'){kept.revisionId=revision(kept.revisionId);kept.baseId=revision(kept.baseId);}

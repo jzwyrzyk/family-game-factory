@@ -321,7 +321,14 @@ export class StudioNotebook {
     // Prior observations remain truthful history. Their old tests are not on the new shelf,
     // so keep the text, author/source, identifiers and dates while detaching those links.
     if(design)design.observations=design.observations.map(observation=>({...observation,experimentId:null}));
-    const s:StudioSession={...source,id:copyRequestId?'copy:'+copyRequestId:crypto.randomUUID(),name:name.trim().slice(0,60)||'My new game',projectId,remoteId,rewardProjectId:source.rewardProjectId??source.projectId??source.id,candidate:null,undone:null,job:null,experiments:[],keptExperiments:[],verifiedRemoteExperiments:[],selectedTest:null,playOnly:false,pendingExperiment:null,pendingSubmission:null,pendingCopy:null,reflection:false,archived:false,resumeDismissed:false,design,updated:new Date().toISOString(),messages:copy(source.messages)};if(copyRequestId)source.pendingCopy=null;n.sessions.push(s);n.active[owner]=s.id;return s;});
+    const s:StudioSession={...source,id:copyRequestId?'copy:'+copyRequestId:crypto.randomUUID(),name:name.trim().slice(0,60)||'My new game',projectId,remoteId,rewardProjectId:source.rewardProjectId??source.projectId??source.id,candidate:null,undone:null,job:null,experiments:[],keptExperiments:[],verifiedRemoteExperiments:[],selectedTest:null,playOnly:false,pendingExperiment:null,pendingSubmission:null,pendingCopy:null,reflection:false,archived:false,resumeDismissed:false,design,updated:new Date().toISOString(),messages:copy(source.messages)};
+    if(source.gameArt){
+      s.gameArt=copy(source.gameArt);
+      const edition=source.gameArt.editions?.find(e=>source.pendingCopy&&e.api===source.pendingCopy.api&&e.revision===source.pendingCopy.sourceRevisionId);
+      s.gameArt.editions=edition&&remoteId?[{...copy(edition),revision:remoteId}]:[];
+      if(edition){s.gameArt.pins=copy(edition.pins);if(s.gameArt.editions[0])delete s.gameArt.editions[0].digest;}
+    }
+    if(copyRequestId)source.pendingCopy=null;n.sessions.push(s);n.active[owner]=s.id;return s;});
   }
   saveExperiment(id:string,owner:string,candidate:Candidate,parents:string[]=[],depth:Experiment['depth']='tune',origin:Origin='child',select=true,verifiedRemote=false):Experiment {
     let result:Experiment;

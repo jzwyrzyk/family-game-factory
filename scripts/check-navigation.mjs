@@ -81,6 +81,9 @@ export function validateInventory(inventory, discovered, {strict = false} = {}) 
         && (!stringArray(record.evidence) || record.evidence.length === 0)) {
       add('MISSING_EVIDENCE', 'A reviewed status requires at least one evidence reference or observation.', key);
     }
+    if (['source-reviewed', 'live-checked'].includes(record.status) && record.issues?.length > 0) {
+      add('UNRESOLVED_REVIEWED_RECORD', 'A record with open issues must declare its gap or blocker.', key);
+    }
     if (record.status === 'gap' || record.status === 'blocked') {
       unresolved.push({key, status: record.status, issues: stringArray(record.issues) ? [...record.issues] : []});
       if (!stringArray(record.issues) || record.issues.length === 0) {
@@ -137,6 +140,8 @@ export function validateInventory(inventory, discovered, {strict = false} = {}) 
   return {
     ok: errors.length === 0,
     coverageComplete,
+    functionalAcceptanceVerified: false,
+    authorizesMutation: false,
     strict,
     errors,
     unresolved,

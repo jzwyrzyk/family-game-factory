@@ -77,3 +77,47 @@ The historical November 24 PR166 test counts and measurements remain in [the pre
 ## Imported identity compatibility
 
 The opt-in native-game and scene adapters retain the existing record namespace: alphanumeric-first identifiers using letters, digits, underscore, colon or hyphen, with a maximum length of 160 characters including a per-project collection prefix. Application-generated UUID identities, and documented v1 games with those project identities, are covered by the migration tests. Older imported workspaces can contain identifiers accepted by their legacy readers but outside this narrower namespace, including dots or spaces, or scene identifiers too long for the prefixed collection. Preparation refuses those inputs without publishing an indexed authority; the original local-storage bytes and legacy reader remain available. A separate reviewed identity mapping is required before migrating those imports. This is a compatibility limit, not permission to rename or discard their originals or widen the remote identity contract.
+
+Cloud recovery checks immutable record identity, collection and version for the
+root and every chunk. A complete copy can contain a player who has since left
+the authorized roster. The ordinary cloud reader checks the manifest owners
+before requesting original chunks. Scheduled snapshots check the reconstructed
+manifest before returning any archive. A fresh device must authenticate and
+select the authorized family workspace before reading its recovery copies.
+
+## Restoring a family device and its workshop
+
+In the full private family workspace, a parent can choose **Save device and
+workshop to approved cloud**. The local point captures each player's progress,
+notebooks, editable art, drafts and native game records. The guardian-approved
+workshop service captures its own original generated artifacts and revision
+history. Before publishing the linked cloud point the client verifies that the
+immutable workshop inventory covers saved notebook games, experiments, prior
+versions, confirmed job outputs and pending copies. For a game that uses a
+player's picture, the inventory binds the owning player, original request,
+roles, revision and preview content digest to an immutable notebook edition.
+Every selected picture and its original are checked by content hash. A device
+missing another device's picture edition can still preserve its own records
+and download its local point. It must obtain those original records before
+publishing a linked copy of the whole family workshop. A stopped upload can be
+continued from the local copy's Preview. A device-only cloud copy remains
+available there when a parent wants that scope.
+
+On a newly enrolled device, **Check approved cloud copies** searches every
+currently registered and authorized player's backup index. A grown-up can
+review the linked copy, inspect the device records and choose **Restore this
+copy**. The server first verifies the immutable point and restores any missing
+workshop originals. Existing workshop heads win when there is newer work. The
+client proceeds after a matching server receipt, then applies the reviewed
+local version with its existing before-image journal. A lost restore reply
+leaves the same attempt available after reload. Neither side recreates jobs or
+requests provider execution.
+
+Older device-only copies remain readable. Readers that predate the workshop
+part reject linked archives before applying local records. Keep the original
+local point alongside the linked one during an application rollback. The
+downloaded JSON includes a reference to the private service's originals. It
+requires access to the family service to restore generated games. A correlated
+outage of the source and backup services requires independent disaster
+recovery. The separately provisioned native artwork recovery bucket has its
+own approval and recovery drill.

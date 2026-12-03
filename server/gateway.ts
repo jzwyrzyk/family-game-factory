@@ -51,7 +51,11 @@ import {sessionHandler} from './sessions';
 import {verifyBrowserSession,trustedDeviceHandler} from './trusted-devices';
 import {adultPilotConfigured,adultPilotFlags} from './adult-pilot';
 import {DEV_GATEWAY_IAP_HEADER,validateDevAccess,DevIapVerifier,runWithDevAccess,assertDevProjectBinding,devCloudTarget,devServiceOrigin,type DevAccessConfig} from './dev-access';
+import {familyDevAccess,guardFamilyDev} from './beta/dev-host';
+import {familyDevTarget} from './beta/dev-family-target.mjs';
 export interface GatewayConfig {
+ /** Operator's release receipt for a reviewed slot-capable private worker and sandbox. */
+ gameArtWorker?:import('./pipeline/types').GameArtWorkerPin;
  devAccess?:DevAccessConfig;
  testExecution?:TestExecution;
  testTrial?:TestTrialAuthorization;
@@ -67,6 +71,14 @@ export interface GatewayConfig {
  coachPrivateOrigin?:string;
  storageEncoding?:'private-game-v2';
  householdRecovery?:HouseholdRecoveryConfig['householdRecovery'];
+}
+export function approvedArtWorker(config:GatewayConfig){
+ const pin=config.gameArtWorker;
+ if(!pin||!config.active||!config.approval?.enabled||!config.workerRepository||!config.beta&&!config.householdPrivateHost)return;
+ if(!/^[a-f0-9]{40}$/.test(pin.sourceSha)||pin.sourceSha!==config.approvedSha||
+    !/^[a-f0-9]{40}$/.test(pin.workerSha)||pin.workerSha!==config.workerApprovedSha||
+    !/^[a-z0-9][a-z0-9./_-]+@sha256:[a-f0-9]{64}$/.test(pin.sandboxImage))return;
+ return pin;
 }
 export function paidExecutionAllowed(configActive:boolean,approvalFlag:string|undefined){return configActive&&approvalFlag==='true';}
 /** An explicitly requested but unavailable pilot must never select legacy code generation. */
@@ -132,7 +144,7 @@ export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,
  const jobPolicy=policy?{...policy,workerSha:config.workerApprovedSha!}:undefined;
  const agent={kind:'metered-api' as const,testFixture:fixture,get available(){return (!policy||Date.now()<policy.expiresAt)&&(paidEnabled||fixture);},generate:async()=>{throw Error('ACTIONS_WORKER_REQUIRED');}};
  if(policy?.providerMode==='funded'&&!premiumPilot)premiumUnavailable=true;
- const service=new JobService(repo,agent,{test:async()=>{throw Error('ACTIONS_WORKER_REQUIRED');}},{allowMock:fixture,syntheticFixture:fixture,testExecution:jobPolicy,maxUnits:config.maxJobMicroUsd,premiumMaxJobMicroUsd:config.premiumMaxJobMicroUsd,timeoutMs:900000,maxRetries:2,requireVerifiedParentPrivacy:!adult.enabled,adultPilotMode:adult.enabled,premiumPilot,premiumConfigured:!!config.premiumApproval,premiumUnavailable,devTestPolicy:dev});
+ const service=new JobService(repo,agent,{test:async()=>{throw Error('ACTIONS_WORKER_REQUIRED');}},{allowMock:fixture,syntheticFixture:fixture,artWorker:paidEnabled&&!fixture?approvedArtWorker(config):undefined,testExecution:jobPolicy,maxUnits:config.maxJobMicroUsd,premiumMaxJobMicroUsd:config.premiumMaxJobMicroUsd,timeoutMs:900000,maxRetries:2,requireVerifiedParentPrivacy:!adult.enabled,adultPilotMode:adult.enabled,premiumPilot,premiumConfigured:!!config.premiumApproval,premiumUnavailable,devTestPolicy:dev});
  const privateWorker=Boolean(config.workerRepository||config.workerRepositoryId||config.workerWorkflow||config.workerApprovedSha);
  if(privateWorker&&!policy&&!dev&&(!config.workerRepository||!config.workerRepositoryId||!config.workerWorkflow||!config.workerApprovedSha||config.workerRepository===config.repository||config.repository!=='jzwyrzyk/family-game-factory'||config.repositoryId!=='1458033181'||config.approvedSha!=='dcb887e6a51ba000fda1ccc42b9d198f8b9895f9'||config.workerRepositoryId!=='1458899834'||!Number.isSafeInteger(Number(config.workerRepositoryId))||Number(config.workerRepositoryId)<1||config.workerRepository!=='family-game-factory-lab/family-game-factory-worker'||config.workerWorkflow!=='factory-private.yml'||config.workerApprovedSha.length!==40||![...config.workerApprovedSha].every(c=>'0123456789abcdef'.includes(c))))throw Error('PRIVATE_WORKER_CONFIG_REQUIRED');
  if(dev&&(!privateWorker||!config.workerRepository||!config.workerRepositoryId||!config.workerWorkflow||!config.workerApprovedSha||config.repository!=='jzwyrzyk/family-game-factory'||config.repositoryId!=='1458033181'||!/^[a-f0-9]{40}$/.test(config.approvedSha)))throw Error('DEV_PRIVATE_WORKER_REQUIRED');
@@ -262,7 +274,7 @@ export async function privateBetaGateway(config:GatewayConfig,surface?:Surface){
  const schedulerKeys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
  return betaRouter(d,config.sessionKey,{operatorReadiness:{jobCeilingMicroUsd:config.maxJobMicroUsd,
   generationDispatch:paidExecutionAllowed(config.active,process.env.FACTORY_ACTIONS_APPROVED)&&config.approval?.enabled===true&&!!beta.workerRoute&&!!config.workerApprovedSha,
-  coachBridge:!!coachConfig(process.env).enabled&&!!config.coachPrivateOrigin,speechBridge:!!speechConfig(process.env).approved&&!!config.coachPrivateOrigin},preview:{environment:beta.environment,hubOrigin:beta.hubOrigin,previewOrigin:config.previewOrigin,previewKey:config.previewKey},surface:surface??betaHosting('dist-family-beta',beta,config.previewOrigin),runtime:async id=>(await runtime(id)).handler,
+  coachBridge:!!coachConfig(process.env).enabled&&!!config.coachPrivateOrigin,speechBridge:!!speechConfig(process.env).approved&&!!config.coachPrivateOrigin},preview:{environment:beta.environment,hubOrigin:beta.hubOrigin,previewOrigin:config.previewOrigin,previewKey:config.previewKey},surface:surface??betaHosting('dist-family-beta',beta,config.previewOrigin,!!approvedArtWorker(config)&&paidExecutionAllowed(config.active,process.env.FACTORY_ACTIONS_APPROVED)),runtime:async id=>(await runtime(id)).handler,
   reset:policy?.providerMode==='fixture'?(sub,input)=>resetSyntheticProject(d,sub,input,policy.expiresAt):undefined,
   generatedRecovery:(id,req,res)=>generatedRecoveryHttp(d,id,req.headers.cookie,config.sessionKey,req,res,profile=>familyBackupLedger(db,d,config.artifactBucket!,id,profile,false)),
   worker:async(req,res)=>{
@@ -300,8 +312,11 @@ export async function privateBetaGateway(config:GatewayConfig,surface?:Surface){
 }
 // Configuration file is mounted privately from Secret Manager; never VITE_ or public/factory-config.json.
 async function main(){if(process.env.FACTORY_BOOTSTRAP==='true'){startBootstrap();return;}if(!process.env.FACTORY_PRIVATE_CONFIG)throw Error('PRIVATE_CONFIG_REQUIRED');const config=await loadGatewayConfig(process.env.FACTORY_PRIVATE_CONFIG);const mode=platformMode(config.platformMode);
+ const familyDev=familyDevAccess('gateway',config);
+ if(familyDev)await assertDevProjectBinding(familyDevTarget);
  let handler;
  if(mode==='PRIVATE_FAMILY_BETA')handler=await privateBetaGateway(config);
- else{const household=await createGateway(config);handler=config.householdPrivateHost?protectedHousehold(config,'dist-family-beta',household.handler):household.handler;}
- createServer((req,res)=>{void handler(req,res).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end('Private service unavailable');});}).listen(Number(process.env.PORT)||8080);}
+ else{const household=await createGateway(config);handler=config.householdPrivateHost?protectedHousehold(config,'dist-family-beta',household.handler,undefined,!!approvedArtWorker(config)&&paidExecutionAllowed(config.active,process.env.FACTORY_ACTIONS_APPROVED)):household.handler;}
+ const serve=familyDev?guardFamilyDev(familyDev,handler):handler;
+ createServer((req,res)=>{void Promise.resolve(serve(req,res)).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end('Private service unavailable');});}).listen(Number(process.env.PORT)||8080);}
 if(process.argv.some(x=>/[/\\]gateway\.ts$/.test(x)))void main().catch(()=>{console.error('Gateway configuration/startup failed. No credentials are logged.');process.exitCode=1;});

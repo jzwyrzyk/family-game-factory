@@ -40,11 +40,12 @@ export class GitHubDispatcher implements DispatchPort {
    const head=await fetchCommitRef(this.transport,`${prefix}/git/ref/heads/main`,true);
    if(head!==this.config.approvedSha)throw Error('APPROVED_WORKER_BRANCH_DRIFT');
   }
-  if(this.config.testExecution){
+  if(this.config.development||this.config.testExecution){
+   const required=this.config.development?'DEV_PROTECTED_WORKER_REQUIRED':'TEST_PROTECTED_WORKER_REQUIRED';
    const branch=await this.transport(prefix+'/branches/main',{headers,signal,redirect:'error'});
-   if(!branch.ok)throw Error('TEST_PROTECTED_WORKER_REQUIRED');
+   if(!branch.ok)throw Error(required);
    const info=await branch.json();
-   if(info.name!=='main'||info.protected!==true||info.commit?.sha!==this.config.approvedSha)throw Error('TEST_PROTECTED_WORKER_REQUIRED');
+   if(info.name!=='main'||info.protected!==true||info.commit?.sha!==this.config.approvedSha)throw Error(required);
   }
   // Dispatch inputs are opaque. The workflow itself repeats SHA checks; a race fails closed.
   const ref=this.config.privateWorker?'main':tag;

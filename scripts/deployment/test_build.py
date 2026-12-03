@@ -18,7 +18,8 @@ SHA='a'*40
 REGION='us-east5'
 ID='11111111-2222-3333-4444-555555555555'
 BUCKET=b.PROJECT+'-service-builds-'+REGION
-ARTWORK_INPUTS=['src/drawing/model.ts','src/drawing/part-selection.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
+ARTWORK_INPUTS=['server/artwork-webkit.sh','src/game-art/roles.ts','src/game-art/role-labels.json',
+                'src/drawing/model.ts','src/drawing/part-selection.ts','src/drawing/motion.ts','src/drawing/relative-stops.ts',
                 'src/drawing/workspace-engine.ts','src/drawing/pointer-input.ts','src/drawing/png-crc.ts','src/drawing/crayon-source.ts',
                 'src/drawing/native-art-replay.ts','src/drawing/png-replay.ts','src/drawing/picture-transform.ts','src/quality/parts.ts',
                 'src/family-beta/artwork-contract.ts','public/jems-art/gem_blue.webp',
@@ -133,6 +134,20 @@ class ServiceBuildTests(unittest.TestCase):
                         self.assertEqual(tar.extractfile('server/gateway.ts').read(),b'reviewed server/gateway.ts')
             self.assertEqual(hashes[0],hashes[1])
 
+    def test_sandbox_role_labels_must_come_from_the_reviewed_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            context = Path(directory)
+            dockerfile = context / 'server/sandbox/Dockerfile'
+            dockerfile.parent.mkdir(parents=True)
+            dockerfile.write_text('COPY --chmod=644 src/game-art/role-labels.json /app/src/game-art/role-labels.json\n')
+            with self.assertRaisesRegex(RuntimeError, 'role-labels.json'):
+                b.verify_copy_inputs(context, dockerfile)
+            self.assertIn(b.ART_ROLE_LABELS, b.SANDBOX_SCOPE)
+            labels = context / b.ART_ROLE_LABELS
+            labels.parent.mkdir(parents=True)
+            labels.write_text('{"hero":"Hero"}')
+            b.verify_copy_inputs(context, dockerfile)
+
     def test_real_archive_contains_current_dockerfile_copy_inputs_and_supports_older_sources(self):
         source=Path(__file__).resolve().parents[2]
         dockerfiles={kind:(source/('server/Dockerfile.'+kind)).read_text() for kind in ('gateway','preview','coach','artwork-gateway')}
@@ -194,12 +209,13 @@ class ServiceBuildTests(unittest.TestCase):
             # must stay publishable; its own Dockerfiles determine the inputs.
             for kind,content in dockerfiles.items():
                 if kind in ('coach','artwork-gateway'):(root/('server/Dockerfile.'+kind)).unlink();continue
-                write('server/Dockerfile.'+kind,'\n'.join(line for line in content.splitlines() if 'src/brand/' not in line and 'src/builder/' not in line and 'src/creation/' not in line and 'src/drawing/' not in line and 'src/pals/' not in line and 'src/studio/creation-readiness.ts' not in line)+'\n')
-            for name in [*inputs[-5:],'src/brand/about-jems.ts','src/builder/submission.ts','src/studio/creation-readiness.ts','src/studio/conversation-view.ts','src/pals/catalog.ts','src/pals/catalog-artwork.generated.ts','src/pals/historical-scene-art.json']:(root/name).unlink()
+                write('server/Dockerfile.'+kind,'\n'.join(line for line in content.splitlines() if 'src/game-art/' not in line and 'src/brand/' not in line and 'src/builder/' not in line and 'src/creation/' not in line and 'src/drawing/' not in line and 'src/pals/' not in line and 'src/studio/creation-readiness.ts' not in line)+'\n')
+            for name in [*inputs[-5:],'src/game-art/roles.ts','src/game-art/role-labels.json','src/brand/about-jems.ts','src/builder/submission.ts','src/studio/creation-readiness.ts','src/studio/conversation-view.ts','src/pals/catalog.ts','src/pals/catalog-artwork.generated.ts','src/pals/historical-scene-art.json']:(root/name).unlink()
             older=commit()
             with tempfile.TemporaryDirectory() as staged:
                 archive,_=b.source_archive(root,staged,older)
                 with tarfile.open(archive) as tar:
+                    self.assertFalse(any(name.startswith('src/game-art/') for name in tar.getnames()))
                     self.assertFalse(any(name.startswith('src/creation/') for name in tar.getnames()))
                     self.assertFalse(any(name.startswith('src/pals/') for name in tar.getnames()))
                     self.assertNotIn('server/Dockerfile.coach',tar.getnames())

@@ -129,3 +129,11 @@ WCAG provides testable accessibility requirements; it does not require Back, Nex
 | [GOV.UK Back link](https://design-system.service.gov.uk/components/back-link/) | Return to the previous page in its prior state; destination-specific labels for complex flows. |
 | [Nielsen Norman Group: User Control and Freedom](https://www.nngroup.com/articles/user-control-and-freedom/) | Clear exits, backtracking and undo as usability principles. |
 | [MDN: beforeunload](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event), [window.close](https://developer.mozilla.org/en-US/docs/Web/API/Window/close), [Fullscreen guide](https://developer.mozilla.org/en-US/docs/Web/API/Fullscreen_API/Guide) | Mobile leave-event limits, script-close restrictions and fullscreen behavior. |
+
+## Browser history and failure recovery in the application
+
+The Studio shell and retained Arcade entry use the same browser-history adapter. Each entry names a page and, where needed, an opaque project identifier. Text, pictures, credentials and parent authorization stay out of the URL and history state. A return invokes the existing guarded entry function and verifies the visible page. Refused Back or Forward actions restore the previous history position. Owner changes reopen the current owner's home. Opening the parent entrance requires a fresh local proof after departure.
+
+Parent controls close locally before a remote lock can settle. A delayed or rejected lock gives the adult a clear outcome. Unsent family-request text clears on lock or exit. After an uncertain submission, the parent can compare the exact request reference with authenticated history. Ending family play closes the interactive workshop during the network request. Reconnect to confirm the original end-play or forget-device operation.
+
+Keep browser-history journeys in the compact navigation suite, parent lock-failure checks in the Parent Center suite, and pending-Pal exits in the Pals UI suite. Record actual browser, build and backend scope when reporting results.

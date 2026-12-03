@@ -219,7 +219,15 @@ export async function earlyBetaBrowser(tls:ServerOptions,engine:'chromium'|'webk
    await page.screenshot({path:'test-results/family-beta/'+engine+'-beta-parent-guided-creation.png',fullPage:true});
    await page.evaluate(profileId=>{const FG=(window as any).FG;FG.store.choose(profileId);window.dispatchEvent(new Event('factory-profile'));},profiles[1]);
    await exploreWelcome(page);
-   await page.locator('#studioNew').click();await page.locator('#earlyCreationHandoff[open]').waitFor();await page.locator('#earlyCreationHandoff').getByRole('button',{name:'Play games'}).click();
+   await page.locator('#studioNew').click();await page.locator('#earlyCreationHandoff[open]').waitFor();
+   await page.locator('#earlyCreationHandoff').getByRole('button',{name:'Grown-ups'}).click();
+   await page.locator('#parentUnlock').waitFor({state:'visible'});
+   assert.equal(await page.locator('#parentGuidanceStart').isVisible(),false);
+   await page.locator('#parentCenterPassphrase').fill(parent);
+   await page.locator('#parentUnlock button[type="submit"]').click();
+   await page.locator('#parentGuidanceStart').waitFor({state:'visible'});
+   assert.equal(await page.locator('#parentGuidanceEnd').isVisible(),false,'The sibling has no inherited supervision.');
+   await page.locator('#parentReturnToPlay').click();
    assert.equal((await d.repository(family.id).snapshot()).jobs.length,0,'Opening supervised tools does not start a paid build.');
    await d.withFamily(family.id,async(tx,f)=>{f.guardian.participationVersion='old-participation';f.guardian.noticeVersion='old-privacy';tx.set(d.path(f.id),f);});
    await page.goto(origin+'/login');await page.waitForURL('**/renew-participation');

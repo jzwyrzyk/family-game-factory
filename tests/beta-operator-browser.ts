@@ -24,11 +24,28 @@ export async function operatorBrowser(tls:ServerOptions,engine:'chromium'|'webki
   try{
    const ctx=await browser.newContext({ignoreHTTPSErrors:true,extraHTTPHeaders:{'X-Goog-IAP-JWT-Assertion':'synthetic-iap-identity'}}),page=await ctx.newPage();
    const errors:string[]=[],requests:string[]=[];page.on('pageerror',error=>errors.push(error.message));page.on('request',req=>requests.push(req.url()));
-   let lostAction='create';
+   let lostAction='create',receiptAttempts=0;
+   await page.route('**/manage/command',async route=>{
+    receiptAttempts++;
+    if(receiptAttempts===1)await route.abort('failed');
+    else if(receiptAttempts===2)await route.fulfill({status:429,json:{errorCode:'RATE_LIMIT'}});
+    else await route.continue();
+   });
    await page.route('**/manage/action',async route=>{const body=route.request().postDataJSON();if(body.action===lostAction){lostAction='';await route.fetch();await route.abort('failed');}else await route.continue();});
    const confirm=async()=>{await page.getByLabel('Operator passphrase').fill(operator);await page.getByRole('button',{name:'Confirm change',exact:true}).click();await page.locator('dialog').waitFor({state:'detached'});};
    await page.goto(origin+'/manage');await page.getByRole('heading',{name:'Operations overview',exact:true}).waitFor();
    await page.getByRole('link',{name:'Families',exact:true}).click();await page.getByLabel('New family’s private contact reference').fill('operator-new');await page.getByRole('button',{name:'Create family',exact:true}).click();await confirm();
+   const recovery=page.getByRole('button',{name:'Check pending command',exact:true});
+   await recovery.focus();await page.keyboard.press('Enter');
+   const pendingDialog=page.getByRole('dialog',{name:'Resolve the previous command',exact:true});
+   await pendingDialog.getByLabel('Operator passphrase').fill(operator);
+   await pendingDialog.getByRole('button',{name:'Check command result',exact:true}).click();
+   await pendingDialog.getByRole('status').filter({hasText:'Too many operator confirmations'}).waitFor();
+   await page.keyboard.press('Escape');await pendingDialog.waitFor({state:'hidden'});
+   assert.equal(await recovery.evaluate(button=>button===document.activeElement),true,'Escape returns to the surviving pending-command trigger');
+   await page.keyboard.press('Enter');await pendingDialog.getByLabel('Operator passphrase').fill(operator);
+   await pendingDialog.getByRole('button',{name:'Check command result',exact:true}).click();
+   await pendingDialog.waitFor({state:'hidden'});
    await page.getByRole('button',{name:'Issue or replace invitation',exact:true}).click();await confirm();await page.locator('output').waitFor();
    assert.equal((await page.locator('output').textContent())!.length,43);
    lostAction='invite';await page.getByRole('button',{name:'Issue or replace invitation',exact:true}).click();await confirm();
@@ -75,7 +92,10 @@ export async function operatorBrowser(tls:ServerOptions,engine:'chromium'|'webki
    await page.getByRole('heading',{name:'Deletion in progress',exact:true}).waitFor();
    for(const action of ['Resume verified family','Start credential recovery','Save family policy','Withdraw processing consent','Request family export'])assert.equal(await page.getByRole('button',{name:action,exact:true}).count(),0);
    await page.getByLabel('Independent privacy-request verification reference').fill('synthetic-owner-erasure-receipt');await page.getByRole('button',{name:'Confirm irreversible deletion',exact:true}).click();
-   assert.equal(await page.locator('dialog form').getAttribute('method'),'post');await page.getByRole('button',{name:'Cancel',exact:true}).click();
+   const deletionDialog=page.getByRole('dialog');assert.ok(await deletionDialog.getAttribute('aria-label'));
+   assert.equal(await deletionDialog.locator('form').getAttribute('method'),'post');
+   await deletionDialog.getByRole('button',{name:'Cancel',exact:true}).click();
+   assert.equal(await page.getByRole('button',{name:'Confirm irreversible deletion',exact:true}).evaluate(button=>button===document.activeElement),true,'Cancel restores the original action without submitting it');
    const f=await d.withFamily(existing.id,async(_tx,f)=>f);assert.equal(f.request?.state,'requested');assert.equal(f.status,'suspended');
    assert.deepEqual(errors,[]);assert.ok(requests.every(url=>url.startsWith(origin+'/')),'Operations sends no third-party analytics, replay or console payloads');
    console.log(engine+' operator UI recovered lost create/invite replies without duplicate work or secret receipts, showed honest operating/billing states, handled a scoped parent response, and isolated pending deletion controls');

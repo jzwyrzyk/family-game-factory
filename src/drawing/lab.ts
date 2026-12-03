@@ -1,3 +1,5 @@
+import {protectDialogWork} from '../design-system/interactions/dialog';
+import {movementExit} from './movement-exit';
 import {usesOriginalSprite} from './motion';
 import type {Drawing} from '../assets/private-drawings';
 import {drawingBlob,drawingHash} from '../assets/private-drawings';
@@ -89,18 +91,17 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
  const onPage=(event:Event)=>{
   if(currentPage()&&(!originPage||(event as CustomEvent).detail===originPage))return;
   leaving=true;stopPlay();
+  if(openingSavedGame){working.close();return;}
   // Finish only edits already made by this owner. A route change cannot create
   // a new version or let a delayed load reopen this editor over another page.
-  void flushDraft().then(()=>{if(!disposed)working.close();}).catch(error=>{
-   message((error as Error).message+' Your edits remain here. Close retries the draft save.');
-  });
+  void exit.close();
  };
  window.addEventListener('factory-profile',onProfile);
  window.addEventListener('factory-page',onPage);
  let pendingNew=false,pendingPivot=false,brushMode:'include'|'exclude'|null=null,history:SavedRig|null=null,lastStored:SavedRig|null=null;
  let drag:null|{pointer:number;type:'create'|'move'|'resize'|'mask';id:string;startX:number;startY:number;before:DrawingAssembly} = null;
  const undo:DrawingAssembly[]=[],redo:DrawingAssembly[]=[];
- let saving=false,dirty=false,draftSequence=0,savedDraftSequence=0,draftError:Error|null=null,draftQueue=Promise.resolve();
+ let openingSavedGame=false,saving=false,dirty=false,draftSequence=0,savedDraftSequence=0,draftError:Error|null=null,draftQueue=Promise.resolve();
  const partsPanel=q<HTMLElement>(working,'[data-piece-list]'),clockHolder:{clock?:ReturnType<typeof createFixedClock>}={};
  const cutoutPreview=q<HTMLElement>(working,'[data-cutout-preview]');
  let showCutouts=false;
@@ -117,7 +118,7 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
  const contentWidth=()=>canvas.getBoundingClientRect().width||900;
  const message=(value:string)=>{if(!disposed)status.textContent=value;};
  const alive=()=>!disposed&&ownerCurrent&&!leaving&&stillOwner()&&currentPage();
- const draftAlive=()=>!disposed&&ownerCurrent&&stillOwner()&&(currentPage()||leaving);
+ const draftAlive=()=>working.open&&!disposed&&ownerCurrent&&stillOwner()&&(currentPage()||leaving);
  const canEdit=()=>{if(preview||!alive())return false;if(saving){message('Finishing your save…');return false;}if(!rewardSourceWritable()){message('Saving is paused. Return to the active Jems tab to continue.');return false;}return true;};
  const canPlay=()=>preview?alive():canEdit();
  const draftStatus=q<HTMLElement>(working,'[data-draft-status]');
@@ -137,10 +138,13 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
   await draftQueue;
   if(dirty&&savedDraftSequence<draftSequence)throw draftError??Error('Your draft could not finish saving. Keep this editor open.');
  }
- async function requestClose(){
-  if(saving){message('Finishing your save…');return;}
-  try{await flushDraft();if(!disposed&&stillOwner())working.close();}catch(error){message((error as Error).message);}
- }
+ const exit=movementExit(working,{
+  current:()=>!disposed && stillOwner(),saving:()=>saving,flush:flushDraft,
+  copy:()=>({owner,assembly,parentId:history?.id??null}),message,
+ });
+ protectDialogWork(working,()=>!openingSavedGame && (saving || savedDraftSequence<draftSequence),()=>{
+  exit.show('Save or close your movement before leaving.');
+ });
  function originalForeground(){
   const img=document.createElement('canvas'),limit=260,ratio=Math.min(1,limit/Math.max(sourceCanvas.width,sourceCanvas.height));
   img.width=Math.max(1,Math.round(sourceCanvas.width*ratio));img.height=Math.max(1,Math.round(sourceCanvas.height*ratio));
@@ -173,7 +177,7 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
  function getSelected(){return assembly.pieces.find(p=>p.id===selected);}
  function updatePanel(){
   const locked=saving||!rewardSourceWritable();
-  q<HTMLButtonElement>(working,'[data-close]').disabled=saving;
+
   q<HTMLButtonElement>(working,'[data-mode="play"]').hidden=mode==='play';
   q<HTMLButtonElement>(working,'[data-cutouts]').hidden=mode==='play';
   q<HTMLElement>(working,'.dl-canvas-help').hidden=mode==='play';
@@ -454,11 +458,10 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
  };
  canvas.addEventListener('pointercancel',cancelDrag);
  canvas.addEventListener('lostpointercapture',cancelDrag);
- q<HTMLButtonElement>(working,'[data-close]').addEventListener('click',()=>{void requestClose();});
- working.addEventListener('cancel',event=>{event.preventDefault();void requestClose();});
+ q<HTMLButtonElement>(working,'[data-close]').addEventListener('click',()=>{void exit.close();});
  working.addEventListener('click',event=>{
   const target=(event.target as HTMLElement).closest('button');
-  if(!target||target.matches('[data-close]'))return;
+  if(!target||target.matches('[data-close]')||target.closest('[data-movement-recovery]'))return;
   const allowed=preview?alive()&&target.matches('[data-pause],[data-retry],[data-go],[data-jump]'):canEdit();
   if(!allowed){event.preventDefault();event.stopImmediatePropagation();}
  },true);
@@ -624,8 +627,8 @@ export async function openDrawingLab(owner:string,source:Drawing,onPlayCar?:(rig
  q<HTMLButtonElement>(working,'[data-use]').addEventListener('click',async()=>{
   if(!lastStored||!canEdit()||!onPlayCar)return;saving=true;updatePanel();
   try{await flushDraft();if(!alive())return;const selected=lastStored;
-   await onPlayCar(selected.id);if(!alive())return;working.close();
-  }catch(e){message((e as Error).message);}finally{saving=false;if(alive())refresh();}
+   openingSavedGame=true;await onPlayCar(selected.id);if(!alive())return;working.close();
+  }catch(e){message((e as Error).message);}finally{openingSavedGame=false;saving=false;if(alive())refresh();}
  });
  try{
   if(preview){

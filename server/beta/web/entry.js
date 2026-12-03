@@ -1,3 +1,4 @@
+import {confirmExit,pendingExit} from '/entry/session-exit.js';
 const $=id=>document.getElementById(id);
 const status=text=>{$('message').textContent=text;};
 const errors={REQUEST_OPERATION_REUSED:'This request changed after an earlier attempt. Check its history before starting another.',REQUEST_VERSION_CONFLICT:'Another review updated this request. Refresh its history before continuing.',REQUEST_LIMIT:'Several requests are already open. Check their progress or contact jems with your reference.',INVALID_REQUEST_CURSOR:'The request list changed. Refresh it to continue.',PARENT_UNLOCK_REQUIRED:'Unlock with your parent passphrase to continue.',STORAGE_CONSENT_REQUIRED:'Review your private copy choices again.',CONTINUITY_DISABLED:'Private copies are not enabled for this workshop.',STORAGE_DOMAIN_DENIED:'This kind of work is not approved for private copies.',INVALID_INVITATION:'This code cannot be used. Ask your operator for a fresh private code.',INVALID_PARENT_ACCESS:'Check your parent passphrase and try again.',PARENT_LOCKED:'Too many attempts. Try again in 15 minutes.',UNAUTHENTICATED:'Connect this device or sign in again.',FAMILY_ACCESS_PAUSED:'Your workshop is awaiting approval or has been paused. Contact your operator.',CURRENT_NOTICE_REQUIRED:'Review the updated family notices before continuing.',PLAY_REQUIRED:'Start a new supervised play session.',RATE_LIMIT:'Please wait a minute before trying again.'};
@@ -10,6 +11,7 @@ function act(fn){return async event=>{event?.preventDefault();const btn=event?.s
  try{status('');await fn();}catch(e){status(e.message);}finally{if(btn)btn.disabled=false;}};}
 function bind(id,fn){const el=$(id);if(el)el.onsubmit=act(()=>fn(el,new FormData(el)));}
 const here=location.pathname;
+if(here==='/acknowledge'&&location.hash==='#parent-lock-unconfirmed')status('Parent controls closed here. Reconnect to confirm the online lock.');
 let exportEpoch=0;
 addEventListener('pagehide',()=>{exportEpoch++;});
 let policy;
@@ -20,12 +22,33 @@ bind('redeem',async(f,v)=>{const {notice,terms}=await current();const result=awa
 bind('device',async(f,v)=>{await request('/v1/sessions/enroll',{invitation:String(v.get('invitation')).trim(),parentPassphrase:v.get('passphrase'),deviceName:'Family device'});f.reset();location.replace('/login');});
 bind('renewParticipation',async(f,v)=>{const {notice,terms}=await current();await request('/entry/renew-participation',{adult:v.has('adult'),passphrase:v.get('passphrase'),notice,terms});f.reset();location.replace('/grown-ups');});
 bind('ack',async(f,v)=>{const {notice,terms}=await current();await request('/entry/acknowledge',{adult:v.has('adult'),supervise:v.has('supervise'),avoidIdentifying:v.has('avoidIdentifying'),passphrase:v.get('passphrase'),notice,terms});f.reset();location.replace('/play/');});
-if($('checking'))void (async()=>{
+async function checkLogin(){
+ try{
  let s=await current();if(!s.connected){try{await request('/v1/sessions/renew',{});s=policy=await request('/entry/status');}catch{/* Show enrollment choices. */}}
  if(s.connected&&s.status==='suspended'&&s.exportReady){location.replace('/privacy-export');return;}
  if(s.connected&&s.status==='active'){location.replace(s.needsNoticeRenewal?'/renew-participation':s.needsProfile?'/grown-ups':'/acknowledge');return;}
  $('checking').textContent=s.connected?'Your workshop is waiting for operator approval.':'This browser needs a trusted-device invitation.';$('loginChoices').hidden=false;
-})().catch(()=>{$('checking').textContent='Connection interrupted. Reload to check this device.';});
+ }catch{
+  $('checking').textContent='Could not check this device. Reconnect and try again.';
+  $('loginChoices').hidden=false;
+  const retry=document.createElement('button');retry.type='button';retry.textContent='Check this device again';
+  retry.onclick=()=>{retry.remove();policy=undefined;void checkLogin();};$('checking').append(' ',retry);retry.focus();
+ }
+}
+const exit=pendingExit()??(location.hash==='#exit-unconfirmed'?'/entry/end':location.hash==='#forget-device-unconfirmed'?'/entry/logout':null);
+if(exit&&['/login','/acknowledge'].includes(here)){
+ // Refreshing /play/ normally requires a new supervised acknowledgment. Finish
+ // a previous exit without creating or renewing another play session.
+ if($('ack'))$('ack').hidden=true;
+ const hereStatus=$('checking')??$('message');
+ hereStatus.textContent='Play closed on this device. Online sign-out is unconfirmed. Reconnect to finish.';
+ const retry=document.createElement('button');retry.type='button';retry.textContent=exit==='/entry/logout'?'Confirm forgetting this device':'Check sign-out';
+ retry.onclick=async()=>{
+  retry.disabled=true;
+  try{await confirmExit(exit);location.replace('/login');}
+  catch{hereStatus.firstChild.textContent='Online sign-out is unconfirmed. Reconnect and try again. ';retry.disabled=false;retry.focus();}
+ };hereStatus.append(' ',retry);
+}else if($('checking'))void checkLogin();
 let storageChoices;
 const copyLabels={profiles:'Explorer settings',games:'Games and saved versions',creative:'Coding and creative projects',learning:'Learning history',artwork:'Original artwork',conversation:'Conversations and notebooks',rewards:'Rewards and Gem Pals',notifications:'Notifications',backups:'Complete recovery copies (requires all included categories)'};
 function choices(region,rows,selected){

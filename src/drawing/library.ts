@@ -1,3 +1,4 @@
+import {completeLocalTransaction, openLocalDatabase, storageDeadline} from '../storage/indexed-operation';
 import {sceneAssetSlots,sceneryPlacements,worldView,type CreationBlock,type CreationProject} from '../creation/model';
 import {retainedPins,validateGameArt} from '../game-art/bindings';
 /** One private transaction boundary for original art, physical versions and references. */
@@ -28,42 +29,41 @@ export function assertArtWrite(owner: string, guard?: ArtGuard) {
 export const artRequest = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
   request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error || Error('Could not read saved artwork.'));
 });
-function transactionDone(transaction: IDBTransaction) {
-  return new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error || Error('Artwork was not saved. Your earlier work is safe.'));
-    transaction.onerror = () => reject(transaction.error || Error('Could not save artwork.'));
-  });
+const artUnavailable = 'My Art could not confirm the saved work. Check My Art before trying again.';
+const artOpenError = 'My Art could not open. Close other Jems tabs and try again.';
+function readMigrationRecord<T>(database: IDBDatabase, store: string, read: (store: IDBObjectStore) => IDBRequest<T>) {
+  return completeLocalTransaction(database.transaction(store), tx => artRequest(read(tx.objectStore(store))), artUnavailable);
 }
 let migration: Promise<void> | undefined;
 
 /** Preserve the draft PR's separate rig database without mutating its originals. */
 async function migrateLegacy(database: IDBDatabase) {
   if (!rewardSourceWritable()) return;
-  const marker = await artRequest(database.transaction('meta').objectStore('meta').get('legacy-rigs-v1'));
+  const marker = await readMigrationRecord(database, 'meta', store => store.get('legacy-rigs-v1'));
   if (marker) return;
   // Opening an absent database is a creation attempt even if its upgrade is
   // aborted. Use a read-only inventory where supported so ordinary art startup
   // cannot leave an uncommitted legacy catalog entry behind in the browser.
   const legacyName='family-drawing-rigs-v1';
-  const exists=!indexedDB.databases||(await indexedDB.databases()).some(row=>row.name===legacyName);
-  const legacy = exists?await new Promise<IDBDatabase | null>((resolve, reject) => {
-    const request = indexedDB.open(legacyName);
+  const exists = !indexedDB.databases || (await storageDeadline(indexedDB.databases(), artOpenError)).some(row => row.name === legacyName);
+  let legacy: IDBDatabase | null = null;
+  if (exists) {
     let missing = false;
-    request.onupgradeneeded = () => { missing = true; request.transaction!.abort(); };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => missing ? resolve(null) : reject(request.error);
-  }):null;
+    try {
+      legacy = await openLocalDatabase(indexedDB.open(legacyName), (_, tx) => { missing = true; tx.abort(); }, artOpenError);
+    } catch (error) {
+      if (!missing || !(error instanceof DOMException) || error.name !== 'AbortError') throw error;
+    }
+  }
   let rigs: SavedRig[] = [], active: { owner: string; id: string }[] = [];
   if (legacy) {
     try {
-      if (legacy.objectStoreNames.contains('rigs')) rigs = await artRequest(legacy.transaction('rigs').objectStore('rigs').getAll());
-      if (legacy.objectStoreNames.contains('active')) active = await artRequest(legacy.transaction('active').objectStore('active').getAll());
+      if (legacy.objectStoreNames.contains('rigs')) rigs = await readMigrationRecord(legacy, 'rigs', store => store.getAll());
+      if (legacy.objectStoreNames.contains('active')) active = await readMigrationRecord(legacy, 'active', store => store.getAll());
     } finally { legacy.close(); }
   }
   assertRewardSourceWritable();
-  const transaction = database.transaction(['drawings', 'rigs', 'active', 'meta'], 'readwrite'), done = transactionDone(transaction); void done.catch(() => {});
-  try {
+  await completeLocalTransaction(database.transaction(['drawings', 'rigs', 'active', 'meta'], 'readwrite'), async transaction => {
     const originals = await artRequest(transaction.objectStore('drawings').getAll()) as Drawing[];
     const existing = await artRequest(transaction.objectStore('rigs').getAll()) as SavedRig[];
     const imported = new Map(existing.map(rig => [rig.id, rig]));
@@ -94,38 +94,34 @@ async function migrateLegacy(database: IDBDatabase) {
       const rig = imported.get(choice.id);
       if (rig && rig.owner === choice.owner && rig.assembly.kind === 'car') transaction.objectStore('active').put({ owner: choice.owner, id: choice.id });
     }
-    transaction.objectStore('meta').put({ id: 'legacy-rigs-v1', migratedAt: new Date().toISOString() }); await done;
-  } catch (error) { try { transaction.abort(); } catch {} await done.catch(() => {}); throw error; }
+    transaction.objectStore('meta').put({ id: 'legacy-rigs-v1', migratedAt: new Date().toISOString() });
+  }, artUnavailable);
 }
 
 export async function artDatabase(): Promise<IDBDatabase> {
   const request = indexedDB.open(ART_DB_NAME, ART_DB_VERSION);
-  request.onupgradeneeded = () => {
+  const database = await openLocalDatabase(request, (db, upgrade) => {
     for (const name of names) {
-      const store=request.result.objectStoreNames.contains(name)?request.transaction!.objectStore(name):request.result.createObjectStore(name,{keyPath:name==='active'?'owner':'id'});
+      const store=db.objectStoreNames.contains(name)?upgrade.objectStore(name):db.createObjectStore(name,{keyPath:name==='active'?'owner':'id'});
       if(!['active','meta'].includes(name)&&!store.indexNames.contains('owner'))store.createIndex('owner','owner');
       if(name==='drawingMetadata'&&!store.indexNames.contains('ownerCreated'))store.createIndex('ownerCreated',['owner','createdAt','id']);
     }
     // Add only a regenerable bounded catalog. Never rewrite original images.
-    const cursor=request.transaction!.objectStore('drawings').openCursor();
-    cursor.onsuccess=()=>{if(cursor.result){saveDrawingMetadata(request.transaction!,cursor.result.value);cursor.result.continue();}};
-  };
-  const database = await new Promise<IDBDatabase>((resolve,reject)=>{
-    let blocked=false;request.onblocked=()=>{blocked=true;reject(Error('Close another open Jems tab, then reopen your artwork. Your original pictures are safe.'));};
-    request.onerror=()=>reject(request.error);request.onsuccess=()=>{if(blocked)request.result.close();else resolve(request.result);};
-  });
-  database.onversionchange = () => database.close();
+    const cursor=upgrade.objectStore('drawings').openCursor();
+    cursor.onsuccess=()=>{if(cursor.result){saveDrawingMetadata(upgrade,cursor.result.value);cursor.result.continue();}};
+  }, artOpenError);
   try {
-    if (!migration) migration = migrateLegacy(database).catch(error => { migration = undefined; throw error; });
+    if (!migration && rewardSourceWritable()) migration = migrateLegacy(database).catch(error => { migration = undefined; throw error; });
     await migration; return database;
   } catch (error) { database.close(); throw error; }
 }
 
 export async function withArtTransaction<T>(stores: ArtStoreName[], mode: IDBTransactionMode, action: (transaction: IDBTransaction) => Promise<T> | T, options?: IDBTransactionOptions): Promise<T> {
   const database = await artDatabase();
-  const transaction = database.transaction(mode==='readwrite'&&stores.includes('drawings')?[...new Set([...stores,'drawingMetadata'])]:stores, mode, options), done = transactionDone(transaction); void done.catch(() => {});
-  try { const result = await action(transaction); await done; return result; }
-  catch (error) { try { transaction.abort(); } catch {} await done.catch(() => {}); throw error; }
+  try {
+    const names = mode === 'readwrite' && stores.includes('drawings') ? [...new Set([...stores, 'drawingMetadata'])] : stores;
+    return await completeLocalTransaction(database.transaction(names, mode, options), action, artUnavailable);
+  }
   finally { database.close(); }
 }
 

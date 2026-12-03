@@ -54,6 +54,12 @@ After an upload/photo import, local drawing save or edited-picture save, the new
 
 The retained **My drawings** shelf uses the same **Trim, turn & clean up** editor. This deliberately replaces its earlier one-click **Make centre cutout** action with a preview and explicit **Save a new picture**. The saved derivative retains the bounded transform recipe and exact parent ID/hash. The original bytes and any construction already using them remain unchanged. A transform recipe does not itself authorize a family upload; the copy service must admit its exact parent and independently verify the rendered result.
 
+## Leaving an unfinished editor
+
+Close and Escape in the parts editors and arrow-path editor wait for the current draft. When storage rejects a write or keeps the child waiting, the editor offers another save attempt, **Download my changes**, and an explicit **Leave editor** decision. The download includes the working assembly, its original bytes and the saved versions needed to open it again through **Open an art library**. Downloading requires the original and its ancestors to remain readable. An earlier kept design remains available after leaving.
+
+Whole-picture animation asks before leaving a changed move, world, pace or path. The same decision applies when switching to the parts editor. Closing picture tools during a pending save explains where to check for the resulting version. Paint and the older crayon editor offer an editable drawing download during a stalled exit. Closing artwork details returns keyboard focus to the picture on the shelf.
+
 ## Later web-journey and menu integration
 
 The owner requested these corrections first and the broader navigation integration later. The compact menu provides **Make → Art Studio**. Preserve the corrected entry module and the optional **More choices** placement when integrating later branches. `src/studio/art-entry.ts` retains the existing `studioArt`, `studioArtShortcut`, `studioUseDrawing`, `creationArtStudio` and `collectionArtStudio` IDs and uses the host's existing guarded Art Studio callback. `?art=1` and `FG.artStudio.open` remain compatible; no upload handler or art store is duplicated.

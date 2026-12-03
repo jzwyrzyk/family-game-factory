@@ -6,16 +6,16 @@ import {chromium,webkit} from 'playwright';
 import {crc32} from '../src/drawing/png-crc';
 import {parsePictureTransform,type PictureTransform} from '../src/drawing/picture-transform';
 import {artworkVerificationOrder,ARTWORK_COPY_LIMITS,validateArtworkManifest} from '../src/family-beta/artwork-contract';
-import {ChromiumNativeArtworkVerifier,admitArtwork,admitPictureArtwork} from '../server/beta/native-art';
+import {BrowserNativeArtworkVerifier,admitArtwork,admitPictureArtwork} from '../server/beta/native-art';
 import {artworkProfilePath} from '../server/beta/artwork-copies';
 import {artFixture,manifest,png,sha} from './artwork-copy-fixture';
 import {storageConsent} from '../server/beta/continuity';
 import {fixtureKey} from './beta-fixture';
 
 const identity:PictureTransform={schema:'jems.picture-transform.v1',left:0,top:0,right:0,bottom:0,turns:0,flip:false,paper:false,smooth:false};
-const verifier=()=>new ChromiumNativeArtworkVerifier({syntheticUnsandboxed:true,executablePath:process.env.CHROMIUM_PATH??chromium.executablePath()});
-const sourceBrowser=process.env.ARTWORK_PICTURE_BROWSER==='webkit'?webkit:chromium;
-async function renderedPicture(){
+const verifier=()=>new BrowserNativeArtworkVerifier({syntheticUnsandboxed:true,executablePath:process.env.CHROMIUM_PATH??chromium.executablePath()});
+const sourceBrowsers = process.env.ARTWORK_PICTURE_BROWSER === 'chromium' ? [chromium] : process.env.ARTWORK_PICTURE_BROWSER === 'webkit' ? [webkit] : [chromium,webkit];
+async function renderedPicture(sourceBrowser:typeof chromium){
   const compiled=await build({stdin:{contents:"import {renderPaper,sheetSize} from './src/drawing/workspace-engine'; import {createPictureTransformBase,renderPictureTransform} from './src/drawing/picture-transform'; window.fixture={renderPaper,sheetSize,createPictureTransformBase,renderPictureTransform};",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
   const browser=await sourceBrowser.launch({headless:true,...(sourceBrowser===chromium?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{}),env:{PATH:'/usr/bin:/bin'}});
   try{
@@ -30,13 +30,19 @@ async function renderedPicture(){
     return {parent:Buffer.concat([raster.subarray(0,33),chunk,raster.subarray(33)]),child:Buffer.from(result.child,'base64'),forged:Buffer.from(result.forged,'base64'),recipe};
   }finally{await browser.close();}
 }
-test('trusted Picture-tools replay retains exact native parent and derivative bytes from '+sourceBrowser.name(),async t=>{
-  const picture=await renderedPicture(),runtime=verifier(),original=sha(picture.child);
+for (const sourceBrowser of sourceBrowsers) test('trusted Picture-tools replay retains exact native parent and derivative bytes from '+sourceBrowser.name(),async t=>{
+  const picture=await renderedPicture(sourceBrowser),runtime=verifier(),original=sha(picture.child);
   await admitArtwork(picture.parent,[],runtime);const admitted=await admitPictureArtwork(picture.child,picture.parent,picture.recipe,runtime);
   assert.equal(admitted.kind,'validated-picture-transform');assert.equal(admitted.parentSha256,sha(picture.parent));assert.equal(sha(picture.child),original);
   await assert.rejects(admitPictureArtwork(picture.forged,picture.parent,picture.recipe,runtime),/ARTWORK_SOURCE_MISMATCH/);
   await assert.rejects(admitPictureArtwork(picture.child,picture.parent,{...picture.recipe,flip:false},runtime),/ARTWORK_SOURCE_MISMATCH/);
   assert.throws(()=>parsePictureTransform({...identity,left:46}),/ARTWORK_PICTURE_TRANSFORM_INVALID/);assert.throws(()=>parsePictureTransform({...identity,url:'https://untrusted.invalid'}),/ARTWORK_PICTURE_TRANSFORM_INVALID/);
+  const family=await artFixture(runtime),graph=manifest(picture.parent),parent=graph.drawings[0];
+  graph.drawings.push({...manifest(picture.child).drawings[0],sourceId:parent.id,sourceSha256:parent.sha256,pictureTransform:picture.recipe});
+  const pending=await family.begin(graph);await upload(family,pending,[picture.parent,picture.child]);
+  for(const proof of artworkVerificationOrder(graph))await family.call('verify',{operation:pending.op,epoch:pending.epoch,...proof});
+  const receipt=await family.call('commit',{operation:pending.op,epoch:pending.epoch}) as {objects:number};
+  assert.equal(receipt.objects,2,'Exact graph passed the family copy service with synthetic consent and data.');
   t.diagnostic(sourceBrowser.name()+': exact parent '+sha(picture.parent)+'; exact derivative '+original);
 });
 
@@ -44,7 +50,7 @@ async function upload(x:Awaited<ReturnType<typeof artFixture>>,start:Awaited<Ret
   for(const data of bytes)if((start.result as {upload:string[]}).upload.includes(sha(data)))for(let offset=0,index=0;offset<data.length;offset+=ARTWORK_COPY_LIMITS.chunkBytes,index++)await x.call('chunk',{operation:start.op,epoch:start.epoch,sha256:sha(data),index,data:data.subarray(offset,offset+ARTWORK_COPY_LIMITS.chunkBytes).toString('base64')});
 }
 test('published reviewed bytes cannot impersonate another parent; valid identical-byte edits need separate idempotent proofs',async()=>{
-  const runtime=verifier();let renders=0;const x=await artFixture({verify:async(bytes,source)=>{renders++;return runtime.verify(bytes,source);}}),white=png(false),marked=png(false,true),m=manifest(white),second=manifest(marked).drawings[0];m.drawings.push(second);
+  const runtime=verifier();let renders=0;const x=await artFixture({verify:async(bytes,source,engine)=>{renders++;return runtime.verify(bytes,source,engine);}}),white=png(false),marked=png(false,true),m=manifest(white),second=manifest(marked).drawings[0];m.drawings.push(second);
   await x.d.withFamily(x.a.id,async(tx,f)=>{f.approvedArt=[sha(white),sha(marked)];tx.set(x.d.path(f.id),f);});
   const first=await x.begin(m);await upload(x,first,[white,marked]);for(const proof of artworkVerificationOrder(m))await x.call('verify',{operation:first.op,epoch:first.epoch,...proof});await x.call('commit',{operation:first.op,epoch:first.epoch});assert.equal(renders,0);
   const falseClaim={...second,id:randomUUID(),sourceId:m.drawings[0].id,sourceSha256:sha(white),pictureTransform:identity},forged={...m,drawings:[...m.drawings,falseClaim]},bad=await x.begin(forged,first.op);
@@ -74,4 +80,23 @@ test('a recipe replay cannot publish after its captured consent is withdrawn',as
   const work=x.call('verify',{operation:start.op,epoch:start.epoch,sha256:base.sha256,drawing:image.id});await ready;
   await storageConsent(x.d,x.a.id,x.cookies,fixtureKey,{notice:x.d.config.continuity!.notice,profiles:[],domains:[],acknowledged:true});release();await assert.rejects(work,/STORAGE_CONSENT_REQUIRED/);
   const object=await x.d.db.run(tx=>tx.get<any>(artworkProfilePath(x.a.id,x.profile)+'/objects/'+base.sha256));assert.equal(object.pictureProofs,undefined);assert.equal((await x.d.db.run(tx=>tx.page(artworkProfilePath(x.a.id,x.profile)+'/snapshots','',2))).length,0);assert.equal((await x.d.db.run(tx=>tx.get<any>(x.d.path(x.a.id)+'/metadata/artwork-budget'))).active,undefined);
+});
+
+test('a historical format refusal gets a bounded retry without discarding original bytes',async()=>{
+ let renders=0;
+ const family=await artFixture({verify:async()=>{renders++;}});
+ const bytes=png(),pending=await family.begin(manifest(bytes));
+ await upload(family,pending,[bytes]);
+ const path=artworkProfilePath(family.a.id,family.profile)+'/objects/'+sha(bytes);
+ await family.d.db.run(async tx=>{
+  const object=await tx.get<any>(path);
+  tx.set(path,{...object,validation:{attempts:1,failed:'ARTWORK_SOURCE_REJECTED'}});
+ });
+ const request={operation:pending.op,epoch:pending.epoch,sha256:sha(bytes)};
+ await family.call('verify',request);
+ await family.call('verify',request);
+ assert.equal(renders,1);
+ const object=await family.d.db.run(tx=>tx.get<any>(path));
+ assert.equal(object.validation.attempts,2);
+ assert.equal(object.admission.sha256,sha(bytes));
 });

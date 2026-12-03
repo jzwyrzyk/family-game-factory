@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {generateLanguageItem} from '../src/language/content';
 import {beginLanguageAttempt,ensureLanguage,finishLanguageAttempt,languageEvidenceState,
   recordLanguageReadAloud,reportLanguage,saveCreativeDraft,selectLanguageItem,submitLanguageAnswer,
-  useLanguageHint,validateLanguage} from '../src/language/engine';
+  unfinishedWriting,useLanguageHint,validateLanguage} from '../src/language/engine';
 import type {LanguageProfile,LanguageItem} from '../src/language/types';
 
 const DAY=86_400_000;
@@ -70,6 +70,22 @@ test('unscored writing preserves a draft without creating fictional correctness'
   assert.equal(reportLanguage(p).totals.explored,1);
   assert.equal(reportLanguage(p).totals.independent,0);
   assert.equal(ensureLanguage(p).attempts[0].outcome,'explored');
+});
+test('unfinished writing follows the original child and currently admitted grade',()=>{
+  const child=profile(),other=profile(),chosen=item('g4-revision');
+  const original=beginLanguageAttempt(child,chosen);
+  original.draft='  A synthetic draft.\n ';
+  finishLanguageAttempt(child,original.id,'interrupted');
+  assert.equal(unfinishedWriting(other),undefined);
+  child.grade=1;assert.equal(unfinishedWriting(child),undefined);
+  child.grade=4;assert.equal(unfinishedWriting(child)?.draft,original.draft);
+  const next=beginLanguageAttempt(child,chosen);next.continuedFrom=original.id;next.draft=original.draft;
+  assert.equal(unfinishedWriting(child)?.id,next.id);
+  saveCreativeDraft(child,next.id,next.draft);
+  assert.equal(unfinishedWriting(child),undefined);
+  assert.equal(reportLanguage(child).totals.explored,1);
+  assert.equal(reportLanguage(child).totals.independent,0);
+  assert.equal(validateLanguage(JSON.parse(JSON.stringify(child.language))),true);
 });
 test('different children have independent skills and question histories',()=>{
   const a=profile(),b=profile(),chosen=item();correct(a,chosen,1000);

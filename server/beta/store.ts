@@ -1,6 +1,6 @@
 import {privacyStatus} from '../privacy/parent-consent';
 import {pendingReservations} from './portability';
-import {assertLearnerWrite,attributeLearnerJobs,reconcileGuidedJobs} from './guidance';
+import {currentArtLearner,assertLearnerWrite,attributeLearnerJobs,reconcileGuidedJobs} from './guidance';
 import {stopJobs} from './stop-jobs';
 import type {AtomicStore,Documents} from './documents';
 import {closedPolicy,remoteAllowed,remoteScopes,uuid,workspaceOf,type BetaConfig,type Family,type Policy} from './model';
@@ -15,7 +15,7 @@ export class FamilyDirectory {
  constructor(readonly db:AtomicStore,readonly config:BetaConfig,private artifacts:(workspace:string)=>PrivateArtifacts|undefined=()=>undefined,private encoding:{splitGamePayloads?:boolean}={},private synthetic?:{familyId:string;expiresAt:number}){
   this.root='factoryBeta/'+config.environment;
  }
- path(id:string){if(!uuid(id))throw Error('INVALID_FAMILY');return this.root+'/families/'+id;}
+ path(id:string){if(!uuid(id)||this.config.devSyntheticFamilyId&&id!==this.config.devSyntheticFamilyId)throw Error('INVALID_FAMILY');return this.root+'/families/'+id;}
  /** Server recovery only. Its caller must hold the operation barrier and recheck
   * current grants before each immutable object write. */
  recoveryArtifacts(id:string){this.path(id);return this.artifacts('beta-'+id);}
@@ -49,6 +49,7 @@ export class FamilyDirectory {
   const globalPath=this.root+'/usage/'+period;
   s.ledgers[f.id]={...before,month:period,allowance:f.allowance,paidEnabled:!p.stop&&!f.paused&&p.participation&&f.status==='active'};
   s.betaScopes=Object.fromEntries(remoteScopes.map(scope=>[scope,remoteAllowed(f,p,this.config.providerEvidence,scope,now,this.synthetic)])) as PipelineState['betaScopes'];
+  s.betaArtAccess={enabled:f.capabilities.artwork===true&&s.betaScopes?.generation===true,owner:currentArtLearner(f)};
   const deviceStatus=()=>(s.devices??[]).map(({id,familyId,expiresAt,lastSeenAt,revokedAt,parentVersion})=>({id,familyId,expiresAt,lastSeenAt,parentVersion:parentVersion??0,revokedAt:revokedAt??null}));
   const devicesBefore=JSON.stringify(deviceStatus());
   const administration=()=>({pending:pendingReservations(s),devices:(s.devices??[]).map(({id,familyId,name,expiresAt,lastSeenAt,revokedAt})=>({id,familyId,name,expiresAt,lastSeenAt,revokedAt:revokedAt??null})),
@@ -81,7 +82,7 @@ export class FamilyDirectory {
    // Counts only, committed with their source. Legacy/missing projections stay
    // unknown in Operations; this timestamp is not a child's activity signal.
    tx.set(this.path(f.id)+'/metadata/operations',operationsProjection(s,now));
-   delete s.betaScopes;
+   delete s.betaScopes;delete s.betaArtAccess;
    await writeWorkspace(tx,loaded,art,this.encoding);
   }
   return result;

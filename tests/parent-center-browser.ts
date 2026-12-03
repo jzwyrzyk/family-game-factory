@@ -533,6 +533,49 @@ async function standaloneWorkshopJourney(browser: Browser) {
   }
 }
 
+async function familyExitRecovery(browser: Browser) {
+  const fixture=await parentFamilyFixture();
+  const context=await browser.newContext({ignoreHTTPSErrors:true});
+  try {
+    await fixture.connect(context);
+    const p=await context.newPage();
+    const failedDocument=await context.request.get(fixture.local+'/page-that-does-not-exist',{headers:{Accept:'text/html'}});
+    const originalStatus=await context.request.get(fixture.local+'/page-that-does-not-exist',{headers:{Accept:'application/json'}});
+    assert.ok(originalStatus.status()>=400);assert.equal(failedDocument.status(),originalStatus.status());
+    assert.match(await failedDocument.text(),/Get help with access/);
+    const failedApi=await context.request.get(fixture.local+'/entry/no-such-api',{headers:{Accept:'text/html'}});
+    assert.match(failedApi.headers()['content-type'],/application\/json/);
+    await p.route('**/entry/status',route=>route.abort('failed'));
+    await p.goto(fixture.local+'/login');
+    await p.getByRole('button',{name:'Check this device again'}).waitFor();
+    assert.equal(await p.getByRole('link',{name:'Account recovery'}).isVisible(),true);
+    await p.unroute('**/entry/status');
+    await p.getByRole('button',{name:'Check this device again'}).click();
+    await p.waitForURL('**/acknowledge');
+    await p.getByLabel('Parent passphrase').fill(parent);
+    for(const box of await p.getByRole('checkbox').all())await box.check();
+    await p.getByRole('button',{name:'Enter Jems',exact:true}).click();
+    await p.waitForURL('**/play/');
+    await p.route('**/entry/end',route=>route.abort('failed'));
+    await p.getByRole('button',{name:'End play',exact:true}).click();
+    const dialog=p.getByRole('dialog',{name:'Play is closed here'});
+    await dialog.getByRole('status').filter({hasText:'Online sign-out is unconfirmed'}).waitFor();
+    assert.equal(await p.locator('#endFamilyPlay').isVisible(),false);
+    await p.keyboard.press('Escape');
+    assert.equal(await dialog.isVisible(),true);
+    await p.reload();
+    await p.waitForURL('**/acknowledge');
+    assert.equal(await p.locator('#ack').isVisible(),false);
+    await p.unroute('**/entry/end');
+    const endReceipt=p.waitForResponse(response=>response.url()===fixture.local+'/entry/end'&&response.status()===200);
+    await p.getByRole('button',{name:'Check sign-out'}).click();
+    await endReceipt;
+    const check=await context.request.get(fixture.local+'/entry/check');
+    assert.ok(check.status()>=400);
+    results.push({journey:'family-exit-recovery',status:'passed'});
+  } finally {await context.close();await fixture.close();}
+}
+
 async function familyJourney(browser: Browser) {
   const fixture = await parentFamilyFixture();
   let context: BrowserContext | undefined, page: Page | undefined;
@@ -658,6 +701,7 @@ async function familyJourney(browser: Browser) {
     try {
       await p.locator('#parentRequestSubmit').click();
       await p.locator('#parentRequestStatus').filter({hasText: /could not be completed/}).waitFor();
+      assert.equal(await p.evaluate(()=>sessionStorage.getItem('jems-parent-request-reference')),observed.posts.at(-1)!.body.operationId,'only the exact opaque identifier survives an uncertain response');
       const sent = observed.posts.length;
       await p.locator('#parentRequestAnother').click();
       await p.locator('#parentRequestStatus').filter({hasText: 'You can write a new request.'}).waitFor();
@@ -665,6 +709,7 @@ async function familyJourney(browser: Browser) {
       assert.equal(await p.locator('#parentRequestHistory [data-request-id]').count(), 3, 'uncertain accepted request is reconciled into history');
       assert.equal(await p.locator('#parentRequestMessage').isDisabled(), false);
       assert.equal(await p.locator('#parentRequestMessage').inputValue(), '');
+      assert.equal(await p.evaluate(()=>sessionStorage.getItem('jems-parent-request-reference')),null,'authenticated request history reconciles the pending reference');
       await p.locator('#parentRequestMessage').fill('Synthetic fresh draft, intentionally not sent.');
     } finally {await p.unroute('**/entry/requests');}
 
@@ -703,6 +748,16 @@ async function familyJourney(browser: Browser) {
         await screenshot(p, `family-${name}-${key}`);
       }
     }
+
+    // Close the real local proof even when the protected remote request fails.
+    await p.route('**/entry/parent-lock',route=>route.fulfill({status:503,contentType:'application/json',body:'{"errorCode":"SERVICE_UNAVAILABLE"}'}));
+    try {
+      await p.locator('#parentReturnToPlay').click();
+      await p.locator('#page-parent').waitFor({state:'hidden'});
+      await p.getByRole('status').filter({hasText:'Parent controls closed here. Reconnect to confirm the online lock.'}).first().waitFor();
+      await enterFromPlay(p);
+      assert.equal(await p.locator('#familyControls').isVisible(),false);
+    } finally {await p.unroute('**/entry/parent-lock');}
 
     // The direct pre-play page uses the same built shell and still requires its
     // own explicit parent unlock. It does not fabricate local learning records.
@@ -822,6 +877,8 @@ async function main() {
     }
     try {await standaloneWorkshopJourney(browser);}
     catch (error) {failures.push(error); console.error('FAIL parent center standalone-workshop', error);}
+    try {await familyExitRecovery(browser);}
+    catch (error) {failures.push(error);console.error('FAIL family exit recovery',error);}
     try {await familyJourney(browser);}
     catch (error) {failures.push(error); console.error('FAIL parent center verified-family', error);}
     if (failures.length) throw new AggregateError(failures, failures.length + ' independent Parent Center journeys failed.');

@@ -11,10 +11,11 @@ import {needsAssetRepair,safeRepairDiagnostic,safeFinalRepairCode,type RepairCat
 import {applyCurrentQualityPolicy,requireProductionCandidate} from '../quality/quality-policy';
 import {validateQualityEvidence,validateQualityReview,qualityRepairContext,type GameQualityEvidence,type QualityFinding} from '../quality/game-quality';
 import {validateArtifact} from '../pipeline/artifacts';
-import {isGeneratedGame,validateCompiled,type GeneratedGame} from '../agent/generated';
+import {providerCompanion,isGeneratedGame,validateCompiled,type GeneratedGame} from '../agent/generated';
 import {PREMIUM_POLICY_VERSION,isPremiumApproval,validateStageUsage,type PremiumApproval} from '../agent/model-policy';
 import {fundPremiumEditRepair,requirePinnedPremium,settleStoppedJob,type PremiumPilot} from '../pipeline/premium-policy';
 import type {AgentApproval} from '../agent/openai';
+import {revisionArtBinding} from '../pipeline/art-binding';
 import type {Repository,Job,PipelineState,CandidateArtifact,AgentInput} from '../pipeline/types';
 import type {WorkerIdentity,WorkerStage} from './identity';
 import type {DispatchPort} from './dispatcher';
@@ -92,6 +93,7 @@ export class ActionCoordinator {
    if(!this.adultPilotMode)return 'ADULT_PILOT_ACCESS_REQUIRED';
    try{requirePinnedPremium(j,this.premiumPilot);}catch(error){return (error as Error).message;}
   }
+  if(j.artRoles&&s.betaArtAccess&&!s.betaArtAccess.enabled)return 'GUARDIAN_CONSENT_REQUIRED';
   if(this.requireVerifiedParentPrivacy&&!verifiedParentScope(s,j.familyId,'generation'))return 'GUARDIAN_CONSENT_REQUIRED';
   if((this.adultPilotMode||hasAdultJob(j))&&
     (!this.adultPilotMode||!adultPilotJobAllowed(s,j)))return 'ADULT_PILOT_ACCESS_REQUIRED';
@@ -104,9 +106,15 @@ export class ActionCoordinator {
  }
  private input(s:PipelineState,j:Job):Omit<AgentInput,'signal'>{
   const base=s.revisions.find(r=>r.id===j.baseRevisionId);
+  let game=base?.game||undefined;
+  if(isGeneratedGame(game)&&game.creationManifest){
+   const {creationManifest,...withoutCompanion}=game;
+   const safe=providerCompanion(game);
+   game=safe?{...withoutCompanion,creationManifest:safe}:withoutCompanion;
+  }
   return {gameManifest:{id:j.gameId,allowedMechanics:['generated-module-v1','generated-module-v2']},
-   baseRevision:{id:base?.id||'new',game:base?.game||undefined,config:base?.config,sourceGame:base?.sourceGame,projectId:base?.projectId},
-   childIntent:j.prompt,allowedCapabilities:['generated-module-v1','generated-module-v2'],
+   baseRevision:{id:base?.id||'new',game,config:base?.config,sourceGame:base?.sourceGame,projectId:base?.projectId},
+   ...(j.artRoles?{artRoles:j.artRoles,artWorker:j.artWorker}:{}),childIntent:j.prompt,allowedCapabilities:['generated-module-v1','generated-module-v2'],
    budget:{maxUnits:j.maxUnits-j.usedUnits,timeoutMs:Math.min(600000,Math.max(1,(j.execution?.lease?.expiresAt??Date.now()+600000)-Date.now()))}};
  }
  private ready(s:PipelineState,j:Job,game:GeneratedGame){
@@ -114,7 +122,7 @@ export class ActionCoordinator {
   // expired while its artifact and screenshot bindings were being validated.
   const denied=this.permissionError(s,j);if(denied){this.failure(s,j,denied);return;}
   const base=s.revisions.find(r=>r.id===j.baseRevisionId);
-  const revision={id:randomUUID(),familyId:j.familyId,parentId:j.baseRevisionId,projectId:base?.projectId||randomUUID(),game,adapter:j.adapter,...(j.adultPilotProfileId?{adultPilotProfileId:j.adultPilotProfileId}:{}),...(j.devTestPolicyId?{devTestPolicyId:j.devTestPolicyId}:{})};
+  const revision={id:randomUUID(),familyId:j.familyId,parentId:j.baseRevisionId,projectId:base?.projectId||randomUUID(),game,...revisionArtBinding(j),adapter:j.adapter,...(j.adultPilotProfileId?{adultPilotProfileId:j.adultPilotProfileId}:{}),...(j.devTestPolicyId?{devTestPolicyId:j.devTestPolicyId}:{})};
   s.revisions.push(revision);j.revisionId=revision.id;j.status='ready';j.phase='ready';
   if(j.execution){delete j.execution.candidate;delete j.execution.qualityEvidence;}
   const ledger=s.ledgers[j.familyId];ledger.reserved-=j.maxUnits;ledger.used+=j.usedUnits;
@@ -167,6 +175,9 @@ export class ActionCoordinator {
    if(identity.stage!==stage||!j||!e||e.attempt!==attempt||['ready','failed','cancelled'].includes(j.status)||e.runId&&e.runId!==identity.runId)throw Error('WORKER_CLAIM_REJECTED');
    const denied=this.permissionError(s,j);if(denied)throw Error(denied);
    const expired=this.leaseError(s,j);if(expired)throw Error(expired);
+   if(j.artRoles&&(!j.artWorker||j.artWorker.workerSha!==identity.sha)){
+    this.failure(s,j,'ART_WORKER_PIN_REQUIRED');return {error:'ART_WORKER_PIN_REQUIRED' as const};
+   }
    if(j.premiumPolicy&&(workerPolicy!==PREMIUM_POLICY_VERSION||identity.sha!==j.premiumPolicy.workerSha)){
     this.failure(s,j,'MODEL_POLICY_WORKER_MISMATCH');return {error:'MODEL_POLICY_WORKER_MISMATCH' as const};
    }
@@ -199,7 +210,7 @@ export class ActionCoordinator {
    }
    e.stage=stage;e.claimAt=Date.now();
    this.advanceLease(j,stage);
-   return {game:e.candidate.game,captureQuality:!!j.qualityRequired,...(independentIntentPlan?{independentIntentPlan}:{})};
+   return {game:e.candidate.game,...(j.artRoles?{artWorker:j.artWorker}:{}),captureQuality:!!j.qualityRequired,...(independentIntentPlan?{independentIntentPlan}:{})};
   });
   if(task.error)throw Error(task.error);
   return task;

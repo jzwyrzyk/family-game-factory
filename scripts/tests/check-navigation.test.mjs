@@ -131,6 +131,24 @@ for (const source of ['src/deleted.ts', '../outside.ts', '/tmp/outside.ts']) {
   });
 }
 
+for (const status of ['source-reviewed', 'live-checked']) {
+  test(`an open issue cannot disappear from strict review by relabeling it ${status}`, () => {
+    const {inventory, discovered} = fixture();
+    Object.assign(inventory.records[0], {status, issues: ['Reopen still loses the saved draft.']});
+    const result = validateInventory(inventory, discovered, {strict: true});
+    assert.equal(result.ok, false);
+    assert.ok(hasError(result, 'UNRESOLVED_REVIEWED_RECORD'));
+  });
+}
+
+test('even complete strict declarations have no functional or mutation authority', () => {
+  const {inventory, discovered} = fixture();
+  const result = validateInventory(inventory, discovered, {strict: true});
+  assert.equal(result.ok, true);
+  assert.equal(result.functionalAcceptanceVerified, false);
+  assert.equal(result.authorizesMutation, false);
+});
+
 for (const status of ['gap', 'blocked']) {
   test(`${status} is visible in coverage mode and rejected in strict mode`, () => {
     const {inventory, discovered} = fixture();

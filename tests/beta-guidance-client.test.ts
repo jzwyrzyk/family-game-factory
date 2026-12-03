@@ -10,7 +10,7 @@ test('a delayed supervised start cannot revive authority after End, profile roun
  let profile='early-one';const window=new EventTarget() as any;window.FG={store:{current:()=>({id:profile,grade:-1})}};
  Object.assign(globalThis,{window,document:{documentElement:{dataset:{privateBeta:'true',parentGuidance:'true'}},getElementById:(id:string)=>nodes.get(id),createElement:()=>node()}});
  let resolveStart:(response:Response)=>void=()=>{};
- globalThis.fetch=(async(_url:unknown,init:RequestInit)=>JSON.parse(String(init.body)).supervise?new Promise<Response>(resolve=>{resolveStart=resolve;}):new Response('{}',{status:200})) as typeof fetch;
+ globalThis.fetch=(async(_url:unknown,init:RequestInit)=>JSON.parse(String(init.body)).supervise?new Promise<Response>(resolve=>{resolveStart=resolve;}):new Response(JSON.stringify({ended:true}),{status:200})) as typeof fetch;
  try{
   installParentGuidance();
   assert.equal(nodes.has('builderConnection'),false,'The remote builder is deliberately not installed.');
@@ -23,6 +23,19 @@ test('a delayed supervised start cannot revive authority after End, profile roun
    resolveStart(new Response(JSON.stringify({token:'synthetic-grant',profileId:profile,expiresAt:Date.now()+60000}),{status:200}));await pending;
    assert.equal(hasParentGuidance(profile),false,stop+' must invalidate the in-flight grant');
   }
+  globalThis.fetch=async()=>new Response(JSON.stringify({token:'only-for-this-tab',profileId:profile,expiresAt:Date.now()+60000}));
+  await nodes.get('parentGuidanceStart').onclick();
+  assert.equal(hasParentGuidance(profile),true);
+  globalThis.fetch=async()=>{throw new TypeError('Connection lost');};
+  await nodes.get('parentGuidanceEnd').onclick();
+  assert.equal(hasParentGuidance(profile),false);
+  assert.equal(nodes.get('parentGuidanceEnd').hidden,false);
+  assert.equal(nodes.get('parentGuidanceStart').hidden,true);
+  assert.match(nodes.get('parentGuidanceStatus').textContent,/retry to confirm/);
+  globalThis.fetch=async()=>new Response(JSON.stringify({ended:true}));
+  await nodes.get('parentGuidanceEnd').onclick();
+  assert.equal(nodes.get('parentGuidanceEnd').hidden,true);
+  assert.equal(nodes.get('parentGuidanceStart').hidden,false);
  }finally{window.dispatchEvent(new Event('pagehide'));Object.assign(globalThis,previous);}
 });
 

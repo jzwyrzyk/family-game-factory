@@ -25,6 +25,7 @@ test('themed counting, unchanged named stimuli and owner-bound Pal reactions in 
     export * from './src/learning/workspace/theme';
     export {createPalPortrait, retirePortrait} from './src/pals/ui';
     export {open as openFamilyPractice} from './src/family-beta/learning';
+    export {open as openFamilyCreation} from './src/family-beta/remote';
   `},bundle:true,format:'iife',globalName:'WorkspaceTest',outdir:'out',write:false});
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || (!process.env.CI && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),args:['--no-sandbox']});
   try {
@@ -110,5 +111,34 @@ test('themed counting, unchanged named stimuli and owner-bound Pal reactions in 
       },subject==='math'?'learning':'language');
       assert.equal(outcome,'interrupted');
     }
+    await page.evaluate(()=>{
+      const w=window as any,main=document.querySelector('main')!;
+      const profile={id:'practice-recovery',grade:2,skills:{},language:undefined as any};
+      w.FG={store:{current(){return profile;},save(){return true;}}};
+      w.fixtureProfile=profile;
+      w.disposeFamilyPractice=w.WorkspaceTest.openFamilyPractice(main,()=>w.disposeFamilyPractice());
+      profile.language={version:999};
+    });
+    await page.getByRole('button',{name:'Practice English'}).click();
+    assert.equal(await page.getByRole('button',{name:'Try practice again'}).evaluate(button=>button===document.activeElement),true);
+    await page.evaluate(()=>{delete (window as any).fixtureProfile.language;});
+    await page.getByRole('button',{name:'Try practice again'}).click();
+    await page.locator('.language-activity').waitFor();
+    await page.evaluate(async()=>{
+      const w=window as any,main=document.querySelector('main')!;
+      w.disposeFamilyPractice();main.replaceChildren();
+      w.FG.store.current=()=>({id:'early-one',grade:0});
+      document.documentElement.dataset.privateBeta='true';
+      document.documentElement.dataset.capabilities=JSON.stringify({conversation:true,generation:true,remoteSpeech:true});
+      const fetch=w.fetch;
+      w.remoteRequests=0;
+      w.fetch=()=>{w.remoteRequests++;throw Error('Unexpected remote request');};
+      try{await w.WorkspaceTest.openFamilyCreation(main,()=>main.replaceChildren());}finally{w.fetch=fetch;}
+    });
+    assert.equal(await page.getByRole('heading',{name:'Make a game with a grown-up'}).isVisible(),true);
+    assert.equal(await page.getByRole('textbox').count(),0);
+    assert.equal(await page.getByRole('button',{name:'Speak',exact:true}).count(),0);
+    assert.equal(await page.evaluate(()=>(window as any).remoteRequests),0);
+    await page.getByRole('button',{name:'Back to activities'}).click();
   } finally { await browser.close(); }
 });

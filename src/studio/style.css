@@ -240,7 +240,7 @@ body.studio-review>.notice{color:#f7f5ff}
 .studio-art-companion{position:absolute;z-index:2;right:21%;bottom:8px;font-size:31px;line-height:1;filter:drop-shadow(0 5px 7px #2c338b27);transform:rotate(15deg)}
 .studio-card-info{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:6px;padding:19px 20px 17px;min-width:0}
 .studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-name{font-size:18px;line-height:1.25;letter-spacing:-.2px;font-weight:840;color:#2f3857}
-.studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-state{font-size:13px;line-height:1.45;color:#65728a}
+.studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-state{font-size:var(--jems-child-label);line-height:1.45;color:var(--jems-color-card-detail)}
 .studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-link{font-size:13px;font-weight:800;color:#554dc4;margin-top:auto;padding-top:10px}
 .studio-review #page-studio-library .studio-saved-card{min-height:140px;padding:20px;border-radius:18px;gap:8px}
 .studio-review #page-studio-library .studio-saved-card:hover{border-color:#aaa3e6}
@@ -282,7 +282,6 @@ body.studio-review>.notice{color:#f7f5ff}
  .studio-art-companion{font-size:26px;right:14%}
  .studio-card-info{padding:13px 12px 14px;gap:6px}
  .studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-name{font-size:15px}
- .studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-state{font-size:12px}
  .studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-link{font-size:12px}
  .studio-review #page-studio-library .studio-saved-card{min-height:150px;padding:13px}
 }
@@ -326,7 +325,6 @@ body.studio-review>.notice{color:#f7f5ff}
  .studio-game-art{height:88px}
  .studio-card-info{padding:10px 12px 12px}
  .studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-name{font-size:14px}
- .studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-state{font-size:11px}
  .studio-review :is(#page-studio-library,#studioOriginalsSection) .studio-card-link{font-size:11px;padding-top:7px}
 }
 

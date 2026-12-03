@@ -280,8 +280,9 @@ async function localAudioAndCreationGate(page){
 async function run(){
  fs.mkdirSync(evidence,{recursive:true});
  const server=start(process.env.EARLY_BUILD_DIR||'test-results/early-build');
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
+ let browser;
  try{
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
   for(const [name,width,height,grade] of views){
    if(process.env.EARLY_TEST_VIEW&&process.env.EARLY_TEST_VIEW!==name)continue;
    const context=await browser.newContext({viewport:{width,height},hasTouch:name!=='desktop',reducedMotion:'reduce'});
@@ -329,8 +330,17 @@ async function run(){
     assert.ok(verified>=2);
     await page.reload();await exploreWelcome(page);
     assert.equal(await page.evaluate(()=>FG.store.current().grade),grade);
+    // Reload may restore the Parent Center destination. Follow its actual exit.
+    if(await page.locator('#parentReturnToPlay').isVisible())await page.locator('#parentReturnToPlay').click();
     await page.click('#studioNew');await page.locator('#earlyCreationHandoff[open]').waitFor();
     if(name==='phone')await capture(page,'phone-handoff');
+    await page.locator('#earlyCreationHandoff').getByRole('button',{name:'Stay here'}).click();
+    assert.equal(await page.locator('#earlyCreationHandoff[open]').count(),0);
+    assert.equal(await page.locator('#studioNew').evaluate(button=>button===document.activeElement),true);
+    await page.locator('#studioNew').click();await page.locator('#earlyCreationHandoff[open]').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#earlyCreationHandoff[open]').count(),0);
+    await page.locator('#studioNew').click();await page.locator('#earlyCreationHandoff[open]').waitFor();
     await page.locator('#earlyCreationHandoff').getByRole('button',{name:'Create a scene'}).click();
     if(await page.locator('#creationIntroduction').isVisible())await page.click('#creationIntroSkip');
     await earlyExperimentShelf(page,name,grade);
@@ -368,6 +378,6 @@ async function run(){
     console.log('PASS '+name+' saved grade '+grade+', parent authorization, scene editing, two live game checkpoints and resumed play.');
    }catch(error){console.error(name,await page.evaluate(()=>({grade:FG.store.current().grade,subject:FG.learning.subject,active:FG.learning.active,visible:document.querySelector('main > .page:not(.hidden)')?.id})));await capture(page,name+'-failure');throw error;}finally{await context.close();}
   }
- }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+ }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

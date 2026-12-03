@@ -51,6 +51,8 @@ A local merge-tree rehearsal against family beta and storage rehearsal #181 at `
 
 The [DEV preview decision](../../decisions/2026-12-01-dev-early-learning-preview.md) authorizes adult-operated synthetic review through the existing `early-preview` build mode. The persistent DEV site's dedicated image recipe now selects that mode; its normal parent selectors and store can admit Pre-K and Kindergarten together. The ordinary application/TEST/production build and private-family server flags retain their existing gates. Early selection does not enable paid or parent-guided creation.
 
+The early creation handoff includes **Stay here** for touch and Escape for keyboard dismissal. Both return to the originating control. A failed destination save can be retried while that explorer and page are current. The partial family workshop checks the early learner's admission before opening an idea field, microphone or provider connection.
+
 For local qualification of that recipe, point `EARLY_BUILD_DIR` at its generated `site` directory and `EARLY_EVIDENCE_DIR` at a separate result directory, then run `node --import tsx tests/early-journey.cjs`. This exercises the compiled DEV application, not just the grade table. The same-repository PR preview and standalone review remain separate review artifacts. A persistent DEV rollout still requires the exact-source image, protected release receipts and deployed verification; the source change alone does not establish a live early-learning link. See [Persistent private DEV](../../development/DEV-WORKBENCH.md).
 
 ## Release conditions
@@ -61,3 +63,7 @@ For local qualification of that recipe, point `EARLY_BUILD_DIR` at its generated
 4. Use authorized adults and synthetic profiles on representative physical hardware in approved DEV/TEST. Real child participation and production release require separate permission and release evidence.
 
 The unchanged study and release requirements also apply to visual assessments, privacy retention, profile migration and recovery. No release authorization is implied by this branch.
+
+## Authenticated private DEV build contract
+
+The family security browser suite also loads the ordinary production family bundle from an authenticated synthetic workshop. It checks denied unsigned entry, actual parent unlock and play entry, six selectable grades, the persisted server Pre-K setting and the other explorer's unchanged setting. The protected play page supplies early-grade admission for the one bound DEV family. This stage uses a local HTTPS listener and a synthetic IAP identity. Live DEV IAP, physical devices, provider processing, educational outcomes and cross-device acceptance require independent evidence. [Browser case](../../../tests/beta-dev-family-browser.ts) · [Persistent DEV hosting](../../../infra/nonproduction/family-beta/DEV.md)

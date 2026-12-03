@@ -35,7 +35,7 @@ export function installProblemSolvingPractice(host: Host) {
   const isCurrent = () => visible && activeOwner === owner();
   const act = (fn: () => void|Promise<void>) => {
     const capturedOwner=owner(),failed=(error:unknown)=>{if(owner()===capturedOwner)status((error as Error).message,true);};
-    try { const result=fn();if(result)void result.catch(failed); } catch(error) { failed(error); }
+    try { const result=fn();if(result)return result.catch(failed); } catch(error) { failed(error); }
   };
   const stopSpeech = () => { narrator.cancel(); shelfReading?.stop(); };
   function assertCurrent() {
@@ -275,7 +275,7 @@ export function installProblemSolvingPractice(host: Host) {
   }
   function close() { stopSpeech(); visible = false; revisionRetry = false; page.classList.add('hidden'); }
   function open(id?: string) {
-    act(async () => {
+    return act(async () => {
       if (!await host.enter()) return;
       visible = true; activeOwner = owner(); page.classList.remove('hidden');
       if (id) {

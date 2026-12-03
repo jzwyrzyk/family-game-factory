@@ -20,6 +20,7 @@
 .practice-activity{min-width:0}
 .practice-activity .learning-adventure{border:0;padding:0;margin:0 0 14px;background:transparent}
 .practice-activity :is(h2,#labSubjectNote){margin:0}
+.practice-activity .learning-subject-switch button, #creationLabProgress .muted{font-size:var(--jems-child-label)}
 .practice-activity #labSubjectNote:empty,.practice-activity .learning-subject-switch button[hidden]{display:none}
 .practice-activity #lab-next{min-height:48px;font-size:var(--jems-child-label)}
 .studio-review .practice-activity .learning-subject-switch button[aria-pressed="true"]:disabled{opacity:1}

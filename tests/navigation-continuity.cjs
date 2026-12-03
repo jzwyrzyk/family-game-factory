@@ -156,7 +156,7 @@ async function collectionJourney(browser,base,device,viewport){
   await choosePlayer(page,1);await page.click('#studioSavedIdeas');await assertCollection(page,1);
   await page.reload();await ready(page);
   assert.equal(await page.evaluate(()=>window.FG.store.current().id),'player2','active player survives reload');
-  await page.click('#studioSavedIdeas');await assertCollection(page,1);
+  await assertCollection(page,1);
   await choosePlayer(page,0);await page.click('#studioSavedIdeas');await assertCollection(page,0);
   await page.click('#studioCollectionBack');
   assert.deepEqual(errors,[],'no browser runtime errors');assert.deepEqual(posts,[],'collection navigation makes no provider POST');
@@ -224,7 +224,11 @@ async function workspaceIntegrityJourney(browser,base){
   const before=await workspace();
   await navigate(page,'studioNavHome');await page.click('#studioSavedIdeas');
   await page.locator('#savedRemixes').getByRole('button',{name:original.name,exact:true}).click();
-  await page.locator('#liveKeep').waitFor({state:'visible'});await page.click('#liveKeep');
+  await page.locator('#liveKeep').waitFor({state:'visible'});
+  await page.goBack();await page.locator('#page-creations').waitFor({state:'visible'});
+  await page.goForward();await page.locator('#page-feedback').waitFor({state:'visible'});
+  assert.equal(await page.locator('#liveProjects').inputValue(),original.id,'browser Forward selects the same owned remix');
+  await page.click('#liveKeep');
   assert.match(await page.textContent('#liveStatus'),/pinned/);
   const saved=await workspace();
   assert.deepEqual(saved.projects.map(p=>p.id),before.projects.map(p=>p.id),'legacy Keep preserves the game created by Studio after this document loaded');
@@ -277,13 +281,24 @@ async function notebookCapacityJourney(browser,base){
   await page.reload();await ready(page);
   assert.deepEqual((await notebook()).conversationChapters[0],chapter,'the exact earlier words survive reload');
 
+  // Leave the restored open project before replacing the synthetic notebook.
+  await page.locator('#page-studio').waitFor({state:'visible'});
+  await navigate(page,'studioNavHome');
+  await page.locator('#page-studio-library').waitFor({state:'visible'});
   // Fill only synthetic notebook records. The existing native games become
   // unlisted here, exercising the capacity-safe legacy recovery entrance too.
-  await page.evaluate(key=>{
+  const capacitySeed=await page.evaluate(key=>{
    const n=JSON.parse(localStorage.getItem(key)),template=n.sessions[0],owner=template.owner;
    n.sessions=Array.from({length:80},(_,i)=>({...template,id:'full-session-'+i,name:'Saved idea '+i,game:'new',projectId:null,remoteId:null,rewardProjectId:'full-session-'+i,messages:[],draft:'',candidate:null,undone:null,job:null,experiments:[],keptExperiments:[],verifiedRemoteExperiments:[],selectedTest:null,pendingExperiment:null,playOnly:false,archived:true,previousConversationId:undefined}));
-   n.active={[owner]:n.sessions[0].id};delete n.conversationChapters;n.rewardOutbox=[];localStorage.setItem(key,JSON.stringify(n));
+   n.active={[owner]:n.sessions[0].id};delete n.conversationChapters;n.rewardOutbox=[];return JSON.stringify(n);
   },NOTEBOOK);
+  // Seed the next document before boot, without replacing an active writer's
+  // notebook while its leave guard is checking the previous session.
+  await page.addInitScript(({key,seed,origin})=>{
+   if(window!==window.top||location.origin!==origin)return;
+   if(sessionStorage.getItem('navigation-capacity-seeded'))return;
+   localStorage.setItem(key,seed);sessionStorage.setItem('navigation-capacity-seeded','true');
+  },{key:NOTEBOOK,seed:capacitySeed,origin:new URL(base).origin});
   await page.reload();await ready(page);await exploreWelcome(page);
   await page.locator('#studioNotebookCapacity').waitFor({state:'visible'});
   const before=await page.evaluate(({book,games})=>[localStorage.getItem(book),localStorage.getItem(games)],{book:NOTEBOOK,games:WORKSPACE});

@@ -111,7 +111,70 @@ TEST/PROD holds and paid-admission controls retain their current authorities.
 Do not remove a disabled flag, loosen exact-original validation or expand a
 young child's permissions just to make the audit appear complete.
 
-## Current source gaps requiring closure
+## Persistent DEV drawing observation
+
+The [workshop probe](../../tests/environments/persistent-dev-art.cjs) exercises
+the deployed household application with a short-lived IAP credential. The
+private machine workflow uses its separately authorized static-only service
+account. An explicitly listed adult can run the human-operated observation.
+It starts a fresh synthetic Chromium context, dismisses the menu with Escape
+and checks focus return. It makes a drawing, reloads before Keep, resumes its
+editable draft and checks the exact stored bytes, owner and drawing identity.
+It then exercises explicit Keep, exits to My Games, reloads and reopens the
+same original. The drawing interaction uses only browser storage. Machine-mode boundary checks call the session-status endpoint separately.
+The probe retains only step names, times, source and entry fingerprints.
+
+Use the established `JEMS_UAT_BASE_URL`, `JEMS_UAT_ALLOWED_ORIGIN`,
+`JEMS_UAT_SOURCE_SHA` and short-lived `JEMS_UAT_IAP_TOKEN` bindings from the
+authorized private observer. Select the exact native persistent DEV application
+origin and independently observed deployed source. Run the command with a new
+private receipt path. It exits nonzero on a failed observation.
+
+```sh
+node tests/environments/persistent-dev-art.cjs "$PRIVATE_RECEIPT_DIRECTORY/workshop.json"
+```
+
+Before and after the interaction, authenticated reads validate the DEV
+safety markers, clean build metadata, connected configuration and bytes of the
+served shell and its JavaScript and CSS entries. Anonymous metadata reads must
+be denied. The identity covers those specific files. Full frontend inventory,
+worker and service configuration, paid calls, other revisions, real devices
+and the remaining catalogue observations require their respective evidence.
+The ordinary UI review job runs the same interactions against its built local
+candidate without IAP or provider access.
+
+The [protected receipt reader](../../scripts/environments/dev_workshop_evidence.py)
+accepts a run ID from an untrusted submitter. The private controller supplies
+its independently installed repository ID, complete producer commit, workflow,
+job and probe step, a fresh application SHA and serving fingerprint, its
+authenticated Actions transport and its own clock. It checks the successful
+first attempt on the exact producer, the hosted job and executed step, the
+observation interval, the unique unexpired artifact and its downloaded ZIP
+bytes. The artifact name is `dev-workshop-RUN_ID-1` and its sole member is
+`workshop.json`. The reader verifies every required step and rechecks run and
+artifact metadata. A verified return covers five workshop checks. It retains
+`functionalAcceptanceVerified:false` and `authorizesMutation:false`.
+
+The machine-operated path uses a separate optional static-workshop principal.
+An independently approved private controller can mint a short-lived IAP ID
+token for the named DEV service account. In machine mode the same probe also
+checks the serving marker and requires the app to return its adult-access
+denial for the authorized machine's session-status GET both before and after
+the workshop. The machine credential never enters Chromium's process
+environment. Human trusted-device sessions, parenting, provider calls and
+paid acceptance retain the ordinary adult and consent controls.
+
+The optional private manifest field `iap.workshopReader` contains the
+observed machine subject and its exact dedicated service-account email. Only
+the DEV app config receives it. Runtime IAM readback checks the additional
+IAP member only on the app. An ordinary image-only transition rejects a
+reader-identity change. Installing the private controller, configuring the
+identity and obtaining a live receipt have separate operational evidence. The reader must run from independently pinned
+source with an approved dependency closure. The public source audit never
+imports a candidate runner into a privileged job or accepts a local receipt as
+proof of live operation.
+
+## Findings on the preceding main release
 
 At audited main `4db5dbe5347089fab716d08341765c7e79b2ba12`:
 
@@ -129,8 +192,7 @@ At audited main `4db5dbe5347089fab716d08341765c7e79b2ba12`:
   representative capacity and installed repeatable release automation retain
   their actual operating evidence gates.
 
-The accompanying source corrections address a narrower pair of reproducible
+The original #290 source corrections addressed a narrower pair of reproducible
 defects: parent help retries a failed save-first exit when the adult explicitly
 tries again, and the early-grade experiment shelf explains availability and
-offers guarded Make a scene. Their regression evidence does not close the
-larger live requirements above.
+offers guarded Make a scene. Their regression evidence retains its original scope. The current application, worker and controller candidates are tracked together in [delivery state](../../DELIVERY-STATE.md).

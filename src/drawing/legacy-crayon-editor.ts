@@ -44,9 +44,9 @@ export async function editLegacyCrayons(owner:string, source:Drawing, onSaved:(d
  const title=dialog.querySelector<HTMLInputElement>('[data-title]')!;title.value=resumed?.draft.name ?? source.name;
  const token=resumed?.draft.id ?? crypto.randomUUID();
  const cursor={x:450,y:280};
- const alive=()=>!disposed&&checkOwner()&&pageCurrent&&isCurrent();
+ const alive=()=>!disposed&&dialog.open&&checkOwner()&&pageCurrent&&isCurrent();
  const canEdit=()=>{if(!alive()||saving||committed)return false;if(!rewardSourceWritable()){status.textContent='Saving is paused. Return to the active Jems tab to continue.';return false;}return true;};
- const localCurrent=()=>!disposed && checkOwner();
+ const localCurrent=()=>!disposed && dialog.open && checkOwner();
  const protection=document.createElement('div');protection.className='dp-protection';
  protection.innerHTML=`<span data-draft-state role="status" aria-live="off"></span><button type="button" data-draft-retry hidden>${iconMarkup('retry')} Retry saving</button><button type="button" data-draft-download hidden>${iconMarkup('download')} Download drawing</button><button type="button" data-draft-leave hidden>Leave page</button>`;
  status.after(protection);
@@ -64,9 +64,15 @@ export async function editLegacyCrayons(owner:string, source:Drawing, onSaved:(d
    draftState.textContent=state.kind==='saving'?'Saving on this device…':state.kind==='saved'?'Saved on this device':failed?'Latest changes are not saved. '+state.message:'';
   },
  });
- retry.onclick=()=>{if(alive()&&!saving){retry.disabled=true;void autosave.flush().finally(()=>{retry.disabled=false;});}};
- download.onclick=()=>{if(alive())try{downloadSketch(captureCrayonPng(checkpointCanvas,snapshot()),title.value);}catch(error){status.textContent=(error as Error).message;}};
- leave.onclick=()=>{if(alive()&&!saving&&confirm('Leave without the latest changes? Download this drawing first to keep those changes. Any earlier saved copy will stay on this device.'))dialog.close();};
+ const ownsOpenDraft=()=>!disposed && dialog.open && checkOwner();
+ function showPendingExit(){
+  if(!ownsOpenDraft())return;
+  protection.hidden=download.hidden=leave.hidden=false;
+  draftState.textContent='Still saving. You can download your drawing or leave.';
+ }
+ retry.onclick=()=>{if(ownsOpenDraft()&&!saving){retry.disabled=true;void autosave.flush().finally(()=>{retry.disabled=false;});}};
+ download.onclick=()=>{if(ownsOpenDraft())try{downloadSketch(captureCrayonPng(checkpointCanvas,snapshot()),title.value);}catch(error){status.textContent=(error as Error).message;}};
+ leave.onclick=()=>{if(ownsOpenDraft()&&confirm('Leave without the latest changes? Download this drawing first to keep those changes. Any earlier saved copy will stay on this device.'))dialog.close();};
  const cw=paperWidth,ch=paperHeight;canvas.width=cw;canvas.height=ch;
  const draw=(showCursor=true)=>{
   renderStrokes(ctx,active?[...strokes,active]:strokes,transparent);
@@ -143,7 +149,13 @@ export async function editLegacyCrayons(owner:string, source:Drawing, onSaved:(d
    if(!alive())return;dirty=false;status.textContent='Saved in Art Studio!';await onSaved(saved);if(dialog.open)dialog.close();
   }catch(e){if(alive())status.textContent=committed?'Your drawing is saved. Close this page and reopen My Art to see it.':(e as Error).message;}finally{saving=false;if(alive())draw();}
  };
- const requestClose=async()=>{if(saving){status.textContent='Finishing your save…';return;}finishGesture();saving=true;draw();try{if(await autosave.flush()&&alive())dialog.close();}finally{saving=false;if(alive())draw();}};
+ const requestClose=async()=>{
+  if(saving){showPendingExit();return;}
+  finishGesture();saving=true;draw();
+  const timer=setTimeout(showPendingExit,4000);
+  try{if(await autosave.flush()&&ownsOpenDraft())dialog.close();}
+  finally{clearTimeout(timer);saving=false;if(alive())draw();}
+ };
  dialog.querySelector<HTMLButtonElement>('[data-exit]')!.onclick=()=>{void requestClose();};
  dialog.addEventListener('cancel',event=>{event.preventDefault();void requestClose();});
  const beforeProfile=(event:Event)=>{

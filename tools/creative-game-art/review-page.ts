@@ -1,20 +1,23 @@
 // Browser entry for the offline synthetic review page. Never import in Jems.
 import {drawingHash, drawingPage, saveDrawing} from '../../src/assets/private-drawings';
 import {artChoice} from '../../src/creation/private-art';
-import {openDrawingPlaytest} from './playtest';
+import {openDrawingPlaytest, type PlaytestBinding} from './playtest';
 import type {ReviewCapsule} from './capsule';
 
-export async function startReview(capsule: ReviewCapsule) {
+const owner = 'offline-fixture-rock';
+
+async function prepareDrawing(capsule: ReviewCapsule): Promise<PlaytestBinding> {
   // A copied review file may share an origin with another local tool. Route
   // every IndexedDB operation into this tool's synthetic-only namespace.
   const prefix = 'jems-offline-game-art-review-v1:';
-  const open = indexedDB.open.bind(indexedDB), remove = indexedDB.deleteDatabase.bind(indexedDB);
-  const inventory = indexedDB.databases?.bind(indexedDB);
+  // Use the native methods so an explicit retry never adds the prefix twice.
+  const open = IDBFactory.prototype.open.bind(indexedDB);
+  const remove = IDBFactory.prototype.deleteDatabase.bind(indexedDB);
+  const inventory = IDBFactory.prototype.databases?.bind(indexedDB);
   indexedDB.open = (name, version) => open(prefix + name, version);
   indexedDB.deleteDatabase = name => remove(prefix + name);
   if (inventory) indexedDB.databases = async () => (await inventory())
     .filter(db => db.name?.startsWith(prefix)).map(db => ({...db, name: db.name!.slice(prefix.length)}));
-  const owner = 'offline-fixture-rock';
   const canvas = document.createElement('canvas');
   canvas.width = 160;
   canvas.height = 120;
@@ -44,7 +47,11 @@ export async function startReview(capsule: ReviewCapsule) {
   const shelf = await drawingPage(owner, {limit: 100});
   const drawing = shelf.items.find(item => item.sha256 === expected) ?? await saveDrawing(owner, 'Synthetic rock fixture', blob);
   const choice = await artChoice(owner, {drawingId: drawing.id});
-  const binding = {revision: capsule.revision, assetPin: choice.assetId, slotId: capsule.slot.assetId};
+  return {revision: capsule.revision, assetPin: choice.assetId, slotId: capsule.slot.assetId};
+}
+
+export function startReview(capsule: ReviewCapsule) {
+  let drawing: Promise<PlaytestBinding> | undefined;
   let view: AbortController | undefined;
   const start = document.querySelector<HTMLButtonElement>('#try')!;
   const close = document.querySelector<HTMLButtonElement>('#close')!;
@@ -63,15 +70,22 @@ export async function startReview(capsule: ReviewCapsule) {
     view = attempt;
     start.disabled = true;
     close.disabled = false;
+    close.focus();
+    status.textContent = 'Opening the local playtest…';
     try {
+      drawing ??= prepareDrawing(capsule).catch(error => { drawing = undefined; throw error; });
+      const binding = await drawing;
+      if (view !== attempt) return;
       await openDrawingPlaytest(container, capsule, binding, () => owner, attempt.signal);
+      if (view === attempt) status.textContent = '';
     } catch (error) {
       if (view !== attempt) return;
       stop();
-      status.textContent = (error as Error).message;
+      status.textContent = (error instanceof Error ? error.message + ' ' : '') + 'Try the rock again when ready.';
+      start.focus();
     }
   };
-  close.onclick = stop;
+  close.onclick = () => { stop(); start.focus(); };
   window.addEventListener('pagehide', stop, {once: true});
   start.disabled = false;
 }

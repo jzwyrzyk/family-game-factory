@@ -13,7 +13,8 @@ export function needsCurrentQuality(base:PlayableGame|null|undefined):boolean {
 export function applyCurrentQualityPolicy(job:Job,base:PlayableGame|null|undefined):void {
  if(job.adapter==='metered-api'&&needsCurrentQuality(base))job.qualityRequired='game-quality-v1';
 }
-export function requireProductionCandidate(job:Pick<Job,'qualityRequired'|'prompt'|'baseRevisionId'|'premiumPolicy'>,game:PlayableGame):void {
+export function requireProductionCandidate(job:Pick<Job,'qualityRequired'|'prompt'|'baseRevisionId'|'premiumPolicy'|'artRoles'>,game:PlayableGame):void {
+ if(JSON.stringify(job.artRoles)!==JSON.stringify(isGeneratedGame(game)?game.artRoles:undefined))throw Error('ART_SLOT_BINDING_MISMATCH');
  if(!job.qualityRequired){
   if(isGeneratedGame(game)&&game.productionPlan?.version==='game-production-plan-v2')throw Error('PRODUCTION_PLAN_BINDING_MISMATCH');
   return;
