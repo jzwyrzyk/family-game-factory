@@ -814,10 +814,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:30:11.183Z",
-      "sourceDigest": "81910072b67ec82fb06b74053a21ab80358b2564792122bb777453dd29cba7ce",
+      "reviewedAt": "2026-12-03T11:39:20.982Z",
+      "sourceDigest": "526e81cf798a3cc8be9837ece8df6c7e9ebd4a465fb903c0f6274bf33a584ebf",
       "reviewOutcome": "updated",
-      "reviewReason": "The private host binds the external machine callback to a protected worker and dedicated settings containing no usable browser or guardian credentials.",
+      "reviewReason": "The private Coach build includes only the shared game-lineage module with its spending policy. The isolated build and source archive tests verify the actual build inputs.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -888,10 +888,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:28:51.343Z",
-      "sourceDigest": "c17f93617c5e89ae13860370530e7b1e90746a691be2c13b694cf2570bbbefa5",
+      "reviewedAt": "2026-12-03T11:39:21.286Z",
+      "sourceDigest": "933f81801ef3fc2f75993f6ef792a716e21d93c0fd6d0ec99e79cc21a39edd31",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV workbench records family job callbacks, independently pinned sandbox source and worker identity, ancestry spending and authenticated owner scope.",
+      "reviewReason": "The same lineage function follows saved projects, original revisions, forks and retries for new family and existing premium accounting without importing the generation executor into the Coach build.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -928,10 +928,10 @@
         "docs/issue-28/*.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.164Z",
-      "sourceDigest": "d745b94066fcb9a62bcdadd383016e9e09f61fbbf70649c88c7a0130bb92de5a",
+      "reviewedAt": "2026-12-03T11:39:21.508Z",
+      "sourceDigest": "764ff375ba09abd0a5afde6fc9592f3a5ec398ee4b6d38b2c72e409cd8e2a498",
       "reviewOutcome": "updated",
-      "reviewReason": "The speech contracts describe exact draft preservation, the separate device reader and voice fallback, and the funded authority needed for remote operations.",
+      "reviewReason": "The isolated private Coach packaging retains the shared spending policy and the published build recipe includes the pure lineage dependency.",
       "reviewHistory": [
         {
           "sourceCommit": "212209dbc11be8d1a3dd0ac7de678497ed7bea80",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T11:32:55.463Z",
-      "sourceDigest": "344e5d955a740aecb5d955905c0eef964345a7e406a6fb1e8b2c5d7e49a62caf",
+      "reviewedAt": "2026-12-03T11:39:21.610Z",
+      "sourceDigest": "f215d81d66af1c20d06f07596b24b3b69fa10b32f84f4d1f4dd5c5010eef067f",
       "reviewOutcome": "updated",
-      "reviewReason": "The application records the owner-approved scope, separate worker and provider installation gates, first-attempt application CI and independent protected integration requirements.",
+      "reviewReason": "Recorded the first hosted image-packaging failure and validated the corrected source archive, narrow Docker inputs and funding regressions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

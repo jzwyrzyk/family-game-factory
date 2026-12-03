@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import type {VerifiedSession} from './contracts/api';
 import type {Job,PipelineState,Repository} from './pipeline/types';
 import {currentDevAccess,requireDevPolicy,type DevAccessPolicy} from './dev-access';
-import {committedGameUnits,DEV_GAME_LINEAGE_MICRO_USD} from './pipeline/premium-policy';
+import {committedGameUnits,DEV_GAME_LINEAGE_MICRO_USD} from './pipeline/game-lineage';
 export interface DevTestGrant {
  id:string;familyId:string;deviceId:string;subjectHash:string;policyId:string;
  createdAt:number;expiresAt:number;revokedAt?:number;

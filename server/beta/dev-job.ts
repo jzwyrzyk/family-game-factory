@@ -1,7 +1,7 @@
 import {isGameId} from '../../src/runtime/manifests';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {verifiedParentScope} from '../privacy/parent-consent';
-import {committedGameUnits,DEV_GAME_LINEAGE_MICRO_USD} from '../pipeline/premium-policy';
+import {committedGameUnits,DEV_GAME_LINEAGE_MICRO_USD} from '../pipeline/game-lineage';
 import type {Job,PipelineState} from '../pipeline/types';
 import {liveJobGuidance} from './guidance';
 import {betaNotice,participationNotice,playIdle,type BetaConfig,type Family} from './model';
