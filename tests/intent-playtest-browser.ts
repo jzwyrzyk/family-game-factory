@@ -69,10 +69,13 @@ const car=contract(carIdea,[
  {id:'drive',quote:'Drive a car'},{id:'suspension',quote:'working suspension'}
 ],[
  {id:'real-wheel-drive',covers:['drive','suspension'],deterministicReplay:true,
-  actions:[{kind:'hold',button:'right',frames:80}],
+  // Observe movement before the goal, then require the actual finish. A single
+  // long hold can legitimately win before the intermediate playing checkpoint.
+  actions:[{kind:'hold',button:'right',frames:30},{kind:'hold',button:'right',frames:180}],
   checkpoints:[
    {after:0,outcome:'playing',observations:[joint('bodies','gte',4),joint('joints','gte',2),visual('car')]},
-   {after:1,outcome:'playing',observations:[joint('joints','gte',2),{kind:'changed',key:'car',axis:'x',minDelta:5}]}
+   {after:1,outcome:'playing',observations:[joint('joints','gte',2),pos('car','x','gt',185)]},
+   {after:2,outcome:'won',observations:[joint('joints','gte',2),pos('car','x','gt',480)]}
   ]}
 ]);
 const allowed=[

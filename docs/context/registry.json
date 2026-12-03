@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:43:46.130Z",
-      "sourceDigest": "38ade3ac64dbd6af3a9cc213055bf82eb88d11b6fa178b9c5ba4c3fbbcdb5ba4",
+      "reviewedAt": "2026-12-03T22:47:00.140Z",
+      "sourceDigest": "99500c2aa44fef9365e465e4d28f052862e263b3cf471d1e778affe0c882496d",
       "reviewOutcome": "updated",
-      "reviewReason": "Regression checks bind the exact current document to a native history entry, reload it immediately and verify the selected immutable game. Both family profiles must return a confirmed server lock and device denial before notice renewal.",
+      "reviewReason": "Document the physical-car desktop and touch checkpoints for observable forward movement with suspension and reaching the star. Keep independent negative mechanism fixtures and worker validation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
