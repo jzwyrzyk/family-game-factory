@@ -7,8 +7,8 @@ import test_dev_design_qualification as design
 
 f, g, file, ident = design.f, design.g, design.file, design.ident
 PR, CONTROL_PR = 997, 998
-APP_PARENT, HEAD, CALLER_PARENT, CALLER, QUALIFIER, CONTROL_SYNC, INSTALLED, SYNC, MERGED, LATER = [
-    ident('approved-' + name) for name in ('app-parent', 'app', 'caller-parent', 'caller', 'qualifier',
+APP_PARENT, HEAD, CALLER_PARENT, CALLER, QUALIFIER, RUNTIME_FIX, CONTROL_SYNC, INSTALLED, SYNC, MERGED, LATER = [
+    ident('approved-' + name) for name in ('app-parent', 'app', 'caller-parent', 'caller', 'qualifier', 'runtime-fix',
                                            'control-sync', 'installed', 'sync', 'merged', 'later')]
 APP = 'server/beta/worker.ts'
 CALLER_PATH = '.github/workflows/jems-dev-runtime-update.yml'
@@ -20,11 +20,16 @@ class ApprovedQualification(unittest.TestCase):
         prior.setUp()
         self.addCleanup(prior.doCleanups)
         self.api = api = prior.api
+        # These existing operational files predate every release in this fixture.
+        for tree in api.trees.values():
+            for path in f.APPROVED_RUNTIME_PATHS - f.APPROVED_QUALIFIER_PATHS:
+                tree.setdefault(path, file(ident('original ' + path)))
         api.parents.update({APP_PARENT: [design.HEAD], HEAD: [APP_PARENT], CALLER_PARENT: [design.CONTROL],
-                            CALLER: [CALLER_PARENT], QUALIFIER: [CALLER], CONTROL_SYNC: [QUALIFIER, design.MERGED],
+                            CALLER: [CALLER_PARENT], QUALIFIER: [CALLER], RUNTIME_FIX: [QUALIFIER],
+                            CONTROL_SYNC: [RUNTIME_FIX, design.MERGED],
                             INSTALLED: [design.MERGED, CONTROL_SYNC], SYNC: [HEAD, INSTALLED],
                             MERGED: [INSTALLED, SYNC], LATER: [MERGED]})
-        for sha in (APP_PARENT, HEAD, CALLER_PARENT, CALLER, QUALIFIER, CONTROL_SYNC, INSTALLED, SYNC, MERGED, LATER):
+        for sha in (APP_PARENT, HEAD, CALLER_PARENT, CALLER, QUALIFIER, RUNTIME_FIX, CONTROL_SYNC, INSTALLED, SYNC, MERGED, LATER):
             api.tree_ids[sha] = ident('tree-' + sha)
         api.tree_ids[INSTALLED] = api.tree_ids[CONTROL_SYNC]
         api.tree_ids[MERGED] = api.tree_ids[SYNC]
@@ -38,11 +43,16 @@ class ApprovedQualification(unittest.TestCase):
         qualifier = {**caller, **{path: file(ident('reviewed ' + path)) for path in f.APPROVED_QUALIFIER_PATHS}}
         caller_registry['areas'][-1]['reviewReason'] = 'Reviewed exact qualification'
         qualifier[f.REGISTRY] = file(api.blob(caller_registry))
+        reviewed = {**qualifier, **{path: file(ident('runtime fix ' + path)) for path in f.APPROVED_RUNTIME_FIX_PATHS}}
+        caller_registry['areas'][-1]['reviewReason'] = 'Reviewed exact runtime predecessor'
+        reviewed[f.REGISTRY] = file(api.blob(caller_registry))
+        runtime_delta = g._file_delta(qualifier, reviewed)
+        runtime_digest = f.blob_digest({p: runtime_delta[p] for p in f.APPROVED_RUNTIME_BLOB_PATHS})
         protected = api.tree(design.MERGED)
-        installed = {**protected, **{p: qualifier[p] for p in g._file_delta(original, qualifier) if p != f.REGISTRY}}
+        installed = {**protected, **{p: reviewed[p] for p in g._file_delta(original, reviewed) if p != f.REGISTRY}}
         integrated = {**installed, APP: app[APP], f.REGISTRY: app[f.REGISTRY]}
         del integrated['scripts/child-tool']
-        for sha, tree in ((HEAD, app), (CALLER, caller), (QUALIFIER, qualifier), (INSTALLED, installed),
+        for sha, tree in ((HEAD, app), (CALLER, caller), (QUALIFIER, qualifier), (RUNTIME_FIX, reviewed), (INSTALLED, installed),
                           (MERGED, integrated), (LATER, {**integrated, 'docs/operations/current.md': file(ident('later'))})):
             api.trees[api.tree_ids[sha]] = tree
         api.prs[CONTROL_PR] = api.pr(CONTROL_PR, f.APPROVED_CONTROL_BRANCH, design.MERGED, CONTROL_SYNC, INSTALLED)
@@ -50,9 +60,12 @@ class ApprovedQualification(unittest.TestCase):
         api.main = MERGED
         self.enterContext(patch.multiple(f, APPROVED_PR=PR, APPROVED_CONTROL_PR=CONTROL_PR, APPROVED_HEAD=HEAD,
                                          APPROVED_TREE=api.tree_ids[HEAD], APPROVED_HEAD_PARENT=APP_PARENT,
+                                         APPROVED_PREDECESSOR=design.MERGED, APPROVED_PREDECESSOR_TREE=api.tree_ids[design.MERGED],
                                          APPROVED_CONTROL_BASE=design.CONTROL, APPROVED_CONTROL_BASE_TREE=api.tree_ids[design.CONTROL],
                                          APPROVED_CALLER=CALLER, APPROVED_CALLER_TREE=api.tree_ids[CALLER],
-                                         APPROVED_CALLER_PARENT=CALLER_PARENT,
+                                         APPROVED_CALLER_PARENT=CALLER_PARENT, APPROVED_QUALIFIER=QUALIFIER,
+                                         APPROVED_QUALIFIER_TREE=api.tree_ids[QUALIFIER],
+                                         APPROVED_RUNTIME_DELTA=runtime_digest,
                                          APPROVED_CALLER_DELTA=f.blob_digest(g._file_delta(original, caller)),
                                          APPROVED_DELTA=f.blob_digest(g._file_delta(api.tree(design.HEAD), app))))
 
@@ -65,7 +78,7 @@ class ApprovedQualification(unittest.TestCase):
                 'state': 'closed', 'merged': True, 'draft': False, 'merge': g.DEV_ONLY_MERGED_SOURCE}), \
                 patch.object(design.images.protected, 'current_main'):
             self.assertEqual(design.images.verify_update_candidate({'source': LATER, 'candidate': MERGED}, self.api), 'release')
-        for sha in (HEAD, CALLER, QUALIFIER, CONTROL_SYNC, INSTALLED, SYNC, LATER):
+        for sha in (HEAD, CALLER, QUALIFIER, RUNTIME_FIX, CONTROL_SYNC, INSTALLED, SYNC, LATER):
             with self.subTest(sha=sha), self.assertRaises(g.GitHubError):
                 f.release_verify_merge(g, self.api, f.approved_release(), sha)
 
@@ -84,11 +97,36 @@ class ApprovedQualification(unittest.TestCase):
             self.assertNotIsInstance(caught.exception, g.StaticTestHeld)
 
     def test_malformed_graph_or_substituted_checkpoint_rejected(self):
-        for sha in (HEAD, CALLER_PARENT, CALLER, QUALIFIER, CONTROL_SYNC, INSTALLED, SYNC, MERGED, design.SYNC, design.MERGED):
+        for sha in (HEAD, CALLER_PARENT, CALLER, QUALIFIER, RUNTIME_FIX, CONTROL_SYNC, INSTALLED, SYNC, MERGED, design.SYNC, design.MERGED):
             with self.subTest(sha=sha), patch.dict(self.api.parents, {sha: [ident('incorrect')]}), self.assertRaises(g.GitHubError):
                 self.verify()
-        for field in ('APPROVED_TREE', 'APPROVED_DELTA', 'APPROVED_CONTROL_BASE_TREE', 'APPROVED_CALLER_TREE', 'APPROVED_CALLER_DELTA'):
+        for field in ('APPROVED_PREDECESSOR', 'APPROVED_PREDECESSOR_TREE', 'APPROVED_TREE', 'APPROVED_DELTA', 'APPROVED_CONTROL_BASE_TREE', 'APPROVED_CALLER_TREE',
+                      'APPROVED_CALLER_DELTA', 'APPROVED_QUALIFIER_TREE', 'APPROVED_RUNTIME_DELTA'):
             with self.subTest(field=field), patch.object(f, field, ident('wrong')), self.assertRaises(g.GitHubError):
+                self.verify()
+
+    def test_control_sync_requires_one_direct_fix_on_the_published_qualifier(self):
+        for sha, parents in ((CONTROL_SYNC, [QUALIFIER, design.MERGED]), (CONTROL_SYNC, [design.MERGED, RUNTIME_FIX]),
+                             (RUNTIME_FIX, [CALLER]), (RUNTIME_FIX, [QUALIFIER, design.MERGED])):
+            with self.subTest(sha=sha, parents=parents), patch.dict(self.api.parents, {sha: parents}), self.assertRaises(g.GitHubError):
+                self.verify()
+        with patch.dict(self.api.prs[design.PR], state='open', merged=False), self.assertRaises(g.GitHubError):
+            self.verify()
+
+    def test_runtime_fix_requires_the_exact_reviewed_files_and_runtime_blobs(self):
+        tree = self.api.tree(RUNTIME_FIX)
+        for path in f.APPROVED_RUNTIME_FIX_PATHS:
+            with self.subTest(unchanged=path), patch.dict(tree, {path: self.api.tree(QUALIFIER)[path]}), \
+                    self.assertRaisesRegex(g.GitHubError, 'RUNTIME_FIX_FILES_CHANGED'):
+                self.verify()
+        for path in f.APPROVED_RUNTIME_BLOB_PATHS:
+            with self.subTest(substitution=path), patch.dict(tree, {path: file(ident('other runtime bytes'))}), \
+                    self.assertRaisesRegex(g.GitHubError, 'RUNTIME_FIX_BLOBS_CHANGED'):
+                self.verify()
+        for path, row in ((f.MODULE, ('100755', 'blob', ident('wrong mode'))),
+                          ('scripts/ops/dev_provider_controller.py', file(ident('unreviewed control')))):
+            with self.subTest(path=path), patch.dict(tree, {path: row}), \
+                    self.assertRaisesRegex(g.GitHubError, 'RUNTIME_FIX_FILES_CHANGED'):
                 self.verify()
 
     def test_sync_and_protected_merge_must_have_the_same_tree_id(self):
@@ -122,7 +160,7 @@ class ApprovedQualification(unittest.TestCase):
                                (MERGED, 'scripts/child-tool', file(ident('restored deletion')))):
             with self.subTest(sha=sha, path=path), patch.dict(self.api.tree(sha), {path: row}), self.assertRaises(g.GitHubError):
                 self.verify()
-        for sha in (QUALIFIER, INSTALLED, MERGED):
+        for sha in (QUALIFIER, RUNTIME_FIX, INSTALLED, MERGED):
             with self.subTest(sha=sha), patch.dict(self.api.tree(sha), {f.REGISTRY: file(self.api.blob({'version': 0}))}), \
                     self.assertRaises(g.GitHubError):
                 self.verify()
@@ -133,7 +171,7 @@ class ApprovedQualification(unittest.TestCase):
                 changed = f.blob_digest(g._file_delta(self.api.tree(design.HEAD), self.api.tree(HEAD)))
                 with self.subTest(path=path), patch.object(f, 'APPROVED_DELTA', changed), self.assertRaisesRegex(g.GitHubError, 'AUTHORITY_OVERLAP'):
                     self.verify()
-        for path in (APP, design.OWNED_EVIDENCE, CALLER_PATH, f.MODULE, 'scripts/ops/dev_runtime_images.py'):
+        for path in {APP, design.OWNED_EVIDENCE, CALLER_PATH, f.MODULE} | f.APPROVED_RUNTIME_PATHS:
             with self.subTest(path=path), patch.dict(self.api.tree(LATER), {path: file(ident('other app'))}):
                 self.assertFalse(f.operator_matches(g, self.api, MERGED, LATER))
                 self.api.main = LATER
@@ -152,7 +190,9 @@ class ApprovedImageEvidence(unittest.TestCase):
 
     def test_same_first_main_push_connected_art_webkit_and_device_inputs_required(self):
         proof = self.verify()
-        self.assertEqual(proof['mobileFeedbackRelease'], proof['sourceHeadSha'])
+        self.assertEqual(proof['approvedApplicationRelease'], proof['sourceHeadSha'])
+        self.assertNotIn('designIntentRelease', proof)
+        self.assertNotIn('mobileFeedbackRelease', proof)
         self.assertEqual(proof['testedSha'], proof['sourceHeadSha'])
         self.assertEqual(proof['runAttempt'], 1)
         self.assertEqual(proof['designTwoDeviceWebKit']['selectedInputs'], design.images.DESIGN_STORAGE_INPUTS)

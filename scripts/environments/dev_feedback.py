@@ -309,16 +309,29 @@ APPROVED_TREE = "f30cbd7d2fd24cd6a64b1269ae2d33ea9ccb6a58"
 APPROVED_DELTA = "8139d75857f8f85453bc63ceac5a1a9d98421e6ac33a274d912e35f500df120c"
 APPROVED_CONTROL_PR = 295
 APPROVED_CONTROL_BRANCH = "prepare/dev-approved-runtime-controller"
+APPROVED_PREDECESSOR = "8195a141317c8eb99b38aea1d8fcbc2145c93c50"
+APPROVED_PREDECESSOR_TREE = "9f54dc81d61393bd99609ff8932eeb319ec21218"
 APPROVED_CONTROL_BASE = "6594fc18b2863440063236dbe9023a784438bcd3"
 APPROVED_CONTROL_BASE_TREE = "521de2e91f0d0f519cdbc3d9480a33fe9a003dfb"
 APPROVED_CALLER_PARENT = "441fa632afac60a5b3f308dff19cd19490179c73"
 APPROVED_CALLER = "8de130c181cabbfd132be0b7d0adfc2dfefa87f1"
 APPROVED_CALLER_TREE = "79bcd90b4e075e33c075eef5e0179f810cf6d802"
 APPROVED_CALLER_DELTA = "0491bd45e42a638f58a94bc52be541ebb489ebd30146b0e9bfef52b13547aadf"
+APPROVED_QUALIFIER = "3d4de9616eedd1574dc7c57995eec32da6f96e2d"
+APPROVED_QUALIFIER_TREE = "c005912ab7aea5286d3b7927b5ccf6426c8a8563"
 APPROVED_QUALIFIER_PATHS = frozenset({
     MODULE, REGISTRY, "scripts/ops/dev_runtime_images.py", "scripts/ops/test_dev_approved_qualification.py",
     "docs/operations/DEV-RUNTIME-UPDATES.md",
 })
+
+APPROVED_RUNTIME_PATHS = frozenset({
+    "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_runtime_update.py",
+    "scripts/ops/dev_drawing_stage.py", "scripts/ops/test_dev_feedback_stage.py",
+})
+APPROVED_RUNTIME_FIX_PATHS = APPROVED_QUALIFIER_PATHS | APPROVED_RUNTIME_PATHS
+# The protected PR reviews its own verifier. Registry policy is checked independently.
+APPROVED_RUNTIME_BLOB_PATHS = APPROVED_RUNTIME_FIX_PATHS - {MODULE, REGISTRY}
+APPROVED_RUNTIME_DELTA = "5babd06f8bfa2a29e5ede6387313b2821f6d35e62cc4e09da18d5ce4e26b664d"
 
 
 def blob_digest(delta):
@@ -364,7 +377,7 @@ def approved_checkpoint(g, api):
     before, application = (g._files(api, sha) for sha in (DESIGN_HEAD, APPROVED_HEAD))
     delta = g._file_delta(before, application)
     require(g, blob_digest(delta) == APPROVED_DELTA, "APPROVED_APPLICATION_BLOBS_CHANGED")
-    authority = APPROVED_QUALIFIER_PATHS - {REGISTRY} | {"scripts/deployment/reviewed-dev-runtime-policy.json"}
+    authority = APPROVED_RUNTIME_FIX_PATHS - {REGISTRY} | {"scripts/deployment/reviewed-dev-runtime-policy.json"}
     require(g, not any(path in authority or path.startswith(("scripts/ops/", "ops/", ".github/workflows/",
                                                              "scripts/environments/")) for path in delta),
             "APPROVED_AUTHORITY_OVERLAP")
@@ -395,7 +408,7 @@ def design_release():
 
 def approved_release():
     return ExactRelease(DESIGN_HEAD, APPROVED_HEAD, APPROVED_PR, APPROVED_BRANCH, APPROVED_CONTROL_BRANCH,
-                        APPROVED_QUALIFIER_PATHS, frozenset(), approved_checkpoint)
+                        APPROVED_RUNTIME_FIX_PATHS, frozenset(), approved_checkpoint)
 
 
 def synchronized_tree(g, api, protected, delta, registry_source, current):
@@ -414,7 +427,9 @@ def approved_control(g, api, installed, original, application):
     design = g._repair_pr(api, DESIGN_PR, DESIGN_BRANCH)
     predecessor = design["merge_commit_sha"]
     design_control = g._repair_pr(api, DESIGN_CONTROL_PR, DESIGN_CONTROL_BRANCH)
-    require(g, design_control["merge_commit_sha"] == design["base"]["sha"]
+    require(g, predecessor == APPROVED_PREDECESSOR
+            and g.ci_evidence.commit(api, predecessor)["tree"]["sha"] == APPROVED_PREDECESSOR_TREE
+            and design_control["merge_commit_sha"] == design["base"]["sha"]
             and design_control["head"]["sha"] == APPROVED_CONTROL_BASE
             and g.ci_evidence.commit(api, APPROVED_CONTROL_BASE)["tree"]["sha"] == APPROVED_CONTROL_BASE_TREE
             and release_verify_merge(g, api, design_release(), predecessor), "APPROVED_PREDECESSOR_CHANGED")
@@ -425,19 +440,30 @@ def approved_control(g, api, installed, original, application):
     require(g, record["merge_commit_sha"] == installed and record["base"]["sha"] == predecessor
             and g._commit_parents(api, installed) == [predecessor, sync]
             and len(sync_parents) == 2 and sync_parents[1] == predecessor, "APPROVED_CONTROL_SYNC_CHANGED")
-    qualifier = sync_parents[0]
-    require(g, g._commit_parents(api, qualifier) == [APPROVED_CALLER]
+    runtime_fix = sync_parents[0]
+    require(g, g._commit_parents(api, runtime_fix) == [APPROVED_QUALIFIER]
+            and g.ci_evidence.commit(api, APPROVED_QUALIFIER)["tree"]["sha"] == APPROVED_QUALIFIER_TREE,
+            "APPROVED_RUNTIME_FIX_PARENT_CHANGED")
+    require(g, g._commit_parents(api, APPROVED_QUALIFIER) == [APPROVED_CALLER]
             and g._commit_parents(api, APPROVED_CALLER) == [APPROVED_CALLER_PARENT]
             and g._commit_parents(api, APPROVED_CALLER_PARENT) == [APPROVED_CONTROL_BASE]
             and g.ci_evidence.commit(api, APPROVED_CALLER)["tree"]["sha"] == APPROVED_CALLER_TREE,
             "APPROVED_CALLER_CHANGED")
-    control_base, caller, reviewed = (g._files(api, sha) for sha in (APPROVED_CONTROL_BASE, APPROVED_CALLER, qualifier))
+    control_base, caller, published, reviewed = (g._files(api, sha) for sha in (
+        APPROVED_CONTROL_BASE, APPROVED_CALLER, APPROVED_QUALIFIER, runtime_fix))
     require(g, blob_digest(g._file_delta(control_base, caller)) == APPROVED_CALLER_DELTA, "APPROVED_CALLER_CHANGED")
-    qualifier_delta = g._file_delta(caller, reviewed)
+    qualifier_delta = g._file_delta(caller, published)
     require(g, set(qualifier_delta) == APPROVED_QUALIFIER_PATHS and all(
         after is not None and after[:2] == ("100644", "blob") and (before is None or before[:2] == ("100644", "blob"))
         for before, after in qualifier_delta.values()), "APPROVED_QUALIFIER_FILES_CHANGED")
-    registry_matches(g, api, control_base, reviewed)
+    registry_matches(g, api, control_base, published)
+    fix_delta = g._file_delta(published, reviewed)
+    require(g, set(fix_delta) == APPROVED_RUNTIME_FIX_PATHS and all(
+        before is not None and after is not None and before[:2] == after[:2] == ("100644", "blob") for before, after in fix_delta.values()),
+            "APPROVED_RUNTIME_FIX_FILES_CHANGED")
+    require(g, blob_digest({path: fix_delta[path] for path in APPROVED_RUNTIME_BLOB_PATHS}) == APPROVED_RUNTIME_DELTA,
+            "APPROVED_RUNTIME_FIX_BLOBS_CHANGED")
+    registry_matches(g, api, published, reviewed)
     protected = g._files(api, predecessor)
     control_delta = g._file_delta(control_base, reviewed)
     require(g, all(protected.get(path) == before for path, (before, _) in control_delta.items() if path != REGISTRY)
@@ -539,7 +565,7 @@ def release_operator_matches(g, api, release, candidate, source, candidate_files
     if release.control_branch == APPROVED_CONTROL_BRANCH:
         owned |= g._file_delta(g._files(api, DESIGN_BASE), before).keys() - {REGISTRY, LEDGER}
         caller_delta = g._file_delta(g._files(api, APPROVED_CONTROL_BASE), g._files(api, APPROVED_CALLER))
-        owned |= {path for path in caller_delta.keys() | APPROVED_QUALIFIER_PATHS
+        owned |= {path for path in caller_delta.keys() | APPROVED_RUNTIME_FIX_PATHS
                   if path.startswith(("scripts/", ".github/workflows/"))}
     return all(g._dev_only_operation_path(path) and path not in owned
                for path in g._file_delta(candidate_files, current))

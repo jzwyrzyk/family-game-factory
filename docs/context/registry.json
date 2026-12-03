@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T11:57:41.006Z",
-      "sourceDigest": "f8fac3665fd363e7eb784c09e0e7fbcadb97d90fa0a3a156bbbbf500e37e89d2",
+      "reviewedAt": "2026-12-03T13:06:16.133Z",
+      "sourceDigest": "d314f09246f2e39ff235334353d510ea890bf232086551030cd29021aefdce79",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the exact #294 application and #295 controls syncs, protected predecessor and caller verification, first-push native image evidence and continuing TEST hold.",
+      "reviewReason": "Verified the December 2 protected promotion and its actual manifest and stage receipts. Updated the design-intent runtime baseline and release qualification contract, preserved independent evidence for the later provider application, and retained the TEST hold.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
