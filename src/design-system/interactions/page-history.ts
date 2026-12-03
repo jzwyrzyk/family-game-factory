@@ -33,7 +33,8 @@ export function installPageHistory(host: {
     else {
       const destination = new URL(location.href);
       destination.hash = 'jems-view-' + next.index;
-      history.pushState(state, '', destination);
+      location.hash = destination.hash;
+      history.replaceState(state, '');
     }
     entry = next;
   }

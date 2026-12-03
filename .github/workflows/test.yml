@@ -5,13 +5,13 @@ permissions:
   contents: read
 jobs:
   comparison:
-    if: github.ref == 'refs/heads/investigate/dev-webkit-fragment-control'
+    if: github.ref == 'refs/heads/investigate/dev-webkit-native-fragments'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
-        variant: [distinct-fragment]
+        variant: [native-fragment]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
