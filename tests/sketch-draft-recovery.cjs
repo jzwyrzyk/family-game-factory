@@ -2,24 +2,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {openCrashFixture,crashRenderer}=require('./renderer-crash-fixture.cjs');
-const {openDrawingOptions,finishArtSave}=require('./art-ui.cjs');
+const {openDrawingOptions,finishArtSave,readDrawingState:stored}=require('./art-ui.cjs');
 
-async function stored(page) {
-  return page.evaluate(async()=>{
-    const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
-    const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-    const db=await request(indexedDB.open('family-private-drawings-v1'));
-    try {
-      const tx=db.transaction(['meta','drawings']),[meta,images]=await Promise.all([request(tx.objectStore('meta').getAll()),request(tx.objectStore('drawings').getAll())]);
-      const drafts=await Promise.all(meta.filter(row=>row.id.startsWith('sketch-draft:')).map(async row=>{
-        const d=row.draft,v=new DataView(d.bytes),sheet=JSON.parse(new TextDecoder().decode(new Uint8Array(d.bytes,41,v.getUint32(33))));
-        const actual=await hash(d.bytes);
-        return {id:d.id,owner:d.owner,name:d.name,revision:d.revision,sha256:d.sha256,actual,sheet};
-      }));
-      return {drafts,images:await Promise.all(images.map(async row=>({id:row.id,owner:row.owner,sha256:row.sha256,actual:await hash(row.bytes),sourceId:row.sourceId}))),tombstones:meta.filter(row=>row.id.startsWith('sketch-draft-deleted:')).map(row=>row.tombstone)};
-    } finally {db.close();}
-  });
-}
 async function saved(page) {
   await page.locator('[data-draft-state]').filter({hasText:/^Saved on this device$/}).waitFor();
 }

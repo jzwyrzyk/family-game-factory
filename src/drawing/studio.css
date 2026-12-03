@@ -119,9 +119,9 @@
 .art-next > div { display: block; }
 .art-next p + p { margin-top: var(--jems-space-3); }
 @media(max-width:560px) {
-  #page-art-studio .art-heading { flex-direction: row; align-items: center; gap: var(--jems-space-2); }
+  #page-art-studio .art-heading { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--jems-space-2); }
   #page-art-studio .art-heading h1 { font-size: 32px!important; }
-  #page-art-studio .art-heading > .art-button { font-size: var(--jems-child-label); flex-shrink: 0; }
+  #page-art-studio .art-heading > .art-button { font-size: var(--jems-child-label); max-width: 100%; white-space: normal; }
   #page-art-studio .art-welcome { margin-block: var(--jems-space-4) var(--jems-space-6); padding: var(--jems-space-5); gap: var(--jems-space-4); }
   #page-art-studio .art-welcome-copy p { margin: var(--jems-space-2) 0 0; line-height: 1.45; }
   .art-library-options .art-library-actions { grid-template-columns: minmax(0, 1fr); }

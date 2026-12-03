@@ -25,9 +25,43 @@ async function main() {
       return route.abort();
     });
     await page.goto('http://localhost/review');
-    await page.getByRole('button', {name: 'Try the rock'}).click();
+    const start = page.getByRole('button', {name: 'Try the rock'});
+    const close = page.getByRole('button', {name: 'Close playtest'});
+    // Exercise a transient failure and Close during initialization in the
+    // same document. Both paths must leave a usable launch control.
+    await page.evaluate(() => {
+      const preview = document.getElementById('preview')!;
+      preview.dataset.framesOpened = '0';
+      new MutationObserver(records => {
+        for (const record of records) for (const added of record.addedNodes)
+          if (added instanceof HTMLIFrameElement) preview.dataset.framesOpened = String(Number(preview.dataset.framesOpened) + 1);
+      }).observe(preview, {childList: true});
+      const native = HTMLCanvasElement.prototype.toBlob;
+      let calls = 0;
+      HTMLCanvasElement.prototype.toBlob = function(callback, ...options) {
+        calls++;
+        if (calls === 1) { callback(null); return; }
+        if (calls === 2) {
+          document.addEventListener('finish-fixture', () => native.call(this, callback, ...options), {once: true});
+          return;
+        }
+        native.call(this, callback, ...options);
+      };
+    });
+    await start.click();
+    await page.getByRole('status').filter({hasText: 'Try the rock again'}).waitFor();
+    assert.equal(await start.isEnabled(), true);
+    assert.equal(await start.evaluate(element => element === document.activeElement), true);
+    await start.click();
+    await close.click();
+    assert.equal(await start.isEnabled(), true);
+    assert.equal(await start.evaluate(element => element === document.activeElement), true);
+    await page.evaluate(() => document.dispatchEvent(new Event('finish-fixture')));
+    await start.click();
     const frame = page.frameLocator('iframe');
     await frame.locator('#game[data-assets-ready=true]').waitFor();
+    assert.equal(await page.locator('#preview').getAttribute('data-frames-opened'), '1',
+      'a late result from the closed attempt cannot open a second frame');
     await frame.getByRole('button', {name: 'Play!', exact: true}).click();
     await frame.locator('#game[data-frames]').waitFor();
     const rockX = () => frame.locator('#game').evaluate(element => {
@@ -104,7 +138,7 @@ async function main() {
     assert.ok(databases.some(db => db.name === 'jems-offline-game-art-review-v1:family-private-drawings-v1'));
     assert.ok(databases.every(db => db.name?.startsWith('jems-offline-game-art-review-v1:')));
     assert.deepEqual(requests, []);
-    console.log('PASS pinned private sprite, worker playback, movement, cancellation, scope, offline and immutable originals');
+    console.log('PASS offline initialization recovery, close during load, pinned private sprite, movement, scope and immutable originals');
   } finally {await browser.close();}
 }
 main().catch(error => {console.error(error); process.exitCode = 1;});

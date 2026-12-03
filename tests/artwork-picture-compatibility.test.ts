@@ -9,7 +9,7 @@ import {chromium,webkit,type Browser} from 'playwright';
 import {crc32} from '../src/drawing/png-crc';
 import {parseSheet,type Sheet} from '../src/drawing/workspace-engine';
 import {parsePictureTransform,type PictureTransform} from '../src/drawing/picture-transform';
-import {ChromiumNativeArtworkVerifier,admitArtwork,admitPictureArtwork} from '../server/beta/native-art';
+import {BrowserNativeArtworkVerifier,admitArtwork,admitPictureArtwork} from '../server/beta/native-art';
 
 const sha=(value:Buffer|string)=>createHash('sha256').update(value).digest('hex');
 const output=resolve('test-results/artwork-picture-compatibility/results.json');
@@ -40,13 +40,13 @@ async function classify(work:()=>Promise<{kind:string;renderer:string|null}>):Pr
   }
 }
 
-test('records actual WebKit picture compatibility without claiming unsupported family-copy admission', {timeout:120000},async t=>{
+test('requires exact WebKit original and derivative eligibility before reporting compatibility', {timeout:120000},async t=>{
   const executablePath=process.env.CHROMIUM_PATH??chromium.executablePath();
   const evidence:Record<string,any>={
     schema:'jems.artwork-picture-compatibility.v1',observedAt:new Date().toISOString(),status:'in-progress',
     source:{head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),tree:execFileSync('git',['rev-parse','HEAD^{tree}'],{encoding:'utf8'}).trim(),dirty:!!execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),files:{}},
     sourceBrowser:{engine:'webkit',version:null,launched:false,generated:false},
-    validator:{engine:'chromium',version:null,executablePath,syntheticUnsandboxed:true,productionSandboxQualified:false},
+    validator:{engine:'webkit',version:null,syntheticUnsandboxed:true,productionSandboxQualified:false}, chromiumComparison:{executablePath,version:null},
     recipe,receiptPublished:false,fullCopyAdmissibility:{state:'not-evaluated'},
   };
   let browser:Browser|undefined,probe:Browser|undefined,stage='source-provenance';
@@ -58,6 +58,7 @@ test('records actual WebKit picture compatibility without claiming unsupported f
     const compiled=await build({stdin:{contents:"import {renderPaper,sheetSize} from './src/drawing/workspace-engine'; import {createPictureTransformBase,renderPictureTransform} from './src/drawing/picture-transform'; window.fixture={renderPaper,sheetSize,createPictureTransformBase,renderPictureTransform};",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
     evidence.source.fixtureBundleSha256=sha(compiled.outputFiles[0].text);
     stage='webkit-launch';browser=await webkit.launch({headless:true,env:{PATH:'/usr/bin:/bin'}});
+    evidence.validator.version=browser.version();
     evidence.sourceBrowser={engine:'webkit',version:browser.version(),launched:true,generated:false};
     const context=await browser.newContext({serviceWorkers:'block',acceptDownloads:false,permissions:[]});await context.route('**/*',route=>route.abort('blockedbyclient'));
     const page=await context.newPage();await page.addScriptTag({content:compiled.outputFiles[0].text});
@@ -78,8 +79,8 @@ test('records actual WebKit picture compatibility without claiming unsupported f
     // Probe the same executable used by the isolated verifier. Its version is
     // runtime provenance, not a claim about the production sandbox/container.
     stage='chromium-version-probe';probe=await chromium.launch({executablePath,headless:true,chromiumSandbox:false,env:{PATH:'/usr/bin:/bin'},timeout:15000,args:['--disable-dev-shm-usage','--disable-background-networking','--disable-breakpad','--disable-crash-reporter','--disable-extensions']});
-    evidence.validator.version=probe.version();await probe.close();probe=undefined;
-    const runtime=new ChromiumNativeArtworkVerifier({executablePath,syntheticUnsandboxed:true,timeoutMs:15000});
+    evidence.chromiumComparison.version=probe.version();await probe.close();probe=undefined;
+    const runtime=new BrowserNativeArtworkVerifier({executablePath,syntheticUnsandboxed:true,timeoutMs:15000});
     stage='native-parent-admission';const parentAdmission=await classify(()=>admitArtwork(parent!,[],runtime));unchanged();evidence.parentAdmission=parentAdmission;
     // Synthetic diagnosis only: bypass the format-admission decision to learn
     // whether the unchanged parent raster also differs from its parsed marks.
@@ -91,7 +92,7 @@ test('records actual WebKit picture compatibility without claiming unsupported f
       if(error instanceof Error&&(error.message==='ARTWORK_SOURCE_MISMATCH'||error.message==='ARTWORK_SOURCE_REJECTED'))rasterDiagnostic={state:error.message==='ARTWORK_SOURCE_MISMATCH'?'mismatch':'rejected',code:error.message};
       else throw error;
     }
-    unchanged();evidence.parentRasterReplayDiagnostic={diagnosticOnly:true,admissionGranted:false,...rasterDiagnostic};
+    unchanged();evidence.parentRasterReplayDiagnostic={engine:'chromium',diagnosticOnly:true,admissionGranted:false,...rasterDiagnostic};
     t.diagnostic('Diagnostic-only WebKit parent raster replay: '+JSON.stringify(evidence.parentRasterReplayDiagnostic));
     // Evaluate recipe raster compatibility independently even when the native
     // parent is unsupported. This helper result grants no family admission.
@@ -102,6 +103,8 @@ test('records actual WebKit picture compatibility without claiming unsupported f
     evidence.fullCopyAdmissibility={state:blockedBy.length?'blocked':'compatible',blockedBy,meaning:blockedBy.length?'No complete family copy may be admitted for these exact bytes.':'Both replay checks accept these exact bytes; ordinary family/profile/device/consent/receipt gates are still required.'};
     assert.equal(evidence.fullCopyAdmissibility.state==='compatible',parentAdmission.state==='accepted'&&derivativeReplay.state==='accepted');
     if(parentAdmission.state==='unsupported')assert.equal(evidence.fullCopyAdmissibility.state,'blocked','A matching derivative cannot overrule an unsupported native parent.');
+    assert.equal(parentAdmission.state,'accepted','WebKit originals must independently replay exactly.');
+    assert.equal(derivativeReplay.state,'accepted','WebKit derivative must replay its exact parent and recipe.');
     evidence.exactBytesPreserved=true;evidence.status='completed';
     t.diagnostic(`WebKit ${evidence.sourceBrowser.version}: parent ${parentAdmission.state}, derivative ${derivativeReplay.state}, complete-copy eligibility ${evidence.fullCopyAdmissibility.state}; no family receipt published.`);
   }catch(error){

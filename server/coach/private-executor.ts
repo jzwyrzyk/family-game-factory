@@ -17,16 +17,21 @@ import {narrationApproved,narrationConfig,validateNarrationText,validateNarratio
 import {readNarrationRequest} from './narration-transport';
 import {adultPilotFlags} from '../adult-pilot';
 import {readJsonBody} from '../http-json';
+import {familyDevTarget} from '../beta/dev-family-target.mjs';
+import {familyCoachTermsDigest,selectedCoachEnvironment} from '../beta/dev-coach-policy.mjs';
 import {validateDevProject,devServiceOrigin,assertDevProjectBinding,type DevCloudTarget} from '../dev-access';
 
 import {syntheticCoachReply} from './synthetic-scenario';
 import {testGatewayPrincipal,testCoachOrigin,testHouseholdPrincipal,trialExpiry} from './test-identity';
 export type VerifyCaller=(token:string)=>Promise<boolean>;
-export function googleCallerVerifier(audience:string,approvedServiceAccount:string,env:NodeJS.ProcessEnv=process.env,keys?:JWTVerifyGetKey):VerifyCaller {
+export function googleCallerVerifier(audience:string,approvedServiceAccount:string,env:NodeJS.ProcessEnv=process.env,keys?:JWTVerifyGetKey,familyScope=false):VerifyCaller {
  const development=devCoachTarget(env);
+ const family=familyScope&&!!development&&development.projectId===familyDevTarget.projectId&&development.projectNumber===familyDevTarget.projectNumber&&development.region===familyDevTarget.region&&
+  approvedServiceAccount===familyDevTarget.gateway+'@'+familyDevTarget.projectId+'.iam.gserviceaccount.com'&&/^[a-f0-9]{64}$/.test(env.JEMS_DEV_FAMILY_COACH_POLICY_SHA256??'');
  const funded=env.K_SERVICE==='jems-test-coach'&&approvedServiceAccount===testHouseholdPrincipal;
  const expiresAt=funded?trialExpiry(env):Infinity;
- if(!/^https:\/\/[^/?#]+$/.test(audience)||(development?(audience!==devServiceOrigin(development,'coach')||approvedServiceAccount!==`jems-dev-gateway@${development.projectId}.iam.gserviceaccount.com`):env.K_SERVICE==='jems-test-coach'?(audience!==testCoachOrigin(env)||!funded&&approvedServiceAccount!==testGatewayPrincipal):approvedServiceAccount!=='factory-gateway@family-game-factory-jzw.iam.gserviceaccount.com'))
+ if(familyScope&&!family)throw Error('PRIVATE_COACH_IDENTITY_REQUIRED');
+ if(!/^https:\/\/[^/?#]+$/.test(audience)||(development?(audience!==devServiceOrigin(development,'coach')||!family&&approvedServiceAccount!==`jems-dev-gateway@${development.projectId}.iam.gserviceaccount.com`):env.K_SERVICE==='jems-test-coach'?(audience!==testCoachOrigin(env)||!funded&&approvedServiceAccount!==testGatewayPrincipal):approvedServiceAccount!=='factory-gateway@family-game-factory-jzw.iam.gserviceaccount.com'))
   throw Error('PRIVATE_COACH_IDENTITY_REQUIRED');
  const googleKeys=keys??createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
  return async(token)=>{
@@ -39,7 +44,7 @@ export interface PrivateCoachRuntime {
  enabled:boolean;
  verifyCaller:VerifyCaller;
  provider:CoachProvider;
- syntheticCaller?:VerifyCaller;maxConcurrent?:number;
+ familyCaller?:{verify:VerifyCaller;policy:string;expiresAt:number};syntheticCaller?:VerifyCaller;maxConcurrent?:number;
  audio?:SpeechProvider;
  audioConfig?:SpeechConfig;
  reportFailure?:(event:CoachFailureEvent)=>void|Promise<void>;
@@ -79,7 +84,13 @@ export function privateCoachHandler(runtime:PrivateCoachRuntime){
     if(!input||Object.keys(input).length!==2||input.version!==1||input.scenario!=='moon-hopper')throw Error('INVALID_REQUEST');
     return send(res,200,{reply:syntheticCoachReply,usedMicroUsd:0});
    }
-   if(!token||!await runtime.verifyCaller(token))throw Error('FORBIDDEN');
+   const familyPolicy=req.headers['x-jems-family-coach-policy'];
+   if(familyPolicy!==undefined){
+    const caller=runtime.familyCaller;
+    if(!caller||familyPolicy!==caller.policy||Date.now()>=caller.expiresAt||
+     !((path==='/v1/private-coach/status'&&req.method==='GET')||(path==='/v1/private-coach/complete'&&req.method==='POST'))||
+     !token||!await caller.verify(token))throw Error('FORBIDDEN');
+   }else if(!token||!await runtime.verifyCaller(token))throw Error('FORBIDDEN');
    if(path==='/v1/private-coach/narration/status'||path==='/v1/private-coach/narration'){
     const ready=!!runtime.narration&&!!runtime.narrationConfig&&narrationApproved(runtime.narrationConfig);
     if(path.endsWith('/status')&&req.method==='GET')return send(res,200,{available:ready,mode:ready?'natural':'unavailable'});
@@ -230,7 +241,14 @@ export function dedicatedCoachRuntime(env:NodeJS.ProcessEnv){
  const audience=env.FACTORY_COACH_PRIVATE_AUDIENCE||'';
  const caller=env.FACTORY_COACH_GATEWAY_SERVICE_ACCOUNT||'';
  if(privateCoachOrigin(audience,env,development)!==audience)throw Error('COACH_AUDIENCE_REQUIRED');
- return {config,enabled:requested,...(development?{maxConcurrent:1}:{}),syntheticCaller,verifyCaller:googleCallerVerifier(audience,test?testHouseholdPrincipal:caller,env),
+ let familyCaller:PrivateCoachRuntime['familyCaller'];
+ if(Object.keys(env).some(k=>k.startsWith('JEMS_DEV_FAMILY_COACH_'))){
+  const policy=env.JEMS_DEV_FAMILY_COACH_POLICY_SHA256??'',expiresAt=Number(env.JEMS_DEV_FAMILY_COACH_EXPIRES_AT);
+  if(!development||!requested||!config.zdrVerified||!Number.isSafeInteger(expiresAt)||!expiresAt||!/^[a-f0-9]{64}$/.test(policy)||
+   env.JEMS_DEV_FAMILY_COACH_TERMS_SHA256!==familyCoachTermsDigest(selectedCoachEnvironment(env)))throw Error('DEV_FAMILY_COACH_POLICY_REQUIRED');
+  familyCaller={policy,expiresAt,verify:googleCallerVerifier(audience,familyDevTarget.gateway+'@'+familyDevTarget.projectId+'.iam.gserviceaccount.com',env,undefined,true)};
+ }
+ return {config,enabled:requested,familyCaller,...(development?{maxConcurrent:1}:{}),syntheticCaller,verifyCaller:googleCallerVerifier(audience,test?testHouseholdPrincipal:caller,env),
   provider:new OpenAICoachProvider(config),
   audioConfig,
   narrationConfig:readingConfig,

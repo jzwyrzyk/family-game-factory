@@ -39,15 +39,21 @@ function showNotice(message: string, retry = true): void {
     const button = document.createElement('button'); button.id = 'jemsWriterRetry'; button.type = 'button'; button.textContent = 'Try this tab';
     Object.assign(button.style, { minHeight: '48px', padding: '10px 20px', borderRadius: '16px' });
     button.onclick = () => { void acquire(); };
-    card.append(title, copy, button); notice.append(card); document.body.append(notice);
-    notice.addEventListener('keydown', event => { if (event.key === 'Tab') { event.preventDefault(); button.focus(); } });
+    const help = document.createElement('details'); help.id = 'jemsWriterHelp';
+    const summary = document.createElement('summary'); summary.textContent = 'How to open my saved work';
+    const instructions = document.createElement('p');
+    instructions.textContent = 'Use the browser and device where you saved your work. Update that browser, close other jems tabs, and reopen this address. Ask a grown-up before changing devices. Keep the original browser data.';
+    help.append(summary, instructions);
+    card.append(title, copy, button, help); notice.append(card); document.body.append(notice);
+    notice.addEventListener('keydown', event => { if (event.key === 'Tab') { event.preventDefault(); const control = button.hidden ? notice?.querySelector('summary') : button; control?.focus(); } });
   }
   for (const child of Array.from(document.body.children)) {
     if (child instanceof HTMLElement && child !== notice) { if (!paused.has(child)) paused.set(child, child.inert); child.inert = true; }
   }
   notice.querySelector('#jemsWriterMessage')!.textContent = message;
   const button = notice.querySelector<HTMLButtonElement>('#jemsWriterRetry')!; button.hidden = !retry;
-  if (retry) button.focus();
+  const help = notice.querySelector<HTMLDetailsElement>('#jemsWriterHelp')!; help.hidden = retry;
+  (retry ? button : help.querySelector('summary'))?.focus();
 }
 
 function hideNotice(): void {

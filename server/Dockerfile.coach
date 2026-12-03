@@ -12,6 +12,7 @@ COPY server/http-json.ts ./server/http-json.ts
 COPY server/privacy/parent-consent.ts ./server/privacy/parent-consent.ts
 COPY server/adult-pilot.ts ./server/adult-pilot.ts
 # Explicit DEV policy remains inert without validated nonproduction identity.
+COPY server/beta/dev-family-target.mjs server/beta/dev-coach-policy.mjs ./server/beta/
 COPY server/dev-access.ts server/dev-test-policy.ts ./server/
 COPY server/pipeline/auth.ts ./server/pipeline/auth.ts
 COPY src/studio/design.ts ./src/studio/design.ts

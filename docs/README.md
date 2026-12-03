@@ -4,7 +4,12 @@
 
 For current release status and the evidence for each gate, start with [delivery state](../DELIVERY-STATE.md). The [November 24 cutover](operations/PRODUCTION_ACTIVATION.md) records the prior household release. Private preview, integrated TEST and production follow the [environment contract](development/DEV-TEST-PROD.md).
 
-[Parent experience](family-beta/PARENT-EXPERIENCE.md) · [37-finding review and implementation disposition](family-beta/PARENT-EXPERIENCE-REVIEW.md) · [accepted draft-PR decision](decisions/2026-11-28-parent-family-experience.md). These cover parent access, profiles, data copies, support, request follow-through and the child-to-parent handoff.
+Before claiming the full DEV experience is complete, use the
+[cross-feature acceptance inventory and executable gap audit](development/DEV-EXPERIENCE-ACCEPTANCE.md). The persistent synthetic family workshop has its own [hosting and acceptance requirements](../infra/nonproduction/family-beta/DEV.md).
+
+The [December 2 DEV recovery](operations/DEV-RELEASE-RECOVERY-2026-12-02.md) records the integrated source's Trusted-family qualification hold, access findings and resumable release sequence.
+
+[Parent experience](family-beta/PARENT-EXPERIENCE.md) · [37-finding review and implementation disposition](family-beta/PARENT-EXPERIENCE-REVIEW.md) · [accepted parent experience decision](decisions/2026-11-28-parent-family-experience.md). These cover parent access, profiles, data copies, support, request follow-through and the child-to-parent handoff.
 
 [Comprehensive family development](family-beta/PRODUCTION-READINESS.md) ·
 [36 production acceptance cases](family-beta/PRODUCTION-ACCEPTANCE.md) ·
@@ -23,7 +28,7 @@ Private family operating procedures are in the [owner guide](family-beta/OWNER.m
 
 [Focused editing, workflow inventory and session handoff](evidence/DEVELOPMENT-VELOCITY.md). CI and validation: [architecture, complete workflow audit, coverage, benchmarks and evidence reuse](evidence/README.md#ci-architecture-and-performance).
 
-The [combined #226 integration](https://github.com/jzwyrzyk/family-game-factory/pull/226) and [collated feedback #281](https://github.com/jzwyrzyk/family-game-factory/pull/281) are merged. [Current delivery evidence](../DELIVERY-STATE.md) separates stable DEV drawing recovery, pending feedback qualification and external release gates.
+The [combined #226 integration](https://github.com/jzwyrzyk/family-game-factory/pull/226), [feedback #281](https://github.com/jzwyrzyk/family-game-factory/pull/281) and [design integration #292](https://github.com/jzwyrzyk/family-game-factory/pull/292) are merged. [Current delivery evidence](../DELIVERY-STATE.md) distinguishes the #287 stable DEV promotion, #292 source qualification, #295 controller correction and later activation gates.
 
 Start with the canonical references below. Feature documents remain the detailed contracts; this index keeps them discoverable without copying all of their content into an engineering handbook.
 
@@ -47,6 +52,7 @@ The [Drawing Workspace and connected-activity receipt](creative-universe/DRAWING
 | [Delivery state](../DELIVERY-STATE.md) | What is merged, deployed, activated, verified, or still unknown? | PR disposition, release intent, deployment or acceptance evidence changes |
 | [Decision records](decisions/README.md) | Why did we choose this approach? | A consequential choice is accepted, replaced or reversed |
 | [Maintenance process](context/MAINTENANCE.md) | Who updates the references, and what catches drift? | Checks, review routing or upkeep changes |
+| [Page navigation and recovery](design-system/PAGE_NAVIGATION.md) | How does every page/state open, continue, leave safely and preserve work? | Entry, exit, browser history, dialogs, recovery, access states or navigation evidence changes |
 
 [Child interface: clear at six](brand/CHILD_INTERFACE.md) applies to child copy, readable task surfaces and optional narration. See the [learning readability and voice decision](decisions/2026-11-20-learning-readability-and-narration.md) for the scoped repair and release boundary.
 
@@ -111,3 +117,5 @@ For private family operations, use the [owner guide](family-beta/OWNER.md) and [
 ## Shared frontend design
 
 [Design-system guide](design-system/README.md) documents canonical foundations, component contracts and editing checks. [Migration inventory](design-system/INVENTORY.md) maps actual pages, selected integration candidates, exceptions and pending acceptance. Consult these before introducing a new host header, action, palette or page layout.
+
+[Page navigation and recovery](design-system/PAGE_NAVIGATION.md) defines the reusable page/state contract. The [navigation inventory](design-system/navigation-inventory.json) and [December 2 audit](design-system/navigation-audit-2026-12-02/README.md) retain source findings, observed behavior and unresolved coverage. `review:coverage` and `review:build` include the non-strict declaration checker and its negative tests; the separately invoked `navigation:strict` fails on recorded gaps/blockers. These checks do not establish that all routes work or replace authenticated, device and owner acceptance.

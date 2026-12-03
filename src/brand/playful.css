@@ -81,9 +81,9 @@ body.studio-review .studio-starter .studio-game-art .jems-world-scene{
 body.studio-review .studio-game-art:has(.jems-world-scene) :is(.studio-art-halo,.studio-art-symbol,.studio-art-companion){display:none}
 body.studio-review .jems-world-chip{
  display:inline-flex;align-items:center;position:absolute;top:9px;left:10px;z-index:4;
- padding:5px 9px;border-radius:999px;background:#FFFFFFE6;
- color:var(--jems-world-color,#0B1E3B);
- border:1px solid #FFFFFF;font:900 10px/1 system-ui,sans-serif;
+ padding:5px 9px;border-radius:999px;background:var(--jems-color-surface);
+ color:var(--jems-color-heading);
+ border:1px solid #FFFFFF;font:900 var(--jems-child-label)/1.1 var(--jems-round);
  letter-spacing:.5px;text-shadow:none;
  box-shadow:0 2px 7px #0B1E3B16;pointer-events:none;
 }
@@ -178,7 +178,7 @@ body.studio-review .studio-game-subject:has(#studioGameLanguage[aria-pressed='tr
  body.studio-review #page-studio-library .studio-home-hero::after{display:none}
  body.studio-review .studio-empty{min-height:330px;padding:16px 22px}
  body.studio-review .jems-empty-workbench{width:min(235px,88%);max-height:144px}
- body.studio-review .jems-world-chip{top:6px;left:7px;padding:4px 7px;font-size:9px}
+ body.studio-review .jems-world-chip{top:6px;left:7px;padding:4px 7px}
  body.studio-review .studio-starter .studio-card-info{border-top-width:2px}
  body.studio-review .studio-saved-card{min-height:0}
 }

@@ -46,6 +46,20 @@ an owner ADC/CLI fallback to bypass a missing connection.
 Read [the environment contract](docs/development/DEV-TEST-PROD.md) for development, previews, integration, UAT and release work. It supersedes earlier standalone DEV/staging proposals while preserving useful source and historical evidence. Applicable application PRs need an interactive private DEV preview; changes to visible behavior need owner visual/interactive acceptance. Documentation-only work does not require a preview. Approved integration enters permanent TEST after CI. Production approval binds the exact tested source, frontend/backend artifacts, worker/runtime identities and applicable configuration; deployment verification is separate from merge and CI.
 
 Use GitHub Actions and scoped identities for routine operations. Never make Cloud Shell an ordinary owner prerequisite for previews, release, diagnostics, recovery or cleanup. Preserve the active production cutover and existing release-intent controller. Additional privilege or spending needs a concrete reviewed setup decision; routine implementation within existing authorization does not need repeated confirmation. Missing deployed TEST, live-provider, device or owner acceptance must remain explicit.
+
+Before calling DEV fully functioning or the intended experience complete, review
+the [cross-feature experience inventory](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
+and run `python3 scripts/environments/dev_experience.py --markdown`. Carry every
+applicable missing proof into the release report with its surface and exact
+candidate. This command is an unverified gap audit: exit 2 means incomplete;
+even a fully reported submission exits 3 and cannot authenticate acceptance.
+Its CI success must never be presented as live readiness. Real closure requires
+the protected receipt path and observed provider, recovery and device journeys.
+
+For a change spanning the application, generation worker and DEV operations, identify the single application integration branch, fetch the current heads, and record which private dependencies supply code, which are installed and which require owner action. Keep worker credentials and operational evidence in their private repositories. Exercise the normal user entry with failure, retry, refresh and an owner/profile change wherever a new save or remote call crosses those boundaries.
+
+The persistent DEV static workshop can use an independently authorized keyless observer on a protected workflow. Keep its scope limited to the reviewed static journey. Family sessions, parent actions, live paid behavior, audible speech and physical-device observations require their own applicable evidence. Record the original failure and each subsequent attempt separately.
+
 ## Invariants to preserve
 
 The [doctrine](PRODUCT-DOCTRINE.md) and feature contracts provide the detail. In particular:
@@ -80,3 +94,5 @@ Repository-aware assistants can load this file as their entry point. Ordinary ch
 ## Shared frontend presentation
 
 Before changing host UI, read [the design-system guide](docs/design-system/README.md) and [migration inventory](docs/design-system/INVENTORY.md). Identify the feature owner and current archetype; reuse production templates, components and semantic tokens. Apply general owner feedback in the shared layer before patching individual pages. Preserve guarded callbacks, original artwork and existing specialist controls. Run focused design contracts and inspect the actual rendered product; the gallery alone does not establish integration or owner acceptance.
+
+Apply [Page navigation and recovery](docs/design-system/PAGE_NAVIGATION.md) to every new or changed page and interaction state. Declare entry, onward action, safe back/exit, work preservation and recovery for the applicable role/grade/feature-flag states. Verify the actual resulting behavior, including browser history/direct entry, dialogs, fullscreen and unavailable services; a visible button alone is not evidence. Keep child exits reachable with 48px targets, preserve existing guards and report untested states explicitly. The candidate's `review:coverage` gate validates declarations; it does not establish complete behavioral coverage, deployed enforcement or release acceptance.

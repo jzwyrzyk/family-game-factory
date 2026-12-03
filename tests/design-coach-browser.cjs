@@ -1,4 +1,4 @@
-const {exploreWelcome,navigate,openProfiles}=require('./studio-entry.cjs');
+const {waitForRestoredStudio,exploreWelcome,navigate,openProfiles}=require('./studio-entry.cjs');
 /* Production-dist user journeys. COACH_INLINE_REVIEW is an explicit, non-CI local
  * harness for environments blocking browser HTTP: trusted built bundle + memory
  * storage fixture. It is NOT origin/security/service-worker/live-provider evidence. */
@@ -17,7 +17,7 @@ async function load(page,url,saved={}){
 (async()=>{const server=start(),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(!process.env.CI&&fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),headless:true,args:['--no-sandbox']});fs.mkdirSync('test-results',{recursive:true});
  try{for(const [device,viewport]of[['desktop',{width:1400,height:1000}],['mobile',{width:390,height:844}]]){
   const ctx=await browser.newContext({viewport,hasTouch:device==='mobile',reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.setDefaultTimeout(7000);
-  const url=`http://127.0.0.1:${server.address().port}/arcade/?studio=1`;await load(page,url);await page.waitForFunction(()=>window.FG?.studio&&window.FG?.builder);await exploreWelcome(page);
+  const url=`http://127.0.0.1:${server.address().port}/arcade/?studio=1`;await load(page,url);await page.waitForFunction(()=>window.FG?.studio&&window.FG?.builder);await exploreWelcome(page,{firstVisit:!inline});
   // Isolate coaching and game experiments with the ordinary recent-question
   // budget. Math stays enabled; these design actions must not alter its evidence.
   const mathBefore=await page.evaluate(()=>{FG.store.changeProfile({rate:1});const p=FG.store.current();p.mathWindow=[Date.now()];FG.store.save();return JSON.stringify({skills:p.skills,learning:p.learning??null,grade:p.grade,focus:p.focus,intensity:p.intensity,rate:p.rate});});
@@ -34,8 +34,17 @@ async function load(page,url,saved={}){
     revision.config.qualityVersion=1;localStorage.setItem(key,JSON.stringify(workspace));
     return FG.studio.exportNotebook().sessions.find(s=>s.projectId===project.id).id;
   });
-  await page.reload();await page.waitForFunction(()=>window.FG?.studio);
-  await page.locator(`#studioLibrary [data-session="${physicalSessionId}"] .studio-saved-open`).click();await page.waitForSelector('.quality-builder');assert.equal(await page.locator('#studioPrompt').isVisible(),false,'play-first hides design tools');
+  if(inline){
+   const saved=await page.evaluate(()=>Object.fromEntries(window.__reviewStorage));await load(page,url,saved);
+   await page.locator(`#studioLibrary [data-session="${physicalSessionId}"] .studio-saved-open`).click();
+  }else{
+   await page.reload();await waitForRestoredStudio(page,physicalSessionId);
+   await page.locator('#studioReturnToPlay').waitFor();
+   assert.equal(await page.locator('#studioChooseStarter').isVisible(),false,'an existing workshop never asks the child to choose a starter');
+   assert.equal(await page.locator('#studioPausedPreview canvas').count(),0,'restoring the project never reuses another frame');
+   await page.click('#studioReturnToPlay');
+  }
+  await page.waitForSelector('.quality-builder');assert.equal(await page.locator('#studioPrompt').isVisible(),false,'play-first hides design tools');
   await page.click('#studioHome');await page.locator(`#studioLibrary [data-session="${physicalSessionId}"] .studio-saved-open`).click();assert.equal((await projects()).length,1,'repeated play creates no duplicate project');
   await page.getByRole('button',{name:'Add Bottle',exact:true}).click();const baseline=(await projects())[0].headId;
   const moreChoices=async()=>{if(!await page.locator('#studioMoreChoices').evaluate(el=>el.open))await page.locator('#studioMoreChoices > summary').click();};
@@ -104,7 +113,13 @@ async function load(page,url,saved={}){
   await page.fill('#plan-fun','Funny pizza deliveries with a penguin');await page.fill('#plan-goal','Deliver pizzas');await page.locator('#plan-goal').locator('xpath=following-sibling::div[1]').getByRole('button',{name:'Save my answer'}).click();
   assert.equal(await page.locator('#plan-fun').inputValue(),'Funny pizza deliveries with a penguin','moving to and saving another field preserves earlier typing');
   const planSession=(await session()).id;assert.equal((await session()).design.approvedPlan,false,'autosave does not approve a build');
-  const planSaved=inline?await page.evaluate(()=>Object.fromEntries(window.__reviewStorage)):{};if(inline)await load(page,url,planSaved);else await page.reload();await page.waitForFunction(()=>window.FG?.studio);await page.locator('#studioLibrary [data-session="'+planSession+'"] .studio-saved-open').click();assert.equal(await page.locator('#studioPrompt').isVisible(),true);await moreChoices();await page.click('#coachPlanToggle');
+  if(inline){
+   const planSaved=await page.evaluate(()=>Object.fromEntries(window.__reviewStorage));
+   await load(page,url,planSaved);await page.locator('#studioLibrary [data-session="'+planSession+'"] .studio-saved-open').click();
+  }else{
+   await page.reload();await waitForRestoredStudio(page,planSession);
+  }
+  assert.equal(await page.locator('#studioPrompt').isVisible(),true);await moreChoices();await page.click('#coachPlanToggle');
   assert.equal(await page.locator('#plan-fun').inputValue(),'Funny pizza deliveries with a penguin');assert.equal(await page.locator('#plan-goal').inputValue(),'Deliver pizzas');assert.equal((await session()).design.approvedPlan,false);
   assert.equal(await page.locator('#buildGamePlan').count(),0,'no optional Build bypass');assert.equal(await page.locator('#studioSend').isDisabled(),true,'new creation requires contextual coach review');assert.doesNotMatch(await page.textContent('#studioMessages'),/Approved game plan|Choose sensible details for:|no build was started/);assert.equal((await session()).design.plan.goal.origin,'child');assert.equal((await session()).design.creationReview,undefined);assert.equal((await session()).job,null);
   const mathAfter=await page.evaluate(()=>{const p=FG.store.current();return JSON.stringify({skills:p.skills,learning:p.learning??null,grade:p.grade,focus:p.focus,intensity:p.intensity,rate:p.rate});});assert.equal(mathAfter,mathBefore,'coaching, experiment versions, reload and profile switching preserve learning evidence and settings');

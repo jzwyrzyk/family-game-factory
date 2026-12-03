@@ -23,10 +23,20 @@ async function showResult(result){
   const c=card('Private invitation');c.append(el('p','Send this workshop address and code separately through your approved private contact. The code is shown once.'),el('p',result.origin),el('output',result.invitation),el('p','Purpose: '+result.purpose+' · Expires '+new Date(result.expiresAt).toLocaleString()));c.scrollIntoView();
  }else msg.textContent=result.invitationUnavailable?'Invitation issuance committed. Its secret is not stored in the command receipt. Check the family state and deliberately replace the invitation if the original code was not received.':result.replayed?'The previously committed result was found. No action was repeated.':'Change saved.';
 }
+function openCommandDialog(dialog,heading) {
+ const trigger=document.activeElement;
+ dialog.setAttribute('aria-label',heading.textContent);
+ document.body.append(dialog);
+ dialog.addEventListener('close',()=>{
+  dialog.remove();
+  if(trigger instanceof HTMLElement&&trigger.isConnected)trigger.focus();
+ },{once:true});
+ dialog.showModal();
+}
 function pendingDialog(){
  if(!pending)return;
- const command={...pending},dialog=el('dialog'),form=el('form');dialog.append(form);
- form.append(el('h2','Resolve the previous command'),el('p',command.action+' · '+(familyLabels.get(command.target)||command.target)),el('p','A missing response does not mean the change failed. Check its receipt before starting another command.'));
+ const command={...pending},dialog=el('dialog'),form=el('form'),heading=el('h2','Resolve the previous command');dialog.append(form);
+ form.append(heading,el('p',command.action+' · '+(familyLabels.get(command.target)||command.target)),el('p','A missing response does not mean the change failed. Check its receipt before starting another command.'));
  const password=field(form,'Operator passphrase','password');password.autocomplete='current-password';
  const status=el('p');status.setAttribute('role','status');form.append(status);
  const resolve=async(cancel=false)=>{
@@ -35,21 +45,40 @@ function pendingDialog(){
   if(result.status==='not-found'){status.textContent='No committed receipt was found yet. The original may still be running. You may retry the exact in-memory command or atomically cancel it if it has not committed.';return;}
   password.value='';dialog.close();await showResult(result);
  };
- button(form,'Check command result',()=>resolve());
- if(pendingPayload)button(form,'Retry the same command',async()=>{if(!form.reportValidity())return;const result=await request('/manage/action',{...pendingPayload,passphrase:password.value});password.value='';dialog.close();await showResult(result);});
- button(form,'Cancel only if not committed',()=>resolve(true));
+ button(form,'Check command result',()=>resolve(),status);
+ if(pendingPayload)button(form,'Retry the same command',async()=>{if(!form.reportValidity())return;const result=await request('/manage/action',{...pendingPayload,passphrase:password.value});password.value='';dialog.close();await showResult(result);},status);
+ button(form,'Cancel only if not committed',()=>resolve(true),status);
  form.append(el('p','Cancellation competes atomically with the original. If the action already committed, its result is shown instead.'));
- button(form,'Close',()=>dialog.close());document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+ button(form,'Close',()=>dialog.close());openCommandDialog(dialog,heading);
 }
-function button(parent,title,fn){const b=el('button',title);b.type='button';b.onclick=async()=>{b.disabled=true;try{msg.textContent='';await fn();}catch(e){msg.textContent=operatorError(e);}finally{b.disabled=false;}};parent.append(b);return b;}
-async function confirmAction(action,target,params,description){
+function button(parent,title,fn,feedback=msg){
+ const b=el('button',title);b.type='button';
+ b.onclick=async()=>{
+  const dialog=b.closest('dialog');
+  try{
+   // A recovery link inside the page status remains the return target on Escape.
+   if(!feedback.contains(b))feedback.textContent='';
+   const work=fn();
+   if(work&&typeof work.then==='function'){b.disabled=true;await work;}
+  }catch(error){
+   const destination=feedback.isConnected&&(!dialog||dialog.open)?feedback:msg;
+   destination.textContent=operatorError(error);
+   if(destination===msg&&pending)button(msg,'Check pending command',pendingDialog);
+  }finally{
+   b.disabled=false;
+   if(dialog?.open&&document.activeElement===document.body)b.focus();
+  }
+ };
+ parent.append(b);return b;
+}
+function confirmAction(action,target,params,description){
  if(pending){pendingDialog();return;}
  const expectedVersion=versions.get(target);if(!expectedVersion)throw Error('Refresh Operations before making this change.');
  const command={commandId:crypto.randomUUID(),expectedVersion,action,target,confirm:action+' '+target,params};
- const dialog=el('dialog'),form=el('form');dialog.append(form);form.append(el('h2',description),el('p','Confirm this change for '+(familyLabels.get(target)||target)+'.'),el('p','Exact target: '+target));
+ const dialog=el('dialog'),form=el('form'),heading=el('h2',description);dialog.append(form);form.append(heading,el('p','Confirm this change for '+(familyLabels.get(target)||target)+'.'),el('p','Exact target: '+target));
  if(action==='policy'||action==='platform')form.append(el('p','Proposed monthly limit: '+displayMoney(params.monthlyCents*10000)+'. Recorded use and outstanding reservations are preserved. An allowance does not approve processing or provider access.'));
  const pw=field(form,'Operator passphrase','password');pw.autocomplete='current-password';const submit=el('button','Confirm change');form.append(submit);
- button(form,'Cancel',()=>dialog.close());document.body.append(dialog);dialog.showModal();
+ button(form,'Cancel',()=>dialog.close());openCommandDialog(dialog,heading);
  form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{
   rememberPending(command);pendingPayload=command;
   let result;
@@ -61,7 +90,6 @@ async function confirmAction(action,target,params,description){
   }
   pw.value='';dialog.close();await showResult(result);
  }catch(error){pw.value='';dialog.close();msg.textContent=operatorError(error);if(pending)button(msg,'Check pending command',pendingDialog);}finally{submit.disabled=false;}};
- dialog.onclose=()=>dialog.remove();
 }
 const displayMoney=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:4}).format(n/1000000);
 function dollars(form,caption,micro){const input=field(form,caption,'number',(micro/1000000).toFixed(2));input.min='0';input.step='.01';return ()=>Math.round(Number(input.value)*100);}
@@ -151,7 +179,7 @@ function overviewCards(data){
  renderGroup='overview';
  const section=card('Operations overview');section.id='ops-overview';
  if(pending){section.append(el('p','A previous command needs a recorded outcome before another change.'));button(section,'Check pending command',pendingDialog);}
- if(!data){section.append(el('p','Operational summaries are unavailable. Family controls retain their own authorization; no missing metric is treated as zero.'));for(const [group,title] of [['usage','Usage and costs unavailable'],['saved','Saved-work summaries unavailable'],['requests','Request summary unavailable']]){renderGroup=group;const unavailable=card(title);unavailable.append(el('p','Refresh to read the authoritative snapshot. No missing count is treated as zero.'));if(group==='usage')unavailable.append(el('h3','Billing not enabled'),el('p','No billing ledger is connected.'));}return;}
+ if(!data){button(section,'Refresh operational summaries',()=>refresh().catch(refreshFailed));section.append(el('p','Operational summaries are unavailable. Family controls retain their own authorization; no missing metric is treated as zero.'));for(const [group,title] of [['usage','Usage and costs unavailable'],['saved','Saved-work summaries unavailable'],['requests','Request summary unavailable']]){renderGroup=group;const unavailable=card(title);button(unavailable,'Refresh this summary',()=>refresh().catch(refreshFailed));unavailable.append(el('p','Refresh to read the authoritative snapshot. No missing count is treated as zero.'));if(group==='usage')unavailable.append(el('h3','Billing not enabled'),el('p','No billing ledger is connected.'));}return;}
  section.append(el('p','Private family beta · '+data.environment+' · Read '+when(data.asOf)),el('p',data.capacity.records+' of '+data.capacity.limit+' family identity records. Public enrollment is not enabled. Retired identities are not reused.'));
  const list=el('dl');list.className='ops-counts';
  for(const [label,value] of [['Verified guardian records',data.accounts.verified],['Awaiting independent verification',data.accounts.pendingVerification],['Invitation needs attention',data.accounts.awaitingInvitation],['Awaiting redemption',data.accounts.awaitingRedemption],['Suspended families',data.accounts.suspended]]){list.append(el('dt',label),el('dd',String(value)));}section.append(list);
@@ -182,6 +210,11 @@ function accessCard(data,audit){
  if(!audit)section.append(el('p','Audit view unavailable. This does not mean no changes occurred.'));
  else{section.append(el('p',audit.coverage));dataTable(section,['Time','Action','Target','Outcome'],audit.entries.map(row=>[when(row.at),row.action,row.target??'Operator sign-in',row.status+(row.errorCode?' · '+row.errorCode:'')]));if(audit.more)section.append(el('p','Showing the newest '+audit.limit+' indexed records. Older retained audit requires the approved operations process.'));}
 }
+function refreshFailed(error){
+ // Do not leave a stale control surface interactive after access changes.
+ root.replaceChildren();msg.textContent=operatorError(error);
+ button(root,'Check operator access again',()=>refresh().catch(refreshFailed));
+}
 async function refresh(){
  const epoch=++refreshEpoch,chosen=selected;
  const [stateResult,metricsResult,auditResult]=await Promise.allSettled([request('/manage/state'),request('/manage/overview'),request('/manage/audit')]);
@@ -199,7 +232,7 @@ async function refresh(){
  platform.append(el('p','Before invitations open, verify private hosting, operator contact, trusted-device recovery, privacy notices and DEV/TEST acceptance in the activation checklist.'));
  renderGroup='families';const families=card('Families');families.id='ops-families';const filter=field(families,'Find a family by private contact reference','search');filter.required=false;
  const select=el('select');select.setAttribute('aria-label','Choose a family');const first=el('option','Choose a family');first.value='';select.append(first);
- for(const f of overview.families){const opt=el('option',f.contactRef+' · '+f.status);opt.value=f.id;select.append(opt);}families.append(select);select.value=selected;select.onchange=()=>{selected=select.value;refresh().catch(e=>msg.textContent=operatorError(e));};
+ for(const f of overview.families){const opt=el('option',f.contactRef+' · '+f.status);opt.value=f.id;select.append(opt);}families.append(select);select.value=selected;select.onchange=()=>{selected=select.value;refresh().catch(refreshFailed);};
  filter.oninput=()=>{const term=filter.value.trim().toLowerCase();for(const option of select.options)option.hidden=!!option.value&&!option.textContent.toLowerCase().includes(term);};
  const create=el('form');families.append(create);const ref=field(create,'New family’s private contact reference');ref.pattern='[-A-Za-z0-9_]{3,48}';ref.placeholder='e.g. workshop-04';
  button(create,'Create family',()=>{if(create.reportValidity())return confirmAction('create','new',{contactRef:ref.value},'Create this family');});
@@ -242,5 +275,5 @@ async function refresh(){
  button(privacy,'Request family export',()=>confirmAction('request-export',id,{},'Start a controlled export'));
  button(privacy,'Request family deletion',()=>confirmAction('request-deletion',id,{},'Suspend access and start controlled deletion'));
 }
-refresh().catch(e=>msg.textContent=operatorError(e));
+refresh().catch(refreshFailed);
 addEventListener('pagehide',()=>{root.replaceChildren();for(const d of document.querySelectorAll('dialog'))d.remove();});

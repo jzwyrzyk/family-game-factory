@@ -24,6 +24,8 @@ CI in .github/workflows/test.yml runs new ELA UI/integration gates alongside exi
 5. **Generated previews:** trusted sandbox bridge validates event identity, does not expose learner or answer, cannot award proficiency from generated code, and does not create a checkpoint from spoofed messages; older trusted runtime compatibility remains tested.
 6. **Child interface:** mobile and desktop responsive layout, keyboard and touch controls, legible text, genuine letter/sentence tiles, feedback and hint actions, visible question-first focus, reduced-motion support and unscored narrative writing.
 
+The built application journey in `tests/language-integration.ts` exercises a failed optional Practice mount and its retry, unsent writing across a subject change, game exit and page reload, and a persistent storage rejection. Check the exact recovered text, the explorer and grade scope, retained interruption history and one explicit unscored submission. Keep profile contents and writing samples out of shared evidence.
+
 ## Human validation still required
 
 **Educational review:** A qualified elementary literacy teacher/specialist must inspect each of the actual 192 initial tasks and skill prerequisites, and reject ambiguous or misleading phonics/meaning claims. Automated tests only guarantee internal consistency, not pedagogical validity.

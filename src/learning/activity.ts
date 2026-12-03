@@ -153,6 +153,7 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   function save() {
     try { const result=options.onSave(attempt) as unknown; saveWarning.hidden=result!==false; }
     catch { saveWarning.hidden=false; }
+    return saveWarning.hidden;
   }
   save();
   const on = <T extends EventTarget>(node:T,event:string,handler:EventListener) => node.addEventListener(event,handler,{signal:listeners.signal});
@@ -183,10 +184,11 @@ export function mountMathActivity(target: HTMLElement, options: MathActivityOpti
   }
   function complete(outcome:MathActivityResult['outcome'], independent=false) {
     if(disposed||done)return;
-    done=true;locked=true;stopReading();
-    listeners.abort();questionReading.dispose();hintReading.dispose();
+    locked=true;stopReading();
     if(completionTimer)clearTimeout(completionTimer);
-    finishAttempt(options.profile,attempt.id,outcome==='shown'?'shown':'completed');save();
+    finishAttempt(options.profile,attempt.id,outcome==='shown'?'shown':'completed');
+    if(!save()){shell.offerSaveRetry(()=>complete(outcome,independent));return;}
+    done=true;listeners.abort();questionReading.dispose();hintReading.dispose();
     root.querySelectorAll<HTMLButtonElement|HTMLInputElement>('button,input').forEach(node=>node.disabled=true);
     options.onComplete({independent,outcome,attemptId:attempt.id,item:attempt.item,mode});
   }

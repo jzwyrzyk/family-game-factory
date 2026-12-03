@@ -1,5 +1,5 @@
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
-exports.start=(directory='dist',intercept)=>http.createServer((req,res)=>{
+exports.start=(directory=process.env.TEST_BUILD_DIR||'dist',intercept)=>http.createServer((req,res)=>{
  if(intercept?.(req,res))return;
  const root=path.resolve(directory),relative=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\/arcade\//,'/');
  const file=path.resolve(root,'.'+(relative==='/'?'/index.html':relative));

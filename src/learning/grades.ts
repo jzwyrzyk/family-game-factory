@@ -14,7 +14,11 @@ export function parseGradeOption(value: string): Grade {
   return grade;
 }
 
-// Vite's named preview mode is selected by the synthetic acceptance build.
+// The ordinary private image uses the admission flag supplied on the authenticated play page.
+export function earlyLearningAvailable(mode: string | undefined, page?: Pick<DOMStringMap, 'privateBeta' | 'devEarlyLearning'>) {
+  return mode === 'early-preview' || (page?.privateBeta === 'true' && page.devEarlyLearning === 'true');
+}
+
 export function selectableGrades(earlyPreview: boolean): readonly Grade[] {
   return earlyPreview ? GRADES : GRADES.filter(grade => !isEarlyGrade(grade));
 }

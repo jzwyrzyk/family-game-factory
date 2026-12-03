@@ -1,3 +1,4 @@
+import {protectDialogWork} from '../design-system/interactions/dialog';
 import { MAX_PATH_STEPS, pathFromPoints, type PathPoint, type MotionPath } from './motion-path';
 import type { CreationProject, SceneActor } from './model';
 import './motion-editor.css';
@@ -7,7 +8,8 @@ type PathEditorOptions = {
   listScenes(): Promise<{id:string; title:string}[]>;
   loadPaths(id:string): Promise<MotionPath[]>;
   current(): boolean;
-  apply(path:MotionPath): Promise<void>;
+  returnFocus(): void;
+  apply(path:MotionPath, open:()=>boolean): Promise<void>;
 };
 
 /** View-scoped input only. Persistence, undo and playback belong to Creative Studio. */
@@ -43,7 +45,7 @@ export function openMotionEditor(parent: HTMLElement, options: PathEditorOptions
   const name = get<HTMLInputElement>('[data-name]'), speed = get<HTMLSelectElement>('[data-speed]');
   let activePointer: number | null = null, beforeStroke = 0, submitting = false, lookup = 0;
   const current = () => dialog.open && options.current();
-  const disableDuringSave = (disabled:boolean) => { dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLSelectElement>('button,input,select').forEach(el=>el.disabled=disabled); };
+  const disableDuringSave = (disabled:boolean) => { dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLSelectElement>('button:not([data-close]),input,select').forEach(el=>el.disabled=disabled); };
   function renderPath() {
     context.clearRect(0,0,canvas.width,canvas.height);
     const last = points.at(-1)!;
@@ -83,12 +85,29 @@ export function openMotionEditor(parent: HTMLElement, options: PathEditorOptions
     button.onclick=()=>{const last=points.at(-1)!;add(last.x+Number(button.dataset.dx||0),last.y+Number(button.dataset.dy||0));};
   }
   undo.onclick=()=>{if(points.length>1){points.pop();renderPath();}};
-  get('[data-close]').onclick=()=>dialog.close();
-  dialog.onclose=()=>{lookup++;dialog.remove();};
+  const changed=()=>points.length>1 || name.value!=='' || speed.value!=='200';
+  protectDialogWork(dialog,()=>submitting || changed(),()=>{
+    message.textContent='Add or close your path before leaving.';
+  });
+  function requestClose() {
+    if (submitting) {
+      if(confirm('Leave while your path is being added? Check your blocks before trying again.'))dialog.close();
+      return;
+    }
+    if (changed() &&
+        !confirm('Leave without adding this path to your blocks?')) return;
+    dialog.close();
+  }
+  get('[data-close]').onclick=requestClose;
+  dialog.oncancel=event=>{event.preventDefault();requestClose();};
+  dialog.onclose=()=>{
+    lookup++;dialog.remove();
+    options.returnFocus();
+  };
   async function apply(path:MotionPath) {
     if(!current()||submitting)return;
     submitting=true;disableDuringSave(true);
-    try{await options.apply(path);if(dialog.open)dialog.close();}
+    try{await options.apply(path,()=>dialog.open);if(dialog.open)dialog.close();}
     catch(error){if(current()){submitting=false;disableDuringSave(false);renderPath();message.textContent=(error as Error).message;}}
   }
   use.onclick=()=>void apply(pathFromPoints(name.value,points,Number(speed.value)));

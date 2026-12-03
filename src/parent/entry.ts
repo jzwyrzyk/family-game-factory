@@ -9,7 +9,7 @@ import {createAction} from '../design-system/components/action';
 document.documentElement.dataset.privateBeta = 'true';
 registerParentAccessTransport({mode: 'remote', api: familyRequest});
 const host = document.getElementById('parentEntry');
-if (host) installParentCenter({host, family: true, entry: true, onReturn: () => location.assign('/acknowledge')});
+if (host) installParentCenter({host, family: true, entry: true, onReturn: lockPending => location.assign(lockPending ? '/acknowledge#parent-lock-unconfirmed' : '/acknowledge')});
 
 const rights = document.getElementById('parentRightsEntry');
 if (rights) {

@@ -9,9 +9,10 @@ import {DEV_GATEWAY_IAP_HEADER,DevIapVerifier,assertDevProjectBinding,validateDe
 
 export interface DevSiteConfig {
  version:1;environment:'development';projectId:string;appOrigin:string;gatewayServiceOrigin:string;previewOrigin:string;
- devAccess:DevAccessConfig;
+ devAccess:DevAccessConfig;workshopReader?:{subject:string;email:string};
 }
-type AdultVerifier={verify(assertion:string|string[]|undefined):Promise<unknown>};
+type AdultVerifier={verify(assertion:string|string[]|undefined):Promise<unknown>;
+ verifyStatic?(assertion:string|string[]|undefined,reader:{subject:string;email:string}):Promise<void>};
 const allowedCookies=new Set(['factory_session','factory_device','factory_parent','factory_adult']);
 const mime:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
  '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml',
@@ -27,7 +28,7 @@ function canonicalOrigin(value:unknown):string{
 }
 export function validateDevSiteConfig(value:unknown):DevSiteConfig{
  const c=value as DevSiteConfig;
- if(!c||Object.keys(c).some(k=>!['version','environment','projectId','appOrigin','gatewayServiceOrigin','previewOrigin','devAccess'].includes(k))||
+ if(!c||Object.keys(c).some(k=>!['version','environment','projectId','appOrigin','gatewayServiceOrigin','previewOrigin','devAccess','workshopReader'].includes(k))||
   c.version!==1||c.environment!=='development')throw Error('DEV_SITE_CONFIG_REQUIRED');
  for(const origin of [c.appOrigin,c.gatewayServiceOrigin,c.previewOrigin])canonicalOrigin(origin);
  if(new Set([c.appOrigin,c.gatewayServiceOrigin,c.previewOrigin]).size!==3)throw Error('DEV_SITE_SEPARATE_ORIGINS_REQUIRED');
@@ -39,6 +40,14 @@ export function validateDevSiteConfig(value:unknown):DevSiteConfig{
   c.previewOrigin!==`https://jems-dev-preview-${audience[1]}.${audience[2]}.run.app`||
   c.gatewayServiceOrigin!==`https://jems-dev-gateway-${audience[1]}.${audience[2]}.run.app`)
   throw Error('DEV_SITE_GATEWAY_TARGET_REQUIRED');
+ if('workshopReader' in c){
+  const reader=c.workshopReader;
+  if(!reader||Object.keys(reader).length!==2||typeof reader.subject!=='string'||
+   !/^accounts\.google\.com:[1-9][0-9]{5,29}$/.test(reader.subject)||
+   reader.email!==`jems-dev-workshop@${c.projectId}.iam.gserviceaccount.com`||
+   c.devAccess.allowedAdults.some(person=>person.email===reader.email||person.subject===reader.subject))
+   throw Error('DEV_WORKSHOP_READER_REQUIRED');
+ }
  return structuredClone(c);
 }
 function fail(res:ServerResponse,status:number,code:string){
@@ -87,7 +96,8 @@ export async function createDevSite(config:DevSiteConfig,assetDirectory:string,
  const verifier=options.verifier||new DevIapVerifier(policy),fetchGateway=options.fetchGateway||fetch;
  const publicConfig=JSON.stringify({version:1,mode:'remote',apiBaseUrl:c.appOrigin,previewOrigin:c.previewOrigin});
  const siteInfo=JSON.stringify({version:1,environment:'development',sourceSha:info.sha,adultsOnly:true,
-  syntheticProfilesOnly:true,experiences:['child','adult'],backendStatus:'check-authorized-readiness'});
+  syntheticProfilesOnly:true,experiences:['child','adult'],backendStatus:'check-authorized-readiness',
+  ...(c.workshopReader?{readOnlyWorkshop:true}:{})});
  const csp=["default-src 'self'","script-src 'self' 'wasm-unsafe-eval'","style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:","media-src 'self' blob:","font-src 'self'","connect-src 'self'",
   `frame-src ${c.previewOrigin} blob:`,"worker-src 'self' blob:","object-src 'none'","base-uri 'self'",
@@ -99,7 +109,14 @@ export async function createDevSite(config:DevSiteConfig,assetDirectory:string,
    // A minimal liveness path contains no source/configuration or user data.
    if(url.pathname==='/health'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end('{"ready":true,"environment":"development"}');return;}
    const assertion=req.headers['x-goog-iap-jwt-assertion'];
-   try{await verifier.verify(assertion);}catch{fail(res,403,'DEV_ADULT_ACCESS_REQUIRED');return;}
+   // Static assets contain no Jems sessions or private household records. All
+   // API routes require the ordinary verified adult, including read-only APIs.
+   const staticRead=(req.method==='GET'||req.method==='HEAD')&&!url.search&&!url.pathname.includes('%')&&
+    !url.pathname.startsWith('/v1/')&&(url.pathname==='/'||/^\/(?:[\w-]+\/)*[\w.-]+\.(?:html|js|css|json|svg|png|webp|jpg|jpeg|gif|woff2?|mp3|wav|webm|ico|webmanifest)$/.test(url.pathname));
+   try{
+    if(c.workshopReader&&staticRead&&verifier.verifyStatic)await verifier.verifyStatic(assertion,c.workshopReader);
+    else await verifier.verify(assertion);
+   }catch{fail(res,403,'DEV_ADULT_ACCESS_REQUIRED');return;}
    if(typeof assertion!=='string'){fail(res,403,'DEV_ADULT_ACCESS_REQUIRED');return;}
    if(url.pathname.startsWith('/v1/')){
     const decoded=decodeURIComponent(url.pathname);

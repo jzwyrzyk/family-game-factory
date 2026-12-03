@@ -31,7 +31,7 @@ export interface ParentCenterOptions {
   reports?: HTMLElement;
   onReports?(): void;
   onLearningSettings?(): void;
-  onReturn(): void | Promise<void>;
+  onReturn(lockPending?: boolean): void | Promise<void>;
   onArt?(): void;
 }
 
@@ -74,6 +74,16 @@ export function installParentCenter(options: ParentCenterOptions) {
     const section = node('section', '', 'pc-section'); section.id = 'parentSection-' + key; section.hidden = key !== selected; section.setAttribute('aria-label', sectionNames[key]); sections.set(key, section);
     nav.querySelector<HTMLButtonElement>(`[data-journey-section="${key}"]`)!.dataset.parentSection = key;
   }
+  const discardNotice = node('p', 'Leaving clears unsent text and unsaved learning settings. Choose Save or Send first to keep them.', 'pc-detail');
+  discardNotice.hidden = true;
+  const onEdit = (event:Event) => {
+    const control = event.target as HTMLElement | null;
+    if (control?.id === 'parentRequestMessage' || control?.closest('#parentPanel-settings')) {
+      discardNotice.hidden = false;
+    }
+  };
+  content.addEventListener('input', onEdit);
+  header.append(discardNotice);
   const scopeBadge = node('p', '', 'pc-session-scope'); scopeBadge.id = 'parentSessionScope';
   content.append(scopeBadge, nav, ...sections.values()); root.append(status, gate, content); host.append(root);
   const visible = () => options.entry || !host.classList.contains('hidden');
@@ -114,7 +124,7 @@ export function installParentCenter(options: ParentCenterOptions) {
   familyPanel.append(scopeCard);
 
   const learningPanel = sections.get('learning')!;
-  if (options.reports) learningPanel.append(options.reports);
+  if (options.reports) learningPanel.append(node('p', 'Choose Save learning settings to keep changes before leaving the parent area.', 'pc-detail'), options.reports);
   else { const info = card('Learning follows your child', 'The workshop holds each child’s grade, subjects, learning settings and retained observations. Changing grade does not automatically reset their work.'); info.append(link('Open the workshop to review learning', '/acknowledge')); learningPanel.append(info); }
 
   const privacyPanel = sections.get('privacy')!;
@@ -290,19 +300,31 @@ export function installParentCenter(options: ParentCenterOptions) {
     const h = sections.get(section)?.querySelector<HTMLElement>('h2'); if (h && current()) {h.tabIndex = -1; h.focus({preventScroll: true});}
   }
   function closeLocal() {
-    epoch++; active = false; clearTimeout(timer); content.hidden = true; content.inert = true; gate.hidden = false; lockButton.hidden = true;
+    discardNotice.hidden = true; epoch++; active = false; clearTimeout(timer); content.hidden = true; content.inert = true; gate.hidden = false; lockButton.hidden = true;
     password.value = ''; code.textContent = ''; privacyForm.reset(); storageForm.reset(); desk.clear(); artworkRecovery.clear(); profileList.replaceChildren(); devices.replaceChildren(); requestData = null; account = null;
     if (dialog.open) closeDialog(false);
   }
   async function lock() {closeLocal(); try {await clearParentAccess(); message('Parent area locked. Saved work is unchanged.');} catch (error) {errorMessage(error);} await activate();}
   async function leave() {
-    const hadParentAccess = active || state?.unlocked === true;
+    const wasUnlocked = active || state?.unlocked === true;
     closeLocal();
-    // A child who only opened the locked entrance must be able to go back.
-    // Close local proofs immediately; never claim remote revocation from a failed request.
-    if (!hadParentAccess) {void clearParentAccess().catch(() => {}); await options.onReturn(); return;}
-    try {await clearParentAccess();} catch (error) {errorMessage(error); return;}
-    await options.onReturn();
+    state = null;
+    // lock() invalidates every local proof synchronously. The remote lock can
+    // fail independently. Keep its outcome visible when a grown-up returns.
+    const lockResult = clearParentAccess().then(() => true, () => false);
+    let confirmed = true;
+    if (wasUnlocked) {
+      message('Parent controls are closed here. Checking the online lock…');
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        confirmed = await Promise.race([lockResult, new Promise<false>(resolve => {
+          timeout = setTimeout(() => resolve(false), 3000);
+        })]);
+      } finally { clearTimeout(timeout); }
+      if (!confirmed) message('Parent controls closed here. Reconnect to confirm the online lock.');
+    }
+    try { await options.onReturn(!confirmed); } catch (error) { errorMessage(error); }
+
   }
   function renderGate(access: ParentAccessState) {
     const local = access.mode === 'local';
@@ -341,7 +363,18 @@ export function installParentCenter(options: ParentCenterOptions) {
   }
   window.addEventListener('factory-page', event => {if ((event as CustomEvent).detail === 'parent') queueMicrotask(() => void activate()); else if (active) {closeLocal(); void clearParentAccess().catch(() => {});}});
   window.addEventListener('factory-profile', () => {if (visible()) {renderProfiles(); if (family) void loadFamily().catch(errorMessage);}});
-  window.addEventListener('factory-parent-access', event => {const value = (event as CustomEvent<ParentAccessState>).detail; if (!value.unlocked && active) {closeLocal(); void activate();}});
+  window.addEventListener('factory-parent-access', event => {
+    const access = (event as CustomEvent<ParentAccessState>).detail;
+    if (access.unlocked) return;
+    if (active) {
+      closeLocal();
+      void activate();
+    } else if (visible() && state?.mode !== access.mode) {
+      // A restored Parent page can mount while the builder is still loading.
+      // Recheck its gate when the actual local or family mode becomes known.
+      void activate();
+    }
+  });
   window.addEventListener('pagehide', closeLocal);
   document.addEventListener('visibilitychange', () => {if (!document.hidden && current()) void activate();});
   if (options.entry) void activate();

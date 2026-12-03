@@ -356,6 +356,21 @@ await test('an expired adult session requests sign-in instead of claiming a prov
   assert.equal(h.requests.length,1);assert.equal(h.session().job,null);
  }finally{h.dispose();}
 });
+await test('a stalled paid conversation ends at its deadline without resubmitting or authorizing a build',async()=>{
+ const h=coachingHarness(),deadline=new AbortController(),original=AbortSignal.timeout;
+ AbortSignal.timeout=ms=>ms===45_000?deadline.signal:original(ms);
+ try{
+  await h.input('studioPrompt',ownGame);
+  const turn=h.coach.discuss('discuss');await h.awaitModelRequest();
+  const request=h.pending.shift()!;
+  request.signal.addEventListener('abort',()=>request.reject(request.signal.reason),{once:true});
+  deadline.abort(new DOMException('Timed out','TimeoutError'));await turn;
+  assert.equal(request.signal.aborted,true);
+  assert.equal(h.requests.length,1);assert.equal(h.coach.busy(),false);
+  assert.ok(h.session().messages.some(item=>item.role==='child'&&item.text===ownGame));
+  assert.equal(h.coach.buildReadiness().ready,false);assert.equal(h.session().job,null);
+ }finally{AbortSignal.timeout=original;h.dispose();}
+});
 await test('explicit Check my idea reassesses saved child intent without duplicating a message or submitting a build',async()=>{
  const h=coachingHarness();try{
   assert.equal(h.coach.canReassess(),false);

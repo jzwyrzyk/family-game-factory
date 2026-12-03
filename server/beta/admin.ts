@@ -1,6 +1,6 @@
+import {activeAllocation} from './dev-allocation';
 import {storageDomains} from '../../src/storage/sync-contract';
 import {randomUUID} from 'node:crypto';
-import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {checkParentPassphrase,type FamilyParentAuth} from '../trusted-devices';
 import {privacyStatus,recordExternalGuardianVerification} from '../privacy/parent-consent';
 import type {PipelineState,Repository} from '../pipeline/types';
@@ -14,13 +14,7 @@ import {operatorRequestPage,reviewParentRequest} from './requests';
 import {commandEpoch,commandReceiptLifetime,commandFingerprint,commandPath,directoryVersion,familyVersion,operatorActions,operatorRefusals,parseOperatorCommand,platformVersion,pruneOperatorCommands,publicCommand,safeCommandResult,stagedDocuments,type CommandReceipt,type OperatorCommand} from './operator-commands';
 import {readOperatorAudit,readOperatorOverview} from './operator-overview';
 
-const iapKeys=createRemoteJWKSet(new URL('https://www.gstatic.com/iap/verify/public_key-jwk'));
-export async function verifyAdministrator(assertion:string|undefined,config:{administrator:Pick<BetaConfig['administrator'],'audience'|'subject'>}){
- if(!assertion||assertion.length>16384)throw Error('ADMIN_REQUIRED');
- const {payload}=await jwtVerify(assertion,iapKeys,{issuer:'https://cloud.google.com/iap',audience:config.administrator.audience,algorithms:['ES256'],maxTokenAge:'11m'});
- if(payload.sub!==config.administrator.subject)throw Error('ADMIN_REQUIRED');
- return payload.sub;
-}
+export {verifyAdministrator} from './iap';
 function publicFamily(f:Family){
  return {id:f.id,status:f.status,createdAt:f.createdAt,contactRef:f.guardian.contactRef,verifiedAt:f.guardian.verifiedAt??null,
   capabilities:Object.fromEntries(scopes.map(scope=>[scope,f.capabilities[scope]])),storageDomains:(f.storageDomains??[]).filter(domain=>storageDomains.includes(domain)),paused:f.paused,generationPaused:f.generationPaused,allowance:f.allowance,
@@ -159,13 +153,19 @@ export class BetaAdministration {
    if(action==='platform'){
     exact(params,['invitations','participation','stop','monthlyCents']);if(target!=='platform')throw Error('INVALID_REQUEST');
     const policy:Policy={version:1,invitations:bool(params.invitations),participation:bool(params.participation),stop:bool(params.stop),monthlyLimit:cents(params.monthlyCents)};
+    if(this.d.config.devSyntheticFamilyId&&(!policy.stop||policy.monthlyLimit!==0)){
+     const a=this.d.config.devCoachAllocation;
+     if(!a||policy.monthlyLimit>a.maxMicroUsd||!await activeAllocation(tx,a,now))throw Error('INVALID_AMOUNT');
+    }
     if(policy.participation&&!(await tx.get(this.d.root+'/metadata/household')))throw Error('HOUSEHOLD_MAPPING_REQUIRED');
     tx.set(this.d.root,policy);
    }else if(action==='create'){
     exact(params,['contactRef']);if(target!=='new'||typeof params.contactRef!=='string'||!/^[-\w]{3,48}$/.test(params.contactRef))throw Error('INVALID_CONTACT_REFERENCE');
     const index=this.d.root+'/metadata/directory',ids=(await tx.get<{ids:string[]}>(index))?.ids??[];
-    if(ids.length>=40)throw Error('BETA_CAPACITY');
-    const f=createFamily(params.contactRef,now);tx.create(this.d.path(f.id),f);tx.set(index,{ids:[...ids,f.id]});result={familyId:f.id};
+    const fixtureId=this.d.config.devSyntheticFamilyId;
+    if(fixtureId&&params.contactRef!=='dev-fixture')throw Error('INVALID_CONTACT_REFERENCE');
+    if(ids.length>=(fixtureId?1:40))throw Error('BETA_CAPACITY');
+    const f=createFamily(params.contactRef,now,fixtureId);tx.create(this.d.path(f.id),f);tx.set(index,{ids:[...ids,f.id]});result={familyId:f.id};
    }else{
     const f=await this.d.family(tx,target);
     if(action!=='review-request'&&f.request?.kind==='deletion'&&['deleting','completed'].includes(f.request.state))throw Error('INVALID_LIFECYCLE');
@@ -188,6 +188,7 @@ export class BetaAdministration {
     }else if(action==='policy'){
      exact(params,['capabilities','monthlyCents','paused','generationPaused']);exact(params.capabilities,[...scopes]);
      const caps=Object.fromEntries(scopes.map(k=>[k,bool((params.capabilities as Record<string,unknown>)[k])])) as Record<Capability,boolean>;
+     if(this.d.config.devCoachAllocation&&(caps.generation||caps.remoteSpeech||cents(params.monthlyCents)>this.d.config.devCoachAllocation.maxMicroUsd))throw Error('FEATURE_RELEASE_REQUIRED');
      if(caps.adultPrivate||caps.adultImport)throw Error('FEATURE_RELEASE_REQUIRED');
      const paused=bool(params.paused),generationPaused=bool(params.generationPaused);
      if(paused||generationPaused||!caps.generation)await this.d.inWorkspace(tx,f,p,s=>stopJobs(s),true);

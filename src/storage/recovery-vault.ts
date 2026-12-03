@@ -1,10 +1,23 @@
 /** Browser-only scoped recovery vault. No network or deletion. */
+import {completeLocalTransaction, openLocalDatabase} from './indexed-operation';
 import {RECOVERY_DB,recoveryScopeKey,validateRecoveryArchive,type RecoveryScope,type RecoveryArchive,type RecoveryPoint,type RestoreReceipt} from './recovery-format';
 export * from './recovery-format';
 const request=<T>(r:IDBRequest<T>)=>new Promise<T>((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
-const done=(tx:IDBTransaction)=>new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error||Error('Recovery storage could not be saved. Existing work is unchanged.'));tx.onerror=()=>reject(tx.error);});
-async function database(){const open=indexedDB.open(RECOVERY_DB,1);open.onupgradeneeded=()=>{const db=open.result;db.createObjectStore('chunks');const points=db.createObjectStore('points',{keyPath:'key'});points.createIndex('scope-created',['scopeKey','createdAt','id']);db.createObjectStore('preparing');db.createObjectStore('receipts',{keyPath:'id'});db.createObjectStore('settings');};const db=await request(open);db.onversionchange=()=>db.close();return db;}
-async function transaction<T>(names:string[],mode:IDBTransactionMode,work:(tx:IDBTransaction)=>Promise<T>|T):Promise<T>{const db=await database(),tx=db.transaction(names,mode),finished=done(tx);void finished.catch(()=>{});try{const value=await work(tx);await finished;return value;}catch(error){try{tx.abort();}catch{}await finished.catch(()=>{});throw error;}finally{db.close();}}
+async function database() {
+ return openLocalDatabase(indexedDB.open(RECOVERY_DB, 1), db => {
+  db.createObjectStore('chunks');
+  const points = db.createObjectStore('points', {keyPath:'key'});
+  points.createIndex('scope-created', ['scopeKey','createdAt','id']);
+  db.createObjectStore('preparing');
+  db.createObjectStore('receipts', {keyPath:'id'});
+  db.createObjectStore('settings');
+ }, 'Recovery storage could not open. Close other Jems tabs and try again.');
+}
+async function transaction<T>(names:string[], mode:IDBTransactionMode, work:(tx:IDBTransaction)=>Promise<T>|T):Promise<T> {
+ const db = await database();
+ try { return await completeLocalTransaction(db.transaction(names, mode), work, 'Recovery storage could not confirm this operation. Review your saved copies before trying again.'); }
+ finally { db.close(); }
+}
 export class RecoveryVault {
  constructor(readonly scope:RecoveryScope,private assertScope:()=>void){recoveryScopeKey(scope);}
  private key(){this.assertScope();return recoveryScopeKey(this.scope);}

@@ -30,7 +30,7 @@ async function mount(item:LanguageItem,viewport:{width:number;height:number}={wi
     const w=window as any;w.profile={id:'child',age:9,grade:4,skills:{},learningSubject:'language',hints};
     w.results=[];w.saves=0;
     w.activity=w.ELATest.mountLanguageActivity(document.getElementById('mount'),{
-      profile:w.profile,item,onSave(){w.saves++;},onComplete(result:any){w.results.push(result);}
+      profile:w.profile,item,onSave(attempt:any){w.saves++;return !(w.failCompletion&&attempt.outcome!=='open');},onComplete(result:any){w.results.push(result);}
     });
   },{item,hints});
   return page;
@@ -66,6 +66,21 @@ test('correct multiple-choice answer records independent success',async()=>{
     const result=await state(page);
     assert.equal(result.results[0].independent,true);
     assert.equal(result.p.language.totals.independent,1);
+  }finally{await page.close();}
+});
+test('a failed English completion waits for a successful save without duplicating evidence',async()=>{
+  const item=generateLanguageItem('g2-prefix-un-re',{tier:1,random:()=>.1}),page=await mount(item);
+  try{
+    await page.evaluate(()=>{(window as any).failCompletion=true;});
+    await page.locator('.language-choice').filter({hasText:item.answer!}).click();
+    const retry=page.getByRole('button',{name:'Retry saving progress'});
+    await retry.waitFor();await retry.click();
+    const pending=await state(page);
+    assert.equal(pending.results.length,0);
+    assert.equal(await page.locator('.language-save-warning').isVisible(),true);
+    await page.evaluate(()=>{(window as any).failCompletion=false;});await retry.click();
+    const saved=await state(page);
+    assert.equal(saved.results.length,1);assert.deepEqual(saved.p.language,pending.p.language);
   }finally{await page.close();}
 });
 test('letter tiles allow undo and checked construction',async()=>{

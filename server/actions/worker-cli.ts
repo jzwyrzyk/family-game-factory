@@ -1,4 +1,5 @@
 // Trusted Actions controller. It never evaluates or logs model output.
+import {requireArtWorkerPin} from './art-worker-pin';
 import {safeProviderFailure} from './provider-failure';
 import {appendFile} from 'node:fs/promises';
 import {OpenAIResponsesAgent} from '../agent/openai';
@@ -24,8 +25,15 @@ async function main(){
    try{
     if(stage==='generate'||stage==='review'){
      if(!task.input||!task.approval)throw Error('WORKER_CLAIM_INVALID');
-     const agent=new OpenAIResponsesAgent(task.approval,()=>process.env.FACTORY_OPENAI_API_KEY||'');
      const input:AgentInput={...task.input,signal};
+     if(input.artRoles){
+      try{requireArtWorkerPin(input.artWorker,process.env);}
+      catch{
+       stageFailed=true;
+       return {errorCode:'ART_WORKER_PIN_REQUIRED',usageComplete:true,usageUnits:0,imageUsageUnits:0,stageUsage:[]};
+      }
+     }
+     const agent=new OpenAIResponsesAgent(task.approval,()=>process.env.FACTORY_OPENAI_API_KEY||'');
      if(stage==='review'){
       // Hosted inference inspects bounded captured evidence without executing source.
       if(!task.game||!task.qualityEvidence)throw Error('WORKER_CLAIM_INVALID');
@@ -38,6 +46,7 @@ async function main(){
      return await agent.generate(input);
     }
     if(!task.game)throw Error('WORKER_CLAIM_INVALID');
+    if(isGeneratedGame(task.game)&&task.game.artRoles)requireArtWorkerPin('artWorker' in task?task.artWorker:undefined,process.env);
     const gate=new DockerArtifactGate({image:process.env.FACTORY_SANDBOX_IMAGE||'',timeoutMs:60000,premiumCaptureTimeoutMs:300000,memoryMb:1536,cpus:1});
     await gate.preflight();signal.throwIfAborted();
     const tested=await gate.test(task.game,{signal,independentIntentPlan:task.independentIntentPlan,captureQuality:'captureQuality'in task&&task.captureQuality===true});

@@ -1,3 +1,4 @@
+import {validateArtRoles,type GameArtRole} from '../../src/game-art/roles';
 import { createHash } from 'node:crypto';
 import { runtimeBundle } from '../sandbox/bundle-v2.cjs';
 import type { CreationProject } from '../../src/creation/model';
@@ -14,19 +15,27 @@ export interface GeneratedGame {
  creationManifest?:CreationProject;
  /** Server-attached, validated raster data. Models reference IDs; they never author these bytes. */
  assets?:GameAssetPack;
+ artRoles?:GameArtRole[];
  /** Untrusted ordinary UI gestures for exploration; never acceptance assertions or a win hook. */
  playthrough?:SuggestedPlaythrough;
  productionPlan?:GameProductionPlan;
- compiled?:{code:string;sourceHash:string;codeHash:string;runtimeVersion?:string;runtimeHash?:string;assetsHash?:string;quality?:GameQualityReview;tests:{desktop:boolean;mobile:boolean;replay:boolean;isolation:boolean;input?:boolean;resources?:boolean;pause?:boolean;intent?:boolean}};
+ compiled?:{code:string;sourceHash:string;codeHash:string;runtimeVersion?:string;runtimeHash?:string;assetsHash?:string;quality?:GameQualityReview;tests:{desktop:boolean;mobile:boolean;replay:boolean;isolation:boolean;input?:boolean;resources?:boolean;pause?:boolean;artSlots?:boolean;intent?:boolean}};
 }
 /** A discriminant for values already validated at a trust boundary. */
 export function isGeneratedGame(value:unknown):value is GeneratedGame{return !!value&&typeof value==='object'&&['generated-module-v1','generated-module-v2'].includes((value as GeneratedGame).kind);}
+export function providerCompanion(game:unknown){
+ if(!isGeneratedGame(game)||!game.creationManifest)return;
+ // Saved local companions may include original art references. Only model-safe companions may leave the owner.
+ try{return validateGeneratedCreationManifest(game.creationManifest);}catch{return;}
+}
 export const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 export function validateGenerated(value:unknown, manifestSource: 'new' | 'saved' = 'new'):GeneratedGame {
  const g=value as GeneratedGame;
- if(!isGeneratedGame(g)||Object.keys(g).some(k=>!['kind','title','instructions','source','controls','assets','playthrough','productionPlan','creationManifest'].includes(k))||typeof g.title!=='string'||g.title.trim().length<1||g.title.length>60||typeof g.instructions!=='string'||g.instructions.length<5||g.instructions.length>250||typeof g.source!=='string'||Buffer.byteLength(g.source)>30000||g.source.length<30||!Array.isArray(g.controls)||g.controls.length>5||new Set(g.controls).size!==g.controls.length||g.controls.some(k=>!['left','right','up','down','action'].includes(k)))throw Error('GENERATED_ARTIFACT_REJECTED');
+ if(!isGeneratedGame(g)||Object.keys(g).some(k=>!['kind','title','instructions','source','controls','assets','artRoles','playthrough','productionPlan','creationManifest'].includes(k))||typeof g.title!=='string'||g.title.trim().length<1||g.title.length>60||typeof g.instructions!=='string'||g.instructions.length<5||g.instructions.length>250||typeof g.source!=='string'||Buffer.byteLength(g.source)>30000||g.source.length<30||!Array.isArray(g.controls)||g.controls.length>5||new Set(g.controls).size!==g.controls.length||g.controls.some(k=>!['left','right','up','down','action'].includes(k)))throw Error('GENERATED_ARTIFACT_REJECTED');
  if(g.assets!==undefined&&g.kind!=='generated-module-v2')throw Error('ASSETS_REQUIRE_V2');
  const assets=g.assets===undefined?undefined:validateAssetPack(g.assets);
+ const artRoles=g.artRoles===undefined?undefined:validateArtRoles(g.artRoles);
+ if(artRoles&&(g.kind!=='generated-module-v2'||assets?.assets.some(asset=>asset.id.startsWith('slot_'))))throw Error('ART_SLOT_BINDING_MISMATCH');
  const productionPlan=g.productionPlan===undefined?undefined:validateGameProductionPlan(g.productionPlan);
  const premium=productionPlan?.version==='game-production-plan-v2';
  if(premium&&g.kind!=='generated-module-v2')throw Error('PREMIUM_PLAN_REQUIRES_V2');
@@ -35,7 +44,7 @@ export function validateGenerated(value:unknown, manifestSource: 'new' | 'saved'
  if(premium&&productionPlan.artDirection)requirePlannedAssets(productionPlan.artRequests,productionPlan.artDirection,assets?.assets||[]);
  const validateManifest = manifestSource === 'saved' ? validateSavedCreationManifest : validateGeneratedCreationManifest;
  const creationManifest=g.creationManifest==null?undefined:validateManifest(g.creationManifest);
- return {kind:g.kind,title:g.title,instructions:g.instructions,source:g.source,controls:[...g.controls],...(assets?{assets}:{}),...(playthrough?{playthrough}:{}),...(productionPlan?{productionPlan}:{}),...(creationManifest?{creationManifest}:{})};
+ return {kind:g.kind,title:g.title,instructions:g.instructions,source:g.source,controls:[...g.controls],...(artRoles?{artRoles}:{}),...(assets?{assets}:{}),...(playthrough?{playthrough}:{}),...(productionPlan?{productionPlan}:{}),...(creationManifest?{creationManifest}:{})};
 }
 export function validateCompiled(game:GeneratedGame,tested:GeneratedGame):GeneratedGame {
  const c=tested?.compiled;
@@ -43,6 +52,7 @@ export function validateCompiled(game:GeneratedGame,tested:GeneratedGame):Genera
  if(JSON.stringify(tested.creationManifest??null)!==JSON.stringify(game.creationManifest??null))throw Error('SANDBOX_ATTESTATION_REQUIRED');
  if(JSON.stringify(tested.playthrough)!==JSON.stringify(game.playthrough))throw Error('SANDBOX_ATTESTATION_REQUIRED');
  if(JSON.stringify(tested.productionPlan)!==JSON.stringify(game.productionPlan))throw Error('SANDBOX_ATTESTATION_REQUIRED');
+ if(JSON.stringify(tested.artRoles)!==JSON.stringify(game.artRoles)||game.artRoles&&c.tests.artSlots!==true)throw Error('ART_SLOT_ATTESTATION_REQUIRED');
  const assetsHash=assetPackHash(game.assets);
  if(assetPackHash(tested.assets)!==assetsHash||c.assetsHash!==assetsHash)throw Error('ASSET_ATTESTATION_REQUIRED');
  if(game.kind==='generated-module-v2'){

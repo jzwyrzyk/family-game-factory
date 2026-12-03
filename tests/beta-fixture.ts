@@ -14,8 +14,8 @@ export const parent='synthetic parent passphrase',operator='synthetic operator p
 export const redemption=(invitation:string,purpose='new-family')=>({invitation,purpose,passphrase:parent,notice:betaNotice,terms:participationNotice,guardianAffirmed:true});
 export const acknowledgments={adult:true,supervise:true,avoidIdentifying:true,notice:betaNotice,terms:participationNotice,passphrase:parent};
 export const cookieHeader=(values:string[])=>values.map(c=>c.split(';')[0]).join('; ');
-export async function betaFixture(store:AtomicStore=new FixtureDocuments(),environment='synthetic'){
- const config={...structuredClone(fixtureConfig),environment};config.administrator.verifier=newParentAuth(operator);
+export async function betaFixture(store:AtomicStore=new FixtureDocuments(),environment='synthetic',devSyntheticFamilyId?:string){
+ const config={...structuredClone(fixtureConfig),environment,...(devSyntheticFamilyId?{devSyntheticFamilyId}:{})};config.administrator.verifier=newParentAuth(operator);
  const d=new FamilyDirectory(store,config),admin=new BetaAdministration(d);
  const command=async(action:string,target:string,params:unknown={},now=Date.now())=>{
   const state=await admin.view('test-owner',['platform','new'].includes(target)?undefined:target,now);
@@ -23,7 +23,7 @@ export async function betaFixture(store:AtomicStore=new FixtureDocuments(),envir
  };
  const mutate=async(action:string,target:string,params:unknown={},now=Date.now())=>admin.change('test-owner',await command(action,target,params,now),now);
  await d.db.run(async tx=>tx.create(d.root+'/metadata/household',{familyId:'synthetic-owner',workspace:'original-household',environment:config.environment}));
- await mutate('platform','platform',{invitations:true,participation:true,stop:false,monthlyCents:100});
+ await mutate('platform','platform',{invitations:true,participation:true,stop:!!devSyntheticFamilyId,monthlyCents:devSyntheticFamilyId?0:100});
  async function invite(label:string){
   const {familyId}=await mutate('create','new',{contactRef:label});const id=String(familyId);
   const {invitation}=await mutate('invite',id);return {id,invitation:String(invitation)};

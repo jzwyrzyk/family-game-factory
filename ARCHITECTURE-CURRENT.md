@@ -2,9 +2,19 @@
 
 The browser owns play, local creation and the learning host. The family gateway owns authorization and durable job admission. A separate preview origin runs generated content. The private worker and private coach have independent credentials, consent and spending boundaries. The family beta adds per-family workspaces and isolated origins. [Family architecture](docs/family-beta/ARCHITECTURE.md) · [Deployment and acceptance](DELIVERY-STATE.md)
 
+## Merged DEV design integration source
+
+The browser routes Back, Forward and reload through the existing feature owners. Studio, drawing tools, parent requests and learning checkpoints each own their pending work. A failed write keeps its original owner and offers recovery. An uncertain paid operation uses its existing request identity during reconciliation. Historical game revisions remain independently addressable. [Navigation and recovery](docs/design-system/PAGE_NAVIGATION.md) · [First creation](docs/child-journey/FIRST-CREATION.md) · [Learning workspace](docs/learning/LEARNING_WORKSPACE_STANDARD.md)
+
+The candidate builds on the existing protected generation, preview and recovery services. Ordinary game assets and original child pixels have separate delivery paths. An authorized viewer needs the exact owner and version for the selected picture. A parent-approved recovery point must retain playable revisions as well as the notebook references that reopen them. [Generated game art](docs/game-art/README.md) · [Storage and recovery](docs/storage/ROLLOUT.md)
+
+The private synthetic-family gateway defaults to zero spending. Its optional supervised Coach conversation can draw one bounded allocation from the existing household allowance. The operator reserves those funds before admission, current guardian and learner checks bind each turn, and settlement closes admission before releasing unused monthly funds. The worker still requires a reviewed family callback path that preserves sandbox isolation. [Private DEV operating contract](infra/nonproduction/family-beta/DEV.md)
+
+The DEV application and the private operational controller have independent release identities. The #292 source and #293/#295 controls are merged; the last observed serving source is the earlier #287 promotion (4db5dbe5). The new image plan does not establish a deployment. The proposed machine observer reads static application files through IAP and exercises a disposable local drawing. The application continues to require its existing human authorization for service calls. The source audit, protected receipt reader, provider settlement and physical-device observations each cover a different part of the experience. [DEV acceptance contract](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
+
 ## Merged family production development source
 
-The combined drawing, parent, family-readiness and DEV sign-in source merged in [#226](https://github.com/jzwyrzyk/family-game-factory/pull/226). Drawing and parent repairs #276 and #279 subsequently merged and reached stable DEV; #281 adds the merged mobile/early-grade interface and dedicated thumbnails but is not verified promoted. Household acceptance and external-family, TEST, provider and production activation remain separate. See [delivery state](DELIVERY-STATE.md).
+The combined drawing, parent and family-readiness changes merged via [#226](https://github.com/jzwyrzyk/family-game-factory/pull/226). The #276/#279 drawing and parent repairs and subsequent #287 feedback release reached stable DEV. #292 is newer merged source only. Signed-in family acceptance, external-family activation, integrated TEST and production are distinct gates. See [delivery state](DELIVERY-STATE.md).
 
 The approved [family production contract](docs/family-beta/PRODUCTION-READINESS.md)
 extends the existing authorities. Automatic drawing checkpoints use the same
@@ -93,6 +103,14 @@ The isolated TEST candidate connects the existing family gateway, household, unt
 
 ## Operational access and recovery
 
+The [DEV experience gap audit](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
+indexes the existing household, private-family and external-release contracts.
+Its read-only PR/main job publishes missing evidence separately from successful
+builds. The local checker binds declared proofs to the complete observed release
+identity but cannot authenticate them: functional acceptance and mutation
+authority always remain false. A protected receipt adapter is still required;
+the audit does not change image promotion or TEST/PROD authority.
+
 The PR #222 source candidate keeps direct managed identity qualification fail-closed
 while independent GitHub diagnostics and nonproduction setup advance. Broker setup
 requires source/archive/build/image provenance and accepts only Cloud Build's exact
@@ -141,9 +159,9 @@ The production browser bundle, disconnected DEV/TEST bundle, offline HTML review
 
 Consult the [feature index](docs/README.md) for API, family isolation, learning, drawing, gameplay and operations contracts. The [November 26 architecture record](docs/history/2026-11-26/ARCHITECTURE-CURRENT.md) preserves the full subsystem notes, prior integrations and source identities.
 
-## Parent experience and request lifecycle — draft source
+## Parent experience and request lifecycle
 
-The [parent contract](docs/family-beta/PARENT-EXPERIENCE.md) and [review register](docs/family-beta/PARENT-EXPERIENCE-REVIEW.md) describe the increment stacked on family integration PR226. [The production center](src/parent/center.ts) is shared by the in-app parent route and pre-play entry. Five task groups plus About jems keep existing learning reports/settings together while exposing family scope, download types, private copies, trusted devices and help. [Parent access](src/parent/access.ts) gates reads and mutation handlers, captures the current owner, rechecks remote authority and invalidates late results. [Trusted devices](server/trusted-devices.ts) use a revocable parent version; Parent Mode does not grant Adult Private or optional provider permission.
+The [parent contract](docs/family-beta/PARENT-EXPERIENCE.md) and [review register](docs/family-beta/PARENT-EXPERIENCE-REVIEW.md) describe the integrated parent experience. Source integration does not establish live family hosting, private copies or provider activation; use [delivery state](DELIVERY-STATE.md) for those gates. [The production center](src/parent/center.ts) is shared by the in-app parent route and pre-play entry. Five task groups plus About jems keep existing learning reports/settings together while exposing family scope, download types, private copies, trusted devices and help. [Parent access](src/parent/access.ts) gates reads and mutation handlers, captures the current owner, rechecks remote authority and invalidates late results. [Trusted devices](server/trusted-devices.ts) use a revocable parent version; Parent Mode does not grant Adult Private or optional provider permission.
 
 [Family requests](server/beta/requests.ts) are bounded private workspace records with idempotent submission, explicit profile/family scope, pagination, versioned operator review, parent-visible responses and distinct outcome/six-location coverage. Existing verified privacy executors remain the authority for whole-family export/erasure. Child-specific fulfillment is an operator-attested external workflow, not a new automatic child erasure engine. The separately authenticated `/privacy-requests` desk works for eligible paused guardians without opening play; lost-device help uses configured contact. Exports include sanitized request history; erasure removes request text/events/indexes and leaves only the minimal completed-case reference. Final deletion delivery is outside the erased account.
 

@@ -14,6 +14,8 @@ prediction, simulation, answer or saved evidence.
 
 The feature keeps specific evidence of what a learner chose, tested, understood or revised. It combines quiet records from existing activities with optional short, authored reasoning challenges. It does not infer a general ability score from a conversation, the quality of an AI-generated game, or time spent playing.
 
+An experiment opened from Creative Studio waits for the current scene’s exit check. If saving fails, the originating screen stays visible and announces the error. The same **Try an experiment** action works once saving recovers.
+
 ## What counts as evidence
 
 | Source | What can be retained | Interpretation |

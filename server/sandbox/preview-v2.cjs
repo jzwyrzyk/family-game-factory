@@ -2,6 +2,7 @@ const {createHash}=require('node:crypto');
 const {runtimeBundle}=require('./bundle-v2.cjs');
 const {validateAssetPack,assetPackHash}=require('../agent/game-assets.cjs');
 const {captureHorizon}=require('../quality/game-quality-evidence.cjs');
+const {neutralSlots}=require('./art-slots.cjs');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function prepareGeneratedV2(game,artifactId,channel,options={}){
  if(!game.compiled||!/^[\w-]{1,100}$/.test(artifactId)||!/^[\w-]{8,100}$/.test(channel))throw Error('INVALID_GENERATED_PREVIEW');
@@ -9,12 +10,12 @@ function prepareGeneratedV2(game,artifactId,channel,options={}){
  const pack=game.assets===undefined?undefined:validateAssetPack(game.assets);
  if(game.compiled.assetsHash!==assetPackHash(pack))throw Error('ASSET_ATTESTATION_REQUIRED');
  if(pack&&!trusted.assets)throw Error('ASSET_RUNTIME_UNSUPPORTED');
- const assets=pack?.assets||[],assetIds=assets.map(asset=>asset.id);
+ const assets=[...pack?.assets||[],...neutralSlots(game)],assetIds=assets.map(asset=>asset.id);
  // Sibling closures prevent generated code from naming the trusted engine or its mutable world.
  // The seeded RNG makes replay and independent input-effect probes reproducible.
  const worker=`"use strict";(function(){"use strict";${trusted.worker}\nreturn FactoryRuntime.run;})()(function(api){"use strict";${game.compiled.code}\nreturn GameModule.createGame(api);}${trusted.assets?','+JSON.stringify(assetIds):''});`;
  const auditTicks=options.auditTicks;if(auditTicks!==undefined&&(!Number.isInteger(auditTicks)||auditTicks<1||auditTicks>captureHorizon(game)))throw Error('AUDIT_TICK_LIMIT');
- const config={worker,artifactId,channel,controls:game.controls,auditTicks,...(trusted.assets?{assets:assets.map(({id,mime,data,width,height,sampling})=>({id,mime,data,width,height,sampling}))}:{})};
+ const config={worker,artifactId,channel,controls:game.controls,auditTicks,...(trusted.assets?{assets:assets.map(({id,mime,data,width,height,sampling,fit})=>({id,mime,data,width,height,sampling,...(fit?{fit}:{})}))}:{})};
  return {client:trusted.client,config};
 }
 function renderClientDocument(game,script,hasImages){

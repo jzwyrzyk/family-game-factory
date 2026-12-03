@@ -36,4 +36,37 @@ async function openAdvancedParts(page,trigger='#artEditMovement') {
   await page.locator('dialog.drawing-lab[open]').waitFor();
 }
 
-module.exports={openDetails,openArtImports,openArtLibraryOptions,openArtMore,openDrawingOptions,finishArtSave,openAdvancedParts};
+/** Inspect exact local bytes in the disposable synthetic profile used by the browser suites. */
+async function readDrawingState(page) {
+  return page.evaluate(async () => {
+    function request(operation) {
+      return new Promise((resolve, reject) => {
+        operation.onsuccess = () => resolve(operation.result);
+        operation.onerror = () => reject(operation.error);
+      });
+    }
+    async function hash(bytes) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+    const db = await request(indexedDB.open('family-private-drawings-v1'));
+    try {
+      const tx = db.transaction(['meta', 'drawings']);
+      const [meta, drawings] = await Promise.all([
+        request(tx.objectStore('meta').getAll()), request(tx.objectStore('drawings').getAll()),
+      ]);
+      const drafts = await Promise.all(meta.filter(row => row.id.startsWith('sketch-draft:')).map(async row => {
+        const { id, owner, name, revision, sha256, bytes } = row.draft;
+        // The native drawing's jeMS chunk immediately follows the PNG header.
+        const source = new Uint8Array(bytes, 41, new DataView(bytes).getUint32(33));
+        return { id, owner, name, revision, sha256, actual: await hash(bytes), sheet: JSON.parse(new TextDecoder().decode(source)) };
+      }));
+      const images = await Promise.all(drawings.map(async ({ id, owner, sha256, bytes, sourceId }) =>
+        ({ id, owner, sha256, actual: await hash(bytes), sourceId })));
+      const tombstones = meta.filter(row => row.id.startsWith('sketch-draft-deleted:')).map(row => row.tombstone);
+      return { drafts, images, tombstones };
+    } finally { db.close(); }
+  });
+}
+
+module.exports={readDrawingState,openDetails,openArtImports,openArtLibraryOptions,openArtMore,openDrawingOptions,finishArtSave,openAdvancedParts};

@@ -211,6 +211,34 @@ class FakeCloud(bootstrap.Cloud):
 
 
 class ContractTests(unittest.TestCase):
+    def test_machine_workshop_identity_is_separate_from_adults_and_api_secrets(self):
+        base = fixture_manifest()
+        m = deepcopy(base)
+        reader = {"subject": "accounts.google.com:771234567890123456789",
+                  "email": "jems-dev-workshop@" + m["projectId"] + ".iam.gserviceaccount.com"}
+        m["iap"]["workshopReader"] = reader
+        m = contract.validate(m, release=True)
+        self.assertRaises(contract.DevError, release.transition, m, base)
+        cloud = FakeCloud(m)
+        with self.assertRaises(contract.DevError):
+            release.verify_access(m, cloud, "app")
+        member = "serviceAccount:" + reader["email"]
+        cloud.iap["app"]["bindings"][0]["members"].append(member)
+        release.verify_access(m, cloud, "app")
+        cloud.iap["preview"]["bindings"][0]["members"].append(member)
+        with self.assertRaises(contract.DevError):
+            release.verify_access(m, cloud, "preview")
+        files = config.render(m)
+        self.assertEqual(files["app-config"]["workshopReader"], reader)
+        self.assertNotIn("workshopReader", files["app-config"]["devAccess"])
+        for name in ("gateway-config", "preview-config"):
+            self.assertNotIn(reader["email"], json.dumps(files[name]))
+        for change in ({"email": "other@example.com"}, {"subject": m["allowedAdults"][0]["subject"]}):
+            changed = deepcopy(m)
+            changed["iap"]["workshopReader"].update(change)
+            with self.assertRaises(contract.DevError):
+                contract.validate(changed, release=True)
+
     def test_incomplete_example_cannot_authorize_any_cloud_operation(self):
         with self.assertRaises(contract.DevError):
             contract.read_manifest(str(Path(__file__).with_name("dev-manifest.example.json")))

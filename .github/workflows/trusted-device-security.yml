@@ -26,14 +26,15 @@ jobs:
           selected=true
           if git cat-file -e "$BASE_REV^{commit}" && git cat-file -e "$SOURCE_REV^{commit}"; then
             git diff --name-only "$BASE_REV" "$SOURCE_REV" > "$RUNNER_TEMP/family-beta-paths"
-            if ! grep -Eq '^(server/|src/|public/|scripts/beta/|infra/nonproduction/family-beta/|infra/production/public-front-door/|tests/beta-|tests/artwork-|tests/sketch-draft|tests/parent-(access|artwork|backup|center)|tests/backup-guide|index.html|package(-lock)?.json|.github/workflows/trusted-device-security.yml)' "$RUNNER_TEMP/family-beta-paths"; then selected=false; fi
+            if ! grep -Eq '^(server/|src/|public/|scripts/beta/|infra/nonproduction/family-beta/|infra/production/public-front-door/|tests/beta-|tests/artwork-|tests/sketch-draft|tests/storage-|tests/parent-(access|artwork|backup|center)|tests/backup-guide|index.html|package(-lock)?.json|.github/workflows/trusted-device-security.yml)' "$RUNNER_TEMP/family-beta-paths"; then selected=false; fi
           fi
           echo "selected=$selected" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - id: dependencies
+        run: npm ci
       - name: Typecheck gateway and client
         run: npm run typecheck
       - name: Full unit and contract compatibility
@@ -54,6 +55,11 @@ jobs:
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           test -x "$CHROMIUM_PATH"
           node --import tsx --test tests/beta-*.test.ts
+      - name: Verify exact native artwork and WebKit derivative replay
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.browsers.outcome == 'success' }}
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          test -x "$CHROMIUM_PATH"
           node --import tsx --test tests/artwork-*.test.ts
       - name: Exercise Firestore transaction contention against the local emulator
         if: steps.beta.outputs.selected == 'true'
@@ -62,10 +68,10 @@ jobs:
           node scripts/beta/test-emulator.mjs "$RUNNER_TEMP/jems-firestore.jar"
       - name: Build private application and separately scoped feature files
         id: privatebuild
-        if: steps.beta.outputs.selected == 'true'
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.dependencies.outcome == 'success' }}
         run: npm run build && npm run build:family-beta && node scripts/beta/build.mjs --early-preview
       - name: Parent journeys, guarded backups and privacy request recovery
-        if: steps.beta.outputs.selected == 'true'
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.privatebuild.outcome == 'success' && steps.browsers.outcome == 'success' }}
         run: |
           npm run test:parent-center
           PARENT_CENTER_BROWSER=webkit node --import tsx tests/parent-center-browser.ts
@@ -86,10 +92,10 @@ jobs:
           ARTWORK_CONTINUITY_BROWSER: webkit
         run: node tests/artwork-continuity-browser.cjs
       - name: Exact original bytes in the reviewed workshop import
-        if: steps.beta.outputs.selected == 'true'
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.privatebuild.outcome == 'success' && steps.browsers.outcome == 'success' }}
         run: node tests/beta-reviewed-art-browser.cjs
       - name: Chromium and WebKit private entry and responsive acceptance
-        if: steps.beta.outputs.selected == 'true'
+        if: ${{ !cancelled() && steps.beta.outputs.selected == 'true' && steps.privatebuild.outcome == 'success' && steps.browsers.outcome == 'success' }}
         run: node --import tsx tests/beta-browser.ts
       - name: WebKit transactional storage and complete recovery
         # These checks are independent of private-entry layout/migration. Keep
@@ -102,6 +108,7 @@ jobs:
           run_storage() { if ! "$@"; then storage_failures=$((storage_failures + 1)); fi; }
           run_storage node tests/storage-domains-browser.cjs
           run_storage node tests/storage-complete-backup-browser.cjs
+          run_storage node --import tsx --test --test-name-pattern='newly enrolled device' tests/beta-generated-recovery.test.ts
           run_storage node tests/storage-indexed-notebook-browser.cjs
           run_storage node tests/storage-creation-browser.cjs
           run_storage node tests/storage-authority-browser.cjs
@@ -145,4 +152,5 @@ jobs:
             test-results/multiowner-recovery/**
             test-results/household-recovery/**
             test-results/storage-preview-build.json
+            test-results/storage-native-ui/**
           retention-days: 7

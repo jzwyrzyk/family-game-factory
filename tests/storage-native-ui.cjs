@@ -1,6 +1,45 @@
 /* Built application acceptance for the explicitly selected storage-preview. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),{build}=require('esbuild'),{chromium,webkit}=require('playwright');
 const {start}=require('./browser-server.cjs');
+const assertionTimeout=30_000;
+async function boundedDiagnostic(read) {
+  let timer;
+  try{return await Promise.race([read(),new Promise(resolve=>{timer=setTimeout(()=>resolve({unavailable:'diagnostic deadline'}),2_000);})]);}
+  catch{return {unavailable:'document unavailable'};}
+  finally{clearTimeout(timer);}
+}
+
+// Receipts contain only this fixture's phase and structural state, never saved
+// artwork, localStorage, request bodies, cookies or authentication material.
+function phaseRecorder(page,layout,browserName,failures) {
+  const phases=[],output='test-results/storage-native-ui';fs.mkdirSync(output,{recursive:true});
+  const save=()=>fs.writeFileSync(`${output}/${browserName}-${layout}.json`,JSON.stringify({suite:'storage-native-ui',browser:browserName,layout,phases},null,2)+'\n');
+  return async(name,run)=>{
+    const receipt={phase:name,status:'started',startedAt:new Date().toISOString()};phases.push(receipt);save();
+    console.log('STORAGE_NATIVE_PHASE '+JSON.stringify({browser:browserName,layout,...receipt}));
+    const started=Date.now();let timer;
+    try{
+      // evaluate() has no Playwright assertion timeout. Bound complete fixture
+      // phases too, so a stalled storage promise cannot consume the whole job.
+      const result=await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Native storage phase deadline: '+name)),assertionTimeout);})]);
+      receipt.status='passed';return result;
+    }catch(error){
+      receipt.status='failed';receipt.error=error.message;receipt.failures={...failures};
+      receipt.state=await boundedDiagnostic(()=>page.evaluate(async()=>({
+        navigation:performance.getEntriesByType('navigation')[0]?.type,
+        writerNotice:!!document.getElementById('jemsWriterNotice'),startupRecovery:!!document.getElementById('jemsStartupRecovery'),
+        factoryReady:!!window.FG?.factory,builderReady:!!window.FG?.builder,
+        indexedStoragePreview:window.FG?.factory?.indexedStoragePreview===true,
+        workerControlsPage:!!navigator.serviceWorker?.controller,
+        locks:typeof navigator.locks?.query==='function'?await navigator.locks.query():null
+      })));
+      throw error;
+    }finally{
+      clearTimeout(timer);receipt.durationMs=Date.now()-started;save();
+      console.log('STORAGE_NATIVE_PHASE '+JSON.stringify({browser:browserName,layout,...receipt}));
+    }
+  };
+}
 // A child can start a press as soon as the new game is painted. Capture the
 // button's actual visible position, then keep that point through a held press.
 async function observeReturnTarget(page) {
@@ -145,31 +184,58 @@ async function paginateCollection(page,keyboard){
  const directory=process.env.STUDIO_BUILD_DIR||'test-results/storage-preview';if(!fs.existsSync(directory+'/index.html'))throw Error('Build with vite build --mode storage-preview --outDir test-results/storage-preview first.');
  const fixture=await build({stdin:{contents:`export * from './src/factory/workspace';export * from './src/runtime/manifests';`,resolveDir:process.cwd()},bundle:true,write:false,format:'iife',globalName:'nativeFixture',platform:'browser'});
  const server=start(directory);await new Promise(resolve=>server.listening?resolve():server.once('listening',resolve));let browser,engine;
- try{engine=process.env.STORAGE_BROWSER==='webkit'?webkit:chromium;browser=await engine.launch({...(engine===chromium?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{}),headless:true});
+ engine=process.env.STORAGE_BROWSER==='webkit'?webkit:chromium;
+ const lifecycle=phaseRecorder(null,'suite',engine===webkit?'webkit':'chromium',{});
+ try{browser=await lifecycle('launch browser',()=>engine.launch({...(engine===chromium?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{}),headless:true}));
   for(const [name,viewport]of [['desktop',{width:1280,height:900}],['tablet',{width:820,height:1180}]]){
-   const context=await browser.newContext({viewport}),page=await context.newPage(),errors=[];const failures={pageErrors:0,failedRequests:0,failedConfig:0};page.on('pageerror',error=>{errors.push(error.message);failures.pageErrors++;});page.on('requestfailed',request=>{failures.failedRequests++;if(new URL(request.url()).pathname.endsWith('/factory-config.json'))failures.failedConfig++;});page.on('dialog',dialog=>dialog.accept());
+   const context=await lifecycle('open '+name+' context',()=>browser.newContext({viewport}));context.setDefaultTimeout(assertionTimeout);context.setDefaultNavigationTimeout(assertionTimeout);
+   const page=await lifecycle('open '+name+' page',()=>context.newPage()),errors=[];const failures={pageErrors:0,failedRequests:0,failedConfig:0};page.on('pageerror',error=>{errors.push(error.message);failures.pageErrors++;});page.on('requestfailed',request=>{failures.failedRequests++;if(new URL(request.url()).pathname.endsWith('/factory-config.json'))failures.failedConfig++;});page.on('dialog',dialog=>dialog.accept());
+   const phase=phaseRecorder(page,name,engine===webkit?'webkit':'chromium',failures);
+   const seeded=await phase('open and seed legacy originals',async()=>{
    await page.goto(`http://127.0.0.1:${server.address().port}/arcade/?arcade=1`);await page.waitForFunction(()=>window.FG?.factory&&window.FG?.builder);await page.addScriptTag({content:fixture.outputFiles[0].text});
-   const seeded=await page.evaluate(()=>{const store=new nativeFixture.RevisionStore(localStorage),owner=FG.store.current().id;let first;
+   return page.evaluate(()=>{const store=new nativeFixture.RevisionStore(localStorage),owner=FG.store.current().id;let first;
     for(let i=0;i<30;i++){const project=store.create(owner,i===1?'dragon':'buckets','Saved game '+String(i).padStart(2,'0'));if(i===0){first=project;let head=project.headId;for(let j=0;j<125;j++)head=store.commit(project.id,owner,nativeFixture.defaults('buckets'),'Saved edition '+j,'',undefined,head).id;}}
     FG.store.changeProfile({rate:1});FG.store.current().mathWindow=[Date.now()];FG.store.save();return {first:first.id,raw:localStorage.getItem(nativeFixture.WORKSPACE_KEY)};
    });
-   await page.reload();await waitForNativeReload(page,failures);
-   if(name==='tablet')await exerciseWriterRecovery(page,failures);
+   });
+   await phase('reload legacy originals',async()=>{await page.reload();await waitForNativeReload(page,failures);});
+   if(name==='tablet')await phase('exercise held writer recovery',()=>exerciseWriterRecovery(page,failures));
+   await phase('prepare indexed authority',async()=>{
    assert.equal(await page.evaluate(()=>FG.factory.indexedStoragePreview),true);await page.evaluate(()=>FG.factory.prepareIndexedWorkspace());
-   await paginateCollection(page,name==='tablet');
+   });
+   await phase('paginate collection',()=>paginateCollection(page,name==='tablet'));
+   await phase('play retained game',async()=>{
    await page.getByRole('button',{name:'Saved game 29',exact:true}).click();await page.locator('#livePlay').click();await page.waitForFunction(()=>FG.runtime.snapshot()?.config?.bucketCount===3);await page.locator('#returnLive').click();
+   });
    // Choose the long retained history, including versions outside the first page.
+   await phase('read all retained versions',async()=>{
    await page.getByRole('navigation').getByRole('button',{name:'My Creations',exact:true}).click();if(!await page.getByRole('button',{name:'Saved game 00',exact:true}).count())await page.locator('#liveMoreGames').click();await page.getByRole('button',{name:'Saved game 00',exact:true}).click();await page.waitForFunction(()=>document.getElementById('liveName').textContent==='Saved game 00'&&document.querySelectorAll('#compareVersion option').length>=24&&document.getElementById('liveEditor').getAttribute('aria-busy')!=='true');
    await page.locator('#versionTools').evaluate(element=>element.open=true);while(await page.locator('#liveMoreVersions').isVisible()){const count=await page.locator('#compareVersion option').count();await page.locator('#liveMoreVersions').click();await page.waitForFunction(count=>document.getElementById('liveMoreVersions').hidden||document.querySelectorAll('#compareVersion option').length>count,count);}assert.equal(await page.locator('#compareVersion option').count(),126);
+   });
+   await phase('edit and Keep exact mechanics',async()=>{
    await observeReturnTarget(page);
    await page.fill('#livePrompt','Give me four buckets');await page.locator('#livePromptForm button[type=submit]').click();await page.waitForFunction(()=>FG.runtime.snapshot()?.config?.bucketCount===4);
    await pressReturnTarget(page);
    await page.locator('#page-feedback:not(.hidden) #liveKeep').waitFor({state:'visible'});
    await page.locator('#liveKeep').click();await page.waitForFunction(()=>document.getElementById('liveStatus').textContent.includes('pinned'));
+   });
+   await phase('fork and preserve legacy originals',async()=>{
    await page.locator('#versionTools').evaluate(element=>element.open=true);await page.fill('#forkName','Recovered indexed copy');await page.locator('#liveForkForm button[type=submit]').click();await page.waitForFunction(()=>document.getElementById('liveStatus').textContent.includes('Saved as a new game'));
    const capture=await page.evaluate(()=>FG.factory.captureWorkspace());assert.equal(capture.projects.length,31);assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-workspace-v2')),seeded.raw,'legacy originals retained exactly');
+   });
+   await phase('reload and play kept revision',async()=>{
    await page.reload();await waitForNativeReload(page,failures);await page.getByRole('navigation').getByRole('button',{name:'My Creations',exact:true}).click();if(!await page.getByRole('button',{name:'Recovered indexed copy',exact:true}).count())await page.locator('#liveMoreGames').click();await page.getByRole('button',{name:'Recovered indexed copy',exact:true}).click();await page.locator('#livePlay').click();await page.waitForFunction(()=>FG.runtime.snapshot()?.config?.bucketCount===4);assert.deepEqual(errors,[]);
-   console.log('PASS '+name+': 30-game pagination, 126 retained versions, exact mechanics, Keep, Fork, reload, preserved legacy originals');await context.close();
+   });
+   console.log('PASS '+name+': 30-game pagination, 126 retained versions, exact mechanics, Keep, Fork, reload, preserved legacy originals');
+   await phase('close synthetic context',()=>context.close());
   }
- }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
-})().catch(error=>{console.error(error);process.exitCode=1;});
+ }finally{
+  try{if(browser)await lifecycle('close browser',()=>browser.close());}
+  finally{await lifecycle('close fixture server',()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));}
+ }
+})().catch(error=>{
+ console.error(error);process.exitCode=1;
+ // A timed-out browser close can leave a driver handle alive. Evidence has
+ // already been flushed; failed cleanup must not keep this command running.
+ setTimeout(()=>process.exit(1),1_000).unref();
+});

@@ -465,7 +465,13 @@ async function touchJourney(browser, base, label, viewport) {
     await openArtMore(page);
     await page.locator('#artAnimatePath').tap();
     await editor.locator('[data-move="spin"]').tap();
-    await editor.locator('[data-close]').tap();
+    const confirmation = page.waitForEvent('dialog');
+    const closing = editor.locator('[data-close]').tap();
+    const discard = await confirmation;
+    assert.equal(discard.type(), 'confirm');
+    assert.match(discard.message(), /without saving your changes/);
+    await discard.accept();
+    await closing;
     await editor.waitFor({ state: 'detached' });
     await page.reload();
     await ready(page);

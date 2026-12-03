@@ -1,21 +1,25 @@
 name: Jems private DEV runtime update
-run-name: DEV update ${{ inputs.operation }} ${{ fromJSON(inputs.request).candidate }} on ${{ inputs.source }}
+run-name: ${{ startsWith(inputs.operation, 'provider-') && format('DEV provider {0} {1}', fromJSON(inputs.request).phase, inputs.provider_request_sha256) || format('DEV update {0} {1} on {2}', inputs.operation, fromJSON(inputs.request).candidate, inputs.source) }}
 on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Image-only update; rollback is allowed only before any promotion intent
+        description: Image update phase or one approved synthetic DEV provider phase
         type: choice
-        options: [prepare, stage, promote, rollback, inspect]
+        options: [prepare, stage, promote, rollback, inspect, provider-plan, provider-stage, provider-promote, provider-fund, provider-readback]
         required: true
       source:
         description: Exact current protected-main operations SHA
         type: string
         required: true
       request:
-        description: Reviewed exact candidate, previous manifest, image receipt and applicable stage identities
+        description: Exact reviewed image update request or canonical provider phase request
         type: string
         required: true
+      provider_request_sha256:
+        description: SHA-256 of the canonical provider request for this phase
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -23,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   update:
-    if: github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha
+    if: github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha && !startsWith(inputs.operation, 'provider-') && inputs.provider_request_sha256 == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: jems-dev-runtime-update
@@ -57,3 +61,87 @@ jobs:
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
       - name: Execute one reviewed phase and preserve private write-ahead evidence
         run: python3 scripts/ops/dev_runtime_update.py
+  provider:
+    if: github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha && startsWith(inputs.operation, 'provider-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: jems-dev-runtime-update
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+      id-token: write
+    env:
+      DEV_UPDATE_SOURCE: ${{ inputs.source }}
+      DEV_UPDATE_OPERATION: ${{ inputs.operation }}
+      DEV_UPDATE_REQUEST: ${{ inputs.request }}
+      DEV_PROVIDER_REQUEST_SHA256: ${{ inputs.provider_request_sha256 }}
+      DEV_PROVIDER_REVIEWED_INPUTS: ${{ vars.DEV_PROVIDER_REVIEWED_INPUTS }}
+      DEV_UPDATE_DISPATCHER_ID: ${{ vars.DEV_UPDATE_DISPATCHER_ID }}
+      DEV_UPDATE_DISPATCHER_LOGIN: ${{ vars.DEV_UPDATE_DISPATCHER_LOGIN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          path: protected-controller
+      - name: Check owner approval and immutable request on current protected main
+        id: preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B protected-controller/scripts/ops/dev_provider_controller.py preflight
+      - name: Issue a restricted read-only token for the operator and worker repositories
+        id: reader
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEV_PROVIDER_READER_PRIVATE_KEY: ${{ secrets.DEV_PROVIDER_READER_PRIVATE_KEY }}
+        run: python3 -B protected-controller/scripts/ops/dev_provider_controller.py reader
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: family-game-factory-lab/jems-release-dispatch-dev
+          ref: ${{ steps.preflight.outputs.operator }}
+          token: ${{ steps.reader.outputs.token }}
+          persist-credentials: false
+          show-progress: false
+          path: private-operator
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/provider_activation.py
+            /approvals/2026-12-03-adult-synthetic-dev.json
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ steps.preflight.outputs.application }}
+          persist-credentials: false
+          path: application
+      - name: Verify clean application tree, private executable and decision before cloud authentication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN: ${{ steps.reader.outputs.token }}
+        run: python3 -B protected-controller/scripts/ops/dev_provider_controller.py verify
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install the qualified application lockfile without lifecycle scripts
+        working-directory: application
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
+        with:
+          workload_identity_provider: projects/300049441641/locations/global/workloadIdentityPools/jems-dev-operations/providers/github-dev-runtime-update
+          service_account: jems-dev-release@jems-jzw-dev.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
+      - name: Run the verified phase and report the immutable private journal reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN: ${{ steps.reader.outputs.token }}
+        run: python3 -B protected-controller/scripts/ops/dev_provider_controller.py execute
+      - name: Revoke the selected-repository token
+        if: always() && steps.reader.outputs.token != ''
+        env:
+          JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN: ${{ steps.reader.outputs.token }}
+        run: python3 -B protected-controller/scripts/ops/dev_provider_controller.py revoke

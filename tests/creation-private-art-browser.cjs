@@ -25,7 +25,7 @@ async function pacing(page){await page.evaluate(()=>{FG.store.changeProfile({rat
 async function ready(page){await page.waitForFunction(()=>window.FG?.creation?.openArt&&window.FG?.studio&&window.FG?.drawings);}
 
 (async()=>{
- const server=start();if(!server.listening)await once(server,'listening');
+ const server=start(process.env.CREATION_ART_BUILD_DIR||'dist');if(!server.listening)await once(server,'listening');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
  fs.mkdirSync('test-results',{recursive:true});
  try{
@@ -130,7 +130,20 @@ async function ready(page){await page.waitForFunction(()=>window.FG?.creation?.o
     assert.equal(await sourceActions.getByRole('button',{name:'My Art',exact:true}).isVisible(),true,'a game-derived scene keeps its private-art action');
     const backToGame=sourceActions.getByRole('button',{name:'Back to my game',exact:true});
     assert.equal(await backToGame.isVisible(),true,'adding private art keeps the source-game return action');
+    const retainedDraft=await page.evaluate(()=>{
+      const scene=FG.creation.scene(), original=Storage.prototype.setItem;
+      window.allowSceneWrites=()=>{Storage.prototype.setItem=original;};
+      Storage.prototype.setItem=function(key,value){
+        if(key==='family-game-factory-creation-v1')throw new DOMException('Scene quota fixture','QuotaExceededError');
+        return original.call(this,key,value);
+      };
+      return scene;
+    });
     await backToGame.click();await page.locator('#studioGameHost #game-mount').waitFor({state:'visible'});
+    assert.deepEqual(await page.evaluate(id=>{
+      window.allowSceneWrites();
+      return FG.creation.export().drafts.find(d=>d.projectId===id)?.scene;
+    },retainedDraft.id),retainedDraft);
     assert.equal(await page.locator('#page-creation').isVisible(),false);
     assert.equal(await page.evaluate(()=>FG.studio.exportNotebook().active[FG.store.current().id]),gameSession.id,'the return action opens the exact source game');
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('family-game-factory-workspace-v2'))),gameBefore,'private-art scene edits preserve the saved source game');

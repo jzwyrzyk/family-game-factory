@@ -49,6 +49,14 @@ const {openArtMore}=require('./art-ui.cjs');
         }
         const initial=await sprite.getAttribute('style');
         await button('Dance').focus();await dialog.getByLabel('Pace').selectOption('2400');
+        assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('factory-profile-before-change',{cancelable:true}))),false);
+        for (const exit of ['escape','parts','close']) {
+          page.once('dialog', prompt=>prompt.dismiss());
+          if(exit==='escape')await page.keyboard.press('Escape');
+          else await dialog.locator(exit==='parts'?'[data-parts]':'[data-close]').click();
+          assert.equal(await dialog.getByLabel('Pace').inputValue(),'2400');
+          assert.equal(await dialog.isVisible(),true);
+        }
         await page.waitForTimeout(180);
         assert.equal(await sprite.getAttribute('style'),initial);
         assert.ok(await button('Pause').isDisabled(),'opening, focusing and adjusting pace keep artwork still');
