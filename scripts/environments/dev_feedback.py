@@ -299,6 +299,27 @@ DESIGN_CONTROL_PATHS = frozenset({
     "docs/operations/DEV-RUNTIME-UPDATES.md",
 })
 
+# The application and caller were developed in parallel on different sides
+# of #292. Neither the caller checkpoint nor the application can select main.
+APPROVED_PR = 294
+APPROVED_BRANCH = "integrate/dev-approved-activation"
+APPROVED_HEAD = "ba66ababb5a86ba52f714cf69a3451f71cae863a"
+APPROVED_HEAD_PARENT = "e775e69269292354f87ba024fb2f054f3cc7cd4d"
+APPROVED_TREE = "f30cbd7d2fd24cd6a64b1269ae2d33ea9ccb6a58"
+APPROVED_DELTA = "8139d75857f8f85453bc63ceac5a1a9d98421e6ac33a274d912e35f500df120c"
+APPROVED_CONTROL_PR = 295
+APPROVED_CONTROL_BRANCH = "prepare/dev-approved-runtime-controller"
+APPROVED_CONTROL_BASE = "6594fc18b2863440063236dbe9023a784438bcd3"
+APPROVED_CONTROL_BASE_TREE = "521de2e91f0d0f519cdbc3d9480a33fe9a003dfb"
+APPROVED_CALLER_PARENT = "441fa632afac60a5b3f308dff19cd19490179c73"
+APPROVED_CALLER = "8de130c181cabbfd132be0b7d0adfc2dfefa87f1"
+APPROVED_CALLER_TREE = "79bcd90b4e075e33c075eef5e0179f810cf6d802"
+APPROVED_CALLER_DELTA = "0491bd45e42a638f58a94bc52be541ebb489ebd30146b0e9bfef52b13547aadf"
+APPROVED_QUALIFIER_PATHS = frozenset({
+    MODULE, REGISTRY, "scripts/ops/dev_runtime_images.py", "scripts/ops/test_dev_approved_qualification.py",
+    "docs/operations/DEV-RUNTIME-UPDATES.md",
+})
+
 
 def blob_digest(delta):
     rows = [[path, before, after] for path, (before, after) in sorted(delta.items())]
@@ -335,6 +356,21 @@ def design_checkpoint(g, api):
     return before, application
 
 
+def approved_checkpoint(g, api):
+    require(g, g.ci_evidence.commit(api, DESIGN_HEAD)["tree"]["sha"] == DESIGN_TREE
+            and g.ci_evidence.commit(api, APPROVED_HEAD)["tree"]["sha"] == APPROVED_TREE
+            and g._commit_parents(api, APPROVED_HEAD) == [APPROVED_HEAD_PARENT]
+            and g._descends_from(api, APPROVED_HEAD, DESIGN_HEAD), "APPROVED_CHECKPOINT_CHANGED")
+    before, application = (g._files(api, sha) for sha in (DESIGN_HEAD, APPROVED_HEAD))
+    delta = g._file_delta(before, application)
+    require(g, blob_digest(delta) == APPROVED_DELTA, "APPROVED_APPLICATION_BLOBS_CHANGED")
+    authority = APPROVED_QUALIFIER_PATHS - {REGISTRY} | {"scripts/deployment/reviewed-dev-runtime-policy.json"}
+    require(g, not any(path in authority or path.startswith(("scripts/ops/", "ops/", ".github/workflows/",
+                                                             "scripts/environments/")) for path in delta),
+            "APPROVED_AUTHORITY_OVERLAP")
+    return before, application
+
+
 @dataclass(frozen=True)
 class ExactRelease:
     base: str
@@ -357,9 +393,72 @@ def design_release():
                         DESIGN_CONTROL_PATHS, frozenset(), design_checkpoint)
 
 
+def approved_release():
+    return ExactRelease(DESIGN_HEAD, APPROVED_HEAD, APPROVED_PR, APPROVED_BRANCH, APPROVED_CONTROL_BRANCH,
+                        APPROVED_QUALIFIER_PATHS, frozenset(), approved_checkpoint)
+
+
+def synchronized_tree(g, api, protected, delta, registry_source, current):
+    registry_matches(g, api, registry_source, current)
+    expected = dict(protected)
+    for path, (_, after) in delta.items():
+        if after is None:
+            expected.pop(path, None)
+        else:
+            expected[path] = after
+    expected[REGISTRY] = current[REGISTRY]
+    require(g, current == expected, "SUCCESSOR_MERGE_TREE_CHANGED")
+
+
+def approved_control(g, api, installed, original, application):
+    design = g._repair_pr(api, DESIGN_PR, DESIGN_BRANCH)
+    predecessor = design["merge_commit_sha"]
+    design_control = g._repair_pr(api, DESIGN_CONTROL_PR, DESIGN_CONTROL_BRANCH)
+    require(g, design_control["merge_commit_sha"] == design["base"]["sha"]
+            and design_control["head"]["sha"] == APPROVED_CONTROL_BASE
+            and g.ci_evidence.commit(api, APPROVED_CONTROL_BASE)["tree"]["sha"] == APPROVED_CONTROL_BASE_TREE
+            and release_verify_merge(g, api, design_release(), predecessor), "APPROVED_PREDECESSOR_CHANGED")
+
+    record = g._repair_pr(api, APPROVED_CONTROL_PR, APPROVED_CONTROL_BRANCH)
+    sync = record["head"]["sha"]
+    sync_parents = g._commit_parents(api, sync)
+    require(g, record["merge_commit_sha"] == installed and record["base"]["sha"] == predecessor
+            and g._commit_parents(api, installed) == [predecessor, sync]
+            and len(sync_parents) == 2 and sync_parents[1] == predecessor, "APPROVED_CONTROL_SYNC_CHANGED")
+    qualifier = sync_parents[0]
+    require(g, g._commit_parents(api, qualifier) == [APPROVED_CALLER]
+            and g._commit_parents(api, APPROVED_CALLER) == [APPROVED_CALLER_PARENT]
+            and g._commit_parents(api, APPROVED_CALLER_PARENT) == [APPROVED_CONTROL_BASE]
+            and g.ci_evidence.commit(api, APPROVED_CALLER)["tree"]["sha"] == APPROVED_CALLER_TREE,
+            "APPROVED_CALLER_CHANGED")
+    control_base, caller, reviewed = (g._files(api, sha) for sha in (APPROVED_CONTROL_BASE, APPROVED_CALLER, qualifier))
+    require(g, blob_digest(g._file_delta(control_base, caller)) == APPROVED_CALLER_DELTA, "APPROVED_CALLER_CHANGED")
+    qualifier_delta = g._file_delta(caller, reviewed)
+    require(g, set(qualifier_delta) == APPROVED_QUALIFIER_PATHS and all(
+        after is not None and after[:2] == ("100644", "blob") and (before is None or before[:2] == ("100644", "blob"))
+        for before, after in qualifier_delta.values()), "APPROVED_QUALIFIER_FILES_CHANGED")
+    registry_matches(g, api, control_base, reviewed)
+    protected = g._files(api, predecessor)
+    control_delta = g._file_delta(control_base, reviewed)
+    require(g, all(protected.get(path) == before for path, (before, _) in control_delta.items() if path != REGISTRY)
+            and not ((control_delta.keys() & g._file_delta(original, application).keys()) - {REGISTRY}),
+            "APPROVED_CONTROL_APPLICATION_OVERLAP")
+    current = g._files(api, installed)
+    require(g, g.ci_evidence.commit(api, installed)["tree"]["sha"] == g.ci_evidence.commit(api, sync)["tree"]["sha"]
+            and current == g._files(api, sync), "APPROVED_CONTROL_SYNC_CHANGED")
+    synchronized_tree(g, api, protected, control_delta, protected, current)
+    require(g, g._repair_pr(api, APPROVED_CONTROL_PR, APPROVED_CONTROL_BRANCH) == record
+            and g._repair_pr(api, DESIGN_PR, DESIGN_BRANCH) == design
+            and g._repair_pr(api, DESIGN_CONTROL_PR, DESIGN_CONTROL_BRANCH) == design_control,
+            "APPROVED_CONTROL_PR_CHANGED")
+    return record, current
+
+
 def release_control(g, api, release, installed, original=None, application=None):
     if original is None or application is None:
         original, application = release.checkpoint(g, api)
+    if release.control_branch == APPROVED_CONTROL_BRANCH:
+        return approved_control(g, api, installed, original, application)
     parents = g._commit_parents(api, installed)
     require(g, len(parents) == 2 and parents[0] == release.base, "SUCCESSOR_CONTROL_PARENTS_CHANGED")
     design = release.control_branch == DESIGN_CONTROL_BRANCH
@@ -415,17 +514,12 @@ def release_verify_merge(g, api, release, candidate, checkpoint=None):
     control_record, protected = release_control(g, api, release, installed, original, application)
     current = g._files(api, candidate)
     require(g, current == g._files(api, sync), "SUCCESSOR_MERGE_TREE_CHANGED")
-    registry_matches(g, api, application, current)
-    expected = dict(protected)
-    for path, (_, after) in g._file_delta(original, application).items():
-        if path == REGISTRY:
-            continue
-        if after is None:
-            expected.pop(path, None)
-        else:
-            expected[path] = after
-    expected[REGISTRY] = current[REGISTRY]
-    require(g, current == expected, "SUCCESSOR_MERGE_TREE_CHANGED")
+    delta = g._file_delta(original, application)
+    if release.control_branch == APPROVED_CONTROL_BRANCH:
+        require(g, g.ci_evidence.commit(api, candidate)["tree"]["sha"] == g.ci_evidence.commit(api, sync)["tree"]["sha"]
+                and all(protected.get(path) == before for path, (before, _) in delta.items() if path != REGISTRY),
+                "APPROVED_APPLICATION_SYNC_CHANGED")
+    synchronized_tree(g, api, protected, delta, application, current)
     require(g, g._repair_pr(api, release.pr, release.branch) == record
             and g._repair_pr(api, control_record["number"], release.control_branch) == control_record,
             "SUCCESSOR_PR_CHANGED")
@@ -442,6 +536,11 @@ def release_operator_matches(g, api, release, candidate, source, candidate_files
     # even when its general pathname is otherwise operational.
     before, application = checkpoint if checkpoint is not None else (g._files(api, sha) for sha in (release.base, release.head))
     owned = g._file_delta(before, application).keys() - {REGISTRY, LEDGER}
+    if release.control_branch == APPROVED_CONTROL_BRANCH:
+        owned |= g._file_delta(g._files(api, DESIGN_BASE), before).keys() - {REGISTRY, LEDGER}
+        caller_delta = g._file_delta(g._files(api, APPROVED_CONTROL_BASE), g._files(api, APPROVED_CALLER))
+        owned |= {path for path in caller_delta.keys() | APPROVED_QUALIFIER_PATHS
+                  if path.startswith(("scripts/", ".github/workflows/"))}
     return all(g._dev_only_operation_path(path) and path not in owned
                for path in g._file_delta(candidate_files, current))
 
@@ -457,15 +556,17 @@ def release_static_hold(g, api, release, source, current):
         require(g, release_operator_matches(g, api, release, merged, source, current=current, checkpoint=checkpoint),
                 "SUCCESSOR_OPERATOR_CHANGED_APPLICATION")
         return True
+    base = (g._repair_pr(api, DESIGN_PR, DESIGN_BRANCH)["merge_commit_sha"]
+            if release.control_branch == APPROVED_CONTROL_BRANCH else release.base)
     cursor = source
     for _ in range(CONTROL_HISTORY_LIMIT):
         lineage = g._commit_parents(api, cursor)
-        if len(lineage) == 2 and lineage[0] == release.base:
+        if len(lineage) == 2 and lineage[0] == base:
             _, protected = release_control(g, api, release, cursor, original, application)
             require(g, release_operator_matches(g, api, release, cursor, source, protected, current, checkpoint),
                     "SUCCESSOR_CONTROL_CHANGED_APPLICATION")
             return True
-        if not lineage or lineage[0] == release.base:
+        if not lineage or lineage[0] == base:
             break
         cursor = lineage[0]
     raise g.GitHubError("DEV_FEEDBACK_SUCCESSOR_CONTROL_LINEAGE_UNVERIFIED")
@@ -492,33 +593,43 @@ def successor_static_hold(g, api, source, parents, current):
     return release_static_hold(g, api, storage_release(), source, current)
 
 
+def matching_release(g, api, candidate):
+    parents = g._commit_parents(api, candidate)
+    if len(parents) == 2:
+        sync = g._commit_parents(api, parents[1])
+        if sync:
+            for release in (approved_release(), design_release(), storage_release()):
+                if sync[0] == release.head:
+                    return release
+    return None
+
+
 def is_merge(g, api, candidate):
-    if release_shape(g, api, design_release(), candidate):
-        return g._repair_pr(api, DESIGN_PR, DESIGN_BRANCH)["merge_commit_sha"] == candidate
-    if successor_shape(g, api, candidate):
-        return g._repair_pr(api, SUCCESSOR_PR, SUCCESSOR_BRANCH)["merge_commit_sha"] == candidate
+    release = matching_release(g, api, candidate)
+    if release:
+        return g._repair_pr(api, release.pr, release.branch)["merge_commit_sha"] == candidate
     return legacy_is_merge(g, api, candidate)
 
 
 def verify_merge(g, api, candidate):
-    if release_shape(g, api, design_release(), candidate):
-        return release_verify_merge(g, api, design_release(), candidate)
-    if successor_shape(g, api, candidate):
-        return successor_verify_merge(g, api, candidate)
+    release = matching_release(g, api, candidate)
+    if release:
+        return release_verify_merge(g, api, release, candidate)
     return legacy_verify_merge(g, api, candidate)
 
 
 def operator_matches(g, api, candidate, source, candidate_files=None, current=None):
-    if release_shape(g, api, design_release(), candidate):
-        return release_operator_matches(g, api, design_release(), candidate, source, candidate_files, current)
-    if successor_shape(g, api, candidate):
-        return successor_operator_matches(g, api, candidate, source, candidate_files, current)
+    release = matching_release(g, api, candidate)
+    if release:
+        return release_operator_matches(g, api, release, candidate, source, candidate_files, current)
     return legacy_operator_matches(g, api, candidate, source, candidate_files, current)
 
 
 def static_hold(g, api, source, parents, current):
     if source != SUCCESSOR_BASE and g._descends_from(api, source, SUCCESSOR_BASE):
         if source != DESIGN_BASE and g._descends_from(api, source, DESIGN_BASE):
+            if g._descends_from(api, source, APPROVED_CALLER) or g._descends_from(api, source, APPROVED_HEAD):
+                return release_static_hold(g, api, approved_release(), source, current)
             return release_static_hold(g, api, design_release(), source, current)
         return successor_static_hold(g, api, source, parents, current)
     return legacy_static_hold(g, api, source, parents, current)

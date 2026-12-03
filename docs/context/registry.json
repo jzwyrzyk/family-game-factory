@@ -1371,10 +1371,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T11:45:01.616Z",
-      "sourceDigest": "f3911b624bf1eb3957dc23fed810e97f7cc312b80ea3ade5361341c3ec46a682",
+      "reviewedAt": "2026-12-03T11:57:41.006Z",
+      "sourceDigest": "f8fac3665fd363e7eb784c09e0e7fbcadb97d90fa0a3a156bbbbf500e37e89d2",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented and reviewed the bounded adult-synthetic DEV provider caller, its exact source and journal bindings, separate private reader installation and existing image qualification, owner review and TEST hold.",
+      "reviewReason": "Recorded the exact #294 application and #295 controls syncs, protected predecessor and caller verification, first-push native image evidence and continuing TEST hold.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

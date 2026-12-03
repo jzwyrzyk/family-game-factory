@@ -354,7 +354,8 @@ def repaired_ci(request, api):
                 require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
                 name = 'mobileFeedbackRelease'
                 feedback = environment_github.dev_feedback
-                design = feedback.release_shape(environment_github, api, feedback.design_release(), candidate)
+                release = feedback.matching_release(environment_github, api, candidate)
+                design = release is not None and release.pr in (feedback.DESIGN_PR, feedback.APPROVED_PR)
             if design:
                 files = environment_github._files(api, candidate)
                 require(all(files.get(path) == ('100644', 'blob', sha) for path, sha in DESIGN_STORAGE_INPUTS.items()),
