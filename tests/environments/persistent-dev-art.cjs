@@ -66,9 +66,13 @@ async function serving(config) {
       assert.deepEqual(JSON.parse(Buffer.concat(chunks)), { errorCode: 'DEV_ADULT_ACCESS_REQUIRED' });
     } finally { if (!response.bodyUsed) await response.body?.cancel(); }
   }
+  return entryFingerprint(config, (name,limit)=>read(config,name,limit), async name=>sha(await read(config,name,16*1024*1024)));
+}
+
+async function entryFingerprint(config, readBytes, hashBundle) {
   const [dev, build, factory, shell] = await Promise.all([
-    read(config, 'jems-dev.json', 4096), read(config, 'build-info.json', 65536),
-    read(config, 'factory-config.json', 4096), read(config, '/', 512 * 1024),
+    readBytes('jems-dev.json', 4096), readBytes('build-info.json', 65536),
+    readBytes('factory-config.json', 4096), readBytes('/', 512 * 1024),
   ]);
   const marker = JSON.parse(dev);
   if (config.machineObserver) assert.equal(marker.readOnlyWorkshop, true, 'DEV_STATIC_MACHINE_MARKER_REQUIRED');
@@ -85,13 +89,13 @@ async function serving(config) {
     .map(match => match[1]).sort();
   assert(paths.some(p => p.endsWith('.js')) && paths.some(p => p.endsWith('.css')), 'DEV_ENTRY_BUNDLE_MISSING');
   assert.equal(new Set(paths).size, paths.length);
-  const entries = await Promise.all(paths.map(async p => [p, sha(await read(config, p, 16 * 1024 * 1024))]));
+  const entries = await Promise.all(paths.map(async p => [p, await hashBundle(p)]));
   // This fingerprint covers the shell and entry files. Other images, services,
   // the worker and budget require their own protected observations.
   return sha(JSON.stringify([sha(dev), sha(build), sha(factory), sha(shell), entries]));
 }
 
-async function exercise(page, base, complete) {
+async function exercise(page, base, complete, markPaper = paper => paper.press('Enter'), stateReader = readDrawingState) {
   const name = 'DEV workshop check';
   const art = page.locator('#page-art-studio');
   const editor = page.locator('dialog.drawing-paint');
@@ -109,14 +113,14 @@ async function exercise(page, base, complete) {
   await art.locator('#artDrawButton').click();
   await openDrawingOptions(editor);
   await editor.locator('[data-title]').fill(name);
-  await editor.locator('[data-paper]').press('Enter');
+  await markPaper(editor.locator('[data-paper]'));
   await saved();
-  const first = await readDrawingState(page);
+  const first = await stateReader(page);
   assert.equal(first.drafts.length, 1);
   assert.equal(first.images.length, 0);
   const draft = first.drafts[0];
   assert.equal(draft.name, name);
-  assert.equal(draft.sheet.marks.length, 1);
+  assert.equal(draft.sheet.markCount ?? draft.sheet.marks.length, 1);
   assert.equal(draft.actual, draft.sha256);
   complete('exact-editable-draft-before-keep');
 
@@ -126,14 +130,14 @@ async function exercise(page, base, complete) {
   await art.locator('#artResumeDrafts').click();
   await page.getByRole('button', { name: 'Open my drawing', exact: true }).click();
   await saved();
-  assert.deepEqual((await readDrawingState(page)).drafts, [draft]);
+  assert.deepEqual((await stateReader(page)).drafts, [draft]);
   assert.equal(await editor.locator('[data-title]').inputValue(), name);
   complete('reload-and-reopen-interrupted-draft');
 
   await editor.locator('[data-save]').click();
   await editor.waitFor({ state: 'detached' });
   await page.locator('#artDetailTitle').filter({ hasText: name }).waitFor();
-  const retained = await readDrawingState(page);
+  const retained = await stateReader(page);
   assert.equal(retained.drafts.length, 0);
   assert.equal(retained.images.length, 1);
   const kept = retained.images[0];
@@ -150,7 +154,7 @@ async function exercise(page, base, complete) {
   await navigate(page, 'studioMenuArt');
   await art.locator('#artGrid .art-card').filter({ hasText: name }).click();
   await art.locator('#artDetailTitle').filter({ hasText: name }).waitFor();
-  assert.deepEqual((await readDrawingState(page)).images, [kept]);
+  assert.deepEqual((await stateReader(page)).images, [kept]);
   complete('home-reload-and-reopen-original');
 }
 
@@ -227,5 +231,5 @@ async function main() {
   } finally { await browser.close(); }
 }
 
-module.exports = { target, staticRequest, serving, observe };
+module.exports = { target, staticRequest, serving, entryFingerprint, exercise, observe };
 if (require.main === module) main().catch(() => { console.error('DEV_WORKSHOP_PROBE_FAILED'); process.exitCode = 1; });

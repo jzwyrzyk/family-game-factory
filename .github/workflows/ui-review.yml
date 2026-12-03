@@ -80,7 +80,7 @@ jobs:
       - name: Capture complete candidate journeys
         run: npm run build && npm run test:child-modernization && npm run test:pals-fidelity && node tests/pals-fidelity-browser.cjs --offline
       - name: Rehearse the persistent DEV drawing journey on the local candidate
-        run: JEMS_WORKSHOP_FIXTURE_DIR=dist node --test tests/environments/persistent-dev-art.test.cjs
+        run: JEMS_WORKSHOP_FIXTURE_DIR=dist node --test tests/environments/persistent-dev-art.test.cjs tests/environments/persistent-dev-android.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 
 import dev_experience as audit
 import dev_workshop_evidence as workshop
+import dev_android_evidence as android
 from production_gate import json_bytes
 from github import GitHub
 
@@ -220,7 +221,7 @@ class WorkshopActions:
 
 
 def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=None, producer=None,
-            actions=None, worker_api=None, clock=lambda: time.time_ns() // 1_000_000):
+            actions=None, worker_api=None, android_run=None, android_producer=None, android_actions=None, clock=lambda: time.time_ns() // 1_000_000):
     validate(manifest, release=True)
     audit.require(fingerprint(manifest) == installed_manifest_sha256 and manifest["projectId"] == "jems-jzw-dev"
                   and manifest["projectNumber"] == "300049441641" and manifest["region"] == "us-east5",
@@ -235,6 +236,12 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
     if workshop_run is not None:
         observed = workshop.authenticate_workshop(actions, producer, workshop_run, application_sha=source,
                                                  current_entry_sha256=entry, now=clock())
+    native = None
+    if android_run is not None:
+        audit.require(audit.integer(android_run) and android_producer is not None and android_actions is not None,
+                      "Independently installed Android producer required")
+        native = android.authenticate_android(android_actions, android_producer, android_run, application_sha=source,
+                                              current_entry_sha256=entry, now=clock())
     status = None
     started = clock()
     if site.session is not None:
@@ -268,6 +275,11 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
         for name, steps in (("navigation-and-safe-exits", workshop.STEPS[:1]), ("original-art-drafts-and-keep", workshop.STEPS[1:])):
             evidence.append({"requirement": name, "proof": "deployed-ui", "scope": observed["scope"],
                              "steps": steps, "receipt": observed["receipt"]})
+    if native:
+        for name, steps in (("navigation-and-safe-exits", [workshop.STEPS[0]]),
+                            ("original-art-drafts-and-keep", android.STEPS[3:])):
+            evidence.append({"requirement": name, "proof": "physical-android-tablet", "scope": native["scope"],
+                             "steps": steps, "receipt": native["receipt"]})
     catalog = audit.catalog()
     inventory = [{"requirement": row["id"], "surface": row["surface"], "proof": kind, "requires": NEEDS[kind],
                   "partialObservation": any(e["requirement"] == row["id"] and e["proof"] == kind for e in evidence)}
@@ -283,6 +295,7 @@ def main():
     parser.add_argument("--manifest", required=True, help="Private reviewed DEV manifest")
     parser.add_argument("--read-worker", action="store_true", help="Use existing private worker contents-read access to check its pinned refs")
     parser.add_argument("--workshop-run", type=int, help="First-attempt run ID from the independently pinned private machine workshop")
+    parser.add_argument("--android-run", type=int, help="First-attempt run ID from the independently installed physical tablet producer")
     args = parser.parse_args()
     try:
         manifest = read_manifest(args.manifest, release=True)
@@ -294,8 +307,14 @@ def main():
                                          os.environ[prefix + "CONTROLLER_SHA"], os.environ[prefix + "WORKFLOW"],
                                          os.environ[prefix + "JOB"], os.environ[prefix + "STEP"], machine_observer=True)
             actions = WorkshopActions(producer, args.workshop_run)
+        android_producer = android_actions = None
+        if args.android_run is not None:
+            android_producer = android.Producer(os.environ["JEMS_DEV_ANDROID_CONTROLLER_SHA"], os.environ["JEMS_DEV_ANDROID_PROBE_SHA"],
+                                              int(os.environ["JEMS_DEV_ANDROID_RUNNER_ID"]), int(os.environ["JEMS_DEV_ANDROID_RUNNER_GROUP_ID"]))
+            android_actions = WorkshopActions(android_producer, args.android_run)
         result = collect(manifest, os.environ["JEMS_DEV_APPROVED_MANIFEST_SHA256"], OperatorReadback(manifest), site,
                          workshop_run=args.workshop_run, producer=producer, actions=actions,
+                         android_run=args.android_run, android_producer=android_producer, android_actions=android_actions,
                          worker_api=read_worker_github if args.read_worker else None)
         print(json.dumps(result, indent=2))
         return 2

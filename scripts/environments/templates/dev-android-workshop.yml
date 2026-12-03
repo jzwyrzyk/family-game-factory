@@ -1,0 +1,85 @@
+# Install only in the reviewed private release-dispatch repository. The runner
+# group must restrict this physical USB host to this exact main workflow.
+name: Attended DEV Android workshop
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact deployed DEV application commit inspected on the tablet
+        type: string
+        required: true
+# Substitute the reviewed public commit in the private workflow before installation.
+env:
+  REVIEWED_PUBLIC_PROBE_SHA: INSTALL_REVIEWED_PUBLIC_PROBE_SHA
+permissions:
+  contents: read
+concurrency:
+  group: dev-attended-android-tablet
+  cancel-in-progress: false
+jobs:
+  android:
+    name: Attended Android workshop
+    if: >-
+      github.event.repository.private == true && github.repository == 'family-game-factory-lab/jems-release-dispatch-dev' &&
+      github.repository_id == '1475811670' && github.repository_owner_id == '357047835' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor_id == '356692244' &&
+      github.actor == 'jzwyrzyk' && github.triggering_actor == 'jzwyrzyk' && github.sha == vars.DEV_ANDROID_CONTROLLER_SHA
+    runs-on:
+      group: jems-dev-attended-device
+      labels: jems-dev-android-tablet
+    timeout-minutes: 8
+    steps:
+      - name: Check the independently installed source selections
+        shell: bash
+        env:
+          PROBE: ${{ vars.DEV_ANDROID_PROBE_SHA }}
+          SOURCE: ${{ inputs.source }}
+          CONTROLLER: ${{ vars.DEV_ANDROID_CONTROLLER_SHA }}
+        run: |
+          set -euo pipefail
+          [[ "$PROBE" == "$REVIEWED_PUBLIC_PROBE_SHA" ]]
+          [[ "$PROBE" =~ ^[0-9a-f]{40}$ && "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_WORKFLOW_SHA" == "$CONTROLLER" && "$RUNNER_ENVIRONMENT" == self-hosted ]]
+          [[ "$GITHUB_WORKFLOW_REF" == family-game-factory-lab/jems-release-dispatch-dev/.github/workflows/dev-android-workshop.yml@refs/heads/main ]]
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: jzwyrzyk/family-game-factory
+          ref: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}
+          persist-credentials: false
+          path: probe
+      - name: Prepare the reviewed browser client
+        working-directory: probe
+        shell: bash
+        env:
+          PROBE: ${{ vars.DEV_ANDROID_PROBE_SHA }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PROBE"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Observe the physical Android drawing workshop
+        working-directory: probe
+        shell: bash
+        env:
+          JEMS_ANDROID_PROBE_SHA: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}
+          JEMS_ANDROID_SOURCE_SHA: ${{ inputs.source }}
+          JEMS_ANDROID_DEVICE_SHA256: ${{ secrets.DEV_ANDROID_DEVICE_SHA256 }}
+        run: |
+          set -euo pipefail
+          output="$(mktemp -d "$RUNNER_TEMP/jems-android.XXXXXX")"
+          chmod 700 "$output"
+          echo "JEMS_ANDROID_OUTPUT=$output" >> "$GITHUB_ENV"
+          node tests/environments/persistent-dev-android.cjs "$output/android-workshop.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dev-android-workshop-${{ github.run_id }}-1
+          path: ${{ env.JEMS_ANDROID_OUTPUT }}/android-workshop.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove the local sanitized report
+        if: ${{ always() && env.JEMS_ANDROID_OUTPUT != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${JEMS_ANDROID_OUTPUT%/*}" == "$RUNNER_TEMP" && "${JEMS_ANDROID_OUTPUT##*/}" == jems-android.* ]]
+          rm -f -- "$JEMS_ANDROID_OUTPUT/android-workshop.json"
+          rmdir -- "$JEMS_ANDROID_OUTPUT"

@@ -23,6 +23,7 @@ jobs:
           python3 scripts/environments/dev_experience.py --check-catalog
           python3 -m unittest discover -s tests -p 'test_environment_dev_experience.py'
           python3 -m unittest discover -s tests -p 'test_environment_dev_workshop_evidence.py'
+          python3 -m unittest discover -s tests -p 'test_environment_dev_android_evidence.py'
           python3 -m unittest discover -s tests -p 'test_environment_dev_journey_evidence.py'
       - name: Publish unresolved experience scope independently of build success
         shell: bash
