@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:05:51.099Z",
-      "sourceDigest": "53f2d546a6b7940c1e21d316b08daf01f47dc48bf5b8806cf101b00ae3c1e438",
-      "reviewOutcome": "updated",
-      "reviewReason": "The DEV runbook binds the enrollment to the actual #292 capture and #294 merge, records the exact sealed controller history, and distinguishes the original missing-pin fixtures from the installed-baseline suite.",
+      "reviewedAt": "2026-12-04T01:06:04.311Z",
+      "sourceDigest": "db703617440a1c8990aec09d5f1ab0722044da02788596fd30c1104655b406be",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The operator seal binds the reviewed admission and historical fixture isolation to the unchanged procedure above the actual #294 protected merge. Public source review, original native job checks and independent cloud verification remain separate.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
