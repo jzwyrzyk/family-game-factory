@@ -35,9 +35,8 @@ def witness(env):
     build.need(build.utc() < expires, 'FIXED_BUILD_PLAN_EXPIRED')
     images.protected.current_main(request['source'])
     build.verify_run(get, request)
-    build.need(images.verify_update_candidate(request, api) == 'release', 'FIXED_BUILD_WITNESS_RELEASE')
-    native = images.repaired_ci(request, api)
     source = build.pinned_source(env)
+    native = images.fixed_release_evidence(request, api, source)
     value, _ = build.caller_envelope(request, api, source, ci_proof=native)
     run = get('actions/runs/' + value['artifacts']['ci']['runId'])
     statement = {'version': 1,'release': value,'reviewerId':356692244,'environment':build.ENV,
@@ -59,6 +58,9 @@ def witness(env):
     images.protected.current_main(request['source'])
     build.verify_run(get, request)
     images.protected.verify_owner_review(request['run'], environment=build.ENV)
+    if 'ownerImageDecision' in native:
+        build.need(images.ordinary_source_decision(request, api, source) == native['ownerImageDecision'],
+                   'FIXED_BUILD_ORDINARY_ENROLLMENT_CHANGED')
     build.need(build.utc() < expires,'FIXED_BUILD_PLAN_EXPIRED')
     signature = proof.request_oidc(proof.audience(statement))
     destination = Path(env['RUNNER_TEMP']) / 'dev-fixed-build-witness.json'

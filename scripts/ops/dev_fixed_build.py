@@ -250,7 +250,10 @@ def validate_ci(api, value, statement, ci_archive):
     raw = transport.single_file(ci_archive, 'validation-evidence.json', ci.MAX_RECEIPT)
     receipt = ci.parse_json(raw)
     candidate = ci.commit(api, value['candidate'])
-    trusted = ci.commit(api, value['operatorSource'])
+    # A current-main application cannot supply its own CI policy. The installed
+    # controller was already fetched as a Git object from its immutable image pin.
+    policy_source = value['controllerSource'] if value['candidate'] == value['operatorSource'] else value['operatorSource']
+    trusted = ci.commit(api, policy_source)
     suites, manifest = ci.required_suites(api, ci.tree(api, trusted), ci.tree(api, candidate))
     need(candidate['tree']['sha'] == statement['ciTree'], 'FIXED_BUILD_WITNESS_TREE')
     ci.verify_receipt_contents(receipt, candidate, suites, manifest, int(value['artifacts']['ci']['runId']),

@@ -19,6 +19,7 @@ class ApprovedRuntimeBaseline(unittest.TestCase):
         prior = first_release.PromotedDesignBaseline()
         self.addCleanup(prior.doCleanups)
         prior.setUp()
+        self.enterContext(patch.object(update.environment_github.dev_feedback, "FORWARD_BASE", NEW))
         witnesses, logs = prior.github_reports()
         self.report = verifier.export_github(witnesses, object(), prior.gh.__getitem__, logs.__getitem__)
         self.cloud = prior.cloud

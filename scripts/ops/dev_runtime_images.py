@@ -19,6 +19,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 import dev_api_enablement as protected
 import dev_foundation_plan as planner
+import dev_ordinary_image_source as ordinary
 import dev_images as images
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +28,7 @@ import ci_evidence
 import github as environment_github
 
 PR = 226
+PROVIDER_READ_OPERATIONS = frozenset({'provider-plan', 'provider-stage', 'provider-promote', 'provider-fund', 'provider-readback'})
 NATIVE_CHECK = {'context': 'auth-contract', 'integration_id': 15368}
 NATIVE_WORKFLOW = '.github/workflows/trusted-device-security.yml'
 NATIVE_WORKFLOW_ID = 422646577
@@ -181,7 +183,7 @@ def source_api(candidate):
         return environment_github.GitHub()
     return _drawing_reads
 
-def verify_update_candidate(request, api=None):
+def verify_update_candidate(request, api=None, *, provider_preflight=False, fixed_controller=None):
     """Allow the existing #226 inputs and the explicitly reviewed DEV repair merges."""
     candidate, source = request.get('candidate'), request.get('source')
     require(all(isinstance(s, str) and re.fullmatch(r'[a-f0-9]{40}', s) for s in (candidate, source)),
@@ -194,10 +196,11 @@ def verify_update_candidate(request, api=None):
         return verify_current(request)
     require(original['state'] == 'closed' and original['merged'] is True and original['draft'] is False
             and original['merge'] == environment_github.DEV_ONLY_MERGED_SOURCE, 'DEV_IMAGE_REVIEW_CANDIDATE_CHANGED')
-    return reviewed_release(request, api or source_api(candidate), protected.current_main)
+    return reviewed_release(request, api or source_api(candidate), protected.current_main,
+                            provider_preflight=provider_preflight, fixed_controller=fixed_controller)
 
 
-def reviewed_release(request, api, current_main):
+def reviewed_release(request, api, current_main, *, provider_preflight=False, fixed_controller=None):
     """Check the installed release set, including its application and operator trees."""
     candidate, source = request['candidate'], request['source']
     current_main(source)
@@ -208,10 +211,18 @@ def reviewed_release(request, api, current_main):
         # The operator must specifically retain the repaired application, including file modes.
         candidate_files, current = (environment_github._files(api, item) for item in (candidate, source))
         if environment_github.dev_feedback.MODULE in candidate_files:
-            require(environment_github.is_mobile_feedback_merge(api, candidate)
-                    and environment_github.dev_feedback.operator_matches(environment_github, api, candidate, source,
-                                                                         candidate_files, current),
+            require(environment_github.is_mobile_feedback_merge(api, candidate),
                     'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
+            feedback = environment_github.dev_feedback
+            permitted = feedback.operator_matches(environment_github, api, candidate, source, candidate_files, current)
+            if not permitted and provider_preflight:
+                require(request.get('operation') in PROVIDER_READ_OPERATIONS, 'DEV_PROVIDER_QUALIFICATION_READ_REQUIRED')
+                permitted = feedback.forward_provider_controller(environment_github, api, candidate, source)
+            if not permitted and fixed_controller is not None:
+                require(isinstance(fixed_controller, str) and re.fullmatch(r'[a-f0-9]{40}', fixed_controller)
+                        and not provider_preflight, 'DEV_IMAGE_FIXED_CONTROLLER_REQUIRED')
+                permitted = feedback.fixed_build_controller(environment_github, api, candidate, source) == fixed_controller
+            require(permitted, 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
             current_main(source)
             return 'release'
         delta = environment_github._file_delta(candidate_files, current)
@@ -310,12 +321,19 @@ def feedback_marker(api, candidate):
     release = feedback.matching_release(environment_github, api, candidate)
     if release is not None and release.pr == feedback.DESIGN_PR:
         return DESIGN_PROOF
-    if release is not None and release.pr == feedback.APPROVED_PR:
+    if release is not None and (release.pr == feedback.APPROVED_PR or release.head == feedback.FORWARD_HEAD):
         return APPROVED_PROOF
     return FEEDBACK_PROOF
 
 
-def repaired_ci(request, api, *, recheck=None):
+def design_storage_inputs(name, candidate):
+    feedback = environment_github.dev_feedback
+    if name == APPROVED_PROOF and candidate != feedback.FORWARD_BASE:
+        return {**DESIGN_STORAGE_INPUTS, NATIVE_WORKFLOW: feedback.FORWARD_NATIVE_BLOB}
+    return DESIGN_STORAGE_INPUTS
+
+
+def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
     """Tie every required check, release-specific WebKit step and full receipt to first-attempt main pushes."""
     candidate = request['candidate']
     proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
@@ -362,30 +380,63 @@ def repaired_ci(request, api, *, recheck=None):
                     proof['drawingParentJourneys'] = repaired_webkit_step(row, job, current, PARENT_RECOVERY_STEP)
     require(workflow_runs[ci_evidence.WORKFLOW]['id'] == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
     require((recheck or verify_update_candidate)(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
-    if candidate not in (environment_github.DEV_ARTWORK_BASE, environment_github.DEV_OFFLINE_CANDIDATE):
-        if environment_github.is_drawing_save_merge(api, candidate):
-            proof['drawingSaveRelease'] = candidate
-        else:
-            require(ci_evidence.positive(proof.get('receiptArtifactId')), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
-            design = False
-            if environment_github.is_drawing_reopen_merge(api, candidate):
-                name = 'drawingReopenRelease'
-            else:
-                require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
-                name = feedback_marker(api, candidate)
-                design = name in (DESIGN_PROOF, APPROVED_PROOF)
-            if design:
-                files = environment_github._files(api, candidate)
-                require(all(files.get(path) == ('100644', 'blob', sha) for path, sha in DESIGN_STORAGE_INPUTS.items()),
-                        'DEV_IMAGE_DESIGN_STORAGE_SELECTION_CHANGED')
-                proof['designOriginalArtworkWebKit'] = repaired_webkit_step(*native, DESIGN_ARTWORK_STEP)
-                proof['designTwoDeviceWebKit'] = {**proof['nativeWebKitStorage'], 'selectedInputs': dict(DESIGN_STORAGE_INPUTS)}
-            proof.update(drawing_regressions(api, workflow_runs[ci_evidence.WORKFLOW], proof, design))
-            proof[name] = candidate
+    if candidate in (environment_github.DEV_ARTWORK_BASE, environment_github.DEV_OFFLINE_CANDIDATE):
+        return proof
+    if ordinary_decision is None and environment_github.is_drawing_save_merge(api, candidate):
+        proof['drawingSaveRelease'] = candidate
+        return proof
+    require(ci_evidence.positive(proof.get('receiptArtifactId')), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+    if ordinary_decision is not None:
+        require(ordinary_decision['candidate'] == candidate == request['source']
+                and ordinary_decision['candidateTree'] == proof.get('sourceTree'), 'DEV_IMAGE_ORDINARY_SOURCE_CHANGED')
+        name = ordinary.MARKER
+        proof['ownerImageDecision'] = ordinary_decision
+    elif environment_github.is_drawing_reopen_merge(api, candidate):
+        name = 'drawingReopenRelease'
+    else:
+        require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+        name = feedback_marker(api, candidate)
+    design = name in (DESIGN_PROOF, APPROVED_PROOF, ordinary.MARKER)
+    if design:
+        files = environment_github._files(api, candidate)
+        inputs = design_storage_inputs(APPROVED_PROOF if name == ordinary.MARKER else name, candidate)
+        require(all(files.get(path) == ('100644', 'blob', sha) for path, sha in inputs.items()),
+                'DEV_IMAGE_DESIGN_STORAGE_SELECTION_CHANGED')
+        proof['designOriginalArtworkWebKit'] = repaired_webkit_step(*native, DESIGN_ARTWORK_STEP)
+        proof['designTwoDeviceWebKit'] = {**proof['nativeWebKitStorage'], 'selectedInputs': dict(inputs)}
+    proof.update(drawing_regressions(api, workflow_runs[ci_evidence.WORKFLOW], proof, design))
+    proof[name] = candidate
     return proof
 
 
-def qualify_image_source(request, api=None):
+def ordinary_source_decision(request, api, controller):
+    return ordinary.decision(environment_github, api, request, controller,
+                             plan_creation_time=plan_creation_time, now=protected.utc_now())
+
+
+def fixed_release_evidence(request, api, controller):
+    require(isinstance(controller, str) and bool(re.fullmatch(r'[a-f0-9]{40}', controller)),
+            'DEV_IMAGE_FIXED_CONTROLLER_REQUIRED')
+    candidate = request['candidate']
+    use_ordinary = (request['source'] == candidate and candidate != environment_github.DEV_ONLY_MERGED_SOURCE
+                    and not environment_github.reviewed_dev_repair(api, candidate))
+    if use_ordinary:
+        enrollment = ordinary_source_decision(request, api, controller)
+        def recheck(req, reader):
+            require(ordinary_source_decision(req, reader, controller) == enrollment, 'DEV_IMAGE_ORDINARY_SOURCE_CHANGED')
+            return 'release'
+        return repaired_ci(request, api, recheck=recheck, ordinary_decision=enrollment)
+
+    def recheck(req, reader):
+        return verify_update_candidate(req, reader, fixed_controller=controller)
+    require(recheck(request, api) == 'release', 'FIXED_BUILD_WITNESS_RELEASE')
+    return repaired_ci(request, api, recheck=recheck)
+
+
+def qualify_image_source(request, api=None, *, fixed_controller=None):
+    if fixed_controller is not None and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
+        fixed_release_evidence(request, api or source_api(request['candidate']), fixed_controller)
+        return 'release'
     kind = verify_update_candidate(request, api)
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
         repaired_ci(request, api or source_api(request['candidate']))
@@ -621,7 +672,8 @@ def main():
         with planner.plan_stage('protected_image_source'):
             request = context(os.environ, args.phase)
             target = planner.target(os.environ.get('DEV_PROJECT_NUMBER'))
-            qualify_image_source(request)
+            fixed_controller = os.environ.get('JEMS_BUILD_CONTROLLER_SOURCE') if args.phase in ('plan', 'preflight') else None
+            qualify_image_source(request, fixed_controller=fixed_controller or None)
             if request.get('servicesRetry'):
                 verify_original_run(request)
             if args.phase != 'plan':

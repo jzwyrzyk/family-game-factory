@@ -63,6 +63,8 @@ jobs:
     if: inputs.operation == 'plan' && github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && inputs.source == github.sha && github.actor_id == '356692244'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      JEMS_BUILD_CONTROLLER_SOURCE: ${{ vars.DEV_FIXED_BUILD_CONTROLLER_SOURCE }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

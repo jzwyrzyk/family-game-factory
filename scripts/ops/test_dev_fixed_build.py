@@ -2,6 +2,7 @@ import base64
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import io
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -38,6 +39,74 @@ def zipbytes(data):
         for name,row in data:
             z.writestr(name,row)
     return out.getvalue()
+
+
+class ForwardControllerTests(unittest.TestCase):
+    def setUp(self):
+        import test_dev_feedback_qualification as fixture
+        self.g, self.f = fixture.g, fixture.f
+        self.candidate = self.f.FORWARD_PROVIDER_CHECKPOINT[0]
+        self.base, self.baseline, self.signer, self.controller, self.sync, self.final = (
+            fixture.ident('fixed-306-example-'+name) for name in ('base','baseline','signer','controller','sync','final'))
+        self.api = Mock()
+        self.parents = {self.baseline: [self.f.FIXED_PREVIOUS, self.f.FIXED_PROVIDER_HEAD], self.signer: [self.baseline],
+                        self.controller: [self.signer], self.sync: [self.controller, self.base], self.final: [self.base, self.sync]}
+        tree = fixture.ident('original baseline tree')
+        self.enterContext(patch.object(self.f, 'FIXED_CHECKPOINT', (self.baseline,tree)))
+        self.enterContext(patch.object(self.g, '_commit_parents', side_effect=lambda api, sha: self.parents[sha]))
+        self.enterContext(patch.object(self.g.ci_evidence, 'commit', side_effect=lambda api, sha: {
+            'tree':{'sha':tree if sha == self.baseline else fixture.ident('sealed controller tree')}}))
+        self.pr = {'head':{'sha':self.sync}, 'base':{'sha':self.base}, 'merge_commit_sha':self.final}
+        self.previous = {'head':{'sha':self.f.FIXED_PROVIDER_HEAD}, 'merge_commit_sha':self.base}
+        self.enterContext(patch.object(self.g, '_repair_pr', side_effect=lambda api, number, branch:
+                                      self.pr if number == 306 else self.previous))
+        self.api.pages.return_value = [{'number':306,'merge_commit_sha':self.final}]
+        self.provider = self.enterContext(patch.object(self.f,'forward_provider_controller',return_value=True))
+        self.blobs = {}
+        def file(data):
+            data = data.encode()
+            sha = hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+            self.blobs[sha] = {'sha':sha,'encoding':'base64','content':base64.b64encode(data).decode()}
+            return ('100644','blob',sha)
+        self.api.request.side_effect = lambda route: self.blobs[route.rsplit('/',1)[-1]]
+        f = self.f
+        before = {f.MODULE:file('test\nFIXED_CHECKPOINT = None\n'), f.FIXED_CALLER:file('uses: app@'+f.FIXED_OLD_SIGNER+'\n'),
+                  f.FIXED_PIN:file(f.FIXED_OLD_SIGNER+'\n')}
+        signed = {**before, f.MODULE:file('test\nFIXED_CHECKPOINT = '+repr(f.FIXED_CHECKPOINT)+'\n')}
+        pinned = {**signed, f.FIXED_CALLER:file('uses: app@'+self.signer+'\n'), f.FIXED_PIN:file(self.signer+'\n')}
+        self.files = {self.baseline:before,self.signer:signed,self.controller:pinned}
+        self.enterContext(patch.object(self.g, '_files', side_effect=lambda api,sha: self.files[sha]))
+
+    def admit(self):
+        return self.f.fixed_build_controller(self.g,self.api,self.candidate,self.final)
+
+    def test_exact_original_pair_required_before_fixed_witness(self):
+        self.assertEqual(self.admit(),self.controller)
+        self.provider.assert_called_once_with(self.g,self.api,self.candidate,self.base)
+        for changes in ({'head':{'sha':self.signer}}, {'base':{'sha':self.final}}):
+            with self.subTest(changes=changes), patch.dict(self.pr,changes), self.assertRaises(self.g.GitHubError):
+                self.admit()
+        self.provider.return_value = False
+        with self.assertRaises(self.g.GitHubError):
+            self.admit()
+
+    def test_substituted_signer_caller_tree_or_secondary_pr_stops(self):
+        for sha, path in ((self.signer, self.f.MODULE),(self.controller,self.f.FIXED_CALLER),
+                          (self.controller,self.f.FIXED_PIN),(self.controller,'unreviewed.py')):
+            with self.subTest(path=path), patch.dict(self.files[sha],{path:('100644','blob','e'*40)}):
+                with self.assertRaises(self.g.GitHubError):
+                    self.admit()
+        with patch.dict(self.parents,{self.sync:[self.base,self.controller]}), self.assertRaises(self.g.GitHubError):
+            self.admit()
+        self.api.pages.return_value += [{'number':311,'merge_commit_sha':self.final}]
+        with self.assertRaises(self.g.GitHubError):
+            self.admit()
+
+    def test_unregistered_and_foreign_candidate_do_not_read(self):
+        with patch.object(self.f,'FIXED_CHECKPOINT',None):
+            self.assertIsNone(self.admit())
+        self.assertIsNone(self.f.fixed_build_controller(self.g,self.api,'a'*40,self.final))
+        self.api.pages.assert_not_called()
 
 
 class ProofTests(unittest.TestCase):

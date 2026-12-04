@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T23:05:33.997Z",
-      "sourceDigest": "0a05b8dac56ee39b1184884c2982846123a4ac84b0aff97f01b46e2b10e30c26",
+      "reviewedAt": "2026-12-04T04:48:10.584Z",
+      "sourceDigest": "86bda8052a0671378d53ceb83ab4b9ed564236732386e70072390abef0f6612e",
       "reviewOutcome": "updated",
-      "reviewReason": "The fixed job now uses the SDK bundled interpreter and rechecks its certificate after native readback immediately before each protected intent. A regression covers expiry during that readback.",
+      "reviewReason": "Documented native owner selection, immutable protected CI policy, client-only application scope and separate installation and image approval for ordinary DEV builds.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
