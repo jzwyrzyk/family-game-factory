@@ -22,7 +22,6 @@ const { start } = require('./browser-server.cjs');
       else await click('#creationSceneOptions > summary');
     };
     const saved = () => page.evaluate(() => FG.creation.scene());
-    await click('#creationIntroSkip');
     if (!await page.locator('[data-creation-starter="dragon"]').isVisible()) await click('#creationFreeMode');
     await click('[data-creation-starter="dragon"]');
     await settings();

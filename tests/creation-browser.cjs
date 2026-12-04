@@ -49,7 +49,6 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
       });
       await page.route('**/factory-config.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({version:1,mode:'unavailable'})}));
       const activate=async target=>{
-        if(target==='#creationChallengeMode'&&await page.locator('#creationIntroduction').isVisible())await activate('#creationIntroSkip');
         const locator=typeof target==='string'?page.locator(target):target;
         if(typeof target==='string'&&/^#(?:studioNav(?:Scenes|Journey|Rewards|Pals|Powers|ProblemSolving)|jemsRewardsWidget|studioJourneyHelp)$/.test(target)&&!await locator.isVisible()){
           await navigate(page,target);return;
@@ -97,13 +96,12 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
         assert.equal(await page.locator('#creationRead').isVisible(),true,'Creator keeps its speaker visible on entry');
         await activate('#creationRead');
         await page.waitForFunction(()=>window.__creationRecording?.currentSrc.startsWith('blob:')&&!window.__creationRecording.paused);
-        assert.equal(await page.locator('#creationRead').getAttribute('data-voice-mode'),'recorded','the introduction plays its bundled recording');
-        assert.deepEqual(await page.evaluate(()=>window.__creationSpeech),[],'the introduction does not need device speech');
+        assert.equal(await page.locator('#creationRead').getAttribute('data-voice-mode'),'recorded','the Studio shelf plays its bundled welcome');
+        assert.deepEqual(await page.evaluate(()=>window.__creationSpeech),[],'the shelf welcome does not need device speech');
         assert.equal(await page.locator('#creationRead').getAttribute('aria-pressed'),'true');
         await activate('#creationRead');
         await page.waitForFunction(()=>window.__creationRecording?.paused);
         assert.equal(await page.locator('#creationRead').getAttribute('aria-pressed'),'false','the same speaker stops the recording');
-        await activate('#creationIntroSkip');
 
         assert.equal(await page.locator('[data-creation-starter]').count(),4);
         await noOverflow();
@@ -131,6 +129,14 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
         await page.keyboard.press('Escape');
         await page.waitForFunction(()=>!document.getElementById('creationActorDialog').open);
         assert.equal(await page.evaluate(()=>window.__creationSpeaking),false,'Escape cancels dialog narration');
+        await activate('#creationBack');
+        await activate(page.locator(`[data-scene="${importedScene.id}"]`));
+        const spokenBefore=await page.evaluate(()=>window.__creationSpeech.length);
+        await activate('#creationRead');
+        await page.waitForFunction(n=>window.__creationSpeech.length>n,spokenBefore);
+        assert.match(await page.evaluate(()=>window.__creationSpeech.at(-1)),/You are editing File gem\./,'a saved scene reads its own editing directions');
+        assert.equal(await page.locator('#creationRead').getAttribute('data-voice-mode'),'device');
+        await activate('#creationRead');
         await activate('#creationBack');
         const beforeInvalidImport=await workspace();
         await importFromShelf({...fileScene,actors:[{...fileScene.actors[0],assetId:'unavailable-character'}]});
@@ -181,9 +187,8 @@ const {assertTextContrast}=require('./helpers/text-contrast.cjs');
           await page.locator('#page-creation:not(.hidden)').waitFor();
           assert.equal(await scene(),null,`${unsupported}: the child still chooses which scene to create`);
           assert.deepEqual(await page.evaluate(()=>({games:localStorage.getItem('family-game-factory-workspace-v2'),scenes:FG.creation.export()})),nativeBefore,`${unsupported}: source versions and scene storage remain unchanged`);
-          if(await page.locator('#creationIntroduction').isVisible())await activate('#creationIntroSkip');
-          await activate('#creationFreeMode');
-          assert.equal(await page.locator('#creationFreeShelf').isVisible(),true,'Independent free creation remains available');
+          await page.locator('#creationFreeShelf').waitFor({state:'visible'});
+          assert.equal(await page.locator('#creationWelcome').isVisible(),false,'Start a separate scene opens the starter chooser directly');
           assert.equal(await page.locator('[data-creation-starter]').count(),4);
         }
 

@@ -31,12 +31,23 @@ module.exports=async function copyRecovery(browser){
     return route.abort('failed');
    }else if(path==='/v1/revisions/remote-original/fork/'+requestId){
     assert.equal(method,'GET');gets++;data=accepted?{revisionId:'copied-revision'}:null;
+   }else if(path==='/v1/revisions/remote-original/creation'&&method==='GET'){
+    data={revisionId:'remote-original',projectId:'remote-project',manifest:null};
    }else if(path.endsWith('/preview'))return route.fulfill({status:503,headers,contentType:'application/json',body:JSON.stringify({errorCode:'FIXTURE_PREVIEW_UNAVAILABLE'})});
    else throw Error('Unexpected copy request '+method+' '+path);
    return route.fulfill({headers,contentType:'application/json',body:JSON.stringify(data)});
   });
   try{
    await page.goto(url);await page.waitForFunction(()=>FG.studio?.mode()==='remote');
+   await page.locator('[data-session="original"] .studio-saved-open').click();
+   if(!await page.locator('#studioMakeScene').isVisible())await page.locator('#studioMore > summary').click();
+   const scenesBefore=await page.evaluate(()=>FG.creation.export());
+   await page.locator('#studioMakeScene').click();
+   await page.locator('#creationFreeShelf').waitFor();
+   await page.locator('#creationStatus').filter({hasText:'This game has no editable scene. Choose a starter for a separate scene. Your game stays saved.'}).waitFor();
+   assert.deepEqual(await page.evaluate(()=>FG.creation.export()),scenesBefore,'A missing editable manifest opens the picker without creating a project');
+   assert.equal(await page.evaluate(()=>FG.studio.exportNotebook().sessions.find(s=>s.id==='original').remoteId),'remote-original');
+   await page.locator('#creationHome').click();
    await page.locator('[data-session="original"] .studio-saved-open').click();await page.locator('#studioMore > summary').click();await page.click('#studioCopy');
    await page.fill('#studioCopyName','My separate moon');await page.click('#studioCopyForm button[type=submit]');
    await page.waitForFunction(()=>!document.getElementById('studioCheckCopy').disabled&&!document.getElementById('studioCopyRecovery').hidden);

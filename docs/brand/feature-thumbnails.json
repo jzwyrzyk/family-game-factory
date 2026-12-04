@@ -58,8 +58,7 @@
     }
   ],
   "retained": {
-    "creativeStudio": "public/art/creative-studio/scene-and-code-v1.webp",
-    "creativeStudioIntro": "public/art/creative-studio/intro-backdrop-v1.webp"
+    "creativeStudio": "public/art/creative-studio/scene-and-code-v1.webp"
   },
   "consumerRules": {
     "sourceOfTruth": "src/design-system/artwork.ts",

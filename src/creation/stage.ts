@@ -41,8 +41,7 @@ export class CreationStage {
   private artEpoch=0;
   private requestedArt=new Set<string>();
   private failedArt=new Set<string>();
-  constructor(readonly canvas: HTMLCanvasElement,private privateArt?:PrivateArtResolver,private artError?:(message:string)=>void,
-    private readonly presentationBackdrop?: CreationAsset) {
+  constructor(readonly canvas: HTMLCanvasElement,private privateArt?:PrivateArtResolver,private artError?:(message:string)=>void) {
     this.context = canvas.getContext('2d')!;
     this.backdropArt = privateArt?.backdropResolver();
   }
@@ -128,7 +127,6 @@ export class CreationStage {
     // Approved portraits are large. Retain only this scene's pinned pictures,
     // not every Pal/form visited across the whole collection.
     const assets = new Set(sceneAssetSlots(scene).map(slot => slot.assetId));
-    if (this.presentationBackdrop) assets.add(this.presentationBackdrop.id);
     const world = worldArt(scene);
     if (world) assets.add(world.plate.id);
     if (world?.middle) assets.add(world.middle.id);
@@ -234,14 +232,6 @@ export class CreationStage {
     this.context.drawImage(image, (scene.width - width) / 2, (scene.height - height) / 2, width, height);
   }
   private background(scene: CreationProject) {
-    if (this.presentationBackdrop) {
-      // The intro can still play if its decorative picture is unavailable.
-      this.context.fillStyle = '#f7f4ee';
-      this.context.fillRect(0, 0, scene.width, scene.height);
-      const backdrop = this.loadImage(this.presentationBackdrop);
-      if (backdrop.loaded) this.paintWorldImage(scene, backdrop.image);
-      return;
-    }
     const version = worldView(scene);
     if ((scene.world || worldArt(scene)) && !version.classic) {
       const context = this.context, assetId = version.assetId ?? scene.background;

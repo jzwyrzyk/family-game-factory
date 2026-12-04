@@ -286,7 +286,13 @@ async function run(){
   for(const [name,width,height,grade] of views){
    if(process.env.EARLY_TEST_VIEW&&process.env.EARLY_TEST_VIEW!==name)continue;
    const context=await browser.newContext({viewport:{width,height},hasTouch:name!=='desktop',reducedMotion:'reduce'});
-   await context.addInitScript(()=>{if(window.speechSynthesis)window.speechSynthesis.getVoices=()=>[];});
+   await context.addInitScript(()=>{
+    if(window.speechSynthesis)window.speechSynthesis.getVoices=()=>[];
+    window.recordedStarts=0;
+    window.Audio=class extends Audio {
+     constructor(...args){super(...args);this.addEventListener('playing',()=>window.recordedStarts++);}
+    };
+   });
    const page=await context.newPage();page.setDefaultTimeout(18000);
    const errors=[],paid=[];let unlocked=false,verified=0;
    let waitForParent=null,parentReached=null;
@@ -341,11 +347,20 @@ async function run(){
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#earlyCreationHandoff[open]').count(),0);
     await page.locator('#studioNew').click();await page.locator('#earlyCreationHandoff[open]').waitFor();
+    const previousReadings=await page.evaluate(()=>window.recordedStarts);
     await page.locator('#earlyCreationHandoff').getByRole('button',{name:'Create a scene'}).click();
-    if(await page.locator('#creationIntroduction').isVisible())await page.click('#creationIntroSkip');
+    await page.locator('#creationFreeShelf').waitFor({state:'visible'});
+    assert.equal(await page.locator('#creationWelcome').isVisible(),false,'Create a scene opens the real starter chooser directly');
+    assert.equal(await page.evaluate(()=>window.recordedStarts),previousReadings,'the picker waits for a reading request');
+    await page.locator('#creationRead').click();
+    await page.waitForFunction(n=>window.recordedStarts===n+1,previousReadings);
+    assert.equal(await page.locator('#creationRead').getAttribute('data-voice-mode'),'recorded','the starter chooser has local directions on a device without speech voices');
+    await page.click('#creationLandingBack');
     await earlyExperimentShelf(page,name,grade);
     await page.click('#creationFreeMode');
     await page.click('[data-creation-starter="blank"]');
+    assert.equal(await page.locator('#page-creation').getAttribute('data-graphical'),'true');
+    for(const action of ['jump','say','repeat']) assert.ok(await page.locator(`[data-add-block="${action}"]`).isVisible(),`early players can author ${action} in the core editor`);
     await page.locator('[data-move-direction="right"]').click();
     assert.ok(await page.evaluate(()=>FG.creation.scene().programs.some(p=>p.actions.some(a=>a.type==='move'))));
     await capture(page,name+'-coding');
