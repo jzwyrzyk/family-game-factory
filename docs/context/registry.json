@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T21:07:13.872Z",
-      "sourceDigest": "b0a017ad97f8df40c7bc080cab4900db3a2440fbce6a3f0a39c7b2447c72e8d2",
+      "reviewedAt": "2026-12-04T21:07:21.751Z",
+      "sourceDigest": "d1cd06a9bd90c79c1c6adbabd2b9d28a81b5d4e4af8cc10178051d6a528b9b69",
       "reviewOutcome": "updated",
-      "reviewReason": "Registered the protected runtime repair and verified the provider source synchronization while preserving the serving evidence and financial approval requirements.",
+      "reviewReason": "Sealed the registered read-only provider controller against its reviewed source while preserving the independent DEV promotion, custody and spending requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
