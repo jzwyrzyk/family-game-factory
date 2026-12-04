@@ -157,7 +157,7 @@ async function checkOfflineStarterPolling(browser,base,url) {
    'only the exact reviewed world URLs are installed under versioned paths');
   assert.ok(!cached.some(url=>/factory-config|\/preview/.test(url)));
   const activeArt=['hero_workshop','spot_first_idea','character_spark_wave','character_spark_think','character_spark_rest','character_spark_celebrate','character_spark_recover','spot_work_in_progress','spot_reconnect','spot_safe_storage'].map(id=>'jems-art/'+id+'.webp');
-  const creativeStudioArt=['scene-and-code','scene-and-code-tile','intro-backdrop']
+  const creativeStudioArt=['scene-and-code','scene-and-code-tile']
    .map(asset=>`art/creative-studio/${asset}-v1.webp`);
   const activeBrand=['jems-art/icons/jems-icons.svg',...activeArt,...creativeStudioArt];
   for(const asset of activeBrand)assert.ok(cached.includes(new URL(asset,base).href),asset+' is installed before a child first needs it offline');

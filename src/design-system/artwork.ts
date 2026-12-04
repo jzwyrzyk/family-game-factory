@@ -10,7 +10,6 @@ export const HOST_ARTWORK = {
   gemChest: {path: './jems-art/spot_safe_storage.webp', provenance: 'docs/brand/LIBRARY_V1_2.md'},
   creativeStudio: {path: './art/creative-studio/scene-and-code-v1.webp', provenance: 'docs/brand/README.md#creative-studio'},
   creativeStudioTile: {path: './art/creative-studio/create-thumbnail-v1.webp', provenance: 'docs/brand/README.md#feature-thumbnails'},
-  creativeStudioIntro: {path: './art/creative-studio/intro-backdrop-v1.webp', provenance: 'docs/brand/README.md#creative-studio'},
 } as const;
 export type HostArtwork = keyof typeof HOST_ARTWORK;
 export function hostArtworkPath(key: HostArtwork): string { return HOST_ARTWORK[key].path; }

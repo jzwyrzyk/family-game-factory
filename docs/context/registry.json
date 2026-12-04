@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:21.756Z",
-      "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions.",
+      "reviewedAt": "2026-12-04T12:34:12.978Z",
+      "sourceDigest": "c1818f5ddcb90dd1cd27f46ae2f2a03f463cb091fa5b67c1008344f28165a09a",
+      "reviewOutcome": "updated",
+      "reviewReason": "The doctrine and December 4 decision require grade-appropriate instruction within the child’s editable scene from first entry.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:54.647Z",
-      "sourceDigest": "9180adb4823f02ba94db28cf13095017f64890e2e23abb952a75c01e5e563fb7",
+      "reviewedAt": "2026-12-04T12:34:13.151Z",
+      "sourceDigest": "ec38b37bee4f32c3b104ece3d9f4e0ed7d51eecde319c737e0cc0e3a8f7981f0",
       "reviewOutcome": "updated",
-      "reviewReason": "Studio and the compact family workshop preserve dictated drafts, identify overflow, and cancel device read-aloud when a recording, navigation or learner change interrupts the session.",
+      "reviewReason": "The Studio contract and brand glossary now describe the shared first visit, direct starter entry and authentic read-aloud.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4c7f1ef8949d57569bac9335279c3379a10376f558c5722eda5e181c33227100",
-      "reviewedAt": "2026-12-03T05:09:28.820Z",
+      "sourceDigest": "8a12c2e3506fc3b02cdf3b66002e595f811d2a6e17e3135a87419e32d34ac112",
+      "reviewedAt": "2026-12-04T12:34:13.622Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Creative Studio now documents owner-bound scene draft recovery, explicit editor exit decisions and returning to the original game after an interrupted version save.",
+      "reviewReason": "The Studio contract identifies all normal creation entries, both presentations of the same program and compatibility with retained profiles.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
+      "reviewedAt": "2026-12-04T12:34:13.754Z",
+      "sourceDigest": "d3bffbcfe23005a0f33f591872134cdff8eaeb5e185e829e3b61f689543374f8",
       "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewReason": "The UI review now exposes the ordinary editor and More tools; navigation coverage and TEST exercise a real saved scene.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:49:43.338Z",
-      "sourceDigest": "bf87c73c3caa785c902988f2614927cc9938fa36a6594b52b6c430d1c184e558",
+      "reviewedAt": "2026-12-04T12:34:14.024Z",
+      "sourceDigest": "a8d95233978f7087c7b2762f04b6b6e4db4cd8d07422e37be6d172e02423898a",
       "reviewOutcome": "updated",
-      "reviewReason": "Rehearsed the exact six-path #311 source above its independently sealed DEV controller; the Arcade workflow is already carried by #301.",
+      "reviewReason": "The UI review guide distinguishes the current playable coding views from historical evidence; the deployment journey checks authored movement and Keep.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1873,10 +1873,10 @@
         "tests/problem-solving-*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "621216b617a969c97475091b77a20f3ba0831afeacb1c8deadba92794c0934f1",
-      "reviewedAt": "2026-12-03T05:32:38.260Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "The early activity shelf offers a guarded scene when no authored experiment is available. Its exit and spoken action requirements are recorded in the activity and navigation contracts.",
+      "sourceDigest": "d9870f79e46e729a7103f770a36a4f86ace33153c0edd56721be8247c55febd4",
+      "reviewedAt": "2026-12-04T12:34:14.278Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The same Try an experiment card still opens the existing activity, whose scoring, return path and grade guard are untouched.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "f96295e8bcb9834024a472e15d2acbf8c2c2cde8d660b6cb15e81164c819ab15",
-      "reviewedAt": "2026-12-03T06:42:46.933Z",
+      "sourceDigest": "880f97321ecd9e6f4e54c946e11ecdc8426ec54261afa5a25f24ebd19aec94c0",
+      "reviewedAt": "2026-12-04T12:34:14.404Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The shared history records the earliest browser-confirmed native entry, preserves query and direct-entry semantics, and checks saved state under real reload and fast Back and Forward.",
+      "reviewReason": "The current visual inventory, artwork registry and navigation records now cover the real shelf, starter picker and shared coding workspace.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

@@ -49,6 +49,12 @@ async function protectedBrowser(context,target,token) {
     try {return await route.fulfill({response});} finally {await response.dispose();}
   });
 }
+async function finishWithHelp(panel) {
+  const show=panel.locator('[data-action="show-solution"]');
+  if(!await show.isVisible())await panel.locator('.workspace-help-menu > summary').click();
+  await show.click();
+  await panel.locator('[data-action="continue-supported"]').click();
+}
 async function householdJourneys(browser,target,token) {
   const journeys={};
   for(const viewport of [{width:1400,height:960},{width:820,height:1180},{width:390,height:844}]) {
@@ -72,10 +78,23 @@ async function householdJourneys(browser,target,token) {
       await p.locator('.gem-factory .gf-sort-basket[data-action="'+wrong+'"]').click();
       await p.waitForFunction(n=>FG.runtime.snapshot().state.sortingMistakes>n,initial.sortingMistakes);journeys['ready-to-play']='success';
       await navigate(p,'studioNavHome');await p.locator('#studioScenes').click();
-      for(let i=0;i<3;i++)await p.locator('[data-intro-move="right"]').click();
-      await p.locator('#creationIntroPlay').click();
-      await p.waitForFunction(()=>document.querySelector('#creationIntroResult').textContent.includes('You reached it'));
-      await p.locator('#creationIntroDone').click();journeys.coding='success';
+      await p.locator('#creationFreeMode').click();
+      await p.locator('[data-creation-starter="blank"]').click();
+      await p.locator('[data-move-direction="right"]').click();
+      await p.waitForFunction(()=>FG.creation.scene()?.programs.some(program=>program.actions.some(action=>action.type==='move'&&action.dx>0)));
+      const startingX=await p.evaluate(()=>FG.creation.scene().actors[0].x);
+      await p.locator('#creationKeep').click();
+      await p.waitForFunction(()=>document.getElementById('creationSaveState').textContent==='Your kept version');
+      const playView=p.locator('#creationPlayView');
+      if(await playView.isVisible())await playView.click();
+      await p.locator('#creationRun').click();
+      await p.waitForFunction(()=>document.getElementById('creationLearning').open||FG.creation.snapshot()?.status==='completed');
+      const checkpoint=p.locator('#creationLearning[open]');
+      if(await checkpoint.isVisible())await finishWithHelp(checkpoint);
+      await p.waitForFunction(()=>FG.creation.snapshot()?.status==='completed');
+      assert(await p.locator('#creationCanvas').isVisible());
+      assert(await p.evaluate(x=>FG.creation.snapshot().actors[0].x>x,startingX),'Play moves the character to the right on the stage');
+      journeys.coding='success';
       await navigate(p,'studioMenuArt');await p.locator('#artDrawButton').click();
       const paint=p.locator('.drawing-paint[open]'),paper=paint.locator('[data-paper]'),b=await paper.boundingBox();
       assert(b);await p.mouse.move(b.x+b.width/3,b.y+b.height/3);await p.mouse.down();
@@ -88,7 +107,7 @@ async function householdJourneys(browser,target,token) {
       for(const [button,activity] of [['Math','math'],['Language','language']]) {
         await p.locator('#labSubject'+button).click();await p.locator('#lab-next').click();
         const panel=p.locator('#lab-question .'+activity+'-activity');await panel.waitFor();
-        await panel.locator('[data-action="show-solution"]').click();await panel.locator('[data-action="continue-supported"]').click();
+        await finishWithHelp(panel);
         await p.waitForFunction(()=>!FG.learning.active);
       }
       journeys['math-language']='success';
