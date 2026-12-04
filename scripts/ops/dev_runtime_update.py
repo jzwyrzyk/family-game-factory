@@ -602,6 +602,9 @@ def main():
             proof = qualify_source(request)
             if request['operation'] not in ('rollback', 'inspect'):
                 image_ops.fetch_candidate(request['candidate'])
+            if request['operation'] in ('prepare', 'stage') and drawing.APPROVED_PROOF in proof:
+                # The baseline recheck reproduces the earlier build's archives from its exact Git blobs.
+                image_ops.fetch_candidate(approved.APPLICATION)
         if args.preflight:
             return 0
         with planner.plan_stage('update_credentials'):
