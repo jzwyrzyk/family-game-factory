@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
+      "reviewedAt": "2026-12-04T02:18:13.866Z",
+      "sourceDigest": "b72681f76df6bedeec7e0b1cec3ee39df757e45664913fdf30c7a6806c0ff6f5",
       "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewReason": "Reconciled the evidence-upload candidate with protected controller d41212a. Rechecked unchanged command coverage, exact generated-tree exclusions, retained capture and command-receipt bytes, and the historical/local scope of measured artifacts; complete build verification remains intact.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:48:11.330Z",
-      "sourceDigest": "625096b22cf90f8e45e00d0e2b49b5e4c35f8efb6a91fc157e938d9deebb6e2b",
+      "reviewedAt": "2026-12-04T02:18:14.723Z",
+      "sourceDigest": "5b5d50e52a428ca37f86a138c34e820dfb98cb4160bff9fd907455d7bcb7e247",
       "reviewOutcome": "updated",
-      "reviewReason": "Sealed the exact additive #301 forward-source verifier 3367eaf0e5ca565d171e4929e32b43a4d83e2f66 above its originally published protected PR head.",
+      "reviewReason": "Preserved protected controller d41212a, its sealed forward-source records, runtime guide and existing 15-minute Arcade preparation limit. Reviewed only the two generated-tree upload exclusions, retained failure receipts and unchanged release sequencing; measured artifact savings remain historical/local and independent of current protected qualification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

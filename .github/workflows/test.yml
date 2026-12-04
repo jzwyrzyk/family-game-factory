@@ -149,6 +149,9 @@ jobs:
           path: |
             test-results/
             !test-results/storage-preview/**
+            !test-results/game-art-build/**
+            !test-results/creative-art-review/**
+          # Generated review bundles copy public/; captures and receipts live in sibling directories.
           # Zero uses GitHub's repository default, as the original visual upload did.
           retention-days: ${{ (github.event_name == 'pull_request' && matrix.shard == 'factory') && '0' || github.ref == 'refs/heads/main' && 30 || 7 }}
           compression-level: 0
