@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T23:08:11.862Z",
-      "sourceDigest": "102b2d638d8910629d506f12f052aad477457b4e4c63bba7cfdbb187fbc1ebe0",
+      "reviewedAt": "2026-12-04T00:06:01.276Z",
+      "sourceDigest": "7a6732668011fca270454d585c252ffc7d3c5999380e1ebfca33a7d3e6948d01",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed both immutable image generations and five digests, original failed pre-cloud prepare, independent exact-source replay and successful fresh protected prepare with zero runtime changes.",
+      "reviewReason": "Reviewed the owner-confirmed post-build cleanup, verified zero-traffic stage, separately approved promotion in progress, and ten original successful public acceptance workflows. The stable service readback and live journey proofs remain pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

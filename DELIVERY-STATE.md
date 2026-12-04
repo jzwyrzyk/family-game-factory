@@ -1,5 +1,13 @@
 # Jems delivery state
 
+## December 4 UTC · #292 staged in DEV
+
+The owner confirmed completion of the post-build registry cleanup for #292. At 23:59 UTC on December 3, the owner-approved stage job returned `DEV_UPDATE_STAGED`. The four candidate service revisions received zero traffic, and the previous revisions retained 100% at staging. [Verified stage](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47229858860/job/144693781924)
+
+At 00:05 UTC on December 4, the owner had approved the separate promotion job. GitHub showed its protected source check in progress. Independent post-promotion inspection of current revisions, traffic and stable service state was still pending. All 41 live proof requirements across the 22 journeys remain outstanding. TEST and PROD remain held. [Protected promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47232605280/job/144703326676)
+
+All ten public PR workflows passed on their first attempt for operational acceptance draft #309 at `a616d0f973bd9f350edb674009de24303745cbfc`. The hosted DEV experience audit exercised the receipt checks. Commissioning and authenticated journey acceptance still require live evidence. [Draft #309](https://github.com/jzwyrzyk/family-game-factory/pull/309) · [DEV experience audit](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47226625769)
+
 ## December 3 · Renewed protected DEV build of #292
 
 The DEV administrator returned the verified scoped access renewal. The new image plan for application `8195a141317c8eb99b38aea1d8fcbc2145c93c50` used protected controller `6cb2fae81844001054134e660293149df19aa68d`. The downloaded artifact `15779828159` matched GitHub's ZIP SHA-256 `fbaf74458f7877b78bee758f656d19c2b3b9073740d8927a209d291110e46d7a`. An independent reconstruction from that controller reproduced the full plan, including both source archives and all five image recipes. The private dispatcher ran once. GitHub recorded the named owner's approval for the bot-initiated build against plan `81d8616245e22d21d3135c8c73500e0a0d67b8784018126df90a093808d80ed0`. [Image plan](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47215256475) · [Protected build](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47216001776)
