@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 4 UTC · #311 preparation succeeded and staging was requested
+
+The owner approved the protected preparation run. At 22:44:30 UTC the original #317 controller job returned `DEV_UPDATE_PREPARED` for application #311. It saved manifest generation `1796424270155484`, SHA-256 `89feee8f1dbb92d8287916ff13d373a2d2b52f2523c53988a424a291c6187432`, and reported zero runtime mutations. The release operator verified the original job, owner review and manifest receipt. [Preparation job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47427363060/job/145371295959)
+
+The next protected request uses that manifest, the two original #311 image receipts and the verified #292 predecessor. GitHub opened a separate environment review for staging. Staging creates candidate revisions with zero user traffic. Promotion and independent serving inspection require separate evidence. #292 remains the last verified serving release. All 41 live proofs across 22 journeys remain open. TEST and PROD remain held. [Staging request](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47441045445) · [Last serving inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47235920991/job/144714887470) · [Experience audit](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47425190480)
+
 ## December 4 UTC · #317 merged as the DEV release controller for #311
 
 At 21:05:49 UTC GitHub merged the reviewed controller repair at `e71c4e696a6a41a685cd94bc53ba4083348d0856`. Its first parent is the #311 application, its second parent is the sealed #317 head, and its tree matches the qualified prospective merge. The installed source verifier accepted the closed PR and the actual merge. The hosted environment selector recorded `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` at 21:09:41 UTC and skipped deployment. [Protected merge](https://github.com/jzwyrzyk/family-game-factory/pull/317) · [Original source selection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47425383764/job/145364801304)
