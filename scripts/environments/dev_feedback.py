@@ -682,7 +682,7 @@ def promoted_operator_matches(g, api, candidate, source, current):
 # An operator checkpoint is enrolled by the protected review AFTER the genuine
 # application and normalized operator sync exist. Never initialize with a projected SHA.
 # (actual candidate, its native tree, reconciled operator sync, its native tree)
-FORWARD_PROVIDER_CHECKPOINT = None
+FORWARD_PROVIDER_CHECKPOINT = ('fea6ad52be801d78852a42770c817cfbd5dd9f00', '60664c04c7743bd569265924f2af7364e53d7563', '23a150721cdd48e3908bcd48c26e9928910fe693', '139ec5edc1053d9a1dc589d5f224b943b457e174')
 FORWARD_PROVIDER_READ_BLOBS = {
     "scripts/ops/dev_runtime_images.py": "119bf547c90d19867bf829b6bba389d22fe65b77",
     "scripts/ops/dev_runtime_update.py": "5785251e5f55b8827db04ac06fbed40d22152618",

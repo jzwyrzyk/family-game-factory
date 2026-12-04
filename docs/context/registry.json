@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T04:05:28.854Z",
-      "sourceDigest": "2137c489d0d42998e57bb1a148823eb828c2b1085993b3374ed3e732ecdac36e",
+      "reviewedAt": "2026-12-04T04:06:02.355Z",
+      "sourceDigest": "9cd07503716f3a9c8e09895d7c55a14f366713b3f40ecd47c7bee44fdecd58af",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the genuine #311 source and independently reviewed #305 preflight-only rechecks, preserved ordinary release calls, and retained the private worker and financial hold.",
+      "reviewReason": "Registered the exact qualified #311 application and reviewed two-parent #305 source checkpoint for protected preflight evidence reads.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
