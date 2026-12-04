@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T04:12:46.455Z",
-      "sourceDigest": "b89f7ccd9e12c06773a99841a378f147006cbb510b3aedd064f3f258893cdc5a",
+      "reviewedAt": "2026-12-04T20:00:10.917Z",
+      "sourceDigest": "a68b6023eb5f7e7e6a5724e629956ca3503a1642379c7c5cb38b8f6c9ebf0b3a",
       "reviewOutcome": "updated",
-      "reviewReason": "Sealed the reviewed #305 qualification registration at ccb64cdae57deb949bd830b239190cb6b14f083c; provider release-state, worker, financial and service gates remain independent.",
+      "reviewReason": "Qualified the later read-only provider operator against the original protected runtime history repair, the separate application and strict evidence gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

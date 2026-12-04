@@ -179,12 +179,27 @@ class ForwardQualification(unittest.TestCase):
                 f.release_verify_merge(g, self.api, self.release(), self.merge)
 
     def test_enrolled_provider_can_verify_source_without_build_runtime_or_finance_authority(self):
-        api = self.api
+        self.verify_provider_reads()
+
+    def test_provider_requires_the_original_runtime_repair_and_separate_source_gates(self):
+        from test_dev_runtime_history_controller import RuntimeHistoryController
+        runtime = RuntimeHistoryController()
+        runtime.setUp()
+        self.addCleanup(runtime.doCleanups)
+        self.verify_provider_reads(runtime)
+
+    def verify_provider_reads(self, runtime=None):
+        api = runtime.api if runtime else self.api
+        base = runtime.source if runtime else self.merge
+        read_blobs = f.FORWARD_PROVIDER_POST_REPAIR_READ_BLOBS if runtime else f.FORWARD_PROVIDER_READ_BLOBS
         original, prepared, qualified, sealed, installed = (ident("handoff " + name) for name in
             ("original", "sync", "registration", "seal", "installed"))
         self.enterContext(patch.object(f, "FORWARD_PROVIDER_HEAD", original))
-        chain = {original: [REVIEWED], prepared: [original, self.merge], qualified: [prepared],
-                 sealed: [qualified], installed: [self.merge, sealed]}
+        if runtime:
+            self.enterContext(patch.multiple(f, FORWARD_PROVIDER_RUNTIME_PR=runtime.pr["number"],
+                                            FORWARD_PROVIDER_RUNTIME_HEAD=runtime.head, FORWARD_PROVIDER_PRE_REPAIR_HEAD=original))
+        chain = {original: [REVIEWED], prepared: [original, base], qualified: [prepared],
+                 sealed: [qualified], installed: [base, sealed]}
         for sha, parents in chain.items():
             api.parents[sha] = parents
             api.tree_ids[sha] = ident("provider tree " + sha)
@@ -193,22 +208,24 @@ class ForwardQualification(unittest.TestCase):
         provider = "scripts/ops/dev_provider_controller.py"
         for tree in api.trees.values():
             tree.setdefault(provider, file(ident("old provider pin")))
-            for name in f.FORWARD_PROVIDER_READ_BLOBS:
+            for name in read_blobs:
                 tree.setdefault(name, file(ident("pre-provider read " + name)))
         updated = {provider: file(ident("reviewed private worker pin"))}
-        updated.update({name: file(sha) for name, sha in f.FORWARD_PROVIDER_READ_BLOBS.items()})
+        updated.update({name: file(sha) for name, sha in read_blobs.items()})
         api.trees[api.tree_ids[original]] = {**api.tree(REVIEWED), **updated}
         enrollment = (self.merge, api.tree_ids[self.merge], prepared, api.tree_ids[prepared])
+        if runtime:
+            enrollment += (base,)
         def stored(source):
             content = source.encode()
             sha = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
             api.blobs[sha] = {"sha": sha, "encoding": "base64", "content": base64.b64encode(content).decode()}
             return file(sha)
         source = "import hashlib\nFORWARD_PROVIDER_CHECKPOINT = None\n"
-        before = api.trees[api.tree_ids[prepared]] = {**api.tree(self.merge), **updated, f.MODULE: stored(source)}
+        before = api.trees[api.tree_ids[prepared]] = {**api.tree(base), **updated, f.MODULE: stored(source)}
         active = api.trees[api.tree_ids[qualified]] = {**before, f.MODULE: stored(source.replace("None", repr(enrollment)))}
         api.trees[api.tree_ids[sealed]] = {**active, f.PROMOTED_OPERATOR_SEAL: file(api.blob({"checkpoint": qualified}))}
-        record = api.pr(f.FORWARD_PROVIDER_PR, f.FORWARD_PROVIDER_BRANCH, self.merge, sealed, installed)
+        record = api.pr(f.FORWARD_PROVIDER_PR, f.FORWARD_PROVIDER_BRANCH, base, sealed, installed)
         api.prs[f.FORWARD_PROVIDER_PR] = record
         old_pages = api.pages
         self.enterContext(patch.object(api, "pages", side_effect=lambda ep, key=None:
@@ -240,7 +257,14 @@ class ForwardQualification(unittest.TestCase):
                                 images.planner.DevError, "DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED"):
                             update.qualify_source({**request, "operation": operation}, api)
                     self.assertEqual(ci.call_count, len(images.PROVIDER_READ_OPERATIONS))
-            for name in f.FORWARD_PROVIDER_READ_BLOBS:
+            if runtime:
+                for field, other in (("head", {**runtime.pr["head"], "sha": self.merge}),
+                                     ("base", {**runtime.pr["base"], "sha": original})):
+                    with self.subTest(field=field), patch.dict(runtime.pr, {field: other}), self.assertRaises(g.GitHubError):
+                        f.forward_provider_controller(g, api, self.merge, installed)
+                with patch.dict(api.tree(base), {f.RUNTIME_HISTORY_SEAL: file(api.blob({"checkpoint": original}))}), self.assertRaises(g.GitHubError):
+                    f.forward_provider_controller(g, api, self.merge, installed)
+            for name in read_blobs:
                 with self.subTest(swapped=name), patch.dict(before, {name: file(ident("swapped read hook"))}), \
                         self.assertRaisesRegex(g.GitHubError, "APPLICATION_FILES_CHANGED"):
                     f.forward_provider_controller(g, api, self.merge, installed)
