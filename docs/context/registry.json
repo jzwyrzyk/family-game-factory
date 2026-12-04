@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T23:59:04.423Z",
-      "sourceDigest": "b592a3b9f0d1fb8c54f5d0aacee45b990a5f0483a4783fe1e396cd7fee00d1e4",
+      "reviewedAt": "2026-12-04T23:59:30.394Z",
+      "sourceDigest": "96ad2eca1fdddd3047e27361dab37b75ce27dbf72047f3fda589a01ae370cb20",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV runtime guide documents the exact #300 successor, original PR CI, immutable #311 and #292 inputs, and independent inspection of any interrupted stage.",
+      "reviewReason": "The operator seal records the exact prior implementation of the #300 controller. The operational contract describes its #317 base, reviewed #311 phase restrictions and original PR CI evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
