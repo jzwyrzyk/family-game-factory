@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:37:11.580Z",
-      "sourceDigest": "9c1f6ca4c00372209e79127e61532a9a5a9a12b582411a9de931b95b01f53280",
+      "reviewedAt": "2026-12-04T01:49:43.338Z",
+      "sourceDigest": "bf87c73c3caa785c902988f2614927cc9938fa36a6594b52b6c430d1c184e558",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented and verified the 15-minute bounds for three jobs with original native timeout annotations, and the native trusted-device selection for changes to Arcade evidence production.",
+      "reviewReason": "Rehearsed the exact six-path #311 source above its independently sealed DEV controller; the Arcade workflow is already carried by #301.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

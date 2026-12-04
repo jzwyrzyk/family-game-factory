@@ -185,6 +185,7 @@ class ProviderControllerTests(unittest.TestCase):
     def test_only_receipt_reference_leaves_the_operator(self):
         env, data, _ = fixture('stage')
         env['JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN'] = 'reader'
+        env['JEMS_DEV_PROVIDER_FINANCE_TOKEN'] = 'finite-job-token'
         with patch.object(c.subprocess, 'run') as run, contextlib.redirect_stdout(io.StringIO()) as log:
             run.return_value = Mock(returncode=0, stdout=canonical(PREVIOUS).encode())
             c.execute(env, data, Path('/app'), Path('/private/scripts/provider_activation.py'))
@@ -217,6 +218,9 @@ class ProviderControllerTests(unittest.TestCase):
         self.assertEqual(provider.count('secrets.DEV_PROVIDER_READER_PRIVATE_KEY'), 1)
         self.assertEqual(provider.count('persist-credentials: false'), 3)
         self.assertIn("if: always() && steps.reader.outputs.token != ''", provider)
+        self.assertEqual(provider.count('steps.finance.outputs.access_token'), 1)
+        self.assertIn('create_credentials_file: false\n          export_environment_variables: false', provider)
+        self.assertNotIn('finance-caller', image)
         self.assertNotIn('pull_request', text)
         self.assertNotIn('secrets: inherit', text)
 

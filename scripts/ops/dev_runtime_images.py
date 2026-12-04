@@ -305,9 +305,16 @@ def feedback_marker(api, candidate):
     release = feedback.matching_release(environment_github, api, candidate)
     if release is not None and release.pr == feedback.DESIGN_PR:
         return DESIGN_PROOF
-    if release is not None and release.pr == feedback.APPROVED_PR:
+    if release is not None and (release.pr == feedback.APPROVED_PR or release.head == feedback.FORWARD_HEAD):
         return APPROVED_PROOF
     return FEEDBACK_PROOF
+
+
+def design_storage_inputs(name, candidate):
+    feedback = environment_github.dev_feedback
+    if name == APPROVED_PROOF and candidate != feedback.FORWARD_BASE:
+        return {**DESIGN_STORAGE_INPUTS, NATIVE_WORKFLOW: feedback.FORWARD_NATIVE_BLOB}
+    return DESIGN_STORAGE_INPUTS
 
 
 def repaired_ci(request, api):
@@ -371,10 +378,11 @@ def repaired_ci(request, api):
                 design = name in (DESIGN_PROOF, APPROVED_PROOF)
             if design:
                 files = environment_github._files(api, candidate)
-                require(all(files.get(path) == ('100644', 'blob', sha) for path, sha in DESIGN_STORAGE_INPUTS.items()),
+                inputs = design_storage_inputs(name, candidate)
+                require(all(files.get(path) == ('100644', 'blob', sha) for path, sha in inputs.items()),
                         'DEV_IMAGE_DESIGN_STORAGE_SELECTION_CHANGED')
                 proof['designOriginalArtworkWebKit'] = repaired_webkit_step(*native, DESIGN_ARTWORK_STEP)
-                proof['designTwoDeviceWebKit'] = {**proof['nativeWebKitStorage'], 'selectedInputs': dict(DESIGN_STORAGE_INPUTS)}
+                proof['designTwoDeviceWebKit'] = {**proof['nativeWebKitStorage'], 'selectedInputs': dict(inputs)}
             proof.update(drawing_regressions(api, workflow_runs[ci_evidence.WORKFLOW], proof, design))
             proof[name] = candidate
     return proof
