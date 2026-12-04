@@ -9,7 +9,7 @@ Before claiming the full DEV experience is complete, use the
 
 The [December 2 DEV recovery](operations/DEV-RELEASE-RECOVERY-2026-12-02.md) records the integrated source's Trusted-family qualification hold, access findings and resumable release sequence.
 
-[Parent experience](family-beta/PARENT-EXPERIENCE.md) · [37-finding review and implementation disposition](family-beta/PARENT-EXPERIENCE-REVIEW.md) · [accepted draft-PR decision](decisions/2026-11-28-parent-family-experience.md). These cover parent access, profiles, data copies, support, request follow-through and the child-to-parent handoff.
+[Parent experience](family-beta/PARENT-EXPERIENCE.md) · [37-finding review and implementation disposition](family-beta/PARENT-EXPERIENCE-REVIEW.md) · [accepted parent experience decision](decisions/2026-11-28-parent-family-experience.md). These cover parent access, profiles, data copies, support, request follow-through and the child-to-parent handoff.
 
 [Comprehensive family development](family-beta/PRODUCTION-READINESS.md) ·
 [36 production acceptance cases](family-beta/PRODUCTION-ACCEPTANCE.md) ·
@@ -27,6 +27,8 @@ Private family operating procedures are in the [owner guide](family-beta/OWNER.m
 [Private family beta architecture and trust boundaries](family-beta/ARCHITECTURE.md) covers the household baseline, independent family accounts, protected browser delivery, approved entry artwork and the synthetic browser acceptance contract.
 
 [Focused editing, workflow inventory and session handoff](evidence/DEVELOPMENT-VELOCITY.md). CI and validation: [architecture, complete workflow audit, coverage, benchmarks and evidence reuse](evidence/README.md#ci-architecture-and-performance).
+
+The [combined #226 integration](https://github.com/jzwyrzyk/family-game-factory/pull/226), [feedback #281](https://github.com/jzwyrzyk/family-game-factory/pull/281) and [design integration #292](https://github.com/jzwyrzyk/family-game-factory/pull/292) are merged. [Current delivery evidence](../DELIVERY-STATE.md) distinguishes the #292 observed DEV promotion, #294/#301/#311 merged source and later activation gates.
 
 Start with the canonical references below. Feature documents remain the detailed contracts; this index keeps them discoverable without copying all of their content into an engineering handbook.
 
