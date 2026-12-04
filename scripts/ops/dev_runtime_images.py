@@ -203,10 +203,15 @@ def verify_update_candidate(request, api=None):
         # The operator must specifically retain the repaired application, including file modes.
         candidate_files, current = (environment_github._files(api, item) for item in (candidate, source))
         if environment_github.dev_feedback.MODULE in candidate_files:
-            require(environment_github.is_mobile_feedback_merge(api, candidate)
-                    and environment_github.dev_feedback.operator_matches(environment_github, api, candidate, source,
-                                                                         candidate_files, current),
-                    'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
+            feedback = environment_github.dev_feedback
+            require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
+            if (candidate == feedback.RUNTIME_HISTORY_APPLICATION and request.get('operation') in ('prepare', 'stage', 'promote')
+                    and request.get('previousCandidate') == feedback.APPROVED_PREDECESSOR
+                    and request.get('previousManifestKind') == 'update'):
+                matches = feedback.runtime_history_controller(environment_github, api, source, current)
+            else:
+                matches = feedback.operator_matches(environment_github, api, candidate, source, candidate_files, current)
+            require(matches, 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
             protected.current_main(source)
             return 'release'
         delta = environment_github._file_delta(candidate_files, current)

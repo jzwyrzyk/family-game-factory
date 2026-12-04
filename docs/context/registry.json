@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:49:43.338Z",
-      "sourceDigest": "bf87c73c3caa785c902988f2614927cc9938fa36a6594b52b6c430d1c184e558",
+      "reviewedAt": "2026-12-04T19:50:19.393Z",
+      "sourceDigest": "c8bc9e96753019b37d4b123a18248630165959425178c0fa2cd509d9c348f00b",
       "reviewOutcome": "updated",
-      "reviewReason": "Rehearsed the exact six-path #311 source above its independently sealed DEV controller; the Arcade workflow is already carried by #301.",
+      "reviewReason": "Documented exact historical source acquisition, protected controller and application identities, the sealed controller checkpoint and phased DEV recovery after the original #311 preparation stopped.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
