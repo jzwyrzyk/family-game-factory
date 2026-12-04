@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T22:46:52.465Z",
-      "sourceDigest": "765276054055a6b4b3d64d45e1cb0b2103501e5dfa55e85cc432678512f1e4c0",
+      "reviewedAt": "2026-12-04T23:50:17.356Z",
+      "sourceDigest": "61ca39ed568fd139a01f1a5fe21341e146402facf1ec50ea3e9095dd354e5829",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the original successful #311 prepared manifest, zero runtime mutations, and the independently requested zero-traffic stage and its native review.",
+      "reviewReason": "Record the protected stage stop, unknown write boundary, separate read-only inspection and retained traffic and acceptance holds.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

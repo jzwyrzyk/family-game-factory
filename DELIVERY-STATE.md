@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 4 UTC · #311 staging stopped and a recovery inspection was requested
+
+The named owner approved the original staging run. GitHub recorded a successful source and approval preflight and Google authentication. At 23:47:36 UTC the controller returned `DEV_UPDATE_STOPPED` with `DEV_FEEDBACK_CONTROL_PR_CHANGED` during staging. Two reads of historical merged PR #286 differed. The terminal record identifies neither the field that changed nor the stage write boundary. It reports `retryAuthorized: false`. [Native staging job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47441045445/job/145418548226) · [Controller comparison](https://github.com/jzwyrzyk/family-game-factory/blob/e71c4e696a6a41a685cd94bc53ba4083348d0856/scripts/environments/dev_feedback.py#L124)
+
+The original stage returned no verified stage receipt. The release operator requested a separate protected read-only inspection against the same candidate, image receipts and predecessor to determine which records and service revisions exist and where traffic is going. Promotion remains held. #292 is the last release independently verified serving all four DEV services. All 41 live proofs across 22 journeys remain open. TEST and PROD remain held. [Recovery inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47449716440) · [#292 serving inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47235920991/job/144714887470) · [Journey audit](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47425190480)
+
 ## December 4 UTC · #311 preparation succeeded and staging was requested
 
 The owner approved the protected preparation run. At 22:44:30 UTC the original #317 controller job returned `DEV_UPDATE_PREPARED` for application #311. It saved manifest generation `1796424270155484`, SHA-256 `89feee8f1dbb92d8287916ff13d373a2d2b52f2523c53988a424a291c6187432`, and reported zero runtime mutations. The release operator verified the original job, owner review and manifest receipt. [Preparation job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47427363060/job/145371295959)
