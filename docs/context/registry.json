@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T04:48:10.584Z",
-      "sourceDigest": "86bda8052a0671378d53ceb83ab4b9ed564236732386e70072390abef0f6612e",
-      "reviewOutcome": "updated",
-      "reviewReason": "Documented native owner selection, immutable protected CI policy, client-only application scope and separate installation and image approval for ordinary DEV builds.",
+      "reviewedAt": "2026-12-04T04:48:51.665Z",
+      "sourceDigest": "ffdde53e86fb0ded696a0f2df86fd0d09e8e3cd45df95a71ed309bd74990dcb8",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Registered the exact reviewed two-parent checkpoint that includes separate original and ordinary release paths. The independent owner nomination, service exclusions and native evidence contract are unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
