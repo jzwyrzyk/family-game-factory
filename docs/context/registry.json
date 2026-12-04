@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:54.647Z",
-      "sourceDigest": "9180adb4823f02ba94db28cf13095017f64890e2e23abb952a75c01e5e563fb7",
-      "reviewOutcome": "updated",
-      "reviewReason": "Studio and the compact family workshop preserve dictated drafts, identify overflow, and cancel device read-aloud when a recording, navigation or learner change interrupts the session.",
+      "reviewedAt": "2026-12-04T03:19:51.271Z",
+      "sourceDigest": "f9cf0a2a79e87b553fbac64449bf85d5d1a20d090b027f1a51bda2cabcf31bee",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Studio now discards a completed read after a player returns or an adult workspace changes. The existing foreground player contract and child-facing controls continue to apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
-      "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewedAt": "2026-12-04T03:19:52.078Z",
+      "sourceDigest": "2a0241dd802064b397544b87145156ba88f7de7b7832ab4930ab8c066824b6c5",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The existing native Studio browser suite now checks that a profile return discards a pending read, clears the working revision and reopens the saved version. Hosted and deployed evidence keep their existing requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2123,10 +2123,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "877232b24cf151797fec8a25f5574545e152e76d78e2fdbd20e11e761d760630",
-      "reviewedAt": "2026-12-03T05:13:39.407Z",
+      "sourceDigest": "50891b1183c2df656c8bef918d86cfcc73ca372e29deccfb780c2176821b7a33",
+      "reviewedAt": "2026-12-04T03:19:52.371Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The storage contracts cover bounded IndexedDB operations, verified WebKit replay, linked device and workshop recovery, additive restores and immutable historical records.",
+      "reviewReason": "The storage rollout contract records the foreground profile, adult workspace and selected authority checks for cached and pending Studio revisions.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
