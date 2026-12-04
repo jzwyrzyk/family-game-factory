@@ -79,6 +79,7 @@ jobs:
           JEMS_ANDROID_PROBE_SHA: ${{ env.REVIEWED_PUBLIC_PROBE_SHA }}
           JEMS_ANDROID_SOURCE_SHA: ${{ inputs.source }}
           JEMS_ANDROID_DEVICE_SHA256: ${{ secrets.DEV_ANDROID_DEVICE_SHA256 }}
+          JEMS_ANDROID_PROFILE_SHA256: ${{ vars.DEV_ANDROID_SYNTHETIC_PROFILE_SHA256 }}
         run: |
           set -euo pipefail
           output="$(mktemp -d "$RUNNER_TEMP/jems-android.XXXXXX")"

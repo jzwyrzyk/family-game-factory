@@ -14,8 +14,8 @@ from test_environment_dev_workshop_evidence import FixtureAPI, PRODUCER, SOURCE,
 class AndroidAPI(FixtureAPI):
     producer=android.Producer(PRODUCER.controller_sha, "2"*40, 12345, 8765)
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, run_id=11):
+        super().__init__(run_id=run_id)
         p=self.producer
         self.run.update(path=p.workflow, actor={"id":356692244,"login":"jzwyrzyk"},
                         triggering_actor={"id":356692244,"login":"jzwyrzyk"})
@@ -25,7 +25,7 @@ class AndroidAPI(FixtureAPI):
                         runner_group_name="jems-dev-attended-device",labels=["self-hosted","jems-dev-android-tablet"])
         self.job["steps"][0]["name"]=p.probe_step
         self.row["workflow_run"].update(repository_id=p.repository_id,head_repository_id=p.repository_id)
-        self.row["name"]="dev-android-workshop-11-1"
+        self.row["name"]=f"dev-android-workshop-{run_id}-1"
         self.data.update(scope=android.SCOPE,probeSha=p.probe_sha,androidApi=34,chromeVersion="148.0.7777.10",steps=list(android.STEPS))
         self.archive("android-workshop.json")
 
@@ -65,7 +65,7 @@ class AndroidWorkshopIntakeTests(unittest.TestCase):
     def test_control_template_matches_verifier_and_has_no_cloud_or_dispatch_authority(self):
         text=(pathlib.Path(__file__).resolve().parents[1]/"scripts/environments/templates/dev-android-workshop.yml").read_text()
         for value in (android.JOB,android.STEP,android.WORKFLOW,"android-workshop.json","./controller/.github/actions/retain-workshop",
-                      "labels: [self-hosted, jems-dev-android-tablet]","INSTALL_REVIEWED_PUBLIC_PROBE_SHA",'test "$(git -C probe rev-parse HEAD)" = "$REVIEWED_PUBLIC_PROBE_SHA"',"DEV_ANDROID_CONTROLLER_SHA","DEV_ANDROID_PROBE_SHA","DEV_ANDROID_DEVICE_SHA256","credential.helper="):
+                      "labels: [self-hosted, jems-dev-android-tablet]","INSTALL_REVIEWED_PUBLIC_PROBE_SHA",'test "$(git -C probe rev-parse HEAD)" = "$REVIEWED_PUBLIC_PROBE_SHA"',"DEV_ANDROID_CONTROLLER_SHA","DEV_ANDROID_PROBE_SHA","DEV_ANDROID_DEVICE_SHA256","DEV_ANDROID_SYNTHETIC_PROFILE_SHA256","credential.helper="):
             self.assertIn(value,text)
         self.assertNotIn("id-token:",text);self.assertNotIn("pull_request:",text)
         self.assertEqual(re.findall(r"^\s*uses: (.+)$", text, re.M), ["./controller/.github/actions/retain-workshop"])

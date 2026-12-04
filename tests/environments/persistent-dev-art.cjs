@@ -95,12 +95,13 @@ async function entryFingerprint(config, readBytes, hashBundle) {
   return sha(JSON.stringify([sha(dev), sha(build), sha(factory), sha(shell), entries]));
 }
 
-async function exercise(page, base, complete, markPaper = paper => paper.press('Enter'), stateReader = readDrawingState) {
+async function exercise(page, base, complete, markPaper = paper => paper.press('Enter'), stateReader = readDrawingState, checkProfile) {
   const name = 'DEV workshop check';
   const art = page.locator('#page-art-studio');
   const editor = page.locator('dialog.drawing-paint');
   const saved = () => editor.locator('[data-draft-state]').filter({ hasText: /^Saved on this device$/ }).waitFor();
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  if (checkProfile) await checkProfile(page);
   await exploreWelcome(page);
   await page.locator('#studioNavMenu').click();
   await page.locator('#studioMenuDialog').waitFor({ state: 'visible' });
@@ -196,6 +197,7 @@ async function interruptKeep(page, editor, base) {
         return tx;
       };
     });
+    await page.bringToFront();
     await editor.locator('[data-save]').click();
     await page.waitForFunction(() => window.jemsWorkshopKeepQueued === true);
     await page.reload({waitUntil:'commit'});
@@ -205,37 +207,53 @@ async function interruptKeep(page, editor, base) {
   }
 }
 
-async function interruptedRevision(page, base, complete) {
+async function reopenSavedArt(page, name) {
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(() => !!window.FG?.studio);
+  const art = page.locator('#page-art-studio');
+  if (!await art.isVisible()) await navigate(page, 'studioMenuArt');
+  await art.locator('#artGrid .art-card').filter({hasText:name}).click();
+  await page.locator('#artDetailTitle').filter({hasText:name}).waitFor();
+}
+
+async function interruptedRevision(page, base, complete, markEdit = async paper => {
+  await paper.press('ArrowRight');
+  await paper.press('Enter');
+}) {
   const originalName = 'DEV workshop check', revisedName = 'DEV workshop revision';
   const art = page.locator('#page-art-studio');
   const editor = page.locator('dialog.drawing-paint');
-  const original = (await readDrawingState(page)).images[0];
+  const original = (await readDrawingState(page, true)).images[0];
   const pixels = () => editor.locator('[data-paper]').evaluate(async canvas => {
     const image = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    return [...new Uint8Array(await crypto.subtle.digest('SHA-256', image.data))];
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', image.data)),b=>b.toString(16).padStart(2,'0')).join('');
   });
   await page.getByRole('button', {name:'Keep drawing', exact:true}).click();
-  const originalPixels = await pixels();
+  const originalPixels = original.pixelSha256;
+  assert.equal(await pixels(), originalPixels);
   await openDrawingOptions(editor);
   await editor.locator('[data-title]').fill(revisedName);
   const paper = editor.locator('[data-paper]');
-  await paper.press('ArrowRight');
-  await paper.press('Enter');
+  await markEdit(paper);
   await editor.locator('[data-draft-state]').filter({hasText:/^Saved on this device$/}).waitFor();
-  const [draft] = (await readDrawingState(page)).drafts;
-  assert.equal(draft.sheet.marks.length, 2);
+  const [draft] = (await readDrawingState(page, true)).drafts;
+  assert.equal(draft.sheet.markCount, 2);
+  // The keyboard cursor is a temporary overlay on the currently edited canvas.
+  // Compare the reopened canvas to the acknowledged PNG's actual decoded pixels.
+  const editedPixels = draft.sheet.pixelSha256;
+  assert.notEqual(editedPixels, originalPixels);
   assert.notEqual(draft.actual, original.actual);
   assert.equal(draft.sha256, draft.actual);
   await interruptKeep(page, editor, base);
   await page.waitForFunction(() => window.FG?.studio);
   if (!await art.isVisible()) await navigate(page, 'studioMenuArt');
-  const interrupted = await readDrawingState(page);
+  const interrupted = await readDrawingState(page, true);
   assert.deepEqual(interrupted.images, [original]);
   assert.deepEqual(interrupted.drafts, [draft]);
   await art.locator('#artDrawButton').click();
   await page.locator('dialog.dp-recovery').getByRole('button', {name:'Keep this picture'}).click();
   await page.locator('#artDetailTitle').filter({hasText:revisedName}).waitFor();
-  const after = await readDrawingState(page);
+  const after = await readDrawingState(page, true);
   const revision = after.images.find(row => row.sourceId === original.id);
   assert.equal(after.drafts.length, 0);
   assert.equal(after.images.length, 2);
@@ -245,18 +263,19 @@ async function interruptedRevision(page, base, complete) {
   assert.equal(revision.sha256, draft.actual);
   assert.equal(revision.sourceSha256, original.actual);
   assert.deepEqual(after.images.find(row => row.id === original.id), original);
-  complete('recover-interrupted-keep-to-exact-editable-revision');
   await finishArtSave(page);
-  await page.reload({waitUntil:'domcontentloaded'});
-  if (!await art.isVisible()) await navigate(page, 'studioMenuArt');
-  await art.locator('#artGrid .art-card').filter({hasText:originalName}).click();
-  await page.locator('#artDetailTitle').filter({hasText:originalName}).waitFor();
-  const reopened = await readDrawingState(page);
+  await reopenSavedArt(page, revisedName);
+  await page.getByRole('button', {name:'Keep drawing',exact:true}).click();
+  assert.equal(await editor.locator('[data-title]').inputValue(), revisedName);
+  assert.equal(await pixels(), editedPixels);
+  complete('recover-interrupted-keep-to-exact-editable-revision');
+  await reopenSavedArt(page, originalName);
+  const reopened = await readDrawingState(page, true);
   assert.deepEqual(reopened.images, after.images);
   assert.deepEqual(reopened.drafts, []);
   await page.getByRole('button', {name:'Keep drawing', exact:true}).click();
   assert.equal(await editor.locator('[data-title]').inputValue(), originalName);
-  assert.deepEqual(await pixels(), originalPixels);
+  assert.equal(await pixels(), originalPixels);
   complete('reload-and-reopen-pinned-original-after-revision');
 }
 
@@ -335,5 +354,5 @@ async function main() {
   } finally { await browser.close(); }
 }
 
-module.exports = { target, staticRequest, serving, entryFingerprint, exercise, observe };
+module.exports = { target, staticRequest, serving, entryFingerprint, exercise, interruptedRevision, reopenSavedArt, observe };
 if (require.main === module) main().catch(() => { console.error('DEV_WORKSHOP_PROBE_FAILED'); process.exitCode = 1; });

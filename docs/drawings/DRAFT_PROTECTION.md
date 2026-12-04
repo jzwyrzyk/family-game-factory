@@ -39,6 +39,8 @@ The latest successful checkpoint replaces the preceding checkpoint for that draf
 
 ## Leaving, interruption and recovery
 
+The attended Android workshop tests this boundary by editing a kept native drawing with a second real touch. It interrupts the queued Keep, reopens the acknowledged edit and the original through My Art, and compares their pixels and immutable records. A local touchscreen rehearsal exercises the probe. Physical DEV acceptance requires the enrolled tablet’s original private receipt and independent serving readback. [DEV acceptance contract](../development/DEV-EXPERIENCE-ACCEPTANCE.md#attended-android-drawing-workshop)
+
 Normal Close flushes outstanding work. Profile changes are held while a pending checkpoint finishes; the child can then switch profiles. Every callback retains its original owner and editor lifetime. A route transition can finish that still-open owner's checkpoint, but a disposed editor or changed owner cannot commit a delayed write. Visibility and unload handlers attempt an extra flush; recovery does not depend on those events firing.
 
 Reopening a draft verifies its PNG fingerprint and the owner of its source. Sheet drawings can come from two editor paths, one that draws each mark as it is added and one that redraws the whole page. The verifier tries those paths on the editor’s normal canvas and compares each replay with the saved drawing after decoding both PNGs. The editor uses a path only if the dimensions and every red, green, blue and alpha value match.

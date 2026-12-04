@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {createHash}=require('node:crypto');
-const {chromeEndpoint,tabletIdentity,olderOriginal,emptySyntheticShelf}=require('./persistent-dev-android.cjs');
+const {chromeEndpoint,tabletIdentity,androidDrawing,emptySyntheticShelf}=require('./persistent-dev-android.cjs');
 const normal={serial:'fixture-serial',type:'user',debuggable:'0',verified:'green',qemu:'',bootQemu:'0',usb:'usb:1-5.4',
   state:'device',characteristics:'tablet,nosdcard',size:'Physical size: 1600x2560',density:'Physical density: 320',sdk:'34'};
 const pin=createHash('sha256').update(normal.serial).digest('hex');
@@ -27,21 +27,39 @@ test('the Chrome browser connection stays on the allocated USB port and stock pa
   assert.throws(()=>chromeEndpoint({...version,'Android-Package':'org.chromium.webview',webSocketDebuggerUrl:prefix+'/devtools/browser'},port));
 });
 
-if(process.env.JEMS_WORKSHOP_FIXTURE_DIR) test('disposable browser exercises the exact-original and edited-copy assertions; produces no device receipt', {timeout:120000},async()=>{
+if(process.env.JEMS_WORKSHOP_FIXTURE_DIR) test('disposable touchscreen browser recovers the exact edited and original drawings without a device receipt', {timeout:120000},async()=>{
   const {chromium}=require('playwright');
   const {once}=require('node:events');
   const {start}=require('../browser-server.cjs');
-  const {exercise}=require('./persistent-dev-art.cjs');
-  const {readDrawingState}=require('../art-ui.cjs');
   const server=start(process.env.JEMS_WORKSHOP_FIXTURE_DIR);
   let browser;
   try{
     if(!server.listening)await once(server,'listening');
     const base='http://127.0.0.1:'+server.address().port+'/';
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
-    const page=await browser.newPage();await page.goto(base);assert(await emptySyntheticShelf(page));
-    const steps=[];await exercise(page,base,name=>steps.push(name),undefined,page=>readDrawingState(page,true));
-    assert.equal(steps.length,5);
-    await olderOriginal(page);assert.equal(await emptySyntheticShelf(page),false);
+    const context=await browser.newContext({hasTouch:true});
+    const page=await context.newPage();await page.goto(base);assert(await emptySyntheticShelf(page));
+    const steps=[];
+    const taps=async()=>{
+      for(const [title,fraction] of [['DEV workshop check',0.4],['DEV workshop revision',0.6]]){
+        await page.waitForFunction(name=>{
+          const editor=document.querySelector('dialog.drawing-paint');
+          return editor?.querySelector('[data-title]')?.value===name && !!editor.querySelector('[data-paper]')?.jemsAttendedTouch;
+        },title);
+        const paper=page.locator('dialog.drawing-paint [data-paper]');
+        const position=await paper.evaluate((canvas,fraction)=>({x:canvas.clientWidth*fraction,y:canvas.clientHeight/2}),fraction);
+        await paper.tap({position});
+      }
+    };
+    await assert.rejects(androidDrawing(page,base,steps,'0'.repeat(64)),/ENROLLED_SYNTHETIC_PROFILE_REQUIRED/);
+    assert(await emptySyntheticShelf(page));assert.deepEqual(steps,[]);
+    const fixtureProfile=await page.evaluate(()=>window.FG.store.current().id);
+    const profilePin=createHash('sha256').update(fixtureProfile).digest('hex');
+    await Promise.all([androidDrawing(page,base,steps,profilePin),taps()]);
+    assert.deepEqual(steps,['menu-dismissal-and-focus','actual-touch-on-drawing-paper','exact-editable-draft-before-keep',
+      'reload-and-reopen-interrupted-draft','keep-preserves-original-and-owner','home-reload-and-reopen-original',
+      'actual-touch-edit-on-kept-drawing','recover-interrupted-keep-to-exact-editable-revision',
+      'reload-and-reopen-pinned-original-after-revision','turned-copy-preserves-earlier-original']);
+    assert.equal(await emptySyntheticShelf(page),false);
   }finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });

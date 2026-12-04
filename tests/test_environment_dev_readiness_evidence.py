@@ -133,6 +133,31 @@ class ReadinessTests(unittest.TestCase):
         static.archive()
         self.assertEqual(len(read()["outstandingProofs"]), 40)
 
+    def test_enrolled_android_revision_closes_only_its_physical_art_cell(self):
+        from test_environment_dev_android_evidence import AndroidAPI
+        tablet = AndroidAPI(run_id=12)
+        entry = self.api.data["entrySha256"]
+        tablet.data.update(version=2, steps=reader.android.REVISION_STEPS, sourceSha=self.m["sourceSha"],
+                           beforeSha256=entry, afterSha256=entry, startedAt=NOW-19_000)
+        def read():
+            tablet.archive("android-workshop.json")
+            return self.collect(android_run=12, android_producer=tablet.producer, android_actions=tablet)
+        report = read()
+        art, = [row for row in report["verifiedProofs"] if row["requirement"] == "original-art-drafts-and-keep"]
+        self.assertEqual((art["surface"], art["proof"]), ("household-dev", "physical-android-tablet"))
+        self.assertEqual(art["releaseIdentitySha256"], report["releaseIdentitySha256"])
+        self.assertEqual(art["receipt"]["archiveSha256"], hashlib.sha256(tablet.bytes).hexdigest())
+        self.assertEqual(len(report["outstandingProofs"]), 39)
+        self.assertNotIn(art["requirement"], report["verifiedJourneys"])
+        for change in ({"startedAt":NOW-21_000}, {"steps":reader.android.STEPS}, {"sourceSha":"0"*40},
+                       {"beforeSha256":"e"*64}, {"probeSha":"c"*40}, {"androidApi":True}, {"externalResult":True}):
+            with self.subTest(change=change), patch.dict(tablet.data,change), self.assertRaises(ValueError):
+                read()
+        with patch.dict(tablet.job,{"runner_id":999}), self.assertRaises(ValueError):
+            read()
+        tablet.data.update(version=1, steps=reader.android.STEPS)
+        self.assertEqual(len(read()["outstandingProofs"]),40)
+
     def test_receipt_cannot_replace_current_funding_runtime_typed_behavior_or_actor(self):
         original = copy.deepcopy(self.api.data)
         for field, value in (("surface", "private-family-dev"), ("proof", "live-voice-ui"), ("probeSha", "1"*40),
