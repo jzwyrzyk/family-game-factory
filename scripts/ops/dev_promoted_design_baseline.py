@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 import dev_runtime_update as update
@@ -142,9 +143,11 @@ def capture(cloud, target, api, *, fetch=None):
 
 
 EXEC_STEP = 'Execute one reviewed phase and preserve private write-ahead evidence'
+STEP_WAIT_SECONDS = 30 * 60
+STEP_POLL_SECONDS = 30
 
 
-def reviewed_job(phase, run, fetch):
+def original_job(phase, run, fetch):
     verify_run(phase, run, fetch)
     page = fetch(f'actions/runs/{run}/attempts/1/jobs?per_page=100')
     jobs = page['jobs']
@@ -157,14 +160,43 @@ def reviewed_job(phase, run, fetch):
             and job.get('status') == 'completed' and job.get('conclusion') == 'success'
             and job.get('html_url') == f'https://github.com/{g.REPOSITORY}/actions/runs/{run}/job/{job["id"]}',
             'DEV_BASELINE_JOB_CHANGED')
-    steps = [step for step in job['steps'] if step['name'] == EXEC_STEP]
-    require(len(steps) == 1 and steps[0].get('status') == 'completed' and steps[0].get('conclusion') == 'success',
-            'DEV_BASELINE_STEP_CHANGED')
-    return job, steps[0]
+    return job
 
 
-def github_report(phase, run, fetch, log_reader):
-    job, step = reviewed_job(phase, run, fetch)
+def reviewed_job(phase, run, fetch, *, step_deadline=None):
+    observed = None
+    while True:
+        job = original_job(phase, run, fetch)
+        identity = (job['id'], job['started_at'], job['completed_at'])
+        require(observed in (None, identity), 'DEV_BASELINE_JOB_CHANGED')
+        rows = job.get('steps')
+        require(isinstance(rows, list) and all(isinstance(row, dict) and isinstance(row.get('name'), str)
+                                               for row in rows), 'DEV_BASELINE_STEP_CHANGED')
+        matches = [row for row in rows if row['name'] == EXEC_STEP]
+        require(len(matches) <= 1, 'DEV_BASELINE_STEP_CHANGED')
+        if matches:
+            step = matches[0]
+            status, conclusion = step.get('status'), step.get('conclusion')
+            if status == 'completed' and conclusion == 'success':
+                if step.get('started_at') is not None and step.get('completed_at') is not None:
+                    return job, step
+            else:
+                require(status in ('pending', 'queued', 'in_progress', 'completed') and conclusion is None,
+                        'DEV_BASELINE_STEP_CHANGED')
+
+        # Actions may publish the successful job before all of its native step records.
+        require(step_deadline is not None, 'DEV_BASELINE_NATIVE_STEP_PENDING')
+        remaining = step_deadline - time.monotonic()
+        require(remaining > 0, 'DEV_BASELINE_NATIVE_STEP_INCOMPLETE')
+        if observed is None:
+            print(json.dumps({'status': 'DEV_BASELINE_WAITING_FOR_NATIVE_STEP', 'phase': phase,
+                              'run': run, 'job': job['id']}), file=sys.stderr, flush=True)
+        observed = identity
+        time.sleep(min(STEP_POLL_SECONDS, remaining))
+
+
+def github_report(phase, run, fetch, log_reader, *, step_deadline=None):
+    job, step = reviewed_job(phase, run, fetch, step_deadline=step_deadline)
     raw = log_reader(job['id'])
     require(len(raw) <= 2_000_000, 'DEV_BASELINE_JOB_LOG_TOO_LARGE')
     start, end = (datetime.fromisoformat(step[key]) for key in ('started_at', 'completed_at'))
@@ -218,7 +250,7 @@ def observed_services(inspect, references, target):
     return services
 
 
-def export_github(runs, api, fetch=None, log_reader=None):
+def export_github(runs, api, fetch=None, log_reader=None, *, step_deadline=None):
     fetch = fetch or update.image_ops.github
     log_reader = log_reader or actions_log
     protected_release(api)
@@ -226,7 +258,7 @@ def export_github(runs, api, fetch=None, log_reader=None):
     reports, provenance = {}, {}
     end = None
     for phase in (*PHASES, 'inspect'):
-        row, provenance[phase], job = github_report(phase, runs[phase], fetch, log_reader)
+        row, provenance[phase], job = github_report(phase, runs[phase], fetch, log_reader, step_deadline=step_deadline)
         started, ended = (datetime.fromisoformat(job[key]) for key in ('started_at', 'completed_at'))
         require(started.utcoffset() == ended.utcoffset() == timedelta(0) and started <= ended
                 and (end is None or end <= started), 'DEV_BASELINE_PHASE_ORDER_CHANGED')
@@ -284,7 +316,8 @@ def main():
     try:
         api = update.image_ops.source_api(APPLICATION)
         if args.action == 'export':
-            report = export_github({p: getattr(args, p) for p in (*PHASES, 'inspect')}, api)
+            report = export_github({p: getattr(args, p) for p in (*PHASES, 'inspect')}, api,
+                                   step_deadline=time.monotonic() + STEP_WAIT_SECONDS)
         else:
             require(args.reviewed.stat().st_size <= 30_000, 'DEV_REVIEWED_BASELINE_CHANGED')
             reviewed = json.loads(args.reviewed.read_bytes())
