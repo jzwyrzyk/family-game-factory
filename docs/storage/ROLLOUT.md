@@ -4,6 +4,8 @@ This is the repository procedure for the combined November 25 candidate. The [co
 
 ## One authority per domain
 
+Studio uses the foreground player's working revision for rendering and coaching settings. Changing profiles clears that cache. A read that finishes after the player, adult workspace or selected storage authority changes must be discarded. Reopening the same game reads its saved revision again.
+
 The normal build retains existing source formats. The explicitly selected `storage-preview` build can prepare native games, Studio notebooks and Creation records through the existing application and Parent recovery controls. A query string, a persisted marker or beta participation cannot activate this build mode. Preparation is an explicit operation; application adapters select a prepared domain only after its verified completion marker exists. A partially migrated domain remains on its original source.
 
 `NativeWorkspace`, `NotebookWorkspace` and the Creation adapter preserve existing domain validation and owner identity. Native pages load bounded project metadata and selected revisions. Notebook pages load cards, while exact selected conversations follow retained chapter links. Committed presentation summaries supply maker progress, guidance and notification state without pretending a metadata card is a complete conversation. The notebook cache contains the foreground session and at most eight unresolved jobs. Large session/chapter payloads are immutable, hash-verified chunks; they retain exact messages, design and provenance.
