@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:06:04.311Z",
-      "sourceDigest": "db703617440a1c8990aec09d5f1ab0722044da02788596fd30c1104655b406be",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The operator seal binds the reviewed admission and historical fixture isolation to the unchanged procedure above the actual #294 protected merge. Public source review, original native job checks and independent cloud verification remain separate.",
+      "reviewedAt": "2026-12-04T01:47:16.664Z",
+      "sourceDigest": "dfc92be93aae93aea11e104375555db9a79fb4e101c92c7feaeaa50d49c52f3a",
+      "reviewOutcome": "updated",
+      "reviewReason": "Documented additive CI continuation for the failed #294 and #301 jobs, independently reviewed #311 source, exact held TEST path, required original native evidence and serving #292 baseline.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

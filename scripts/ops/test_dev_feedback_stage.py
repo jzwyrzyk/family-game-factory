@@ -289,6 +289,7 @@ class FeedbackUpdate(unittest.TestCase):
 
 class DesignPredecessor(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(update.environment_github.dev_feedback, "FORWARD_BASE", CANDIDATE))
         self.entry = FeedbackUpdate()
         self.addCleanup(self.entry.doCleanups)
         self.entry.setUp(source=drawing.DESIGN_PREVIOUS, generation=drawing.DESIGN_PREVIOUS_GENERATION,

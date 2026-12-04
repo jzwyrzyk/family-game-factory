@@ -70,7 +70,7 @@ def qualified(proof, candidate):
                 and isinstance(art, dict) and art.get('stepName') == images.DESIGN_ARTWORK_STEP
                 and all(art.get(k) == native[k] for k in ('workflowId', 'runId', 'jobId'))
                 and images.ci_evidence.positive(art.get('stepNumber')) and art['stepNumber'] != native['stepNumber']
-                and proof.get('designTwoDeviceWebKit') == {**native, 'selectedInputs': images.DESIGN_STORAGE_INPUTS}
+                and proof.get('designTwoDeviceWebKit') == {**native, 'selectedInputs': images.design_storage_inputs(name, candidate)}
                 and proof.get('designConnectedArt') == {**regressions, 'suiteId': images.DESIGN_ART_SUITE,
                                                         'commands': [list(cmd) for cmd in images.DESIGN_ART_COMMANDS]},
                 'DEV_DESIGN_FIRST_PUSH_EVIDENCE_REQUIRED')

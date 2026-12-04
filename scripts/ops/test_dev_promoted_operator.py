@@ -8,6 +8,7 @@ f, g, file, ident = app.f, app.g, app.file, app.ident
 REVIEWED, BASELINE, QUALIFIED, ENROLLED, SYNC, INSTALLED = [
     ident("promoted-operator-" + name) for name in ("reviewed", "baseline", "qualified", "enrolled", "sync", "installed")
 ]
+REVISION, SEALED, CHECKPOINT = (ident(name) for name in ("additive revision", "second seal", "CI checkpoint"))
 CONSUMER = "scripts/ops/dev_approved_runtime_baseline.py"
 RUNTIME = "scripts/ops/dev_runtime_update.py"
 
@@ -21,10 +22,25 @@ class PromotedOperator(unittest.TestCase):
         self.enterContext(patch.multiple(f, PROMOTED_OPERATOR_SOURCE=REVIEWED, PROMOTED_APPLICATION_SYNC=app.SYNC,
                                          PROMOTED_BASELINE_CHECKPOINT=BASELINE))
         chain = {REVIEWED: [app.SYNC], BASELINE: [REVIEWED], QUALIFIED: [BASELINE], ENROLLED: [QUALIFIED],
-                 SYNC: [ENROLLED, app.MERGED], INSTALLED: [app.MERGED, SYNC]}
+                 SYNC: [ENROLLED, app.MERGED], REVISION: [SYNC], SEALED: [REVISION],
+                 INSTALLED: [app.MERGED, SEALED], CHECKPOINT: [app.MERGED]}
         api.parents.update(chain)
         api.tree_ids.update({sha: ident("tree-" + sha) for sha in chain})
-        api.tree_ids[SYNC] = api.tree_ids[INSTALLED] = api.tree_ids[ENROLLED]
+        api.tree_ids[SYNC] = api.tree_ids[ENROLLED]
+        api.tree_ids[INSTALLED] = api.tree_ids[SEALED]
+        for tree in api.trees.values():
+            for path in f.FORWARD_PATHS - {f.REGISTRY}:
+                tree.setdefault(path, file(ident("prior " + path)))
+        original_tree = api.tree(app.MERGED)
+        bounded = {**original_tree, **{path: file(ident("bounded " + path)) for path in f.FORWARD_PATHS - {f.REGISTRY}}}
+        registry, _ = g.ci_evidence.policy_json(api, original_tree, f.REGISTRY)
+        registry["areas"][-1]["reviewReason"] = "Reviewed bounded workflow"
+        bounded[f.REGISTRY] = file(api.blob(registry))
+        self.enterContext(patch.multiple(f, PUBLISHED_OPERATOR_SYNC=SYNC, PUBLISHED_OPERATOR_TREE=api.tree_ids[SYNC],
+                                         FORWARD_BASE=app.MERGED, FORWARD_BASE_TREE=api.tree_ids[app.MERGED],
+                                         FORWARD_HEAD=CHECKPOINT, FORWARD_TREE=api.tree_ids[CHECKPOINT],
+                                         FORWARD_NATIVE_BLOB=bounded[f.FORWARD_NATIVE][2]))
+        api.trees[api.tree_ids[CHECKPOINT]] = bounded
         reviewed = {**api.tree(app.MERGED), RUNTIME: file(ident("frozen runtime")), CONSUMER: file(ident("held"))}
         baseline = {**reviewed, CONSUMER: file(ident("pinned consumer")), f.PROMOTED_BASELINE_RECORD: file(ident("receipt"))}
         qualified = {**baseline, f.MODULE: file(ident("admission")),
@@ -32,10 +48,18 @@ class PromotedOperator(unittest.TestCase):
                      "scripts/ops/test_dev_feedback_stage.py": file(ident("pre-enrollment fixture")),
                      "scripts/ops/test_dev_promoted_operator.py": file(ident("regression"))}
         enrolled = {**qualified, f.PROMOTED_OPERATOR_SEAL: file(api.blob({"checkpoint": QUALIFIED}))}
-        for sha, tree in ((REVIEWED, reviewed), (BASELINE, baseline), (QUALIFIED, qualified), (ENROLLED, enrolled)):
+        revised = dict(enrolled)
+        for path in (f.MODULE, "docs/operations/DEV-RUNTIME-UPDATES.md", "scripts/ops/test_dev_promoted_operator.py",
+                     "scripts/ops/test_dev_feedback_stage.py", "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_drawing_stage.py",
+                     "scripts/ops/test_dev_approved_qualification.py", "scripts/ops/test_dev_approved_runtime_baseline.py"):
+            revised[path] = file(ident("CI qualified " + path))
+        revised.update({path: bounded[path] for path in f.FORWARD_CARRIED})
+        sealed = {**revised, f.PROMOTED_OPERATOR_SEAL: file(api.blob({"checkpoint": REVISION}))}
+        for sha, tree in ((REVIEWED, reviewed), (BASELINE, baseline), (QUALIFIED, qualified), (ENROLLED, enrolled),
+                          (REVISION, revised), (SEALED, sealed)):
             api.trees[api.tree_ids[sha]] = tree
         api.prs[f.PROMOTED_OPERATOR_PR] = api.pr(f.PROMOTED_OPERATOR_PR, f.PROMOTED_OPERATOR_BRANCH,
-                                                 app.MERGED, SYNC, INSTALLED)
+                                                 app.MERGED, SEALED, INSTALLED)
 
     def operator(self):
         return f.operator_matches(g, self.api, app.MERGED, INSTALLED)
@@ -63,7 +87,7 @@ class PromotedOperator(unittest.TestCase):
                 self.operator()
 
     def test_each_phase_preserves_reviewed_application_and_runtime_blobs_and_modes(self):
-        for sha in (BASELINE, QUALIFIED, ENROLLED):
+        for sha in (BASELINE, QUALIFIED, ENROLLED, REVISION, SEALED):
             for path in (app.APP, RUNTIME, "unrelated-new-file"):
                 with self.subTest(sha=sha, path=path), patch.dict(self.api.tree(sha), {path: file(ident("substituted"))}), \
                         self.assertRaisesRegex(g.GitHubError, "CHECKPOINT_FILES_CHANGED"):
@@ -80,7 +104,7 @@ class PromotedOperator(unittest.TestCase):
                 self.operator()
 
     def test_pins_all_parents_reviewed_repository_and_merge_tree(self):
-        for sha in (BASELINE, QUALIFIED, ENROLLED, SYNC, INSTALLED):
+        for sha in (BASELINE, QUALIFIED, ENROLLED, SYNC, REVISION, SEALED, INSTALLED):
             parents = self.api.parents[sha]
             with self.subTest(sha=sha), patch.dict(self.api.parents, {sha: [*parents, app.MERGED]}), \
                     self.assertRaises(g.GitHubError):
@@ -91,7 +115,7 @@ class PromotedOperator(unittest.TestCase):
             with self.subTest(change=change), patch.dict(row, change), self.assertRaises(g.GitHubError):
                 self.operator()
         alternate = ident("same files different tree")
-        with patch.dict(self.api.trees, {alternate: self.api.tree(SYNC)}), patch.dict(self.api.tree_ids, {SYNC: alternate}), \
+        with patch.dict(self.api.trees, {alternate: self.api.tree(SEALED)}), patch.dict(self.api.tree_ids, {SEALED: alternate}), \
                 self.assertRaisesRegex(g.GitHubError, "TREE_CHANGED"):
             self.operator()
 
@@ -102,6 +126,65 @@ class PromotedOperator(unittest.TestCase):
         self.api.on_read = change
         with self.assertRaisesRegex(g.GitHubError, "PR_CHANGED"):
             self.operator()
+
+
+class ForwardQualification(unittest.TestCase):
+    def setUp(self):
+        prior = PromotedOperator()
+        prior.setUp()
+        self.addCleanup(prior.doCleanups)
+        self.api = api = prior.api
+        self.head, self.sync, self.merge = CHECKPOINT, ident("CI sync"), ident("CI merge")
+        reviewed = api.tree(self.head)
+        merged = {**api.tree(INSTALLED), **{p: reviewed[p] for p in f.FORWARD_PATHS}}
+        for sha, parents in ((self.sync, [self.head, INSTALLED]), (self.merge, [INSTALLED, self.sync])):
+            api.parents[sha] = parents
+            api.tree_ids[sha] = ident("CI merged tree")
+            api.trees[api.tree_ids[sha]] = merged
+        self.number = f.FORWARD_PR
+        api.prs[self.number] = api.pr(self.number, f.FORWARD_BRANCH, INSTALLED, self.sync, self.merge)
+        self.rows = [api.prs[self.number]]
+        original_pages = api.pages
+        self.enterContext(patch.object(api, "pages", side_effect=lambda ep, key=None:
+            self.rows if ep == f"{g.PREFIX}/commits/{self.merge}/pulls" else original_pages(ep, key)))
+
+    def test_two_closed_reviews_and_one_independent_application_source_at_both_entry_points(self):
+        images = app.design.images
+        self.assertTrue(g.reviewed_dev_repair(self.api, self.merge))
+        self.assertEqual(images.feedback_marker(self.api, self.merge), images.APPROVED_PROOF)
+        with patch.object(images, "github", return_value={}), patch.object(images, "candidate_record", return_value={
+                "state": "closed", "merged": True, "draft": False, "merge": g.DEV_ONLY_MERGED_SOURCE}), \
+                patch.object(images.protected, "current_main"):
+            self.assertEqual(images.verify_update_candidate({"candidate": self.merge, "source": self.merge}, self.api), "release")
+            self.assertFalse(f.operator_matches(g, self.api, self.merge, self.sync))
+        for sha in (INSTALLED, self.merge):
+            self.api.main = sha
+            with self.subTest(sha=sha), self.assertRaises(g.StaticTestHeld):
+                g._current_target(self.api, sha)
+
+    def test_same_tree_on_unrelated_parent_or_unreviewed_application_cannot_replace_checkpoint(self):
+        for sha in (self.head, self.sync, self.merge):
+            with self.subTest(parent=sha), patch.dict(self.api.parents, {sha: [app.MERGED, app.HEAD]}), \
+                    self.assertRaises(g.GitHubError):
+                f.release_verify_merge(g, self.api, self.release(), self.merge)
+        for path in (app.APP, f.FORWARD_NATIVE, "scripts/ops/dev_provider_controller.py", "unknown"):
+            with self.subTest(file=path), patch.dict(self.api.tree(self.merge), {path: file(ident("swapped"))}), \
+                    self.assertRaises(g.GitHubError):
+                f.release_verify_merge(g, self.api, self.release(), self.merge)
+        for row in (self.api.prs[self.number], self.api.prs[f.PROMOTED_OPERATOR_PR], self.api.prs[f.APPROVED_PR]):
+            with self.subTest(pr=row["number"]), patch.dict(row, draft=True), self.assertRaises(g.GitHubError):
+                f.release_verify_merge(g, self.api, self.release(), self.merge)
+
+    def release(self):
+        return f.ExactRelease(f.FORWARD_BASE, f.FORWARD_HEAD, self.number, f.FORWARD_BRANCH, f.PROMOTED_OPERATOR_BRANCH,
+                              frozenset(), f.FORWARD_CARRIED, f.forward_checkpoint)
+
+    def test_ambiguous_or_missing_native_association_fails_before_test(self):
+        self.api.main = self.merge
+        for rows in ([], self.rows * 2, [{"number": self.number, "merge_commit_sha": self.head}]):
+            with self.subTest(rows=len(rows)), patch.object(self, "rows", rows), \
+                    self.assertRaisesRegex(g.GitHubError, "UNIQUE_PR_REQUIRED"):
+                g._current_target(self.api, self.merge)
 
 
 if __name__ == "__main__":
