@@ -1,5 +1,7 @@
 """Exercise baseline capture with the production prepare, stage and promotion records."""
 from copy import deepcopy
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 import unittest
 from unittest.mock import patch
@@ -114,6 +116,79 @@ class PromotedDesignBaseline(unittest.TestCase):
             baseline.verify_reviewed_references(report, '0' * 64, self.gh.__getitem__)
         with patch.dict(report['githubJobs']['stage'], job='111'), self.assertRaisesRegex(update.planner.DevError, 'REVIEWED_BASELINE_CHANGED'):
             baseline.verify_reviewed_references(report, report['sha256'], self.gh.__getitem__)
+
+    def test_export_waits_for_same_successful_job_and_uses_only_its_native_step_window(self):
+        runs, logs = self.github_reports()
+        path = f"actions/runs/{runs['inspect']}/attempts/1/jobs?per_page=100"
+        page = self.gh[path]
+        job = page['jobs'][0]
+        step = job['steps'][0]
+        summaries = iter([[], [{'name': 'Set up job', 'status': 'completed', 'conclusion': 'success'}],
+                          [{**step, 'completed_at': None}], [step]])
+
+        def fetch(endpoint):
+            if endpoint == path:
+                return {**page, 'jobs': [{**job, 'steps': next(summaries)}]}
+            return self.gh[endpoint]
+
+        log_reads, notices, result = [], io.StringIO(), io.StringIO()
+
+        def read_log(job_id):
+            log_reads.append(job_id)
+            return logs[job_id]
+
+        argv = ['capture', 'export']
+        for phase, run in runs.items():
+            argv.extend(['--' + phase, run])
+        with patch.object(baseline.time, 'monotonic', side_effect=[0, 0, 30, 60]), \
+                patch.object(baseline.time, 'sleep') as sleep, redirect_stderr(notices), redirect_stdout(result), \
+                patch.object(baseline.sys, 'argv', argv), patch.object(update.image_ops, 'github', fetch), \
+                patch.object(update.image_ops, 'source_api', return_value=object()), \
+                patch.object(baseline, 'actions_log', side_effect=read_log):
+            self.assertEqual(baseline.main(), 0)
+        expected = baseline.export_github(runs, object(), self.gh.__getitem__, logs.__getitem__)
+        self.assertEqual(json.loads(result.getvalue()), expected)
+        self.assertEqual(log_reads, list(logs))
+        self.assertEqual(sleep.call_count, 3)
+        self.assertEqual(json.loads(notices.getvalue()), {'status': 'DEV_BASELINE_WAITING_FOR_NATIVE_STEP',
+                         'phase': 'inspect', 'run': runs['inspect'], 'job': job['id']})
+
+    def test_wait_expiry_never_reads_an_unqualified_log_or_emits_an_export(self):
+        runs, logs = self.github_reports()
+        run = runs['inspect']
+        job = self.gh[f'actions/runs/{run}/attempts/1/jobs?per_page=100']['jobs'][0]
+        with patch.dict(job, steps=[]), patch.object(baseline.time, 'monotonic', side_effect=[4, 5]), \
+                patch.object(baseline.time, 'sleep') as sleep, redirect_stderr(io.StringIO()), \
+                self.assertRaisesRegex(update.planner.DevError, 'DEV_BASELINE_NATIVE_STEP_INCOMPLETE'):
+            baseline.github_report('inspect', run, self.gh.__getitem__, lambda _: self.fail('unqualified log'),
+                                   step_deadline=5)
+        sleep.assert_called_once_with(1)
+        with patch.dict(job, steps=[]), self.assertRaisesRegex(update.planner.DevError, 'NATIVE_STEP_PENDING'):
+            baseline.reviewed_job('inspect', run, self.gh.__getitem__)
+
+    def test_refusals_and_job_identity_drift_do_not_turn_into_polls(self):
+        runs, _ = self.github_reports()
+        run = runs['inspect']
+        job = self.gh[f'actions/runs/{run}/attempts/1/jobs?per_page=100']['jobs'][0]
+        step = job['steps'][0]
+        with patch.object(baseline.time, 'sleep') as sleep:
+            for rows in ([step, step], [{**step, 'conclusion': 'skipped'}], [{**step, 'conclusion': 'failure'}]):
+                with self.subTest(rows=rows), patch.dict(job, steps=rows), \
+                        self.assertRaisesRegex(update.planner.DevError, 'DEV_BASELINE_STEP_CHANGED'):
+                    baseline.reviewed_job('inspect', run, self.gh.__getitem__, step_deadline=1)
+            with patch.dict(job, head_sha='0' * 40, steps=[]), \
+                    self.assertRaisesRegex(update.planner.DevError, 'DEV_BASELINE_JOB_CHANGED'):
+                baseline.reviewed_job('inspect', run, self.gh.__getitem__, step_deadline=1)
+            sleep.assert_not_called()
+
+        def replace_job(_):
+            job.update(id=2000, html_url=f'https://github.com/{baseline.g.REPOSITORY}/actions/runs/{run}/job/2000',
+                       steps=[step])
+
+        with patch.dict(job, steps=[]), patch.object(baseline.time, 'monotonic', return_value=0), \
+                patch.object(baseline.time, 'sleep', side_effect=replace_job), redirect_stderr(io.StringIO()), \
+                self.assertRaisesRegex(update.planner.DevError, 'DEV_BASELINE_JOB_CHANGED'):
+            baseline.reviewed_job('inspect', run, self.gh.__getitem__, step_deadline=1)
 
     def test_partial_duplicate_unrelated_or_unordered_job_reports_are_rejected(self):
         runs, logs = self.github_reports()

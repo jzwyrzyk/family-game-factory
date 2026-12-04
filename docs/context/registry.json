@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:49:43.338Z",
-      "sourceDigest": "bf87c73c3caa785c902988f2614927cc9938fa36a6594b52b6c430d1c184e558",
+      "reviewedAt": "2026-12-04T03:52:40.824Z",
+      "sourceDigest": "3561934bb79a3081210ed2d2320453e02f9d038fee2ba27a0cb65028c99c1167",
       "reviewOutcome": "updated",
-      "reviewReason": "Rehearsed the exact six-path #311 source above its independently sealed DEV controller; the Arcade workflow is already carried by #301.",
+      "reviewReason": "The release runbook documents bounded rereads of the original approved GitHub job when native step indexing is delayed and identifies the fail-closed outcome if its records never arrive.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

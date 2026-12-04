@@ -185,6 +185,10 @@ python3 scripts/ops/dev_promoted_design_baseline.py export \
 
 The exporter checks the actual closed #292 and #295 PRs and protected trees, exact workflow and dispatcher identities, successful first attempts and environment approvals. It reads the execution step of each completed job, ties the prepare, stage and promotion outputs to the inspected private object references, and requires 100% traffic on each verified revision. A service whose image digest was unchanged must still serve its original revision. Partial promotions, retired stages, split traffic, missing records and reordered runs fail verification.
 
+GitHub can show a successful job while its native execution step and timestamps are still arriving. During export, `DEV_BASELINE_WAITING_FOR_NATIVE_STEP` on stderr identifies the original phase, run and job. Leave the exporter running. It rereads that job every 30 seconds for up to 30 minutes across the export, checking the original workflow, approval and job identity on each observation. It reads the phase log once the completed execution step has both GitHub timestamps. A failed step, a duplicate step or a changed job stops verification.
+
+If the time budget expires, `DEV_BASELINE_NATIVE_STEP_INCOMPLETE` leaves the baseline unqualified. Run the same read-only export later with the same four run IDs. A delayed summary requires no workflow dispatch or additional owner review.
+
 During protected installation of the next runtime controls, independently verify the reviewed JSON inside the established DEV runtime environment with its existing federated release identity.
 
 ```sh
