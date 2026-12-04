@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
-      "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewedAt": "2026-12-04T23:50:41.203Z",
+      "sourceDigest": "223ac2542af59283c9c0e2af2093383224904edff5bac77d12ad4bf3e146f0af",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The existing regression now covers the current #317 verifier. Independent PR identity, artifact, tree, parent and TEST selection checks remain in place.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T19:51:45.310Z",
-      "sourceDigest": "de8208f733fb9e7878c1f4ba3cc9609b464e94f5dcf595813e9d6e3182154439",
+      "reviewedAt": "2026-12-04T23:50:41.540Z",
+      "sourceDigest": "ce07f481d45fc88a53be4d37ebacf2275af3b1e0c419138cabeda9111a54dfb1",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified that the single controller seal records the complete preceding source commit and that the only additional change is the delivery review fingerprint.",
+      "reviewReason": "The DEV runtime contract now documents the three volatile repository fields excluded from historical merged PR rereads on the #317 integration tree.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
