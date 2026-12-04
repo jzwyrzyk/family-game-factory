@@ -1,6 +1,7 @@
 """Exact PR #281 admission and TEST hold; never a general application allowlist."""
 from copy import deepcopy
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from collections.abc import Callable
 import hashlib
 import json
@@ -694,10 +695,98 @@ RUNTIME_HISTORY_PATHS = frozenset({
 })
 
 
-def runtime_history_controller(g, api, source, current):
+# Existing #300 carries only the shared historical PR reader, its tests and guide.
+READBACK_BASE = "e71c4e696a6a41a685cd94bc53ba4083348d0856"
+READBACK_ORIGINAL = "a694eaa58e9ba119c8fed8c4001ec53270c5c918"
+READBACK_INTEGRATION = "5aa8214a11c2525b17f76636863708c9c11a21aa"
+READBACK_BRANCH = "fix/dev-readback-repo-counters"
+READBACK_SEAL = "ops/release-initiation/dev-runtime-readback-controller.json"
+READBACK_BLOBS = {
+    "scripts/environments/ci_evidence.py": "665c64cf5517794687fc05a8ddc3339b8e15ef4e",
+    "scripts/ops/dev_runtime_images.py": "0abd399bb6df17e31a9f5033d3d4cfa48a1088f2",
+    "scripts/ops/test_dev_runtime_readback_controller.py": "861d8531cd8f4b0d85b06338c6f3f2ad641ce21a",
+}
+READBACK_IMPLEMENTATION = {MODULE, "docs/operations/DEV-RUNTIME-UPDATES.md", *READBACK_BLOBS}
+
+
+def original_readback_ci(g, api, pr, head, tested_tree, trusted, current):
+    ci = g.ci_evidence
+    path = f"{g.PREFIX}/actions/workflows/test.yml/runs?event=pull_request&head_sha={head}"
+    def original_run():
+        runs = api.pages(path, "workflow_runs")
+        require(g, len(runs) == 1 and runs[0].get("event") == "pull_request"
+                and runs[0].get("run_attempt") == 1 and ci.positive(runs[0].get("id")), "READBACK_ORIGINAL_CI_REQUIRED")
+        return runs[0]
+    run = original_run()
+    require(g, ci.timestamp(run.get("updated_at")) <= ci.timestamp(pr["merged_at"]), "READBACK_PREMERGE_CI_REQUIRED")
+    artifacts = api.pages(f"{g.PREFIX}/actions/runs/{run['id']}/artifacts", "artifacts")
+    names = [a.get("name") for a in artifacts if isinstance(a.get("name"), str)
+             and a["name"].startswith("arcade-validation-")]
+    match = re.fullmatch(r"arcade-validation-([0-9a-f]{40})-1", names[0]) if len(names) == 1 else None
+    require(g, match is not None, "READBACK_ORIGINAL_RECEIPT_REQUIRED")
+    tested = ci.commit(api, match[1])
+    require(g, [p.get("sha") for p in tested.get("parents", [])] == [READBACK_BASE, head]
+            and tested["tree"]["sha"] == tested_tree, "READBACK_TESTED_MERGE_CHANGED")
+    suites, manifest = ci.required_suites(api, trusted, current)
+    ci.verify_run(api, run, head, tested, pr, suites, manifest, datetime.now(timezone.utc).timestamp(),
+                  closed_merge=True)
+    fresh = original_run()
+    fields = ("id", "event", "run_attempt", "head_sha", "head_branch", "status", "conclusion", "path",
+              "run_started_at", "updated_at", "pull_requests")
+    require(g, all(fresh.get(k) == run.get(k) for k in fields)
+            and all(ci.same_repo(fresh.get(k)) for k in ("repository", "head_repository")),
+            "READBACK_ORIGINAL_CI_CHANGED")
+
+
+def readback_controller(g, api, source, head, current, operation):
+    if operation not in (None, "stage", "promote"):
+        return False
+    def closed_review():
+        pr = g._repair_pr(api, 300, READBACK_BRANCH)
+        require(g, pr["merge_commit_sha"] == source and pr["base"]["sha"] == READBACK_BASE
+                and pr["head"]["sha"] == head, "READBACK_PR_CHANGED")
+        for revision in (source, head):
+            linked = api.pages(f"{g.PREFIX}/commits/{revision}/pulls")
+            require(g, len(linked) == 1 and linked[0].get("number") == 300
+                    and linked[0].get("merge_commit_sha") == source
+                    and linked[0].get("head", {}).get("sha") == head, "READBACK_UNIQUE_PR_REQUIRED")
+        return pr
+
+    pr = closed_review()
+    parents = g._commit_parents(api, head)
+    require(g, len(parents) == 1 and g._commit_parents(api, parents[0]) == [READBACK_INTEGRATION]
+            and g._commit_parents(api, READBACK_INTEGRATION) == [READBACK_BASE, READBACK_ORIGINAL],
+            "READBACK_CONTROLLER_PARENTS_CHANGED")
+    tree = g.ci_evidence.commit(api, head)["tree"]["sha"]
+    require(g, g.ci_evidence.commit(api, source)["tree"]["sha"] == tree, "READBACK_CONTROLLER_TREE_CHANGED")
+    baseline, integrated, implementation = (g._files(api, commit) for commit in
+                                            (READBACK_BASE, READBACK_INTEGRATION, parents[0]))
+    changes = g._file_delta(integrated, implementation)
+    require(g, changes.keys() - {REGISTRY} == READBACK_IMPLEMENTATION
+            and all(new and new[:2] == ("100644", "blob") and (not old or old[:2] == new[:2])
+                    for old, new in changes.values())
+            and all(implementation[path][2] == digest for path, digest in READBACK_BLOBS.items()),
+            "READBACK_CONTROLLER_PATHS_CHANGED")
+    seal = g._file_delta(implementation, current)
+    require(g, seal.keys() - {REGISTRY} == {READBACK_SEAL} and READBACK_SEAL not in implementation
+            and current[READBACK_SEAL][:2] == ("100644", "blob")
+            and g.ci_evidence.policy_json(api, current, READBACK_SEAL)[0] == {"checkpoint": parents[0]},
+            "READBACK_CONTROLLER_SEAL_CHANGED")
+    for old, new in ((baseline, integrated), (integrated, implementation), (implementation, current)):
+        if old.get(REGISTRY) != new.get(REGISTRY):
+            registry_matches(g, api, old, new)
+    if operation is not None:
+        original_readback_ci(g, api, pr, head, tree, baseline, current)
+    require(g, closed_review() == pr, "READBACK_PR_CHANGED")
+    return True
+
+
+def runtime_history_controller(g, api, source, current, *, operation=None):
     """Verify the exact acquisition fix, its reviewed protected merge and the unmodified application."""
     application = RUNTIME_HISTORY_APPLICATION
     parents = g._commit_parents(api, source)
+    if len(parents) == 2 and parents[0] == READBACK_BASE:
+        return readback_controller(g, api, source, parents[1], current, operation)
     if len(parents) != 2 or parents[0] != application:
         return False
     linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")

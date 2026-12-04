@@ -211,6 +211,16 @@ The protected #294 merge was `1b4ba48cdb9e2b7c5e98a103f665db9317e30cf6`, tree `a
 6. Provider custody still validates the exact #294 merge and its separate native deployment. Obtain independent private enrollment of the genuine forward application SHA, tree, first-push release, real promotion and observed serving configuration before using its financial, worker or provider packets. The existing bounded allowance and original TEST and PROD criteria continue to apply.
 
 
+### Historical PR readback on the #311 runtime controller
+
+The original #311 staging attempt stopped while rechecking historical PR #286. Its job emitted `DEV_FEEDBACK_CONTROL_PR_CHANGED` after cloud authentication. This check runs on both sides of the write boundary. Obtain a fresh protected inspection of the journals and four services before planning recovery. [Original staging job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47441045445/job/145418548226) · [Existing readback repair](https://github.com/jzwyrzyk/family-game-factory/pull/300)
+
+The #300 successor contract recognizes one normal protected merge with first parent #317 at `e71c4e696a6a41a685cd94bc53ba4083348d0856`. Its second parent must be the sealed head of the closed #300 from `fix/dev-readback-repo-counters`. The implementation directly follows the reviewed integration `5aa8214a11c2525b17f76636863708c9c11a21aa`. The seal records that implementation commit. The already prepared manifest, original #311 build receipts, and previous #292 application remain bound to their original identities.
+
+For a #311 stage or promotion, the updater independently reads the single original Arcade PR run for the sealed head. It verifies a successful first attempt before merge, the exact CI policy, original jobs and artifact digest, every suite and command, and the tested prospective commit's ordered parents and complete tree. GitHub may clear a run's PR list after merge. The closed review must uniquely associate both the sealed head and actual merge with #300. Both the original prospective and actual merge must have the same parents and tree. Missing or expired CI evidence stops the release. The static selector holds TEST for this exact graph. PROD retains its separate release requirements.
+
+An interrupted stage needs its own evidence and recovery decision. This controller change confers no authority to replay a stage intent, reissue completed updates, advance mixed traffic, activate a provider or create a second image build.
+
 ### Reusing the five verified #311 images after a preparation failure
 
 The first #311 preparation stopped before the first release record or service change. Its depth-one checkout contained the #311 controller. Reconstructing the original #292 application image receipt also required the Git objects from #292. The protected source checks and Google authentication had already succeeded when that reconstruction failed. [Original preparation job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47408821585/job/145306550030) · [Original #311 image build](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47385261757/job/145223812784)

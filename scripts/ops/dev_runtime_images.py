@@ -208,7 +208,8 @@ def verify_update_candidate(request, api=None):
             if (candidate == feedback.RUNTIME_HISTORY_APPLICATION and request.get('operation') in ('prepare', 'stage', 'promote')
                     and request.get('previousCandidate') == feedback.APPROVED_PREDECESSOR
                     and request.get('previousManifestKind') == 'update'):
-                matches = feedback.runtime_history_controller(environment_github, api, source, current)
+                matches = feedback.runtime_history_controller(environment_github, api, source, current,
+                                                             operation=request['operation'])
             else:
                 matches = feedback.operator_matches(environment_github, api, candidate, source, candidate_files, current)
             require(matches, 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')

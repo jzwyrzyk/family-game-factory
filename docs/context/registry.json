@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-04T23:50:41.203Z",
-      "sourceDigest": "223ac2542af59283c9c0e2af2093383224904edff5bac77d12ad4bf3e146f0af",
+      "reviewedAt": "2026-12-04T23:59:04.077Z",
+      "sourceDigest": "3b2d9463f01eb6c6716b0c3a4b2e01c489522cb0bde793c223f782f0d0225b52",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The existing regression now covers the current #317 verifier. Independent PR identity, artifact, tree, parent and TEST selection checks remain in place.",
+      "reviewReason": "The controller tests authenticate the original prospective merge CI archive and hold altered graph, PR, source, artifact and job evidence. Existing test policy still requires the same full fixture suites.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T23:50:41.540Z",
-      "sourceDigest": "ce07f481d45fc88a53be4d37ebacf2275af3b1e0c419138cabeda9111a54dfb1",
+      "reviewedAt": "2026-12-04T23:59:04.423Z",
+      "sourceDigest": "b592a3b9f0d1fb8c54f5d0aacee45b990a5f0483a4783fe1e396cd7fee00d1e4",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV runtime contract now documents the three volatile repository fields excluded from historical merged PR rereads on the #317 integration tree.",
+      "reviewReason": "The DEV runtime guide documents the exact #300 successor, original PR CI, immutable #311 and #292 inputs, and independent inspection of any interrupted stage.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

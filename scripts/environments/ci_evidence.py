@@ -232,11 +232,17 @@ def latest_run(api, source, allowed):
     return max(eligible, key=lambda r: (r['id'], r.get('run_attempt', 0)))
 
 
-def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_digest, now):
+def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_digest, now, *, closed_merge=False):
     tested = tested_commit['sha']
     require(run.get('head_sha') == source and run.get('path') == WORKFLOW and same_repo(run.get('repository'))
             and same_repo(run.get('head_repository')) and run.get('run_attempt') == 1
             and run.get('status') == 'completed' and run.get('conclusion') == 'success', 'CI_FULL_RUN_NOT_SUCCESSFUL')
+    if closed_merge:
+        require(current_pr is not None and current_pr.get('state') == 'closed' and current_pr.get('merged') is True
+                and run.get('event') == 'pull_request' and isinstance(run.get('pull_requests'), list)
+                and len(run['pull_requests']) <= 1 and current_pr['head'].get('sha') == source
+                and [p.get('sha') for p in tested_commit.get('parents', [])] == [current_pr['base']['sha'], source],
+                'CI_RUN_PR_MISMATCH')
     if current_pr is None:
         require(run.get('head_branch') == 'main', 'CI_FULL_RUN_NOT_MAIN')
     elif run['event'] == 'workflow_dispatch':
@@ -244,7 +250,12 @@ def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_dig
     else:
         matches = [p for p in run.get('pull_requests', []) if p.get('number') == current_pr['number']
                    and p.get('head', {}).get('sha') == source and p.get('base', {}).get('sha') == current_pr['base']['sha']]
-        require(len(matches) == 1 and run.get('head_branch') == current_pr['head'].get('ref'), 'CI_RUN_PR_MISMATCH')
+        # GitHub may clear run.pull_requests after the PR merges. Only the closed
+        # controller path supplies an independently checked head association and
+        # prospective two-parent Git commit. Keep the open-PR check unchanged.
+        cleared = closed_merge and run['pull_requests'] == []
+        require((len(matches) == 1 or cleared) and run.get('head_branch') == current_pr['head'].get('ref'),
+                'CI_RUN_PR_MISMATCH')
     started, completed = timestamp(run.get('run_started_at')), timestamp(run.get('updated_at'))
     require(started <= completed <= now and now - started <= MAX_AGE_SECONDS, 'CI_RUN_EXPIRED')
     jobs = api.pages(f"{PREFIX}/actions/runs/{run['id']}/attempts/1/jobs", 'jobs')
