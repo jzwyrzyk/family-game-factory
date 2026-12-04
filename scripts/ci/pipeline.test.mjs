@@ -101,6 +101,36 @@ test('failed commands remain failures while independent remaining commands still
   assert.equal(calls, 2);
 });
 
+test('Arcade evidence omits only reproducible build trees and still uploads after failures', () => {
+  const workflow = fs.readFileSync(new URL('../../.github/workflows/test.yml', import.meta.url), 'utf8');
+  const step = workflow.match(/      - name: Save browser and acceptance evidence\n([\s\S]*?)(?=\n  image-isolation:)/)?.[1];
+  assert.ok(step, 'browser evidence upload remains present');
+  assert.match(step, /^        if: always\(\)$/m, 'failure evidence is still retained');
+  const paths = step.match(/^          path: \|\n((?:            .+\n)+)/m)?.[1]
+    .trim().split('\n').map(line => line.trim());
+  assert.ok(paths, 'evidence paths must be explicit');
+  assert.equal(paths[0], 'test-results/', 'capture and provenance outputs remain included by default');
+  assert.deepEqual(paths.slice(1).sort(), [
+    '!test-results/creative-art-review/**',
+    '!test-results/game-art-build/**',
+    '!test-results/storage-preview/**',
+  ], 'review each generated tree; never exclude captures using a broad art/preview/evidence glob');
+
+  // The only allowed exclusions above are literal directory prefixes. These
+  // actual capture/receipt paths must remain outside them, including similarly
+  // named outputs and the premium benchmark's hash-bound evidence.
+  const omitted = paths.slice(1).map(pattern => pattern.slice(1, -2));
+  for (const output of [
+    'test-results/game-art-evidence/valley-first-round.png',
+    'test-results/creative-art-game-evidence/e-gem-hunt.png',
+    'test-results/generated-art/phone-illustrated.png',
+    'test-results/premium-art/fox/receipts.json',
+    'test-results/ci/browser-generated.json',
+  ]) assert.ok(!omitted.some(prefix => output.startsWith(prefix)), output);
+  assert.match(workflow, /name: Save authoritative shard receipt\n[\s\S]*?if: always\(\)\n[\s\S]*?path: test-results\/ci\/\$\{\{ matrix.shard \}\}\.json\n\s+retention-days: 30\n\s+if-no-files-found: error/,
+    'authoritative receipts remain independently uploaded even on command failure');
+});
+
 test('aggregate accepts complete successful receipts and rejects every false-pass state', () => {
   assert.equal(verifyAggregate(input).requiredShards.length, 7);
   const mutations = [

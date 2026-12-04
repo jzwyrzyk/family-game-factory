@@ -6,6 +6,29 @@ Run `npm run check:changed` from the repository root after installing the locked
 
 For a candidate, link the head, prospective merge, changed journeys, offline review download, pending checks and acceptance gaps. For integration, verify base/head parents, tree, first-attempt required results and preserved evidence. For release, resolve fresh environment eligibility and exact tested source, artifacts, configuration, private worker and acceptance. [Environment contract](../development/DEV-TEST-PROD.md)
 
+## Generated review bundles in evidence uploads
+
+The Arcade evidence upload omits exactly three generated application trees: the existing `storage-preview/` exclusion plus `game-art-build/` and `creative-art-review/`, all beneath `test-results/`. The two art builds remain part of their original test commands. Their captures are written to the separate `game-art-evidence/` and `creative-art-game-evidence/` directories. Everything else under `test-results/` remains included, including screenshots, premium capture/provenance outputs, command receipts and failure evidence. The separate authoritative receipt upload still runs after failure and rejects missing files. No test, shard, required context, retention period, concurrency rule, timeout or complete production-build verification changes.
+
+The original `browser-generated` archive from protected-main [run 47110448892](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47110448892), attempt 1 at `8195a141317c8eb99b38aea1d8fcbc2145c93c50`, was downloaded and verified against GitHub's artifact digest before inventorying its members. Artifact `15721939120` is 457,106,877 bytes with SHA-256 `0f0bbfd291b9a39c41f676a4259a3e19c59a7438b544dd54a67fe757fd7632be`.
+
+| Original archive contents | Files | Uncompressed member bytes | Candidate upload |
+| --- | ---: | ---: | --- |
+| `game-art-build/` | 414 | 227,051,020 | Omitted generated application tree |
+| `creative-art-review/` | 418 | 226,785,165 | Omitted generated application tree |
+| Actual captures and `ci/browser-generated.json` | 13 | 3,100,046 | Retained unchanged |
+| Total | 845 | 456,936,231 | 453,836,185 fewer payload bytes |
+
+Both generated trees each contain all 410 files from `public/`, totaling 223,551,331 bytes per tree. Every copied public file was compared by SHA-256 with clean base `1b4ba48cdb9e2b7c5e98a103f665db9317e30cf6`; all matched. The remaining 13 members are 12 screenshots and one command receipt. Applying the exact two new exclusions to this authenticated archive and writing a local ZIP retained every remaining member byte for byte, reducing the sample from 457,106,877 to 3,101,914 ZIP bytes. This is a local selection experiment on original hosted evidence, **not a new hosted run or a measured wall-time improvement**. The removed payload is 432.8 MiB, or 99.32% of this shard's payload.
+
+Fresh local builds from that clean base produced 227,051,430 bytes in `game-art-build/` and 226,785,575 bytes in `creative-art-review/`, with the same 414/418 file counts. Reproduction uses the locked dependencies, `npm run test:prepare-game-art`, and `node node_modules/vite/bin/vite.js build --mode creative-art-review --outDir test-results/creative-art-review`. The existing [game-art contract](../game-art/README.md) explains the local review fixture. The original full application build and the authenticated `ci-build.tar`/`ci-build.json` transfer stay intact.
+
+A local compression experiment on the complete clean-base build saved only 1.9% at ZIP compression level 6, compared with level 0, while adding approximately five seconds of compression in that sample. The 410 public files are predominantly already-compressed WebP/PNG images. Compression remains at 0; no payload format, digest or reader migration is introduced. These local measurements used Node 24.22.3 and Vite 6.4.6; hosted Arcade retains Node 22 and needs its own original-attempt qualification and performance observation.
+
+Local validation includes the CI orchestration/negative contracts and both art browser journeys on Playwright Chromium 141. The first local browser invocation could not start the installed system launcher because its target binary was absent; no application assertion ran. After installing the lockfile-matched Playwright browser, both journeys passed with their original assertions and produced their separate capture directories. This preserves the initial provisioning failure rather than treating the retry as proof of a test-level flake. Hosted validation, exact tested-merge identity and any integration remain separate from this source preparation. Keep this candidate independent of the in-flight DEV controller and the timeout/native-WebKit correction; their exact-source release sequence must finish before a new CI policy is integrated.
+
+The prepared candidate was subsequently reconciled with protected-main controller merge `d41212a8029420e0c54b2e79b6a454dd0745c64f`. Its existing 15-minute Arcade preparation limit, controller implementation, sealed records and documentation remain intact. The archive comparison and local builds above retain their original historical sources; they are not measurements of that newer controller checkpoint. The independent #311 synchronization and current protected-main qualification remain owned by their release sequence.
+
 ## Execution inventory
 
 The linked workflows specify the exact command lines, flags, runner, environment, fixtures, checkout, output paths and conditions. The [Arcade assignment](../../scripts/ci/suites.json) expands against the [locked-source scripts](../../package.json). Print every leaf and owner from the repository root:
