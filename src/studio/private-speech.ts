@@ -20,6 +20,18 @@ interface RecorderCtor {
  new(stream:MediaStream,options:{mimeType:string}):RecorderLike;
  isTypeSupported(mime:string):boolean;
 }
+/** Keep all existing words, including the child's spacing, when adding a reviewed transcript. */
+export function addDictatedWords(input:HTMLTextAreaElement, text:string, status:HTMLElement):boolean {
+ const separator=input.value&&!/\s$/.test(input.value)?' ':'';
+ const combined=input.value+separator+text.trim();
+ if(combined.length>input.maxLength){
+  status.textContent='Your draft is full. Shorten it and speak again. Your existing words are still here.';
+  input.focus();
+  return false;
+ }
+ input.value=combined;
+ return true;
+}
 export interface PrivateSpeechHooks {
  button:HTMLButtonElement;status:HTMLElement;
  scope:()=>string;canListen:()=>boolean;
@@ -37,7 +49,7 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
  let chunks:Blob[]=[],bytes=0,timeout:ReturnType<typeof setTimeout>|undefined;
  let request:AbortController|null=null,recording=false;
  const status=(text:string)=>{h.status.textContent=text;};
- let starting=false;
+ let starting=false,disposed=false;
  const labelButton=(state:'idle'|'starting'|'recording'|'finishing')=>{
   const label=state==='idle'?'Speak':state==='starting'?'Cancel microphone':state==='recording'?'Finish speaking':'Cancel transcription';
   if(h.renderButton)h.renderButton(state,label);else h.button.textContent=label;
@@ -64,7 +76,7 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
   cleanup();
  }
  async function refresh(){
-  if(starting||recording||request)return;
+  if(disposed||starting||recording||request)return;
   const at=++seq,scope=h.scope(),controller=new AbortController();
   if(!scope||!h.canListen()){
    approved=false;h.button.hidden=true;h.onAvailability?.(false);return;
@@ -121,6 +133,9 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
    };
    next.onerror=()=>{if(current!==seq)return;cancel();status('The microphone stopped. Nothing was sent.');};
    next.onstop=()=>{if(current!==seq||recorder!==next)return;
+    if(scope!==h.scope()||!h.canListen()){
+     cancel();status('The workshop changed. The recording was discarded.');return;
+    }
     const blob=new Blob(chunks,{type:selectedMime}),captured=scope;cleanup();
     if(blob.size<100||blob.size>320000){status('Could not hear a short sentence. Nothing was sent.');return;}
     const controller=new AbortController();request=controller;
@@ -154,9 +169,14 @@ export function installStudioPrivateSpeech(h:PrivateSpeechHooks){
   try{recorder.stop();}catch{cancel();status('Recording stopped. No message was sent.');}
  }
  h.button.hidden=true;button(false);
+ const background=()=>{if(document.hidden)cancel();};
  if(typeof window.addEventListener==='function')window.addEventListener('pagehide',cancel);
  if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
+  document.addEventListener('visibilitychange',background);
  h.button.onclick=()=>{if(starting){cancel();status('Microphone canceled.');}else if(recording)finish();else if(request){cancel();status('Transcription canceled.');}else void begin();};
- return {refresh,cancel,active:()=>starting||recording||!!request};
+ return {refresh,cancel,active:()=>starting||recording||!!request,dispose(){
+  disposed=true;cancel();h.button.onclick=null;
+  window.removeEventListener?.('pagehide',cancel);
+  if(typeof document!=='undefined')document.removeEventListener?.('visibilitychange',background);
+ }};
 }

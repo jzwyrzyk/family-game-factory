@@ -177,6 +177,46 @@ test('racing generation, coach and speech reserve at most one paid request trans
  await f.service().cancel(f.session,state.jobs[0].id);assert.equal((await f.repo.snapshot()).devSpend!.admittedMicroUsd,10000);
 });
 
+test('the DEV game ceiling follows ordinary games through forks, failed edits and retries',async()=>{
+ const f=await fixture(25_000_000);
+ let failBuild=false;
+ const agent={...f.agent,generate:async(...args:Parameters<AgentAdapter['generate']>)=>{
+  if(failBuild)throw Error('FIXTURE_FAILURE');
+  return f.agent.generate(...args);
+ }};
+ const jobs=new JobService(f.repo,agent,{test:async()=>{}},
+  {allowMock:true,maxUnits:1_000_000,timeoutMs:2000,maxRetries:2,adultPilotMode:true,devTestPolicy:f.policy});
+ const first=await jobs.submit(f.session,build('lineage-first'));await jobs.run(first.jobId);
+ const original=(await jobs.get(f.session,first.jobId)).revisionId!;
+ const fork=await jobs.fork(f.session,original,'Fork at the beginning');
+ const failed=await jobs.submit(f.session,{...build('lineage-failed'),baseRevisionId:fork.revisionId});
+ failBuild=true;await jobs.run(failed.jobId);failBuild=false;
+ assert.equal((await jobs.get(f.session,failed.jobId)).status,'failed');
+ const retry=await jobs.retry(f.session,failed.jobId,'lineage-retry');await jobs.run(retry.jobId);
+ for(const id of ['lineage-edit-four','lineage-edit-five']){
+  const edit=await jobs.submit(f.session,{...build(id),baseRevisionId:original});await jobs.run(edit.jobId);
+ }
+ assert.equal((await f.repo.snapshot()).devSpend?.admittedMicroUsd,5_000_000);
+ await assert.rejects(jobs.submit(f.session,{...build('sixth-from-fork'),baseRevisionId:fork.revisionId}),/GAME_BUDGET_REACHED/);
+ const independent=await jobs.submit(f.session,build('independent-game'));
+ assert.equal(independent.status,'queued');
+ assert.equal((await f.repo.snapshot()).devSpend?.admittedMicroUsd,6_000_000);
+});
+
+test('queued worker and local execution recheck the retained DEV expiry under newer configuration',async()=>{
+ for(const worker of [true,false]){
+  const f=await fixture(),jobs=f.service();
+  const ack=await jobs.submit(f.session,build('older-window'));
+  const coordinator=new ActionCoordinator(f.repo,{dispatch:async()=>{throw Error('UNEXPECTED_DISPATCH');}},approval,900000,false,true,undefined,undefined,undefined,f.policy);
+  if(worker)await coordinator.enqueue(ack.jobId);
+  await f.repo.transaction(s=>{const expiresAt=Date.now()-1;
+   s.devSpend!.approvedWindow={startsAt:expiresAt-30*86400000,expiresAt,totalMicroUsd:25_000_000};return true;});
+  if(worker)await coordinator.tick();else await jobs.run(ack.jobId);
+  const state=await f.repo.snapshot();assert.equal(state.jobs[0].errorCode,'SPENDING_CUTOFF');
+  assert.equal(state.revisions.length,0);assert.equal(state.devSpend?.admittedMicroUsd,10000);
+ }
+});
+
 test('missing DEV accounting cannot refill a previously used or reserved workspace',async()=>{
  for(const field of ['used','reserved'] as const){
   const f=await fixture();await f.repo.transaction(s=>{s.ledgers[familyId][field]=1;return true;});

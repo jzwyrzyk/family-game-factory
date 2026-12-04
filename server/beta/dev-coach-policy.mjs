@@ -17,11 +17,12 @@ function canonical(value){
 }
 // Exclude the digest itself. Both binaries and the existing protected financial
 // operator calculate this over the same immutable source, limits and provider review.
-export function familyCoachDigest(allocation,evidence,environment){
+/** @param {object} allocation @param {object[]} evidence @param {Record<string,string>} environment @param {object} [generation] */
+export function familyCoachDigest(allocation,evidence,environment,generation=undefined){
  // The fiscal receipt references the eventual household manifest, which contains
  // this digest for the Coach. The family runtime separately compares that receipt.
  const {policySha256,householdManifestSha256,...authority}=allocation;
- return createHash('sha256').update(JSON.stringify(canonical({purpose:'supervised-dev-family-coach-v1',authority,evidence,environment:familyCoachEnvironment(environment)}))).digest('hex');
+ return createHash('sha256').update(JSON.stringify(canonical({purpose:generation?'supervised-dev-family-coach-generation-v1':'supervised-dev-family-coach-v1',...(generation?{generation}:{}),authority,evidence,environment:familyCoachEnvironment(environment)}))).digest('hex');
 }
 export function familyCoachTermsDigest(environment){
  return createHash('sha256').update(JSON.stringify(canonical(familyCoachEnvironment(environment)))).digest('hex');

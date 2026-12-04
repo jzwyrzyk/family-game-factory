@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:24.606Z",
-      "sourceDigest": "06456cd674d59c9d54359f7297e9c729a8f0f67d4817a0b79abfd0761020d448",
+      "reviewedAt": "2026-12-03T11:32:54.647Z",
+      "sourceDigest": "9180adb4823f02ba94db28cf13095017f64890e2e23abb952a75c01e5e563fb7",
       "reviewOutcome": "updated",
-      "reviewReason": "Browser reload returns to the exact saved session with an explicit Play action for its named paused preview. The Studio and child journey tests exercise both direct resumption and reopening from the shelf.",
+      "reviewReason": "Studio and the compact family workshop preserve dictated drafts, identify overflow, and cancel device read-aloud when a recording, navigation or learner change interrupts the session.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -814,10 +814,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:29:24.753Z",
-      "sourceDigest": "5942c03d054063c7c15929b9c5fae30d9a9f66d72fc3218b4edc5ffa857c1952",
+      "reviewedAt": "2026-12-03T11:39:20.982Z",
+      "sourceDigest": "526e81cf798a3cc8be9837ece8df6c7e9ebd4a465fb903c0f6274bf33a584ebf",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound the private synthetic family Coach gateway and executor identities to exact reviewed terms and documented operation.",
+      "reviewReason": "The private Coach build includes only the shared game-lineage module with its spending policy. The isolated build and source archive tests verify the actual build inputs.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -888,10 +888,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:13:36.678Z",
-      "sourceDigest": "1cd4a19339d34bf593137efaa95680dfbbc2139dde561a180174b0700d603287",
+      "reviewedAt": "2026-12-03T11:39:21.286Z",
+      "sourceDigest": "933f81801ef3fc2f75993f6ef792a716e21d93c0fd6d0ec99e79cc21a39edd31",
       "reviewOutcome": "updated",
-      "reviewReason": "The game-art contract describes role-only generator input, independently qualified captures, pinned original editions and protected runtime delivery. The worker and sandbox require their own activation and verification.",
+      "reviewReason": "The same lineage function follows saved projects, original revisions, forks and retries for new family and existing premium accounting without importing the generation executor into the Coach build.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -928,10 +928,10 @@
         "docs/issue-28/*.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:37:16.279Z",
-      "sourceDigest": "6330007560e59b42aeadcd06f3ed0e13122819d1cbd9202b6296edc4e6dae542",
+      "reviewedAt": "2026-12-03T11:39:21.508Z",
+      "sourceDigest": "764ff375ba09abd0a5afde6fc9592f3a5ec398ee4b6d38b2c72e409cd8e2a498",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the supervised DEV conversation scope, verified guardian and Coach consent, profile grants and cumulative turn reservation.",
+      "reviewReason": "The isolated private Coach packaging retains the shared spending policy and the published build recipe includes the pure lineage dependency.",
       "reviewHistory": [
         {
           "sourceCommit": "212209dbc11be8d1a3dd0ac7de678497ed7bea80",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:43:46.130Z",
-      "sourceDigest": "38ade3ac64dbd6af3a9cc213055bf82eb88d11b6fa178b9c5ba4c3fbbcdb5ba4",
+      "reviewedAt": "2026-12-03T11:32:55.256Z",
+      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
       "reviewOutcome": "updated",
-      "reviewReason": "Regression checks bind the exact current document to a native history entry, reload it immediately and verify the selected immutable game. Both family profiles must return a confirmed server lock and device denial before notice renewal.",
+      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T13:07:24.296Z",
-      "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+      "reviewedAt": "2026-12-03T14:14:07.806Z",
+      "sourceDigest": "b66935918412fd586007821c9464b297413c1d4acc6d91154950d700c76b427e",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate.",
+      "reviewReason": "Reviewed the frozen provider and family application with the installed DEV controls. The runtime guide records the protected #295 and #294 order, the required #292 promotion evidence and the separate provider and TEST gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1704,10 +1704,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:09:32.318Z",
-      "sourceDigest": "725b287322442c07b17c28ad0f1419b6025b6918359048a3013ab711b1ecbd9f",
+      "reviewedAt": "2026-12-03T11:32:55.687Z",
+      "sourceDigest": "b9211816c6807d5907fa6f368519e320f80e968b18829250acbd324dc7dba7c7",
       "reviewOutcome": "updated",
-      "reviewReason": "AGENTS, the documentation index and PR template identify the single integration branch, companion revisions, evidence scope and separate private activation authorities.",
+      "reviewReason": "The PR template and agent entrypoint require concrete spending-window, game-lineage, and worker assignment and revocation regressions for applicable changes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

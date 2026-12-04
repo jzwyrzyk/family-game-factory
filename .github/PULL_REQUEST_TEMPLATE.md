@@ -8,6 +8,8 @@
 
 For a creative asset change, identify the original-byte authority, pinned revisions, cleanup on owner change and the rendered evidence. An art-delivery change also needs an independent review of worker access and model-facing captures before activation.
 
+For changes to paid DEV admissions, link the tests for the same spending window across month rollover, retry, family transfer and game edits. For a worker callback, include the denied wrong-job and closed-grant cases. Keep account details, private provider terms and family receipts in the private operational record.
+
 ## Evidence
 
 <!-- For creative asset and world changes, list affected workstreams and shared-module owners. Bind each applicable assertion to an exact source, synthetic screenshot or playback capture, integrity/restore test and negative owner or generated-game boundary test. Identify prior-reader rollback compatibility and unresolved independent release gates. -->

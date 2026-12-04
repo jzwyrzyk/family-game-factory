@@ -1,6 +1,8 @@
 import {createHash} from 'node:crypto';
 import {PREMIUM_POLICY_VERSION,premiumAttemptReserve,premiumJobReserve,validatePremiumApproval,type PremiumApproval,type StageUsage} from '../agent/model-policy';
 import type {Job,PipelineState} from './types';
+import {committedGameUnits} from './game-lineage';
+export {committedGameUnits,DEV_GAME_LINEAGE_MICRO_USD} from './game-lineage';
 
 export interface PremiumPilot {
  approval:PremiumApproval;
@@ -49,51 +51,6 @@ export function premiumReservation(pilot:PremiumPilot,configured:number|undefine
  if(!Number.isSafeInteger(units)||units<1||units>ceiling)throw Error('SPENDING_CUTOFF');
  return units;
 }
-/** Follow durable ownership and provenance links, including pre-pilot records.
- * A fork has a new project ID but retains its source revision. A failed initial
- * Build may have only a job ID, which its explicit retry retains. */
-export function committedGameUnits(state:PipelineState,familyId:string,profileId:string|undefined,baseId:string|null,jobId?:string):number {
- if(!baseId&&!jobId)return 0;
- const links=new Map<string,string[]>();
- function connect(a:string,b:string){
-  if(!links.has(a))links.set(a,[]);
-  if(!links.has(b))links.set(b,[]);
-  links.get(a)!.push(b);
-  links.get(b)!.push(a);
- }
- for(const rev of state.revisions){
-  if(rev.familyId!==familyId||rev.adultPilotProfileId!==profileId)continue;
-  const id='revision/'+rev.id;
-  connect(id,'project/'+rev.projectId);
-  if(rev.sourceRevisionId)connect(id,'revision/'+rev.sourceRevisionId);
- }
- const jobs=state.jobs.filter(j=>j.familyId===familyId&&j.adultPilotProfileId===profileId);
- for(const job of jobs){
-  const id='job/'+job.id;
-  if(job.baseRevisionId)connect(id,'revision/'+job.baseRevisionId);
-  if(job.revisionId)connect(id,'revision/'+job.revisionId);
-  if(job.retryOf)connect(id,'job/'+job.retryOf);
- }
- const pending=baseId?['revision/'+baseId]:[];
- if(jobId)pending.push('job/'+jobId);
- const seen=new Set<string>();
- while(pending.length){
-  const node=pending.pop()!;
-  if(seen.has(node))continue;
-  seen.add(node);
-  for(const next of links.get(node)||[])pending.push(next);
- }
- let committed=0;
- for(const job of jobs){
-  if(!job.premiumPolicy||!seen.has('job/'+job.id))continue;
-  const terminal=job.status==='ready'||job.status==='failed'||job.status==='cancelled';
-  const units=terminal?job.usedUnits:job.maxUnits;
-  if(!Number.isSafeInteger(units)||units<0)throw Error('MODEL_POLICY_UNAVAILABLE');
-  committed+=units;
- }
- return committed;
-}
-
 /** Called inside the same report transaction that consumes the previous attempt
  * and schedules its successor. A rejected or replayed report cannot add a hold. */
 export function fundPremiumEditRepair(state:PipelineState,job:Job,approval:PremiumApproval,configured:number|undefined,assetRepair:boolean,admitExtra?:(amount:number)=>boolean):string|undefined {
