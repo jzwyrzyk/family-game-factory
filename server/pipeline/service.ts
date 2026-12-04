@@ -1,6 +1,6 @@
 import {permitsNewArt} from '../quality/presentation-plan';
 import {PREMIUM_POLICY_VERSION,premiumAttemptReserve} from '../agent/model-policy';
-import {committedGameUnits,premiumGameCeiling,pinPremiumPolicy,premiumReservation,settleStoppedJob,type PremiumPilot} from './premium-policy';
+import {committedGameUnits,DEV_GAME_LINEAGE_MICRO_USD,premiumGameCeiling,pinPremiumPolicy,premiumReservation,settleStoppedJob,type PremiumPilot} from './premium-policy';
 import {isGeneratedGame,validateCompiled,type GeneratedGame} from '../agent/generated';
 import {privateGenerationPreflight} from '../quality/private-generation-preflight';
 import {draftChildIntentContract} from '../quality/child-intent';
@@ -14,7 +14,7 @@ import { requireFamily,type VerifiedSession } from '../contracts/api';
 import {assertActiveTrustedDevice} from '../trusted-devices';
 import {verifiedParentScope} from '../privacy/parent-consent';
 import {adultPilotAllowed,adultPilotJobAllowed} from '../adult-pilot';
-import {devTestAllowed,devTestJobAllowed,hasAdultSession,hasAdultJob,hasDevJob,devCapacityAvailable,reserveDevSpend} from '../dev-test-policy';
+import {devTestAllowed,devTestJobAllowed,devWindowOpen,hasAdultSession,hasAdultJob,hasDevJob,devCapacityAvailable,reserveDevSpend} from '../dev-test-policy';
 import type {DevAccessPolicy} from '../dev-access';
 import {requireResourceAudience} from './audience';
 import {validateArtRoles} from '../../src/game-art/roles';
@@ -65,7 +65,7 @@ export class JobService {
  }
  private requireJobPermission(state:PipelineState,job:Job){
   if(job.artRoles&&state.betaArtAccess&&!state.betaArtAccess.enabled)throw Error('GUARDIAN_CONSENT_REQUIRED');
-  if(this.options.devTestPolicy&&Date.now()>=this.options.devTestPolicy.allowanceExpiresAt)throw Error('SPENDING_CUTOFF');
+  if(this.options.devTestPolicy&&!devWindowOpen(state,this.options.devTestPolicy))throw Error('SPENDING_CUTOFF');
   if(hasDevJob(job)){
    if(!devTestJobAllowed(state,job,this.options.devTestPolicy))throw Error('DEV_TEST_ACCESS_REQUIRED');
    return;
@@ -204,6 +204,8 @@ export class JobService {
     }else maxUnits=premiumReservation(pilot,this.options.premiumMaxJobMicroUsd);
    }
    if(maxUnits&&(!ledger.paidEnabled||ledger.used+ledger.reserved+maxUnits>ledger.allowance))throw Error('SPENDING_CUTOFF');
+   if(this.options.devTestPolicy&&committedGameUnits(s,session.familyId,session.adultProfileId,r.baseRevisionId,r.retryOf,'all-admitted')+
+    maxUnits>DEV_GAME_LINEAGE_MICRO_USD)throw Error('GAME_BUDGET_REACHED');
    reserveDevSpend(s,this.options.devTestPolicy,maxUnits);
    const qualityRequired=this.agent.kind==='metered-api'&&!this.agent.testFixture&&needsCurrentQuality(base?.game)?'game-quality-v1' as const:undefined;
    const originalRequest=r.retryOf?s.jobs.find(job=>job.id===r.retryOf)?.artRequestId:undefined;

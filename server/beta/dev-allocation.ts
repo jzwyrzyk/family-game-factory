@@ -6,7 +6,7 @@ export interface DevFamilyAllocation {
  familyId:string;month:string;maxMicroUsd:number;expiresAt:number;source:string;
  householdManifestSha256:string;ownerApprovalSha256:string;policySha256:string;
 }
-export interface AllocationRecord {allocation:DevFamilyAllocation;state:'reserved'|'closed'|'settled';admitted?:number;spent?:number}
+export interface AllocationRecord {allocation:DevFamilyAllocation;state:'reserved'|'closed'|'settled';admitted?:number;spent?:number;generationPolicySha256?:string;workerBindingSha256?:string}
 const fields=['expiresAt','familyId','householdManifestSha256','maxMicroUsd','month','ownerApprovalSha256','policySha256','source'];
 export function checkAllocation(a:DevFamilyAllocation){
  if(!a||Object.keys(a).sort().join()!==fields.join()||
@@ -21,8 +21,8 @@ export const allocationPath=(a:DevFamilyAllocation)=>'factoryBeta/dev-private/al
 export function sameAllocation(left:DevFamilyAllocation,right:DevFamilyAllocation){
  return fields.every(k=>left?.[k as keyof DevFamilyAllocation]===right[k as keyof DevFamilyAllocation]);
 }
-export async function activeAllocation(tx:Documents,a:DevFamilyAllocation,now=Date.now()){
+export async function activeAllocation(tx:Documents,a:DevFamilyAllocation,now=Date.now(),workerBindingSha256?:string){
  if(now>=a.expiresAt||new Date(now).toISOString().slice(0,7)!==a.month)return false;
  const record=await tx.get<AllocationRecord>(allocationPath(a));
- return record?.state==='reserved'&&sameAllocation(record.allocation,a);
+ return record?.state==='reserved'&&(!workerBindingSha256||record.generationPolicySha256===a.policySha256&&record.workerBindingSha256===workerBindingSha256)&&sameAllocation(record.allocation,a);
 }

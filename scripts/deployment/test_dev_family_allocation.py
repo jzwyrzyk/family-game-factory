@@ -48,3 +48,25 @@ class FamilyAllocationTest(unittest.TestCase):
         m["coachEnvironment"]["FACTORY_COACH_MODEL"] = "other"
         with self.assertRaises(contract.DevError):
             contract.validate(m, release=True)
+
+    def test_generation_transfer_pins_the_reviewed_private_installation_and_sandbox(self):
+        m = fixture()
+        m["familyCoach"].update(includeGeneration=True, sandboxSourceSha="d" * 40)
+        m["generationEnabled"] = True
+        m["worker"].update(repository="family-game-factory-lab/family-game-factory-worker-dev",
+                           repositoryId="1476797549", ownerId="357047835")
+        m["coachEnvironment"].update(FACTORY_COACH_AUDIO_APPROVED="true", FACTORY_NARRATION_APPROVED="true")
+        contract.validate(m, release=True)
+        _, source = allocation_input(m, contract.fingerprint(m), "full-synthetic-ai", m["familyCoach"]["maxMicroUsd"])
+        self.assertEqual(source["familyGeneration"], {
+            "workerSha": m["worker"]["sha"], "sandboxSourceSha": m["familyCoach"]["sandboxSourceSha"],
+            "sandboxImage": m["images"]["sandbox"], "githubAppId": str(m["worker"]["githubAppId"]),
+            "githubInstallationId": str(m["worker"]["githubInstallationId"]), "maxJobMicroUsd": m["budget"]["maxJobMicroUsd"]})
+        for group, key, invalid in (("familyCoach", "sandboxSourceSha", "unknown"), ("worker", "repositoryId", "12345"),
+                                    ("images", "sandbox", "sandbox:latest")):
+            stale = json.loads(json.dumps(m))
+            stale[group][key] = invalid
+            with self.assertRaises(contract.DevError):
+                contract.validate(stale, release=True)
+        with self.assertRaises(contract.DevError):
+            allocation_input(m, contract.fingerprint(m), "chat-read-aloud", m["familyCoach"]["maxMicroUsd"])

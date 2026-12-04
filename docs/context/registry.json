@@ -380,10 +380,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:24.606Z",
-      "sourceDigest": "06456cd674d59c9d54359f7297e9c729a8f0f67d4817a0b79abfd0761020d448",
+      "reviewedAt": "2026-12-03T11:32:54.647Z",
+      "sourceDigest": "9180adb4823f02ba94db28cf13095017f64890e2e23abb952a75c01e5e563fb7",
       "reviewOutcome": "updated",
-      "reviewReason": "Browser reload returns to the exact saved session with an explicit Play action for its named paused preview. The Studio and child journey tests exercise both direct resumption and reopening from the shelf.",
+      "reviewReason": "Studio and the compact family workshop preserve dictated drafts, identify overflow, and cancel device read-aloud when a recording, navigation or learner change interrupts the session.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -482,6 +482,13 @@
           "sourceDigest": "560b5b96d1889d7e0842042c5643df366a46ac3e559d068426d5785b5746feb3",
           "reviewOutcome": "updated",
           "reviewReason": "Documented short shared actions, Game/My ideas navigation, optional More tools and visible save errors for ordinary editing, alongside the integrated thumbnail review."
+        },
+        {
+          "sourceCommit": "aca2830481e9db82734785494ab175b0ea6a8a51",
+          "reviewedAt": "2026-12-03T05:32:24.606Z",
+          "sourceDigest": "06456cd674d59c9d54359f7297e9c729a8f0f67d4817a0b79abfd0761020d448",
+          "reviewOutcome": "updated",
+          "reviewReason": "Browser reload returns to the exact saved session with an explicit Play action for its named paused preview. The Studio and child journey tests exercise both direct resumption and reopening from the shelf."
         }
       ]
     },
@@ -762,13 +769,6 @@
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed runtime and quality sources against main907; this integration adds no engine or generated-asset authority. Reconciled the obsolete future-drawing paragraph with merged Art Studio physical Rally and local scene adapters, retaining the built-in workshop catalogue and separately scoped generated-game registry.",
           "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
-        {
-          "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
-          "reviewedAt": "2026-12-02T05:19:42.152Z",
-          "sourceDigest": "7330b8c61168cecc1b08f23a9c6b5d8e0e5289ee42c6140ab956d908f23e932d",
-          "reviewOutcome": "updated",
-          "reviewReason": "Inspected all nine baseline pairs and six diffs from verified hosted source 596d9fc, plus the original storyboard, 27 additional state/layout captures and 48 sampled normal-motion frames. Only the intended shared toolbar style materially differs; source art, play area, HUD, progression, saved progress and controls remain coherent. Updated the feature guide and complete artifact/time/checksum receipt, preserved previous history and unchanged comparator tolerances, and retained the original failed conclusion and fresh hosted qualification requirement."
         }
       ]
     },
@@ -856,10 +856,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:29:24.753Z",
-      "sourceDigest": "5942c03d054063c7c15929b9c5fae30d9a9f66d72fc3218b4edc5ffa857c1952",
+      "reviewedAt": "2026-12-03T11:39:20.982Z",
+      "sourceDigest": "526e81cf798a3cc8be9837ece8df6c7e9ebd4a465fb903c0f6274bf33a584ebf",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound the private synthetic family Coach gateway and executor identities to exact reviewed terms and documented operation.",
+      "reviewReason": "The private Coach build includes only the shared game-lineage module with its spending policy. The isolated build and source archive tests verify the actual build inputs.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -902,6 +902,13 @@
           "sourceDigest": "d85feeceff9e5dcd12174e06160509c75b5357c45789272df9e965398a200ee9",
           "reviewOutcome": "unchanged",
           "reviewReason": "The native artwork validator loads exact sheet replay from the PNG module already present in its private image. Both packaging contracts pass with the existing file allowlists."
+        },
+        {
+          "sourceCommit": "aca2830481e9db82734785494ab175b0ea6a8a51",
+          "reviewedAt": "2026-12-03T06:29:24.753Z",
+          "sourceDigest": "5942c03d054063c7c15929b9c5fae30d9a9f66d72fc3218b4edc5ffa857c1952",
+          "reviewOutcome": "updated",
+          "reviewReason": "Bound the private synthetic family Coach gateway and executor identities to exact reviewed terms and documented operation."
         }
       ]
     },
@@ -937,10 +944,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:13:36.678Z",
-      "sourceDigest": "1cd4a19339d34bf593137efaa95680dfbbc2139dde561a180174b0700d603287",
+      "reviewedAt": "2026-12-03T11:39:21.286Z",
+      "sourceDigest": "933f81801ef3fc2f75993f6ef792a716e21d93c0fd6d0ec99e79cc21a39edd31",
       "reviewOutcome": "updated",
-      "reviewReason": "The game-art contract describes role-only generator input, independently qualified captures, pinned original editions and protected runtime delivery. The worker and sandbox require their own activation and verification.",
+      "reviewReason": "The same lineage function follows saved projects, original revisions, forks and retries for new family and existing premium accounting without importing the generation executor into the Coach build.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -962,6 +969,13 @@
           "sourceDigest": "9fceae690b440f8118c3f01022e13f82a683e904b18d95b283f3825060191508",
           "reviewOutcome": "updated",
           "reviewReason": "Preserved current request recovery, premium lineage and settlement; documented DEV cumulative allowance, expiry, worker namespace and additional repair admission. Reviewed coordinator and pipeline diff against consolidated source."
+        },
+        {
+          "sourceCommit": "aca2830481e9db82734785494ab175b0ea6a8a51",
+          "reviewedAt": "2026-12-03T05:13:36.678Z",
+          "sourceDigest": "1cd4a19339d34bf593137efaa95680dfbbc2139dde561a180174b0700d603287",
+          "reviewOutcome": "updated",
+          "reviewReason": "The game-art contract describes role-only generator input, independently qualified captures, pinned original editions and protected runtime delivery. The worker and sandbox require their own activation and verification."
         }
       ]
     },
@@ -984,10 +998,10 @@
         "docs/issue-28/*.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:37:16.279Z",
-      "sourceDigest": "6330007560e59b42aeadcd06f3ed0e13122819d1cbd9202b6296edc4e6dae542",
+      "reviewedAt": "2026-12-03T11:39:21.508Z",
+      "sourceDigest": "764ff375ba09abd0a5afde6fc9592f3a5ec398ee4b6d38b2c72e409cd8e2a498",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the supervised DEV conversation scope, verified guardian and Coach consent, profile grants and cumulative turn reservation.",
+      "reviewReason": "The isolated private Coach packaging retains the shared spending policy and the published build recipe includes the pure lineage dependency.",
       "reviewHistory": [
         {
           "sourceCommit": "212209dbc11be8d1a3dd0ac7de678497ed7bea80",
@@ -1044,6 +1058,13 @@
           "sourceDigest": "200e26dd48f31a19c248b3cd277eeccc70ba4c47d1103017af106cd35d0be6a6",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed current parent-session validation inside receipt erasure transactions and the separate existing operator CLI path. Architecture and parent/privacy contracts explain that Parent Mode neither enables private coaching nor grants Adult Private; provider approval and paid-request limits are unchanged."
+        },
+        {
+          "sourceCommit": "aca2830481e9db82734785494ab175b0ea6a8a51",
+          "reviewedAt": "2026-12-03T05:37:16.279Z",
+          "sourceDigest": "6330007560e59b42aeadcd06f3ed0e13122819d1cbd9202b6296edc4e6dae542",
+          "reviewOutcome": "updated",
+          "reviewReason": "Documented the supervised DEV conversation scope, verified guardian and Coach consent, profile grants and cumulative turn reservation."
         }
       ]
     },
@@ -1111,13 +1132,6 @@
           "sourceDigest": "254e5bc24519e6d068053d488e6e6483060cfde1884a725987ff7ed7f6109c48",
           "reviewOutcome": "updated",
           "reviewReason": "Reconciled fresh source-to-target Adult mapping and grant, original-audience retained-source capture, durable reviewed attempts, stale workspace UI clearing and playback-only remote copies; no credentials, jobs, spending or private authority transfer."
-        },
-        {
-          "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
-          "reviewedAt": "2026-12-01T12:49:24.456Z",
-          "sourceDigest": "0e8548b7f3a340e83be4c1085a2f872ff33d9317b3d273a01fb16d66a49a7b63",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "The adult profile fixture now uses the displayed connection recheck after its simulated gateway reconnects. The separately authorized parent and adult sessions and their documented permissions are preserved."
         }
       ]
     },
@@ -1171,10 +1185,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T06:43:46.130Z",
-      "sourceDigest": "38ade3ac64dbd6af3a9cc213055bf82eb88d11b6fa178b9c5ba4c3fbbcdb5ba4",
+      "reviewedAt": "2026-12-03T11:32:55.256Z",
+      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
       "reviewOutcome": "updated",
-      "reviewReason": "Regression checks bind the exact current document to a native history entry, reload it immediately and verify the selected immutable game. Both family profiles must return a confirmed server lock and device denial before notice renewal.",
+      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1413,6 +1427,13 @@
           "sourceDigest": "b92176e6e0063f5cf2c207acb2be1422eb96d30e231e57c30a01df872e727229",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed corrected Q2 navigation helpers, native voice option assertions and approved Mining references together with the installed controls. Evidence guides preserve first-attempt failures, exact source and full hosted qualification; no assertion inventory or threshold changed."
+        },
+        {
+          "sourceCommit": "aca2830481e9db82734785494ab175b0ea6a8a51",
+          "reviewedAt": "2026-12-03T06:43:46.130Z",
+          "sourceDigest": "38ade3ac64dbd6af3a9cc213055bf82eb88d11b6fa178b9c5ba4c3fbbcdb5ba4",
+          "reviewOutcome": "updated",
+          "reviewReason": "Regression checks bind the exact current document to a native history entry, reload it immediately and verify the selected immutable game. Both family profiles must return a confirmed server lock and device denial before notice renewal."
         }
       ]
     },
@@ -1467,10 +1488,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:22:12Z",
-      "sourceDigest": "cc1ab8ec8b9a914ad335de3c4e7c39ee6ae32cb6c0dad83d8489317cf07d9ce2",
+      "reviewedAt": "2026-12-04T13:42:16.000Z",
+      "sourceDigest": "bf87c73c3caa785c902988f2614927cc9938fa36a6594b52b6c430d1c184e558",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed #287 actual promotion, #292/#293/#295 exact merge states, #292 first main-push receipts, #295 image plan with skipped build and held TEST, native history/recovery and bounded Coach policy, 22-journey gap catalogue and both private worker workflow pins. Corrected canonical delivery and environment evidence without treating CI, source policy or a plan as authenticated acceptance or activation. Preserved both parent review histories. Exact delivery digest from documentation run 47125790734; all 18 checker tests passed and only the changed delivery digest required reconciliation.",
+      "reviewReason": "Inspected #294, #301 and #311 diffs, merged funding and callback code, original canceled CI, corrected protected-main Arcade and native receipts, the original four-service #292 inspection, image plan/skip and TEST skips, and both private production source pins. Recorded the branch-only #316 owner decision without claiming deployment, paid activation or journey acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1828,6 +1849,20 @@
           "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate."
+        },
+        {
+          "sourceCommit": "aca2830481e9db82734785494ab175b0ea6a8a51",
+          "reviewedAt": "2026-12-03T14:22:12Z",
+          "sourceDigest": "cc1ab8ec8b9a914ad335de3c4e7c39ee6ae32cb6c0dad83d8489317cf07d9ce2",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed #287 actual promotion, #292/#293/#295 exact merge states, #292 first main-push receipts, #295 image plan with skipped build and held TEST, native history/recovery and bounded Coach policy, 22-journey gap catalogue and both private worker workflow pins. Corrected canonical delivery and environment evidence without treating CI, source policy or a plan as authenticated acceptance or activation. Preserved both parent review histories. Exact delivery digest from documentation run 47125790734; all 18 checker tests passed and only the changed delivery digest required reconciliation."
+        },
+        {
+          "sourceCommit": "fea6ad52be801d78852a42770c817cfbd5dd9f00",
+          "reviewedAt": "2026-12-04T01:49:43.338Z",
+          "sourceDigest": "bf87c73c3caa785c902988f2614927cc9938fa36a6594b52b6c430d1c184e558",
+          "reviewOutcome": "updated",
+          "reviewReason": "Rehearsed the exact six-path #311 source above its independently sealed DEV controller; the Arcade workflow is already carried by #301."
         }
       ]
     },
@@ -1851,10 +1886,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:09:32.318Z",
-      "sourceDigest": "725b287322442c07b17c28ad0f1419b6025b6918359048a3013ab711b1ecbd9f",
+      "reviewedAt": "2026-12-03T11:32:55.687Z",
+      "sourceDigest": "b9211816c6807d5907fa6f368519e320f80e968b18829250acbd324dc7dba7c7",
       "reviewOutcome": "updated",
-      "reviewReason": "AGENTS, the documentation index and PR template identify the single integration branch, companion revisions, evidence scope and separate private activation authorities.",
+      "reviewReason": "The PR template and agent entrypoint require concrete spending-window, game-lineage, and worker assignment and revocation regressions for applicable changes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1960,6 +1995,13 @@
           "sourceDigest": "6b4b35a388b8c6c7af7c32e42b90f12bf56a32282b20daa4db4dbb8ef20ec50f",
           "reviewOutcome": "unchanged",
           "reviewReason": "Added explicit experience ownership for src/vite-env.d.ts after moving the existing Vite ambient reference out of the deleted duplicate dialog. Existing registry maintenance, coverage and documentation policies remain accurate; new decision is routed through the decision index."
+        },
+        {
+          "sourceCommit": "aca2830481e9db82734785494ab175b0ea6a8a51",
+          "reviewedAt": "2026-12-03T05:09:32.318Z",
+          "sourceDigest": "725b287322442c07b17c28ad0f1419b6025b6918359048a3013ab711b1ecbd9f",
+          "reviewOutcome": "updated",
+          "reviewReason": "AGENTS, the documentation index and PR template identify the single integration branch, companion revisions, evidence scope and separate private activation authorities."
         }
       ]
     },
@@ -2134,13 +2176,6 @@
           "sourceDigest": "b2c55a9dc03986bb12d1396de7e56859273c25b444b57611e930bc3e6004534c",
           "reviewOutcome": "updated",
           "reviewReason": "Character inventory marks Luma and Zippa as historical and records active profile counts. Nook and Navi retain their existing approved Base and Grown artwork."
-        },
-        {
-          "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
-          "reviewedAt": "2026-12-01T20:20:59.061Z",
-          "sourceDigest": "0023d49061230912a03400251d3a7fc18cd10e3bbcfce6926313076ac977dac1",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "Reviewed the Pal README navigation clarification and Gem Pal Studio guide. No character reference, Base/Grown form, approved image, expression, export, identity mapping or art acceptance changes; the only Pal document change describes leaving optional Practice through the existing collection route."
         }
       ]
     },

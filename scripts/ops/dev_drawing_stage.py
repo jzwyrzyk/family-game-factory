@@ -1,6 +1,7 @@
 """Fresh named-revision DEV stages for the individually qualified drawing repairs."""
 import re
 
+import dev_approved_runtime_baseline as approved
 import dev_release as release
 import dev_runtime_images as images
 import dev_stage_revision as revisions
@@ -33,7 +34,7 @@ PREVIOUS_STAGE_DIGEST = '9572d548b38625989c574e8861b44d4f6953c2f10115d8141002bae
 
 def predecessor_marker(previous):
     return {REOPEN_PREVIOUS: REOPEN_PROOF, FEEDBACK_PREVIOUS: FEEDBACK_PROOF,
-            DESIGN_PREVIOUS: DESIGN_PROOF}.get(previous)
+            DESIGN_PREVIOUS: DESIGN_PROOF, approved.APPLICATION: APPROVED_PROOF}.get(previous)
 
 
 def marker(evidence, candidate):
@@ -69,7 +70,7 @@ def qualified(proof, candidate):
                 and isinstance(art, dict) and art.get('stepName') == images.DESIGN_ARTWORK_STEP
                 and all(art.get(k) == native[k] for k in ('workflowId', 'runId', 'jobId'))
                 and images.ci_evidence.positive(art.get('stepNumber')) and art['stepNumber'] != native['stepNumber']
-                and proof.get('designTwoDeviceWebKit') == {**native, 'selectedInputs': images.DESIGN_STORAGE_INPUTS}
+                and proof.get('designTwoDeviceWebKit') == {**native, 'selectedInputs': images.design_storage_inputs(name, candidate)}
                 and proof.get('designConnectedArt') == {**regressions, 'suiteId': images.DESIGN_ART_SUITE,
                                                         'commands': [list(cmd) for cmd in images.DESIGN_ART_COMMANDS]},
                 'DEV_DESIGN_FIRST_PUSH_EVIDENCE_REQUIRED')
@@ -81,6 +82,8 @@ def verify_baseline_input(request, previous, name):
                 REOPEN_PROOF: (REOPEN_PREVIOUS, REOPEN_PREVIOUS_GENERATION, REOPEN_PREVIOUS_MANIFEST),
                 FEEDBACK_PROOF: (FEEDBACK_PREVIOUS, FEEDBACK_PREVIOUS_GENERATION, FEEDBACK_PREVIOUS_MANIFEST),
                 DESIGN_PROOF: (DESIGN_PREVIOUS, DESIGN_PREVIOUS_GENERATION, DESIGN_PREVIOUS_MANIFEST)}.get(name)
+    if name == APPROVED_PROOF:
+        expected = approved.manifest_identity()
     require(expected is not None and request['previousManifestKind'] == 'update'
             and (request['previousCandidate'], request['previousManifestGeneration'],
                  request['previousManifestSha256']) == expected
@@ -92,11 +95,17 @@ def revision_name(manifest, component):
     return service(component) + '-d' + manifest['sourceSha'][:8] + fingerprint(manifest)[:8]
 
 
+def baseline_revision(previous, component):
+    if previous['sourceSha'] == approved.APPLICATION:
+        return approved.service_state(component)['revision']
+    return revision_name(previous, component)
+
+
 def before_stage(cloud, previous, component):
     """All four named predecessor revisions must still serve their full traffic."""
     raw = release.describe(previous, cloud, component)
     observed = release.verify_service(previous, component, raw)
-    name = revision_name(previous, component)
+    name = baseline_revision(previous, component)
     require(raw['status'].get('latestCreatedRevisionName') == observed['revision'] == name
             and observed['traffic'] == {name: 100}, 'DEV_DRAWING_SERVING_BASELINE_CHANGED')
     template_name = raw['spec']['template'].get('metadata', {}).get('name')
@@ -104,8 +113,10 @@ def before_stage(cloud, previous, component):
     release.verify_access(previous, cloud, component)
     direct = revisions.candidate_revision(cloud, previous, component, name)
     require(direct['runtimeSha256'] == observed['runtimeSha256'], 'DEV_DRAWING_BASELINE_RUNTIME_CHANGED')
-    return {**observed, 'resourceVersion': revisions.resource_version(raw['metadata']),
-            'servingRevisions': {name: direct}}
+    state = {**observed, 'resourceVersion': revisions.resource_version(raw['metadata']), 'servingRevisions': {name: direct}}
+    if previous['sourceSha'] == approved.APPLICATION:
+        approved.match_service(component, state)
+    return state
 
 
 def observed_target(cloud, manifest, previous, component, before, *, allow_candidate_traffic=False):
@@ -126,7 +137,7 @@ def observed_target(cloud, manifest, previous, component, before, *, allow_candi
 
 def inspect_service(cloud, manifest, previous, component, before, raw, objects):
     """Distinguish an untouched predecessor from a named stage, including during a partial update."""
-    original = revision_name(previous, component)
+    original = baseline_revision(previous, component)
     if raw['status'].get('latestCreatedRevisionName') == original:
         if 'stage-verified' in objects:
             require(manifest is not None and manifest['images'][component] == previous['images'][component],

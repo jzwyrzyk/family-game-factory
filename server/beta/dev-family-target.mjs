@@ -8,5 +8,6 @@ export const familyDevTarget = Object.freeze({
   recoveryBucket: 'jems-jzw-dev-family-recovery',
   gateway: 'jems-dev-family-gateway',
   preview: 'jems-dev-family-preview',
+  callback: 'jems-dev-family-callback',
   schedulerIdentity: 'jems-dev-family-scheduler@jems-jzw-dev.iam.gserviceaccount.com',
 });

@@ -180,7 +180,13 @@ def validate(raw: object, *, release: bool = False) -> dict:
         if key in ("FACTORY_COACH_AUDIO_MAX_MICRO_USD", "FACTORY_NARRATION_MAX_MICRO_USD"):
             require(bool(re.fullmatch(r"[0-9]+", value)) and 1000 <= int(value) <= min(100_000, b["totalMicroUsd"]), "Bounded DEV speech cap required")
     if "familyCoach" in m:
-        f = record(m["familyCoach"], {"policySha256", "termsSha256", "ownerApprovalSha256", "maxMicroUsd", "expiresAt", "familyId", "month"}, "familyCoach")
+        terms = m["familyCoach"]
+        generation = isinstance(terms, dict) and "includeGeneration" in terms
+        f = record(terms, {"policySha256", "termsSha256", "ownerApprovalSha256", "maxMicroUsd", "expiresAt", "familyId", "month"} | ({"includeGeneration", "sandboxSourceSha"} if generation else set()), "familyCoach")
+        if generation:
+            require(f["includeGeneration"] is True and m["generationEnabled"] is True and isinstance(f["sandboxSourceSha"], str) and SHA.fullmatch(f["sandboxSourceSha"]) and
+                    w["repository"] == "family-game-factory-lab/family-game-factory-worker-dev" and str(w["repositoryId"]) == "1476797549" and str(w["ownerId"]) == "357047835" and
+                    valid_image(m, "sandbox", m["images"]["sandbox"]), "Full synthetic generation release required")
         require(m["projectId"] == "jems-jzw-dev" and m["projectNumber"] == "300049441641" and m["region"] == "us-east5" and
                 all(isinstance(f[key], str) and re.fullmatch(r"[0-9a-f]{64}", f[key]) for key in ("policySha256", "termsSha256", "ownerApprovalSha256")) and
                 isinstance(f["familyId"], str) and bool(re.fullmatch(r"[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", f["familyId"])) and

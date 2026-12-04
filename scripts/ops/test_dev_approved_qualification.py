@@ -186,6 +186,7 @@ class ApprovedImageEvidence(unittest.TestCase):
 
     def setUp(self):
         design.DesignImageEvidence.setUp(self)
+        self.enterContext(patch.object(f, "FORWARD_BASE", design.repair.REPAIR))
         self.records[f'{g.PREFIX}/git/commits/{design.SYNC}']['parents'][0]['sha'] = f.APPROVED_HEAD
 
     def test_same_first_main_push_connected_art_webkit_and_device_inputs_required(self):
@@ -202,6 +203,26 @@ class ApprovedImageEvidence(unittest.TestCase):
             with self.subTest(changes=changes), patch.dict(self.step, changes), self.assertRaises(design.images.planner.DevError):
                 self.verify()
         with patch.dict(self.art['commands'][0], exitCode=1), self.assertRaises(design.images.planner.DevError):
+            self.verify()
+
+
+    def test_forward_source_requires_its_own_native_blob_and_all_original_successes(self):
+        images = design.images
+        self.records[f'{g.PREFIX}/git/commits/{design.SYNC}']['parents'][0]['sha'] = f.FORWARD_HEAD
+        self.enterContext(patch.object(f, "forward_pr_number", return_value=f.FORWARD_PR))
+        self.enterContext(patch.object(f, "FORWARD_BASE", ident("distinct failed source")))
+        with self.assertRaisesRegex(images.planner.DevError, "STORAGE_SELECTION_CHANGED"):
+            self.verify()
+        self.files.return_value[images.NATIVE_WORKFLOW] = file(f.FORWARD_NATIVE_BLOB)
+        evidence = self.verify()
+        self.assertEqual(evidence[images.APPROVED_PROOF], design.repair.REPAIR)
+        expected = {**images.DESIGN_STORAGE_INPUTS, images.NATIVE_WORKFLOW: f.FORWARD_NATIVE_BLOB}
+        self.assertEqual(evidence['designTwoDeviceWebKit']['selectedInputs'], expected)
+        job = self.job('Documentation references')
+        for value in ({'conclusion': 'cancelled'}, {'run_attempt': 2}):
+            with self.subTest(value=value), patch.dict(job, value), self.assertRaises(images.planner.DevError):
+                self.verify()
+        with patch.dict(self.step, conclusion='skipped'), self.assertRaises(images.planner.DevError):
             self.verify()
 
 
