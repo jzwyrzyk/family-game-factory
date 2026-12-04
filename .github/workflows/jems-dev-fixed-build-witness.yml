@@ -1,0 +1,68 @@
+name: Independent native DEV build verification
+on:
+  workflow_call:
+    inputs:
+      source: {type: string, required: true}
+      candidate: {type: string, required: true}
+      plan_run_id: {type: string, required: true}
+      plan_sha256: {type: string, required: true}
+      controller: {type: string, required: true}
+permissions: {}
+jobs:
+  witness:
+    if: github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.actor_id == '362406375' && inputs.source == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 61
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      checks: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - name: Resolve the immutable verifier from GitHub's issued job identity
+        id: identity
+        shell: python
+        run: |
+          import base64, json, os, re, urllib.parse, urllib.request
+          parts = urllib.parse.urlsplit(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'])
+          if parts.scheme != 'https' or not (parts.hostname or '').endswith('.actions.githubusercontent.com'):
+              raise SystemExit('Unrecognized native token endpoint.')
+          query = urllib.parse.parse_qsl(parts.query)
+          query.append(('audience', 'urn:jems:dev:verify-immutable-workflow'))
+          request = urllib.request.Request(urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query))),
+                      headers={'Authorization':'Bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          with urllib.request.build_opener(Direct()).open(request,timeout=10) as response:
+              body = response.read(32769)
+          if len(body) > 32768:
+              raise SystemExit('Oversized native identity.')
+          payload = json.loads(body)['value'].split('.')[1]
+          claims = json.loads(base64.urlsafe_b64decode(payload+'='*(-len(payload)%4)))
+          sha = claims.get('job_workflow_sha','')
+          if not re.fullmatch('[0-9a-f]{40}',sha) or claims.get('job_workflow_ref') != 'jzwyrzyk/family-game-factory/.github/workflows/jems-dev-fixed-build-witness.yml@'+sha:
+              raise SystemExit('Verifier must be called by its immutable commit.')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('sha='+sha,file=out)
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ steps.identity.outputs.sha }}
+          persist-credentials: false
+      - name: Verify native release sources, receipts and independent owner review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEV_IMAGE_SOURCE: ${{ inputs.source }}
+          DEV_IMAGE_CANDIDATE: ${{ inputs.candidate }}
+          DEV_IMAGE_PLAN_RUN_ID: ${{ inputs.plan_run_id }}
+          DEV_IMAGE_PLAN_SHA256: ${{ inputs.plan_sha256 }}
+          JEMS_BUILD_CONTROLLER_SOURCE: ${{ inputs.controller }}
+        run: python3 scripts/ops/dev_fixed_build_witness.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dev-fixed-build-witness-${{ github.run_id }}
+          path: ${{ runner.temp }}/dev-fixed-build-witness.json
+          if-no-files-found: error
+          retention-days: 1
