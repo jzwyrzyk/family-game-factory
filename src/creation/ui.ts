@@ -459,10 +459,11 @@ export function installCreationStudio(host: Host) {
         throw Error('Could not check your saved draft. Your scene is still open. Try leaving again.');
       }
       if (!sameView()) return false;
-      // The original save may have completed during reconciliation. An exact
-      // verified version is also safe; neither case moves the explicit Keep.
+      // A distinct persisted revision can prove the exact work was saved even
+      // without its acknowledgment. Matching an older version (such as after
+      // Undo) still requires the explicit saved-draft choice after rejection.
       const exact=JSON.stringify(leavingScene);
-      if(!dirty || JSON.stringify(loaded.scene)===exact){draftDeparture=leavingScene;return true;}
+      if(loaded.revision.id!==leavingRevision && JSON.stringify(loaded.scene)===exact){draftDeparture=leavingScene;return true;}
       if (loaded.draft?.baseRevisionId!==leavingRevision || JSON.stringify(loaded.draft.scene)!==exact) throw error;
       const leave=confirm((timedOut?'Your new version is still saving.':'Your new version could not be saved.')+' Leave with your saved draft? Choose Resume my draft when you return.');
       if(leave)draftDeparture=leavingScene;
