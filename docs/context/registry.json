@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-04T12:34:13.754Z",
-      "sourceDigest": "d3bffbcfe23005a0f33f591872134cdff8eaeb5e185e829e3b61f689543374f8",
+      "reviewedAt": "2026-12-04T12:37:31.437Z",
+      "sourceDigest": "620ce680c5a10c0e9bcf69fbd76fa2aa3cb00b5b258bc6de4ea9e975ab894e15",
       "reviewOutcome": "updated",
-      "reviewReason": "The UI review now exposes the ordinary editor and More tools; navigation coverage and TEST exercise a real saved scene.",
+      "reviewReason": "The review now opens the actual editable coding workspace across screen sizes and checks the selected advanced tools, saved movement and recorded entry directions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
