@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:48:11.330Z",
-      "sourceDigest": "625096b22cf90f8e45e00d0e2b49b5e4c35f8efb6a91fc157e938d9deebb6e2b",
+      "reviewedAt": "2026-12-04T01:49:43.338Z",
+      "sourceDigest": "bf87c73c3caa785c902988f2614927cc9938fa36a6594b52b6c430d1c184e558",
       "reviewOutcome": "updated",
-      "reviewReason": "Sealed the exact additive #301 forward-source verifier 3367eaf0e5ca565d171e4929e32b43a4d83e2f66 above its originally published protected PR head.",
+      "reviewReason": "Rehearsed the exact six-path #311 source above its independently sealed DEV controller; the Arcade workflow is already carried by #301.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
