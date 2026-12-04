@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:00:21.753Z",
-      "sourceDigest": "131ab47997f23181d9ff005eb048aa271e17613b172219c5f8cf600bbbc2b5af",
+      "reviewedAt": "2026-12-04T01:34:19.190Z",
+      "sourceDigest": "1fc6b1d069a0d5a45b11bca74c8992083f9e4e25f3d61d11db15e9a53f09d28b",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled the original inspection step and four-run baseline export, the unused canceled inspection and #294’s actual protected merge parents and tree. The serving release, original push CI and functional proof obligations remain separately recorded.",
+      "reviewReason": "Recorded the eleven original #294 protected-main push outcomes, the two native timeout annotations, the missing Arcade validation receipt, the original #301 Arcade cancellation and the independently observed static TEST hold.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
