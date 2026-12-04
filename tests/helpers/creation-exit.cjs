@@ -114,6 +114,48 @@ async function runCreationExitChecks(browser, base, fixture) {
       await reopenScene(page, source.id);
       assert.deepEqual(await page.evaluate(() => FG.creation.scene()), newer);
 
+      // Every save-dependent action shares the bounded wait. After declining
+      // an exit, Keep/Copy must not occupy the serial queue forever and strand
+      // the My Games action clicked immediately afterward.
+      for (const action of ['Keep', 'Copy']) {
+        const queued = await editTitle(page, `Draft before timed-out ${action}`);
+        await holdNextSceneRead(page, 'releaseQueuedSave');
+        await timedLeave(page, '#creationHome', 'releaseQueuedSave', false);
+        const beforeAction = await page.evaluate(() => FG.creation.captureWorkspace());
+        if (action === 'Copy') await page.locator('#creationMore > summary').click();
+        await page.locator(action === 'Keep' ? '#creationKeep' : '#creationCopy').click();
+        if (action === 'Copy') await page.locator('#creationMore > summary').click();
+        await page.locator('#creationHome').click();
+        await page.clock.fastForward(8100);
+        await page.waitForFunction(() => document.getElementById('creationStatus').textContent.includes('Saving is taking longer than usual.'));
+        if (action === 'Keep') {
+          // The original save succeeds while this scene still owns the view.
+          // Its timed-out Keep continuation must already have been abandoned.
+          await page.evaluate(() => window.releaseQueuedSave());
+          await page.locator('#page-studio-library').waitFor({state: 'visible'});
+          await reopenScene(page, source.id);
+          assert.equal(await page.locator('#creationRecovery').isVisible(), false);
+        } else {
+          const decision = page.waitForEvent('dialog', {timeout: 12000});
+          void decision.catch(() => {});
+          await page.clock.fastForward(8100);
+          const dialog = await decision;
+          assert.match(dialog.message(), /saved draft/);
+          await dialog.accept();
+          await page.locator('#page-studio-library').waitFor({state: 'visible'});
+          await reopenScene(page, source.id);
+          await page.locator('#creationRecovery').waitFor({state: 'visible'});
+          await page.locator('#creationResumeDraft').click();
+          await page.waitForFunction(text => FG.creation.scene()?.title === text, queued.title);
+          await page.evaluate(() => window.releaseQueuedSave());
+        }
+        const afterAction = await page.evaluate(() => FG.creation.captureWorkspace());
+        assert.equal(afterAction.projects.length, beforeAction.projects.length, `${action} cannot create a copy after its wait expired`);
+        assert.equal(afterAction.projects.find(project => project.id === source.id).keptId, beforeAction.projects.find(project => project.id === source.id).keptId,
+          `${action} cannot choose Keep after its wait expired`);
+        assert.deepEqual(await page.evaluate(() => FG.creation.scene()), queued);
+      }
+
       // Accepting a timed-out exit leaves the proven draft recoverable. Reentry
       // must not await the abandoned view's pending version a second time.
       const pending = await editTitle(page, 'Draft carried through My Games');

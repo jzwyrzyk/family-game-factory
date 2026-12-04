@@ -414,8 +414,8 @@ export function installCreationStudio(host: Host) {
   const savingVersions=new WeakMap<CreationProject,Promise<void>>();
   let draftDeparture:CreationProject|null=null;
   // These are UI recovery deadlines, not cancellation of a storage operation.
-  // Keep the save's identity until it settles and bound reconciliation as well.
-  async function leaveDeadline<T>(operation:Promise<T>,milliseconds:number,message:string):Promise<T>{
+  // Every save caller is bounded, including actions queued before an exit.
+  async function sceneDeadline<T>(operation:Promise<T>,milliseconds:number,message:string):Promise<T>{
     let timer:ReturnType<typeof setTimeout>|undefined;
     try{return await Promise.race([operation,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),milliseconds);})]);}
     finally{clearTimeout(timer);}
@@ -423,32 +423,37 @@ export function installCreationStudio(host: Host) {
   async function saveVersion() {
     if (!scene || !dirty) return;
     if (recoveryPending) throw Error(recoveryMessage);
-    const project=scene, id=entryId, profile=sceneOwner, base=revisionId, view=viewEpoch;
-    const pending=savingVersions.get(project);
-    if(pending)return pending;
-    const current=()=>project===scene && id===entryId && profile===owner() && view===viewEpoch;
-    const write=async()=>{
-      const collection=await store();
-      if(!current())throw Error('Reopen this scene in its own profile.');
-      const revision=await collection.save(id,profile,project,base,undefined,current);
-      if(!current())throw Error('Reopen this scene to see its saved version.');
-      revisionId=revision.id;dirty=false;
-      $('creationSaveState').textContent='Version saved · ready to keep';
-    };
-    const result=write();savingVersions.set(project,result);
-    try{await result;}finally{savingVersions.delete(project);}
+    const project=scene;
+    let pending=savingVersions.get(project);
+    if(!pending){
+      const id=entryId, profile=sceneOwner, base=revisionId, view=viewEpoch;
+      const current=()=>project===scene && id===entryId && profile===owner() && view===viewEpoch;
+      const write=async()=>{
+        const collection=await store();
+        if(!current())throw Error('Reopen this scene in its own profile.');
+        const revision=await collection.save(id,profile,project,base,undefined,current);
+        if(!current())throw Error('Reopen this scene to see its saved version.');
+        revisionId=revision.id;dirty=false;
+        $('creationSaveState').textContent='Version saved · ready to keep';
+      };
+      // Only actual settlement retires the operation. A caller's timeout must
+      // neither start a duplicate write nor resume its Keep/Copy continuation.
+      pending=write().finally(()=>savingVersions.delete(project));
+      savingVersions.set(project,pending);
+    }
+    await sceneDeadline(pending,8000,'Saving is taking longer than usual.');
   }
   async function readyToLeaveScene() {
     const leavingScene=scene, leavingId=entryId, leavingOwner=sceneOwner, leavingView=viewEpoch, leavingRevision=revisionId;
     const sameView=()=>scene===leavingScene && entryId===leavingId && owner()===leavingOwner && viewEpoch===leavingView;
     let timedOut=false;
-    try { await leaveDeadline(saveVersion(),8000,'Saving is taking longer than usual.'); }
+    try { await saveVersion(); }
     catch (error) {
       if (!sameView() || !leavingScene || recoveryPending) throw error;
       timedOut=savingVersions.has(leavingScene);
       if(timedOut)status('Saving is taking longer than usual. Checking your saved draft…');
       let loaded:Awaited<ReturnType<CreationWorkspace['load']>>;
-      try{loaded=await leaveDeadline((async()=>await (await store()).load(leavingId,leavingOwner))(),4000,'Draft check timed out.');}
+      try{loaded=await sceneDeadline((async()=>await (await store()).load(leavingId,leavingOwner))(),4000,'Draft check timed out.');}
       catch{
         if(!sameView())return false;
         throw Error('Could not check your saved draft. Your scene is still open. Try leaving again.');

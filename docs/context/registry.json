@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "c2416410dccb7b05c436f046176350b64bb3681ed316416cb4b0fbd9698b38e6",
-      "reviewedAt": "2026-12-04T02:23:40.868Z",
+      "sourceDigest": "ad0eaab25e7526869efca3d201d75c2798407eaec09b82e37c764ec619f26380",
+      "reviewedAt": "2026-12-04T02:36:22.017Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented bounded scene exit recovery, exact stored draft/version checks, usable retry, reentry of verified copies, and stale save protection without implicit Keep; local browser coverage is separate from DEV/device acceptance.",
+      "reviewReason": "Centralized the eight-second scene-version wait for Keep, Copy and exits while retaining the underlying operation until actual settlement; documented queue release, rejected late continuations, exact-copy recovery and desktop/phone regression coverage.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-04T02:24:27.281Z",
-      "sourceDigest": "23fa5d5097cf8a8728dfb32b40469d0d89127b198c7aac9eec8909283094c53b",
+      "reviewedAt": "2026-12-04T02:39:44.231Z",
+      "sourceDigest": "473247376574ad79699951acb24d10b5fc2f758c36741ddbfa31f4950821c868",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented actual prepared-scene fault injection for timed exits, canceled and refused departures, exact draft reentry, bounded reconciliation, delayed acknowledgment Back/Forward, and stale pre-snapshot save rejection; no live or all-page acceptance claim.",
+      "reviewReason": "Added and reproduced timed-out-exit Cancel followed by Keep or Copy then My Games; actual desktop/phone tests verify bounded queue release, late save success/rejection, exact reentry and unchanged kept pointer/project count. The three scene evidence records preserve the original base and identify reconciliation onto main d41212a.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "5929f65bee17c8602de185b53c484a39e3f53e13e669f3abfac4903bff8545a8",
-      "reviewedAt": "2026-12-04T02:25:25.779Z",
+      "sourceDigest": "af29a0bed6b608d90410c3635dea729b88a6bdc691f93176eed6ee0f9a8ec3cb",
+      "reviewedAt": "2026-12-04T02:39:44.839Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Extended navigation recovery standards to bound verification reads, retain pending operation identity, protect newer edits, and test canceled, accepted and refused departures plus reentry; updated only three existing Creative Studio records with local fixture scope and unresolved DEV/device requirements.",
+      "reviewReason": "Navigation standards require all callers of a pending save, including actions queued before exit, to have bounded waits and abandoned continuations without retiring the underlying write. Three existing scene records preserve local-only scope and identify original base plus reconciliation onto main d41212a.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
