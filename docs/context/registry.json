@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T14:42:09.508Z",
-      "sourceDigest": "739b09948d56837bafca3d1628c3729c5e2df44e50d3e1e200a28897978a6d8f",
+      "reviewedAt": "2026-12-04T02:38:58.819Z",
+      "sourceDigest": "d1266baa90549c098bb905412df37d428fbbdc443774ed0f47e6daab001461e8",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The native drawing evidence improves validation of the existing Keep, owner and version commitments without changing the product doctrine or child creative journey.",
+      "reviewReason": "The drawing draft guide adds the attended evidence method for the existing explicit Keep, original ownership and immutable revision doctrine. The product behavior and approval boundaries are unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T23:02:14.129Z",
-      "sourceDigest": "b93c1f5e0431c4f65f0389d32ca3f3c923557f659cb4e704f7376aac3f80d69d",
+      "reviewedAt": "2026-12-04T02:26:05.886Z",
+      "sourceDigest": "1bab0c26d728e7581cdafda619675c45153f840bd2b6bd7cf9f0df278f02cd6b",
       "reviewOutcome": "updated",
-      "reviewReason": "The acceptance workflow tests original operations receipts and preserves outstanding journey evidence.",
+      "reviewReason": "The DEV experience contract describes two attended touches, exact original and edited pixel readback, and authenticated Android receipt pairing with an independent serving observation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T23:02:14.656Z",
-      "sourceDigest": "1ecf00057267fccc8f83f6ffe7c39f20dd59cd23325c9ff50fa03164a4b6017d",
+      "reviewedAt": "2026-12-04T02:26:06.249Z",
+      "sourceDigest": "6d9549832b5420666e18b1e4bda9fc4e56c80f35725f7a54cdc8af8ac7bcfeb8",
       "reviewOutcome": "updated",
-      "reviewReason": "Delivery records the current operational qualification gate and open live evidence.",
+      "reviewReason": "The Android operator procedure now requires the independently enrolled synthetic profile digest, distinct readiness and tablet runs, and the version 2 hardware receipt.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2019,10 +2019,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "54df57da9733db472d8edc62aae68e9861974ffbf2b432c61b02624282c7f11b",
-      "reviewedAt": "2026-12-03T14:41:20.478Z",
+      "sourceDigest": "ab59708d4c7ebe7ae04a34068bb64329745eac9c1df86ef0ca6e9be2fd5467da",
+      "reviewedAt": "2026-12-04T02:26:06.577Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Drawing evidence separates the native tablet and operator observation from local rehearsals and checks original-byte, owner and derivative continuity after reopening.",
+      "reviewReason": "The drawing draft contract records the physical Android test of exact edited PNG recovery, original ownership and immutable prior version, including the separate enrollment and live-evidence requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",

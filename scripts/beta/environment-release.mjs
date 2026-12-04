@@ -93,7 +93,8 @@ export function candidateRevisionSuffix(c,role,source,service){
 }
 export async function environmentRelease(release,controller,options,io=cloud){
  const {descriptor:c,source,builds}=release,plan=hostingPlan(c),env=options.environment,mode=options.mode;
- requireState(['dev','test'].includes(env)&&env===c.environment&&['verify','stage'].includes(mode)&&/^[a-f\d]{40}$/.test(source)&&source===options.source,'Explicit DEV/TEST source and operation required.');
+ const observe=mode==='verify-serving'&&env==='dev'&&isPersistentFamilyDev(c);
+ requireState(['dev','test'].includes(env)&&env===c.environment&&(observe||['verify','stage'].includes(mode))&&/^[a-f\d]{40}$/.test(source)&&source===options.source,'Explicit DEV/TEST source and operation required.');
  requireState(controller.enabled===true&&controller.projectId===c.project&&String(controller.projectNumber)===c.projectNumber&&controller.region===c.region,'Configure and enable the separate nonproduction controller first.');
  const common=['--project',c.project,'--region',c.region],regionless=['--project',c.project,'--global'];
  if(env==='test'&&c.project==='jems-jzw-nonprod'){
@@ -111,7 +112,19 @@ export async function environmentRelease(release,controller,options,io=cloud){
  }
  const roles=isPersistentFamilyDev(c)?['preview','gateway']:['preview','gateway','household'],before={},receipt={source,environment:env,mode,services:[]};
  const service=role=>io(['run','services','describe',c.services[role].name,...common]);
- for(const role of roles)before[role]=verifyService(service(role),plan[role]);
+ function traffic(role){
+  const current=service(role),serving=verifyService(current,plan[role]);
+  if(observe){
+   const generation=String(current.metadata.generation),desired=(current.spec.traffic??[]).filter(row=>(row.percent??0)>0);
+   requireState(/^[1-9]\d*$/.test(generation)&&String(current.status?.observedGeneration)===generation&&
+    current.status?.conditions?.some(condition=>condition.type==='Ready'&&condition.status==='True'),'Private-family service update pending.');
+   const target=desired[0]?.latestRevision===true?current.status.latestReadyRevisionName:desired[0]?.revisionName;
+   requireState(desired.length===1&&desired[0].percent===100&&typeof target==='string'&&
+    serving===JSON.stringify([[target,100]]),'Requested and observed private-family traffic differ.');
+  }
+  return serving;
+ }
+ for(const role of roles)before[role]=traffic(role);
  for(const role of roles){
   const serviceName=c.services[role].name,image=plan[role].spec.template.spec.containers[0].image;
   const suffix=candidateRevisionSuffix(c,role,source,plan[role]),revision=serviceName+'-'+suffix;
@@ -124,17 +137,19 @@ export async function environmentRelease(release,controller,options,io=cloud){
    candidate=revisions().find(r=>r.metadata.name===revision);
   }
   if(candidate){verifyRuntime(candidate.spec,plan[role].spec.template.spec);verifyScaling(candidate.metadata,plan[role].spec.template.metadata);}
-  if(mode==='stage'||candidate)requireState(candidate?.metadata?.labels?.['serving.knative.dev/service']===serviceName&&candidate.status?.conditions?.some(v=>v.type==='Ready'&&v.status==='True')&&
+  if(observe||mode==='stage'||candidate)requireState(candidate?.metadata?.labels?.['serving.knative.dev/service']===serviceName&&candidate.status?.conditions?.some(v=>v.type==='Ready'&&v.status==='True')&&
     (candidate.status.imageDigest===image||candidate.status.imageDigest===image.split('@')[1]),'Candidate image or readiness differs.');
-  requireState(verifyService(service(role),plan[role])===before[role],'Serving percentages changed. Freeze and review existing revisions.');
-  receipt.services.push({role,revision:candidate?revision:null,digest:image.split('@')[1],currentTrafficPreserved:true});
+  requireState(traffic(role)===before[role],'Serving percentages changed. Freeze and review existing revisions.');
+  if(observe)requireState(before[role]===JSON.stringify([[revision,100]]),'The reviewed private-family revision must serve all current traffic.');
+  receipt.services.push({role,revision:candidate?revision:null,digest:image.split('@')[1],currentTrafficPreserved:true,...(observe?{servingPercent:100}:{})});
  }
  return receipt;
 }
 async function main(){
  try{
-  const [file,mode,environment,source,out]=process.argv.slice(2);
-  const receipt=await environmentRelease(JSON.parse(readFileSync(file)),JSON.parse(readFileSync('ops/environments.json')),{mode,environment,source});
+  const [file,mode,environment,source,out,privateController]=process.argv.slice(2);
+  requireState(!privateController||mode==='verify-serving','Private controller input is limited to family serving readback.');
+  const receipt=await environmentRelease(JSON.parse(readFileSync(file)),JSON.parse(readFileSync(privateController||'ops/environments.json')),{mode,environment,source});
   writeFileSync(out,JSON.stringify(receipt,null,2)+'\n',{flag:'wx',mode:0o600});console.log('Completed nonproduction candidate '+mode+'. See the metadata receipt.');
  }catch(e){console.error(e instanceof Error&&e.constructor===Error&&!('status' in e)?e.message:'Nonproduction evidence unavailable. Review the protected controller configuration and IAM.');process.exitCode=1;}
 }
