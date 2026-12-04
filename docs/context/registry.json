@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T18:04:25.868Z",
-      "sourceDigest": "23cf20922d2125e645df1f9900d1280bcf9f76a51a71f6f6986052e649f07115",
+      "reviewedAt": "2026-12-04T19:45:55.878Z",
+      "sourceDigest": "d7c81eb1f31ec6ca7796fcb0ae9561b9ba08b582b65415ffe097f65ab8db3562",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the separate #311 administrator renewal, original fresh plan, native human approval, two Cloud Builds and five immutable images. Recorded pending cleanup, runtime release and 41 live proof obligations and the scope of the local Studio rehearsal.",
+      "reviewReason": "Recorded the native #311 reader cleanup, protected preparation failure before any manifest write, independent shallow checkout reproduction, and the verified #292 serving baseline.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

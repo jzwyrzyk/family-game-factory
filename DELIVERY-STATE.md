@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 4 UTC · #311 rollout preparation stopped before writing the manifest
+
+The Google administrator verified removal of both temporary registry reader permissions after the five #311 images were built. The original protected prepare job ran for candidate `fea6ad52be801d78852a42770c817cfbd5dd9f00`. GitHub recorded the owner's environment approval. The source and CI checks and Google authentication succeeded. At 19:41:39 UTC the job ended while reconstructing the #292 app archive. Its checkout contained only the current commit, so Git could not read the #292 source tree. This happened before the first prepare record, manifest write or service change. [Original prepare job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47408821585/job/145306550030) · [Verified #311 build](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47385261757/job/145223812784)
+
+A fresh shallow checkout reproduced the failure. Fetching the exact reviewed #292 commit restored its source tree. Reconstruction from the original Git blobs matched both published #292 archive fingerprints. The five #311 image digests and their build receipts remain available for a corrected controller. #292 remains the last release verified serving all four DEV services. #311 staging, promotion, independent serving inspection and all 41 live proofs across 22 journeys remain open. TEST and PROD remain held. [Original #292 serving inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47235920991/job/144714887470) · [#311 journey audit](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47258590861)
+
 ## December 4 UTC · Five #311 DEV images built and verified
 
 After the owner renewed the time-limited DEV administrator access and the renewal was verified, the controller generated a fresh image plan for protected source `fea6ad52be801d78852a42770c817cfbd5dd9f00`. The first attempt completed at 17:15:55 UTC with plan SHA-256 `9fdacfca4576ce4631f46bd3c4adb7f5f7614f468e7e7fc908969e465b359555`. The earlier plan had expired without a submission. [Fresh plan](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47384458542/job/145220994934) · [Earlier plan](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47260442688)
