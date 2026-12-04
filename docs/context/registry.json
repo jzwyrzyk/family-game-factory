@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T19:45:55.878Z",
-      "sourceDigest": "d7c81eb1f31ec6ca7796fcb0ae9561b9ba08b582b65415ffe097f65ab8db3562",
+      "reviewedAt": "2026-12-04T20:08:04.728Z",
+      "sourceDigest": "d6b26989e9cd4004d1dc9d719d09bcc7d944a8232e71f9d309120c0b99fda04c",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the native #311 reader cleanup, protected preparation failure before any manifest write, independent shallow checkout reproduction, and the verified #292 serving baseline.",
+      "reviewReason": "Recorded the checked #317 controller proposal, all nine original PR workflows and the digest-verified 155-command prospective merge result separately from the live DEV release.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
