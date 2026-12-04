@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4c7f1ef8949d57569bac9335279c3379a10376f558c5722eda5e181c33227100",
-      "reviewedAt": "2026-12-03T05:09:28.820Z",
+      "sourceDigest": "c2416410dccb7b05c436f046176350b64bb3681ed316416cb4b0fbd9698b38e6",
+      "reviewedAt": "2026-12-04T02:23:40.868Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Creative Studio now documents owner-bound scene draft recovery, explicit editor exit decisions and returning to the original game after an interrupted version save.",
+      "reviewReason": "Documented bounded scene exit recovery, exact stored draft/version checks, usable retry, reentry of verified copies, and stale save protection without implicit Keep; local browser coverage is separate from DEV/device acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
+      "reviewedAt": "2026-12-04T02:24:27.281Z",
+      "sourceDigest": "23fa5d5097cf8a8728dfb32b40469d0d89127b198c7aac9eec8909283094c53b",
       "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewReason": "Documented actual prepared-scene fault injection for timed exits, canceled and refused departures, exact draft reentry, bounded reconciliation, delayed acknowledgment Back/Forward, and stale pre-snapshot save rejection; no live or all-page acceptance claim.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2123,10 +2123,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "877232b24cf151797fec8a25f5574545e152e76d78e2fdbd20e11e761d760630",
-      "reviewedAt": "2026-12-03T05:13:39.407Z",
+      "sourceDigest": "68bfa037a275edd74bc5b8dd02e3ffdf3e2a24c5154c534bdad11b5a8cecc31a",
+      "reviewedAt": "2026-12-04T02:24:26.769Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The storage contracts cover bounded IndexedDB operations, verified WebKit replay, linked device and workshop recovery, additive restores and immutable historical records.",
+      "reviewReason": "Documented the optional scene save current-operation guard after asynchronous snapshot reads and before submission, with existing source-row CAS, owner scope, schema and Keep boundaries retained.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "f96295e8bcb9834024a472e15d2acbf8c2c2cde8d660b6cb15e81164c819ab15",
-      "reviewedAt": "2026-12-03T06:42:46.933Z",
+      "sourceDigest": "5929f65bee17c8602de185b53c484a39e3f53e13e669f3abfac4903bff8545a8",
+      "reviewedAt": "2026-12-04T02:25:25.779Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The shared history records the earliest browser-confirmed native entry, preserves query and direct-entry semantics, and checks saved state under real reload and fast Back and Forward.",
+      "reviewReason": "Extended navigation recovery standards to bound verification reads, retain pending operation identity, protect newer edits, and test canceled, accepted and refused departures plus reentry; updated only three existing Creative Studio records with local fixture scope and unresolved DEV/device requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

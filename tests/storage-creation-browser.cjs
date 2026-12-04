@@ -12,6 +12,26 @@ const assert=require('node:assert/strict'),http=require('node:http'),{build}=req
  check(forkedWorld.scene.provenance.sourceRevisionId===saved.id && forkedWorld.scene.provenance.sourceProjectId===first.id,'prepared reuse drifted to the later head');
  check((await store.get(first.id)).headId===head && forkedWorld.project.keptId===null,'prepared reuse changed a project pointer');
  await reject(()=>store.copy(first.id,undefined,{keptRevisionId:head}),'stale kept pointer accepted');
+ // A timed-out leave can resume editing before the old save obtains its
+ // snapshot. The project-row CAS alone cannot detect old input paired with
+ // the newer snapshot, so the originating editor must still own the save.
+ const pendingScene=await store.load(copied.id),beforePending=structuredClone(pendingScene.scene);
+ beforePending.title='Draft before delayed exit';await store.autosave(copied.id,beforePending,pendingScene.revision.id);
+ let releaseSave,startedSave,stillCurrent=true;
+ const started=new Promise(resolve=>{startedSave=resolve;}),held=new Promise(resolve=>{releaseSave=resolve;});
+ const ordinaryGet=store.records.get.bind(store.records);let holdSave=true;
+ store.records.get=async(collection,id)=>{const value=await ordinaryGet(collection,id);if(holdSave&&collection==='creation-control'&&id==='migration'){holdSave=false;startedSave();await held;}return value;};
+ const oldSave=store.save(copied.id,beforePending,pendingScene.revision.id,undefined,()=>{if(!stillCurrent)throw Error('Stale editor save');})
+  .then(()=>({saved:true}),error=>({saved:false,message:error.message}));
+ await started;
+ const newerDraft=structuredClone(beforePending);newerDraft.title='Newer draft after canceling exit';
+ await store.autosave(copied.id,newerDraft,pendingScene.revision.id);stillCurrent=false;releaseSave();
+ const oldResult=await oldSave;check(!oldResult.saved&&oldResult.message==='Stale editor save','stale pre-snapshot save was admitted');
+ store.records.get=ordinaryGet;
+ const afterPending=await store.load(copied.id);
+ check(afterPending.revision.id===pendingScene.revision.id,'timed-out save promoted the old input');
+ check(JSON.stringify(afterPending.draft.scene)===JSON.stringify(newerDraft),'late save cleared the newer recoverable draft');
+ check(afterPending.project.keptId===pendingScene.project.keptId,'exit recovery changed explicit Keep');
  const challenge=await store.create(sceneTest.createStarterProject('robot','Challenge'),{challengeId:'repeat-route'});await store.markHintUsed(challenge.id);await store.recordAttempt(challenge.id,challenge.headId,{challengeId:'repeat-route',passed:true,hintUsed:false});check((await store.recentChecks(5))[0].hintUsed,'hint provenance lost');const rewards=await store.pendingRewards();check(rewards.length===1,'evidence reward not atomic');check((await store.records.pending()).length===0,'local scenes queued for upload');
  const snapshot=await store.snapshot(),later=await store.save(first.id,draft,head,'later');await store.restoreSnapshot(snapshot,'reviewed-scene-restore');check((await store.get(first.id)).headId===head,'reviewed head not restored');check((await store.history(first.id)).some(r=>r.id===later.id),'restore erased newer original');const corrupt=structuredClone(snapshot);corrupt.revisions[0].label='Changed retained original';await reject(()=>store.restoreSnapshot(corrupt,'bad-restore'),'immutable conflict accepted');store.close();const reopened=await sceneTest.IndexedCreationStore.open(scope,()=>{});check((await reopened.load(copied.id)).scene.provenance.sourceRevisionId===head,'reload lost copy');reopened.close();
  const artOwner='art-player',artScope=await sceneTest.nativeScope(artOwner);
@@ -33,4 +53,4 @@ const assert=require('node:assert/strict'),http=require('node:http'),{build}=req
  await sceneTest.withArtTransaction(['drawings'],'readwrite',tx=>tx.objectStore('drawings').put({...archived,bytes:damaged}));
  await reject(()=>sceneTest.drawing(artOwner,picture.id),'altered archived pixels returned as the original');
  artScenes.close();
- return {projects:32,retainedVersions:54,boundedDraft:true,resumable:true,scope:true,cas:true,rewards:true,restore:true,originals:true};},require('node:fs').readFileSync(require.resolve('./fixtures/storage-original-4k.png'),'base64'));assert.equal(result.projects,32);console.log('PASS scene IndexedDB authority',JSON.stringify(result));}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}})().catch(error=>{console.error(error);process.exitCode=1;});
+ return {projects:32,retainedVersions:54,boundedDraft:true,resumable:true,scope:true,cas:true,staleSave:true,rewards:true,restore:true,originals:true};},require('node:fs').readFileSync(require.resolve('./fixtures/storage-original-4k.png'),'base64'));assert.equal(result.projects,32);console.log('PASS scene IndexedDB authority',JSON.stringify(result));}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}})().catch(error=>{console.error(error);process.exitCode=1;});

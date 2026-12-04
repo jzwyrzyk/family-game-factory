@@ -44,10 +44,14 @@ export class IndexedCreationStore {
  async acknowledgeRewards(ids:string[]){await this.ready();const changes:RecordChange[]=[];for(const id of new Set(ids)){const row=await this.row(Q,await hash(id));if(row&&!row.deleted)changes.push({collection:Q,id:row.id,value:row.value,deleted:true,expectedVersion:row.version});}if(changes.length)await this.records.restoreLocal({id:crypto.randomUUID(),scope:this.scope,changes});}
  /** Reuse the established scene/domain validator against a bounded local view.
   * Detached validation copies never replace retained immutable parent links. */
- private async edit<T>(id:string|null,action:(store:CreationStore)=>T):Promise<T>{
+ private async edit<T>(id:string|null,action:(store:CreationStore)=>T,current:()=>void=()=>{}):Promise<T>{
+  current();
   await this.ready();const data=fresh(),originals=new Set<string>(),source=id?await this.row(P,id):null,countsRow=await this.row(C,'counts');
   if(id){const p=this.entry(source);data.projects.push(p);const d=await this.draft(id);if(d)data.drafts.push(d);for(const revisionId of new Set([p.headId,p.keptId,d?.baseRevisionId].filter(Boolean) as string[])){const r=await this.revision(revisionId,id);originals.add(r.id);data.revisions.push({...r,parentId:null});}}
   data.rewardOutbox=await this.pendingRewards();const before=clone(data);let raw=JSON.stringify(data);const memory={getItem:(key:string)=>key===CREATION_KEY?raw:null,setItem:(key:string,value:string)=>{if(key!==CREATION_KEY)throw Error('Unexpected scene source.');raw=value;}};
+  // A leave deadline does not cancel the read above. Do not pair an old editor
+  // snapshot with a newer draft that was saved while this read was pending.
+  current();
   const result=action(new CreationStore(memory,()=>this.scope.profile)),after=validateCreationWorkspace(JSON.parse(raw)),changes:RecordChange[]=[];
   const put=async(collection:string,key:string,value:unknown,deleted=false)=>{const row=await this.row(collection,key);changes.push({collection,id:key,value,deleted,expectedVersion:row?.version??0});};
   const plannedScenes=new Set<string>();const sceneRef=async(scene:CreationProject)=>{const digest=await hash(JSON.stringify(scene));if(!plannedScenes.has(digest)&&!await this.row(S,digest)){plannedScenes.add(digest);await put(S,digest,scene);}return digest;};
@@ -67,10 +71,12 @@ export class IndexedCreationStore {
   // so a head changed in another tab cannot be silently accepted.
   if(source&&!changes.some(c=>c.collection===P&&c.id===source.id))changes.push({collection:P,id:source.id,value:source.value,expectedVersion:source.version});
   if(source){const c=changes.find(c=>c.collection===P&&c.id===source.id);if(c)c.expectedVersion=source.version;}
-  await this.records.restoreLocal({id:crypto.randomUUID(),scope:this.scope,changes});return clone(result);
+  // The source-row expectedVersion still owns conflicts during fingerprinting
+  // and the transaction. This check also rejects a departed editor's plan.
+  current();await this.records.restoreLocal({id:crypto.randomUUID(),scope:this.scope,changes});return clone(result);
  }
  create(scene:CreationProject,options:{challengeId?:string}={}){return this.edit(null,s=>s.create(this.scope.profile,scene,options));}
- save(id:string,scene:CreationProject,head:string,label?:string){return this.edit(id,s=>s.save(id,this.scope.profile,scene,head,label));}
+ save(id:string,scene:CreationProject,head:string,label?:string,current?:()=>void){return this.edit(id,s=>s.save(id,this.scope.profile,scene,head,label),current);}
  keep(id:string,head?:string){return this.edit(id,s=>s.keep(id,this.scope.profile,head));}
  autosave(id:string,scene:CreationProject,head:string){return this.edit(id,s=>s.autosave(id,this.scope.profile,scene,head));}
  discardDraft(id:string){return this.edit(id,s=>s.discardDraft(id,this.scope.profile));}
