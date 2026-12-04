@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:34:19.190Z",
-      "sourceDigest": "1fc6b1d069a0d5a45b11bca74c8992083f9e4e25f3d61d11db15e9a53f09d28b",
+      "reviewedAt": "2026-12-04T03:52:49.971Z",
+      "sourceDigest": "adc23f6451bef8d2912a3b6cc89a1b003700d0f3a73fdc587b29c85417579487",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the eleven original #294 protected-main push outcomes, the two native timeout annotations, the missing Arcade validation receipt, the original #301 Arcade cancellation and the independently observed static TEST hold.",
+      "reviewReason": "Matched the #301 and #311 protected push checks and TEST holds, both downloaded #311 artifacts, the planning-only result and the distinct #310, #312, #313 and #314 draft and live acceptance scopes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
