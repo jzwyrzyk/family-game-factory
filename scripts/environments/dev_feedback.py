@@ -333,6 +333,16 @@ APPROVED_RUNTIME_FIX_PATHS = APPROVED_QUALIFIER_PATHS | APPROVED_RUNTIME_PATHS
 APPROVED_RUNTIME_BLOB_PATHS = APPROVED_RUNTIME_FIX_PATHS - {MODULE, REGISTRY}
 APPROVED_RUNTIME_DELTA = "5babd06f8bfa2a29e5ede6387313b2821f6d35e62cc4e09da18d5ce4e26b664d"
 
+# The signed-in native reviews and original #292 jobs are retained in this
+# baseline commit. The separately frozen verifier still needs its protected merge.
+PROMOTED_BASELINE_CHECKPOINT = "6ba437a86042f659b61ec01bfa621209fe7aa3a0"
+PROMOTED_OPERATOR_PR = 301
+PROMOTED_OPERATOR_BRANCH = "integrate/dev-promoted-runtime-operator"
+PROMOTED_OPERATOR_SOURCE = "a7b7b97e059289bb424d7fb6bf2066ae20289ff2"
+PROMOTED_APPLICATION_SYNC = "7fe50fb80fb09dbcac858f7d25c4c0f50c795601"
+PROMOTED_BASELINE_RECORD = "ops/release-initiation/dev-approved-design-baseline.json"
+PROMOTED_OPERATOR_SEAL = "ops/release-initiation/dev-approved-operator.json"
+
 
 def blob_digest(delta):
     rows = [[path, before, after] for path, (before, after) in sorted(delta.items())]
@@ -552,6 +562,53 @@ def release_verify_merge(g, api, release, candidate, checkpoint=None):
     return True
 
 
+def promoted_operator_matches(g, api, candidate, source, current):
+    """Admit only the closed #301 merge, directly above the closed #294 merge."""
+    if not isinstance(PROMOTED_BASELINE_CHECKPOINT, str) or not g.SHA.fullmatch(PROMOTED_BASELINE_CHECKPOINT):
+        return False
+    if PROMOTED_OPERATOR_SEAL not in current:
+        return False
+    seal, _ = g.ci_evidence.policy_json(api, current, PROMOTED_OPERATOR_SEAL)
+    require(g, isinstance(seal, dict) and set(seal) == {"checkpoint"}
+            and isinstance(seal["checkpoint"], str) and g.SHA.fullmatch(seal["checkpoint"]),
+            "PROMOTED_OPERATOR_SEAL_CHANGED")
+    qualified = seal["checkpoint"]
+    application = g._repair_pr(api, APPROVED_PR, APPROVED_BRANCH)
+    operator = g._repair_pr(api, PROMOTED_OPERATOR_PR, PROMOTED_OPERATOR_BRANCH)
+    sync = operator["head"]["sha"]
+    parents = g._commit_parents(api, sync)
+    require(g, application["merge_commit_sha"] == candidate and application["head"]["sha"] == PROMOTED_APPLICATION_SYNC
+            and operator["base"]["sha"] == candidate and operator["merge_commit_sha"] == source
+            and g._commit_parents(api, source) == [candidate, sync]
+            and len(parents) == 2 and parents[1] == candidate, "PROMOTED_OPERATOR_MERGE_CHANGED")
+    enrolled = parents[0]
+    require(g, g._commit_parents(api, enrolled) == [qualified]
+            and g._commit_parents(api, qualified) == [PROMOTED_BASELINE_CHECKPOINT]
+            and g._commit_parents(api, PROMOTED_BASELINE_CHECKPOINT) == [PROMOTED_OPERATOR_SOURCE],
+            "PROMOTED_OPERATOR_CHECKPOINT_CHANGED")
+    reviewed, baseline, verifier, frozen = (g._files(api, sha) for sha in (
+        PROMOTED_OPERATOR_SOURCE, PROMOTED_BASELINE_CHECKPOINT, qualified, enrolled))
+    baseline_paths = {"scripts/ops/dev_approved_runtime_baseline.py", PROMOTED_BASELINE_RECORD}
+    verifier_paths = {MODULE, "scripts/ops/test_dev_promoted_operator.py", "scripts/ops/test_dev_feedback_stage.py",
+                      "docs/operations/DEV-RUNTIME-UPDATES.md"}
+    for before, after, paths in ((reviewed, baseline, baseline_paths), (baseline, verifier, verifier_paths),
+                                 (verifier, frozen, {PROMOTED_OPERATOR_SEAL})):
+        delta = g._file_delta(before, after)
+        require(g, delta.keys() - {REGISTRY} == paths
+                and all(new and new[:2] == ("100644", "blob") and (not old or old[:2] == ("100644", "blob"))
+                        for old, new in delta.values()), "PROMOTED_OPERATOR_CHECKPOINT_FILES_CHANGED")
+        if before.get(REGISTRY) != after.get(REGISTRY):
+            registry_matches(g, api, before, after)
+    require(g, PROMOTED_BASELINE_RECORD not in reviewed and PROMOTED_OPERATOR_SEAL not in verifier
+            and frozen == current == g._files(api, sync)
+            and len({g.ci_evidence.commit(api, sha)["tree"]["sha"] for sha in (enrolled, sync, source)}) == 1,
+            "PROMOTED_OPERATOR_TREE_CHANGED")
+    require(g, g._repair_pr(api, APPROVED_PR, APPROVED_BRANCH) == application
+            and g._repair_pr(api, PROMOTED_OPERATOR_PR, PROMOTED_OPERATOR_BRANCH) == operator,
+            "PROMOTED_OPERATOR_PR_CHANGED")
+    return True
+
+
 def release_operator_matches(g, api, release, candidate, source, candidate_files=None, current=None, checkpoint=None):
     require(g, g._descends_from(api, source, candidate), "SUCCESSOR_OPERATOR_ANCESTRY_CHANGED")
     candidate_files = candidate_files if candidate_files is not None else g._files(api, candidate)
@@ -567,8 +624,9 @@ def release_operator_matches(g, api, release, candidate, source, candidate_files
         caller_delta = g._file_delta(g._files(api, APPROVED_CONTROL_BASE), g._files(api, APPROVED_CALLER))
         owned |= {path for path in caller_delta.keys() | APPROVED_RUNTIME_FIX_PATHS
                   if path.startswith(("scripts/", ".github/workflows/"))}
-    return all(g._dev_only_operation_path(path) and path not in owned
-               for path in g._file_delta(candidate_files, current))
+    ordinary = all(g._dev_only_operation_path(path) and path not in owned
+                   for path in g._file_delta(candidate_files, current))
+    return ordinary or (release.pr == APPROVED_PR and promoted_operator_matches(g, api, candidate, source, current))
 
 
 def release_static_hold(g, api, release, source, current):

@@ -361,6 +361,7 @@ class DesignPredecessor(unittest.TestCase):
         self.entry.owner.assert_any_call(drawing.PREVIOUS_PROMOTE_RUN, environment=update.ENVIRONMENT)
 
     def test_later_image_ci_cannot_authenticate_runtime_without_its_own_predecessor(self):
+        self.enterContext(patch.object(update.approved, 'REVIEWED_SHA256', None))
         for op in ('prepare', 'stage', 'promote', 'provider-plan'):
             with self.subTest(op=op), patch.object(update.image_ops, 'repaired_ci', return_value={drawing.APPROVED_PROOF: CANDIDATE}), \
                     self.assertRaisesRegex(update.planner.DevError, 'PROMOTED_DESIGN_BASELINE_REQUIRED'):
@@ -430,6 +431,7 @@ class DesignPredecessor(unittest.TestCase):
                 self.execute('prepare', proof=bad)
         later = {**self.proof, drawing.APPROVED_PROOF: CANDIDATE}
         del later[drawing.DESIGN_PROOF]
+        self.enterContext(patch.object(update.approved, 'REVIEWED_SHA256', None))
         with self.assertRaisesRegex(update.planner.DevError, 'PROMOTED_DESIGN_BASELINE_REQUIRED'):
             self.execute('prepare', proof=later)
         self.entry.release_marker.return_value = drawing.APPROVED_PROOF
