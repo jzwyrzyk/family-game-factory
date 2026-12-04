@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4c7f1ef8949d57569bac9335279c3379a10376f558c5722eda5e181c33227100",
-      "reviewedAt": "2026-12-03T05:09:28.820Z",
+      "sourceDigest": "c6923e0e087175da9d87307c9f457f3e109bd135a7cc72b489fba093b917c311",
+      "reviewedAt": "2026-12-04T03:03:47.260Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Creative Studio now documents owner-bound scene draft recovery, explicit editor exit decisions and returning to the original game after an interrupted version save.",
+      "reviewReason": "Corrected saved-copy reconciliation to require a distinct persisted revision containing the exact scene; Undo matching an unchanged older revision now retains the existing explicit draft choice after quota rejection. Focused motion and prepared timeout/reentry journeys passed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
+      "reviewedAt": "2026-12-04T03:03:47.668Z",
+      "sourceDigest": "f2304792e84f25c62b70b94eaae78d450e6c227273a974ffbea95bcbb68894cd",
       "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewReason": "Preserved the original quota-failure dialog, resume and concurrent-flush assertions in creation-motion-browser; added the unchanged old-revision precondition plus unchanged head and kept-pointer checks. Published dea9547 reproduced red; corrected production motion and prepared desktop/phone recovery passed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2123,10 +2123,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "877232b24cf151797fec8a25f5574545e152e76d78e2fdbd20e11e761d760630",
-      "reviewedAt": "2026-12-03T05:13:39.407Z",
+      "sourceDigest": "68bfa037a275edd74bc5b8dd02e3ffdf3e2a24c5154c534bdad11b5a8cecc31a",
+      "reviewedAt": "2026-12-04T02:24:26.769Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The storage contracts cover bounded IndexedDB operations, verified WebKit replay, linked device and workshop recovery, additive restores and immutable historical records.",
+      "reviewReason": "Documented the optional scene save current-operation guard after asynchronous snapshot reads and before submission, with existing source-row CAS, owner scope, schema and Keep boundaries retained.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "f96295e8bcb9834024a472e15d2acbf8c2c2cde8d660b6cb15e81164c819ab15",
-      "reviewedAt": "2026-12-03T06:42:46.933Z",
+      "sourceDigest": "1a364360978d8cad1ea8c47cc5f487276c8decf4bd31628ad76116813562f4f5",
+      "reviewedAt": "2026-12-04T03:03:48.189Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The shared history records the earliest browser-confirmed native entry, preserves query and direct-entry semantics, and checks saved state under real reload and fast Back and Forward.",
+      "reviewReason": "Clarified that a distinct persisted revision with exact work can resolve an uncertain acknowledgment, while matching old saved content cannot bypass the explicit draft decision. Updated the same three scene records without expanding local coverage into live acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

@@ -412,34 +412,63 @@ export function installCreationStudio(host: Host) {
   }
   function updateUndo() { $<HTMLButtonElement>('creationUndo').disabled = !undo.length; $<HTMLButtonElement>('creationRedo').disabled = !redo.length; }
   const savingVersions=new WeakMap<CreationProject,Promise<void>>();
+  let draftDeparture:CreationProject|null=null;
+  // These are UI recovery deadlines, not cancellation of a storage operation.
+  // Every save caller is bounded, including actions queued before an exit.
+  async function sceneDeadline<T>(operation:Promise<T>,milliseconds:number,message:string):Promise<T>{
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try{return await Promise.race([operation,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),milliseconds);})]);}
+    finally{clearTimeout(timer);}
+  }
   async function saveVersion() {
     if (!scene || !dirty) return;
     if (recoveryPending) throw Error(recoveryMessage);
-    const project=scene, id=entryId, profile=sceneOwner, base=revisionId, view=viewEpoch;
-    const pending=savingVersions.get(project);
-    if(pending)return pending;
-    const current=()=>project===scene && id===entryId && profile===owner() && view===viewEpoch;
-    const write=async()=>{
-      const collection=await store();
-      if(!current())throw Error('Reopen this scene in its own profile.');
-      const revision=await collection.save(id,profile,project,base);
-      if(!current())throw Error('Reopen this scene to see its saved version.');
-      revisionId=revision.id;dirty=false;
-      $('creationSaveState').textContent='Version saved · ready to keep';
-    };
-    const result=write();savingVersions.set(project,result);
-    try{await result;}finally{savingVersions.delete(project);}
+    const project=scene;
+    let pending=savingVersions.get(project);
+    if(!pending){
+      const id=entryId, profile=sceneOwner, base=revisionId, view=viewEpoch;
+      const current=()=>project===scene && id===entryId && profile===owner() && view===viewEpoch;
+      const write=async()=>{
+        const collection=await store();
+        if(!current())throw Error('Reopen this scene in its own profile.');
+        const revision=await collection.save(id,profile,project,base,undefined,current);
+        if(!current())throw Error('Reopen this scene to see its saved version.');
+        revisionId=revision.id;dirty=false;
+        $('creationSaveState').textContent='Version saved · ready to keep';
+      };
+      // Only actual settlement retires the operation. A caller's timeout must
+      // neither start a duplicate write nor resume its Keep/Copy continuation.
+      pending=write().finally(()=>savingVersions.delete(project));
+      savingVersions.set(project,pending);
+    }
+    await sceneDeadline(pending,8000,'Saving is taking longer than usual.');
   }
   async function readyToLeaveScene() {
-    const leavingScene=scene, leavingId=entryId, leavingOwner=sceneOwner, leavingView=viewEpoch;
+    const leavingScene=scene, leavingId=entryId, leavingOwner=sceneOwner, leavingView=viewEpoch, leavingRevision=revisionId;
     const sameView=()=>scene===leavingScene && entryId===leavingId && owner()===leavingOwner && viewEpoch===leavingView;
+    let timedOut=false;
     try { await saveVersion(); }
     catch (error) {
       if (!sameView() || !leavingScene || recoveryPending) throw error;
-      const {draft}=await (await store()).load(leavingId,leavingOwner);
+      timedOut=savingVersions.has(leavingScene);
+      if(timedOut)status('Saving is taking longer than usual. Checking your saved draft…');
+      let loaded:Awaited<ReturnType<CreationWorkspace['load']>>;
+      try{loaded=await sceneDeadline((async()=>await (await store()).load(leavingId,leavingOwner))(),4000,'Draft check timed out.');}
+      catch{
+        if(!sameView())return false;
+        throw Error('Could not check your saved draft. Your scene is still open. Try leaving again.');
+      }
       if (!sameView()) return false;
-      if (draft?.baseRevisionId!==revisionId || JSON.stringify(draft.scene)!==JSON.stringify(leavingScene)) throw error;
-      return confirm('Your new version could not be saved. Leave with your saved draft? Choose Resume my draft when you return.');
+      // A distinct persisted revision can prove the exact work was saved even
+      // without its acknowledgment. Matching an older version (such as after
+      // Undo) still requires the explicit saved-draft choice after rejection.
+      const exact=JSON.stringify(leavingScene);
+      if(loaded.revision.id!==leavingRevision && JSON.stringify(loaded.scene)===exact){draftDeparture=leavingScene;return true;}
+      if (loaded.draft?.baseRevisionId!==leavingRevision || JSON.stringify(loaded.draft.scene)!==exact) throw error;
+      const leave=confirm((timedOut?'Your new version is still saving.':'Your new version could not be saved.')+' Leave with your saved draft? Choose Resume my draft when you return.');
+      if(leave)draftDeparture=leavingScene;
+      else status('Your scene is still open. Keep working, or try leaving again.');
+      return leave;
     }
     return !leavingScene || sameView();
   }
@@ -449,7 +478,7 @@ export function installCreationStudio(host: Host) {
     worlds.close(); worldEditor.close(); viewEpoch++;
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear();
     status(''); $<HTMLDetailsElement>('creationMore').open = false;
-    stop(); scene = loaded.scene; entryId = id; revisionId = loaded.revision.id; sceneOwner = owner();
+    stop(); scene = loaded.scene; draftDeparture=null; entryId = id; revisionId = loaded.revision.id; sceneOwner = owner();
     selectedActor = scene.actors[0]?.id || ''; selectedProgram = scene.programs.find(p => p.actorId === selectedActor)?.id || '';
     sourceSessionId = scene.provenance?.sourceSessionId || '';
     challengeId = loaded.project.challengeId && getCreationChallenge(loaded.project.challengeId) ? loaded.project.challengeId : null; hintUsed = !!loaded.project.hintUsed; targetMode = false; undo = []; redo = []; dirty = false; insert = null; recoveryPending = !!loaded.draft;
@@ -478,7 +507,7 @@ export function installCreationStudio(host: Host) {
     if (viewEpoch !== previousView || owner() !== capturedOwner) return false;
     const view = ++viewEpoch;
     const currentView = () => viewEpoch === view && owner() === capturedOwner;
-    stop(); worlds.close(); worldEditor.close(); scene = null; entryId = ''; sceneOwner = capturedOwner; sourceSessionId = ''; recoveryPending = false;
+    stop(); worlds.close(); worldEditor.close(); scene = null; draftDeparture=null; entryId = ''; sceneOwner = capturedOwner; sourceSessionId = ''; recoveryPending = false;
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear(); setExpandedView(false); page.classList.remove('has-scene'); document.body.classList.remove('creation-editing');
     $('creationWorkspace').hidden = true; $('creationShelf').hidden = false;
     introduction.hide();$('creationWelcome').hidden=mode!=='landing';$('creationLandingBack').hidden=mode==='landing';
@@ -1334,6 +1363,12 @@ export function installCreationStudio(host: Host) {
     stopReading(); setExpandedView(false); page.classList.remove('has-scene'); document.body.classList.remove('creation-editing'); fullTools = false; expandedBlockId = '';
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear();
     $<HTMLDialogElement>('creationActorDialog').close(); $<HTMLDialogElement>('creationVersionPicker').close(); learningDialog.close();
+    if(scene && scene===draftDeparture){
+      // The child left with a verified durable copy. Reentry reads
+      // that copy instead of waiting for this departed view's unfinished save.
+      scene=null;draftDeparture=null;entryId='';revisionId='';sceneOwner='';engine=null;
+      undo=[];redo=[];dirty=false;recoveryPending=false;sourceSessionId='';
+    }
   }
   $('creationHome').onclick = async () => await act(async () => { if(await readyToLeaveScene()) host.home(); });
   $('creationBack').onclick = async () => await act(async () => await shelf('landing',true));
