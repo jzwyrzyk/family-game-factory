@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T04:48:51.665Z",
-      "sourceDigest": "ffdde53e86fb0ded696a0f2df86fd0d09e8e3cd45df95a71ed309bd74990dcb8",
+      "reviewedAt": "2026-12-04T04:49:00.880Z",
+      "sourceDigest": "efb62d1d449cea27dfa032687bd1e07ed4914794524ab1a2807d0232e20ced23",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Registered the exact reviewed two-parent checkpoint that includes separate original and ordinary release paths. The independent owner nomination, service exclusions and native evidence contract are unchanged.",
+      "reviewReason": "The caller and packaged controller now reference the same immutable signer whose registered source includes ordinary application authorization. The protected approval, publication and commissioning requirements remain current.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
