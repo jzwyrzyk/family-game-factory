@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T20:00:10.917Z",
-      "sourceDigest": "a68b6023eb5f7e7e6a5724e629956ca3503a1642379c7c5cb38b8f6c9ebf0b3a",
+      "reviewedAt": "2026-12-04T21:07:13.872Z",
+      "sourceDigest": "b0a017ad97f8df40c7bc080cab4900db3a2440fbce6a3f0a39c7b2447c72e8d2",
       "reviewOutcome": "updated",
-      "reviewReason": "Qualified the later read-only provider operator against the original protected runtime history repair, the separate application and strict evidence gates.",
+      "reviewReason": "Registered the protected runtime repair and verified the provider source synchronization while preserving the serving evidence and financial approval requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

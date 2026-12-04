@@ -741,7 +741,7 @@ def runtime_history_controller(g, api, source, current):
 # An operator checkpoint is enrolled by the protected review AFTER the genuine
 # application and normalized operator sync exist. Never initialize with a projected SHA.
 # (actual application, its tree, reconciled operator sync, its tree, and optionally the protected #317 merge)
-FORWARD_PROVIDER_CHECKPOINT = None
+FORWARD_PROVIDER_CHECKPOINT = ('fea6ad52be801d78852a42770c817cfbd5dd9f00', '60664c04c7743bd569265924f2af7364e53d7563', '2cabcd0cc542d6059666c9c054277e37667af033', '33f90bee78058988819e6c18d5a76bc718cdf3c7', 'e71c4e696a6a41a685cd94bc53ba4083348d0856')
 FORWARD_PROVIDER_READ_BLOBS = {
     "scripts/ops/dev_runtime_images.py": "119bf547c90d19867bf829b6bba389d22fe65b77",
     "scripts/ops/dev_runtime_update.py": "5785251e5f55b8827db04ac06fbed40d22152618",
