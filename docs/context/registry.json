@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:59:43.814Z",
-      "sourceDigest": "0e31aaa02a8426f3d3239540c6f704e15829f8e188d337c8a3a39d6254ef67fa",
-      "reviewOutcome": "updated",
-      "reviewReason": "Describe the retained release permissions, independent configuration custody and two fixed finite financial jobs in the prepared provider path. The genuine promoted predecessor and its sealed readbacks are still required before installing the exact successor.",
+      "reviewedAt": "2026-12-04T01:00:37.882Z",
+      "sourceDigest": "fe4714f49f1e12f52b4ad0ce325047a35e39f678e39734f350c29c7c3eafa0f2",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The existing installation procedure requires this four-run capture and its independently computed digest. The protected install still needs a direct cloud readback before #294 can use it.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
