@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T03:52:49.971Z",
-      "sourceDigest": "adc23f6451bef8d2912a3b6cc89a1b003700d0f3a73fdc587b29c85417579487",
+      "reviewedAt": "2026-12-04T05:04:20.992Z",
+      "sourceDigest": "9ac6dcd1b383569560c470aa4a98295f281fbd798527a53383d3f05a87b5c0f3",
       "reviewOutcome": "updated",
-      "reviewReason": "Matched the #301 and #311 protected push checks and TEST holds, both downloaded #311 artifacts, the planning-only result and the distinct #310, #312, #313 and #314 draft and live acceptance scopes.",
+      "reviewReason": "Recorded the expired #311 plan, archived administrator handoff, five original draft workflow totals, digest-verified #306 prospective-merge receipt, private offline rehearsal and separate local Chromium integration evidence. The build and live acceptance gates remain open.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
