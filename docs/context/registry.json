@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:47:16.664Z",
-      "sourceDigest": "dfc92be93aae93aea11e104375555db9a79fb4e101c92c7feaeaa50d49c52f3a",
+      "reviewedAt": "2026-12-04T01:48:11.330Z",
+      "sourceDigest": "625096b22cf90f8e45e00d0e2b49b5e4c35f8efb6a91fc157e938d9deebb6e2b",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented additive CI continuation for the failed #294 and #301 jobs, independently reviewed #311 source, exact held TEST path, required original native evidence and serving #292 baseline.",
+      "reviewReason": "Sealed the exact additive #301 forward-source verifier 3367eaf0e5ca565d171e4929e32b43a4d83e2f66 above its originally published protected PR head.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
