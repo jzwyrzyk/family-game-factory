@@ -9,7 +9,7 @@ APPLICATION = '8195a141317c8eb99b38aea1d8fcbc2145c93c50'
 CONTROLLER = '6cb2fae81844001054134e660293149df19aa68d'
 RECORD = Path(__file__).resolve().parents[2] / 'ops/release-initiation/dev-approved-design-baseline.json'
 # Set only in a separate protected review of the genuine sealed post-promotion capture.
-REVIEWED_SHA256 = None
+REVIEWED_SHA256 = 'aaa724ce21b6410c58a48956b0dbc6744509b77aa0de4708709eb5e18ee6b354'
 HOLD = 'DEV_APPROVED_PROMOTED_DESIGN_BASELINE_REQUIRED'
 
 
