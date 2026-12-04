@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T20:08:04.728Z",
-      "sourceDigest": "d6b26989e9cd4004d1dc9d719d09bcc7d944a8232e71f9d309120c0b99fda04c",
+      "reviewedAt": "2026-12-04T21:20:14.624Z",
+      "sourceDigest": "15591b7963309a34de9102e56b0cc01d8d8839ac56318bb33a883dd64b3fd93d",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the checked #317 controller proposal, all nine original PR workflows and the digest-verified 155-command prospective merge result separately from the live DEV release.",
+      "reviewReason": "Recorded the actual #317 protected merge, original first-push validation and native TEST hold, the fresh #311 prepare review, the current experience audit and the synchronized provider draft.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
