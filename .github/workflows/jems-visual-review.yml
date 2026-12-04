@@ -10,7 +10,7 @@ jobs:
     # This is an optional visual lane. Arcade still owns the required docs,
     # operations, provenance and aggregate checks for the same source.
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read

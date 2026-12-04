@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:14:07.806Z",
-      "sourceDigest": "b66935918412fd586007821c9464b297413c1d4acc6d91154950d700c76b427e",
+      "reviewedAt": "2026-12-04T01:37:11.580Z",
+      "sourceDigest": "9c1f6ca4c00372209e79127e61532a9a5a9a12b582411a9de931b95b01f53280",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the frozen provider and family application with the installed DEV controls. The runtime guide records the protected #295 and #294 order, the required #292 promotion evidence and the separate provider and TEST gates.",
+      "reviewReason": "Documented and verified the 15-minute bounds for three jobs with original native timeout annotations, and the native trusted-device selection for changes to Arcade evidence production.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
