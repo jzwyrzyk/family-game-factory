@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 4 UTC · #292 promoted and independently observed in DEV
+
+The owner-approved promotion returned `DEV_UPDATE_PROMOTED` for `8195a141317c8eb99b38aea1d8fcbc2145c93c50`. The subsequent read-only inspection returned `DEV_UPDATE_OBSERVED`. The app, coach, gateway and preview each served 100% of their traffic from one #292 revision. The inspection verified configuration and access on all four and reported seven sealed records covering the manifest, the prepare, stage and promotion intents, and their completed operations. The promotion receipt records `authenticatedJourneysVerified: false`. All 41 live proof requirements across 22 journeys remain open. TEST and PROD remain held. [Promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47232605280/job/144703326676) · [Independent inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47235920991/job/144714887470)
+
+GitHub marks inspection job `144714887470` successful. Both its first-attempt REST job record and the corresponding GraphQL check run reported zero step records. The #298 baseline exporter requires the successful execution step and its timestamps to bind the original log to that step. It stopped with `DEV_BASELINE_STEP_CHANGED`. At 00:47 UTC on December 4, the fresh read-only inspection was waiting for the named owner's review. [Exporter](https://github.com/jzwyrzyk/family-game-factory/blob/312c7702ecdd1cd32a1df23052f7835980c7903b/scripts/ops/dev_promoted_design_baseline.py#L147) · [Fresh inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47238211926)
+
 ## December 4 UTC · #292 staged in DEV
 
 The owner confirmed completion of the post-build registry cleanup for #292. At 23:59 UTC on December 3, the owner-approved stage job returned `DEV_UPDATE_STAGED`. The four candidate service revisions received zero traffic, and the previous revisions retained 100% at staging. [Verified stage](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47229858860/job/144693781924)
