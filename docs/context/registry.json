@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T14:14:07.806Z",
-      "sourceDigest": "b66935918412fd586007821c9464b297413c1d4acc6d91154950d700c76b427e",
+      "reviewedAt": "2026-12-04T01:48:11.330Z",
+      "sourceDigest": "625096b22cf90f8e45e00d0e2b49b5e4c35f8efb6a91fc157e938d9deebb6e2b",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the frozen provider and family application with the installed DEV controls. The runtime guide records the protected #295 and #294 order, the required #292 promotion evidence and the separate provider and TEST gates.",
+      "reviewReason": "Sealed the exact additive #301 forward-source verifier 3367eaf0e5ca565d171e4929e32b43a4d83e2f66 above its originally published protected PR head.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
