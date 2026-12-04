@@ -68,9 +68,9 @@ async function readDrawingState(page, bounded = false) {
         }
         return { id, owner, name, revision, sha256, actual: await hash(bytes), sheet };
       }));
-      const images = await Promise.all(drawings.map(async ({ id, owner, sha256, bytes, sourceId }) =>
+      const images = await Promise.all(drawings.map(async ({ id, owner, sha256, bytes, sourceId, sourceSha256 }) =>
         ({id: await identifier(id), owner: await identifier(owner), sha256, actual: await hash(bytes),
-          sourceId: sourceId && bounded ? await identifier(sourceId) : sourceId})));
+          ...(!bounded && sourceId ? {sourceSha256} : {}), sourceId: sourceId && bounded ? await identifier(sourceId) : sourceId})));
       const tombstones = meta.filter(row => row.id.startsWith('sketch-draft-deleted:')).map(row => row.tombstone);
       return { drafts, images, tombstones:bounded?[]:tombstones };
     } finally { db.close(); }

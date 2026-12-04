@@ -96,7 +96,8 @@ if (process.env.JEMS_WORKSHOP_FIXTURE_DIR) {
       assert.equal(report.status, 'passed', JSON.stringify(report));
       assert.equal(report.beforeSha256, report.afterSha256);
       assert.deepEqual(report.steps, ['menu-dismissal-and-focus', 'exact-editable-draft-before-keep',
-        'reload-and-reopen-interrupted-draft', 'keep-preserves-original-and-owner', 'home-reload-and-reopen-original']);
+        'reload-and-reopen-interrupted-draft', 'keep-preserves-original-and-owner', 'home-reload-and-reopen-original',
+        'recover-interrupted-keep-to-exact-editable-revision', 'reload-and-reopen-pinned-original-after-revision']);
       assert.equal(report.completeUatPassed, false);
       assert(authReads > 10);
       assert.equal(unauthorizedReads, 2);

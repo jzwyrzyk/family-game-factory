@@ -66,12 +66,12 @@ class ReadinessTests(unittest.TestCase):
         self.runtime.immutable.return_value = ("f"*64, {"buildId": BUILD, "statementSha256": "b"*64})
         self.api = Actions(self.collect(capture_probe=PROBE))
 
-    def collect(self, capture_probe=None, now=NOW):
+    def collect(self, capture_probe=None, now=NOW, **workshop):
         args = {"capture_probe": capture_probe} if capture_probe else {
             "readiness_run": 11, "readiness_producer": PRIVATE, "readiness_actions": self.api}
         with patch.object(reader, "worker_identity", return_value=self.m["worker"]["sha"]):
             return reader.collect(self.m, reader.fingerprint(self.m), self.cloud, self.site, worker_api=Mock(),
-                                  runtime=self.runtime, clock=lambda: NOW-20_000 if capture_probe else now, **args)
+                                  runtime=self.runtime, clock=lambda: NOW-20_000 if capture_probe else now, **args, **workshop)
 
     def test_offline_retention_rejects_unexpected_or_unbounded_fields_before_upload(self):
         self.assertIsNone(evidence.validate_for_retention(self.api.data, PROBE))
@@ -101,6 +101,37 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(out["verifiedJourneys"], ["current-paid-capabilities"])
         self.assertEqual(len(out["outstandingProofs"]), 40)
         self.assertFalse(out["functionalAcceptanceVerified"] or out["authorizesMutation"])
+
+    def test_versioned_drawing_and_readiness_bracket_only_the_household_art_cell(self):
+        machine = reader.workshop.Producer(PRIVATE.repository, PRIVATE.repository_id, PRIVATE.controller_sha,
+            ".github/workflows/dev-workshop.yml", "Persistent DEV browser", "Run reviewed machine-authenticated drawing probe", True)
+        static = FixtureAPI(machine, 12)
+        static.run.update(actor={"id":356692244, "login":"jzwyrzyk"}, triggering_actor={"id":356692244, "login":"jzwyrzyk"})
+        entry = self.api.data["entrySha256"]
+        static.data.update(version=2, machineApiDenied=True, steps=list(reader.workshop.REVISION_STEPS),
+                           beforeSha256=entry, afterSha256=entry, sourceSha=self.m["sourceSha"], startedAt=NOW-19_000)
+        static.archive()
+        def read():
+            return self.collect(workshop_run=12, producer=machine, actions=static)
+        report = read()
+        art, = [row for row in report["verifiedProofs"] if row["requirement"] == "original-art-drafts-and-keep"]
+        self.assertEqual(art["proof"], "deployed-ui")
+        self.assertEqual(art["releaseIdentitySha256"], report["releaseIdentitySha256"])
+        self.assertEqual(art["receipt"]["archiveSha256"], hashlib.sha256(static.bytes).hexdigest())
+        self.assertEqual(len(report["outstandingProofs"]), 39)
+        self.assertNotIn(art["requirement"], report["verifiedJourneys"])
+        self.assertFalse(report["functionalAcceptanceVerified"])
+        for change in ({"startedAt":NOW-21_000}, {"steps":reader.workshop.STEPS}, {"sourceSha":"d"*40},
+                       {"beforeSha256":"1"*64}, {"machineApiDenied":False}, {"extra":"submitted claim"}):
+            with self.subTest(change=change), self.assertRaises(ValueError), patch.dict(static.data, change):
+                static.archive()
+                read()
+        static.archive()
+        with patch.dict(static.run, {"actor":{"id":356692244, "login":"substituted"}}), self.assertRaises(ValueError):
+            read()
+        static.data.update(version=1, steps=reader.workshop.STEPS)
+        static.archive()
+        self.assertEqual(len(read()["outstandingProofs"]), 40)
 
     def test_receipt_cannot_replace_current_funding_runtime_typed_behavior_or_actor(self):
         original = copy.deepcopy(self.api.data)

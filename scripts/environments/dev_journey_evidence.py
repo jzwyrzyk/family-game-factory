@@ -319,7 +319,7 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
                          "scope": "authenticated-service-readiness", "allFourReportAvailable": available, "statuses": status,
                          "startedAt": started, "finishedAt": finished})
     if observed:
-        for name, steps in (("navigation-and-safe-exits", workshop.STEPS[:1]), ("original-art-drafts-and-keep", workshop.STEPS[1:])):
+        for name, steps in (("navigation-and-safe-exits", workshop.STEPS[:1]), ("original-art-drafts-and-keep", observed["verifiedSteps"][1:])):
             evidence.append({"requirement": name, "proof": "deployed-ui", "scope": observed["scope"],
                              "steps": steps, "receipt": observed["receipt"]})
     if native:
@@ -344,6 +344,17 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
         audit.require(now <= last < proof["expiresAt"] and last - started < 300_000,
                       "Receipt or independent readback expired during intake")
         release_digest = audit.validate_identity(expected)
+        if observed and producer.machine_observer and observed["verifiedSteps"] == workshop.REVISION_STEPS:
+            audit.require(workshop_run != readiness_run and producer.repository == readiness_producer.repository
+                          and producer.repository_id == readiness_producer.repository_id
+                          and producer.controller_sha == readiness_producer.controller_sha
+                          and producer.workflow == ".github/workflows/dev-workshop.yml"
+                          and producer.job == "Persistent DEV browser" and producer.probe_step == "Run reviewed machine-authenticated drawing probe"
+                          and proof["observedAt"] <= observed["startedAt"] <= observed["finishedAt"] <= last,
+                          "The current release readiness observation must precede the enrolled drawing workshop")
+            verified.append({"surface":"household-dev", "requirement":"original-art-drafts-and-keep", "proof":"deployed-ui",
+                             "releaseIdentitySha256":release_digest, "observedAt":observed["finishedAt"],
+                             "expiresAt":proof["expiresAt"], "receipt":observed["receipt"]})
         if studio_run is not None:
             observed_studio = studio.authenticate(studio_actions, studio_producer, studio_run, release=expected, entry=entry,
                 settings=settings["settingsSha256"], sandbox=proof["sandboxBuild"], get=studio_worker_get, now=last)

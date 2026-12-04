@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T14:42:09.508Z",
-      "sourceDigest": "739b09948d56837bafca3d1628c3729c5e2df44e50d3e1e200a28897978a6d8f",
+      "reviewedAt": "2026-12-04T00:49:48.435Z",
+      "sourceDigest": "5ebb59e68bb5e10d1cd500c98bd8607004f32c2d9c476eaaf346e9c896ea36be",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The native drawing evidence improves validation of the existing Keep, owner and version commitments without changing the product doctrine or child creative journey.",
+      "reviewReason": "The new household browser exercise verifies the existing requirement that the child explicitly keeps an immutable drawing version and can return to the original. The product behavior and ownership rules are unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T23:35:01.278Z",
-      "sourceDigest": "417c98f46d90e7cd6fce702a984ebd41482acd7a78b87062f15f116a4890eec5",
+      "reviewedAt": "2026-12-04T00:49:22.887Z",
+      "sourceDigest": "e19d1978e2513317b87de9ec66b727d1f053f0e107b873f6ba1fe6b04caf944e",
       "reviewOutcome": "updated",
-      "reviewReason": "The experience workflow verifies the private operations receipt against the current release. Family recovery tests also require two separately enrolled guardian devices and matching serving revisions.",
+      "reviewReason": "Two independently authenticated original runs can now prove the interrupted drawing Keep. The hosted exercise observes the native transaction, editor pixels and stable immutable versions. Rejection tests preserve the remaining journey gaps.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T23:35:01.599Z",
-      "sourceDigest": "044fa9b217235243f6c3fe0654e6a8d5ab99d47e016423bf468b7da5de3a5b5f",
+      "reviewedAt": "2026-12-04T00:49:23.124Z",
+      "sourceDigest": "9bc2a46d56775bd4658828cec1a7bdcd54965d7d81598ecdb9b02537d737a436",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV guide records both guardian devices and private serving revisions. The release record preserves the separate permanent operations receipt and attended restore requirements.",
+      "reviewReason": "The DEV acceptance contract gives the exact run order and serving-generation/freshness requirement for the existing private readiness and static workshop operators; it keeps live installation and hardware requirements open.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2019,10 +2019,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "54df57da9733db472d8edc62aae68e9861974ffbf2b432c61b02624282c7f11b",
-      "reviewedAt": "2026-12-03T14:41:20.478Z",
+      "sourceDigest": "ba36e6c5e268462331187ef179c4fcd4d32f98ede1041448db1450afb66325ca",
+      "reviewedAt": "2026-12-04T00:49:23.339Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Drawing evidence separates the native tablet and operator observation from local rehearsals and checks original-byte, owner and derivative continuity after reopening.",
+      "reviewReason": "The draft protection contract describes the native interrupted Keep and the original editor and revision readbacks on the disposable household artwork profile.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
