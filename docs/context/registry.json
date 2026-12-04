@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T00:47:58.160Z",
-      "sourceDigest": "70a630a3454bbc023d2e413c74d87b08459edf4012cb90961eedf11d70bbbf2b",
+      "reviewedAt": "2026-12-04T01:00:21.753Z",
+      "sourceDigest": "131ab47997f23181d9ff005eb048aa271e17613b172219c5f8cf600bbbc2b5af",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the successful #292 promotion, independent four-service traffic and access observation, seven sealed references, missing native execution step and separate read-only inspection. Authenticated journey evidence remains outstanding.",
+      "reviewReason": "Reconciled the original inspection step and four-run baseline export, the unused canceled inspection and #294’s actual protected merge parents and tree. The serving release, original push CI and functional proof obligations remain separately recorded.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
