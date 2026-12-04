@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T04:06:02.355Z",
-      "sourceDigest": "9cd07503716f3a9c8e09895d7c55a14f366713b3f40ecd47c7bee44fdecd58af",
+      "reviewedAt": "2026-12-04T04:12:46.455Z",
+      "sourceDigest": "b89f7ccd9e12c06773a99841a378f147006cbb510b3aedd064f3f258893cdc5a",
       "reviewOutcome": "updated",
-      "reviewReason": "Registered the exact qualified #311 application and reviewed two-parent #305 source checkpoint for protected preflight evidence reads.",
+      "reviewReason": "Sealed the reviewed #305 qualification registration at ccb64cdae57deb949bd830b239190cb6b14f083c; provider release-state, worker, financial and service gates remain independent.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
