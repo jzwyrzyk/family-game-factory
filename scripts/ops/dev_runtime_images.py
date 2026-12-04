@@ -27,6 +27,7 @@ import ci_evidence
 import github as environment_github
 
 PR = 226
+PROVIDER_READ_OPERATIONS = frozenset({'provider-plan', 'provider-stage', 'provider-promote', 'provider-fund', 'provider-readback'})
 NATIVE_CHECK = {'context': 'auth-contract', 'integration_id': 15368}
 NATIVE_WORKFLOW = '.github/workflows/trusted-device-security.yml'
 NATIVE_WORKFLOW_ID = 422646577
@@ -181,7 +182,7 @@ def source_api(candidate):
         return environment_github.GitHub()
     return _drawing_reads
 
-def verify_update_candidate(request, api=None):
+def verify_update_candidate(request, api=None, *, provider_preflight=False):
     """Allow the existing #226 inputs and the explicitly reviewed DEV repair merges."""
     candidate, source = request.get('candidate'), request.get('source')
     require(all(isinstance(s, str) and re.fullmatch(r'[a-f0-9]{40}', s) for s in (candidate, source)),
@@ -205,12 +206,16 @@ def verify_update_candidate(request, api=None):
         if environment_github.dev_feedback.MODULE in candidate_files:
             feedback = environment_github.dev_feedback
             require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
+            if provider_preflight:
+                require(request.get('operation') in PROVIDER_READ_OPERATIONS, 'DEV_PROVIDER_QUALIFICATION_READ_REQUIRED')
             if (candidate == feedback.RUNTIME_HISTORY_APPLICATION and request.get('operation') in ('prepare', 'stage', 'promote')
                     and request.get('previousCandidate') == feedback.APPROVED_PREDECESSOR
                     and request.get('previousManifestKind') == 'update'):
                 matches = feedback.runtime_history_controller(environment_github, api, source, current)
             else:
                 matches = feedback.operator_matches(environment_github, api, candidate, source, candidate_files, current)
+            if not matches and provider_preflight:
+                matches = feedback.forward_provider_controller(environment_github, api, candidate, source)
             require(matches, 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
             protected.current_main(source)
             return 'release'
@@ -322,7 +327,7 @@ def design_storage_inputs(name, candidate):
     return DESIGN_STORAGE_INPUTS
 
 
-def repaired_ci(request, api):
+def repaired_ci(request, api, *, recheck=None):
     """Tie every required check, release-specific WebKit step and full receipt to first-attempt main pushes."""
     candidate = request['candidate']
     proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
@@ -368,7 +373,7 @@ def repaired_ci(request, api):
                 if candidate != environment_github.DEV_OFFLINE_CANDIDATE:
                     proof['drawingParentJourneys'] = repaired_webkit_step(row, job, current, PARENT_RECOVERY_STEP)
     require(workflow_runs[ci_evidence.WORKFLOW]['id'] == proof['runId'], 'DEV_IMAGE_REPAIR_CI_PUSH_MISMATCH')
-    require(verify_update_candidate(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
+    require((recheck or verify_update_candidate)(request, api) == 'release', 'DEV_IMAGE_REPAIR_CHANGED_DURING_CI')
     if candidate not in (environment_github.DEV_ARTWORK_BASE, environment_github.DEV_OFFLINE_CANDIDATE):
         if environment_github.is_drawing_save_merge(api, candidate):
             proof['drawingSaveRelease'] = candidate

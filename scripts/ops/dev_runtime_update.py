@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+from functools import partial
 import hashlib
 import json
 import os
@@ -121,11 +122,18 @@ def qualify_source(request, api=None):
         # Recovery/observation relies on the previously sealed stage and cannot
         # be stranded by a later PR head or an unrelated failing application CI.
         return None
-    kind = image_ops.verify_update_candidate(request, api)
+    # Only the provider caller can request the exact closed control's read-only
+    # qualification. Image-only operations retain the normal operator rule.
+    provider_read = request['operation'] in image_ops.PROVIDER_READ_OPERATIONS
+    verify = partial(image_ops.verify_update_candidate, provider_preflight=True) if provider_read else image_ops.verify_update_candidate
+    kind = verify(request, api)
     require(kind in ('dev', 'release'), 'DEV_UPDATE_SOURCE_KIND_INVALID')
     api = api or image_ops.source_api(request['candidate'])
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
-        proof = image_ops.repaired_ci(request, api)
+        if provider_read:
+            proof = image_ops.repaired_ci(request, api, recheck=verify)
+        else:
+            proof = image_ops.repaired_ci(request, api)
         if drawing.APPROVED_PROOF in proof:
             approved.reviewed()
             # Funding uses its independently reviewed provider release-state and financial controls.
