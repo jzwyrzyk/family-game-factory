@@ -1160,6 +1160,78 @@ def forward_provider_controller(g, api, candidate, source):
     return True
 
 
+# Register only the reviewed #306 synchronization after it exists. The next commit
+# makes the immutable reusable workflow, then its child binds the two caller pins.
+FIXED_CHECKPOINT = ('b6922fafc1aaf411e0cd7e41773e243bb74dfb15', '86018b06afbe65ca783350ea1f40e280348cea95')
+FIXED_PREVIOUS = "e153ffbdeac0e3de4d16a80019903c8b981ebba0"
+FIXED_PROVIDER_HEAD = "a3a662f3cd28288fd538eb1f09e3186c31e6f8f6"
+FIXED_OLD_SIGNER = "2cd5a3a37d58eb5e704c2834915b5cb2ecf4faa9"
+FIXED_BRANCH = "prepare/dev-fixed-build-caller"
+FIXED_CALLER = ".github/workflows/jems-dev-runtime-images.yml"
+FIXED_PIN = "scripts/ops/fixed-build/witness-sha"
+
+
+def fixed_pin_change(g, api, before, after, path, old, new):
+    entry = before.get(path)
+    require(g, entry and entry[:2] == ("100644", "blob"), "FIXED_PIN_SOURCE_CHANGED")
+    obj = api.request(f"{g.PREFIX}/git/blobs/{entry[2]}")
+    require(g, obj.get("sha") == entry[2] and obj.get("encoding") == "base64"
+            and isinstance(obj.get("content"), str) and len(obj["content"]) <= 200000, "FIXED_PIN_SOURCE_CHANGED")
+    raw = base64.b64decode("".join(obj["content"].split()), validate=True)
+    def blob(data):
+        return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+    require(g, blob(raw) == entry[2] and raw.count(old) == 1
+            and after.get(path) == ("100644", "blob", blob(raw.replace(old, new))), "FIXED_PIN_CHANGE_UNVERIFIED")
+
+
+def fixed_build_controller(g, api, candidate, source):
+    """Return the immutable OCI source for the original normal #306 merge only."""
+    if FIXED_CHECKPOINT is None or candidate != FORWARD_PROVIDER_CHECKPOINT[0]:
+        return None
+    baseline, tree = FIXED_CHECKPOINT
+    provider = g._repair_pr(api, FORWARD_PROVIDER_PR, FORWARD_PROVIDER_BRANCH)
+    base = provider["merge_commit_sha"]
+    if source == base:
+        return None
+    pr = g._repair_pr(api, 306, FIXED_BRANCH)
+    if source != pr["merge_commit_sha"]:
+        return None
+    sync = pr["head"]["sha"]
+    linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")
+    require(g, len(linked) == 1 and linked[0].get("number") == 306 and linked[0].get("merge_commit_sha") == source
+            and pr["base"]["sha"] == base and provider["head"]["sha"] == FIXED_PROVIDER_HEAD
+            and forward_provider_controller(g, api, candidate, base), "FIXED_PREDECESSOR_UNVERIFIED")
+    def parents(sha):
+        return g._commit_parents(api, sha)
+    def tree_of(sha):
+        return g.ci_evidence.commit(api, sha)["tree"]["sha"]
+    sync_parents = parents(sync)
+    require(g, parents(source) == [base, sync] and len(sync_parents) == 2 and sync_parents[1] == base,
+            "FIXED_PROTECTED_MERGE_CHANGED")
+    controller = sync_parents[0]
+    first = parents(controller)
+    require(g, len(first) == 1 and parents(first[0]) == [baseline]
+            and parents(baseline) == [FIXED_PREVIOUS]
+            and tree_of(baseline) == tree and tree_of(source) == tree_of(sync) == tree_of(controller),
+            "FIXED_REVIEWED_LINEAGE_CHANGED")
+    signer = first[0]
+    before, signed, pinned = (g._files(api, sha) for sha in (baseline, signer, controller))
+    for start, end, paths in ((before, signed, {MODULE}), (signed, pinned, {FIXED_CALLER, FIXED_PIN})):
+        delta = g._file_delta(start, end)
+        require(g, delta.keys() - {REGISTRY} == paths, "FIXED_REVIEWED_FILES_CHANGED")
+        if REGISTRY in delta:
+            registry_matches(g, api, start, end)
+    fixed_pin_change(g, api, before, signed, MODULE, b"\nFIXED_CHECKPOINT = None\n",
+                     ("\nFIXED_CHECKPOINT = " + repr(FIXED_CHECKPOINT) + "\n").encode())
+    fixed_pin_change(g, api, signed, pinned, FIXED_CALLER, ("@"+FIXED_OLD_SIGNER+"\n").encode(),
+                     ("@"+signer+"\n").encode())
+    fixed_pin_change(g, api, signed, pinned, FIXED_PIN, (FIXED_OLD_SIGNER+"\n").encode(), (signer+"\n").encode())
+    require(g, g._repair_pr(api, 306, FIXED_BRANCH) == pr
+            and g._repair_pr(api, FORWARD_PROVIDER_PR, FORWARD_PROVIDER_BRANCH) == provider,
+            "FIXED_PROTECTED_RECORD_CHANGED")
+    return controller
+
+
 def release_operator_matches(g, api, release, candidate, source, candidate_files=None, current=None, checkpoint=None):
     if release.head == FORWARD_HEAD:
         return source == candidate
@@ -1270,7 +1342,9 @@ def static_hold(g, api, source, parents, current):
         release = matching_release(g, api, source)
         provider_seal_changed = (release is None and len(parents) == 2 and PROMOTED_OPERATOR_SEAL in current
                                  and current[PROMOTED_OPERATOR_SEAL] != g._files(api, parents[0]).get(PROMOTED_OPERATOR_SEAL))
-        if release is None and not provider_seal_changed and runtime_history_controller(g, api, source, current):
+        # A fixed caller carries the older #308 seal too. Its own protected
+        # merge must reach the stricter fixed_build_controller check below.
+        if release is None and FIXED_PIN not in current and not provider_seal_changed and runtime_history_controller(g, api, source, current):
             source = RUNTIME_HISTORY_APPLICATION
             release = matching_release(g, api, source)
             require(g, release is not None and release.head == FORWARD_HEAD, "CI_CONTINUATION_STATIC_HOLD_UNVERIFIED")
@@ -1279,7 +1353,8 @@ def static_hold(g, api, source, parents, current):
             # graph, even if its native workflow blob is shared with an older one.
             return release_verify_merge(g, api, release, source)
         record = g._repair_pr(api, FORWARD_PR, FORWARD_BRANCH)
-        require(g, forward_provider_controller(g, api, record["merge_commit_sha"], source),
+        require(g, forward_provider_controller(g, api, record["merge_commit_sha"], source)
+                or fixed_build_controller(g, api, record["merge_commit_sha"], source),
                 "CI_CONTINUATION_STATIC_HOLD_UNVERIFIED")
         return True
     if source != SUCCESSOR_BASE and g._descends_from(api, source, SUCCESSOR_BASE):

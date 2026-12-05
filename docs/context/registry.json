@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T03:12:15.623Z",
-      "sourceDigest": "e04dce386242e1b2c3b11711f5ebef18edb82e440fc594f15e365728750f20af",
+      "reviewedAt": "2026-12-05T21:01:49.828Z",
+      "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated the maintenance guide to verify the prospective tree against its actual Git base; the protected and PR checks now attribute identical content to the release.",
+      "reviewReason": "Verified the caller and source witness both reference the immutable signer for the retained provider and TEST checks.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T20:35:58.525Z",
-      "sourceDigest": "3b7921fd2a129e0077ddb16c15afebf5ecabf37c541354fd429c796835197419",
+      "reviewedAt": "2026-12-05T21:01:50.031Z",
+      "sourceDigest": "39b39e6934f7781bda593ed052fc144cdbcc773c198531143969cc481d7f3ea3",
       "reviewOutcome": "updated",
-      "reviewReason": "The sealed provider controller names the independently registered source that checks the observed DEV release and keeps the private authorization boundaries.",
+      "reviewReason": "Pinned the protected fixed build caller and its witness to the registered provider-compatible verifier.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

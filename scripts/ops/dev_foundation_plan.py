@@ -148,14 +148,14 @@ def command(args, *, timeout=90):
     return result.stdout
 
 
-def credentials(env, m, *, provider_name='github-dev-foundation-plan', account=ACCOUNT, mode='planner'):
+def credentials(env, m, *, pool='jems-dev-operations', provider_name='github-dev-foundation-plan', account=ACCOUNT, mode='planner'):
     path = Path(env.get('GOOGLE_APPLICATION_CREDENTIALS', '')).absolute()
     workspace = Path(env.get('GITHUB_WORKSPACE', '')).absolute()
     require(path.parent == workspace and re.fullmatch(r'gha-creds-[a-f0-9]+\.json', path.name)
             and not path.is_symlink() and path.stat().st_size < 100_000, 'ACTION_WIF_CREDENTIALS_REQUIRED')
     value = json.loads(path.read_bytes())
     provider = ('projects/' + m['projectNumber'] +
-                '/locations/global/workloadIdentityPools/jems-dev-operations/providers/' + provider_name)
+                '/locations/global/workloadIdentityPools/' + pool + '/providers/' + provider_name)
     require(value.get('type') == 'external_account' and value.get('audience') == '//iam.googleapis.com/' + provider
             and value.get('service_account_impersonation_url') ==
             'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/' + account + ':generateAccessToken'
