@@ -1489,9 +1489,9 @@
       ],
       "reviewAfterDays": 7,
       "reviewedAt": "2026-12-05T14:32:00.000Z",
-      "sourceDigest": "246184f3a9b8e055928f150931f5874c0bedab0e1ce4d34132ab8300361b9b93",
+      "sourceDigest": "c85412dcdffa45facbe42bbd6c76af96e8d54db6f92aaae9235fd7ae880a6390",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected #317, #300, #318 controller and docs comparison changes, protected main checks, exact #311 image build, prepare manifest, failed stage and original four-service inspection; latest recovery stage stopped with GITHUB_API_FAILED and retry unauthorized; precise failing API and intervening writes remain unknown. Reviewed private worker main workflow pins and current Studio/worker draft states. Updated delivery, architecture and environment evidence; preserved both review histories and source/activation/acceptance boundaries. Delivery digest to be confirmed by the documentation checker.",
+      "reviewReason": "Inspected #317, #300, #318 controller and docs comparison changes, protected main checks, exact #311 image build, prepare manifest, failed stage and original four-service inspection; latest recovery stage stopped with GITHUB_API_FAILED and retry unauthorized; precise failing API and intervening writes remain unknown. Reviewed private worker main workflow pins and current Studio/worker draft states. Updated delivery, architecture and environment evidence; preserved both review histories and source/activation/acceptance boundaries. Exact delivery digest from documentation run 47531214584; all 19 checker tests passed, only the delivery fingerprint required reconciliation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
