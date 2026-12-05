@@ -1189,9 +1189,10 @@
       "source": "src/creation/ui.ts",
       "entry": "Add action \u2192 Play / Keep",
       "primaryAction": "Edit blocks and characters, Play, then Keep a version.",
-      "exit": "My Games, My scenes; More \u2192 My scenes",
+      "exit": "My scenes on the editor toolbar at every viewport; My Games",
       "leavePolicy": "Every version-save caller, including Keep/Copy and exits, has an 8-second deadline without retiring the underlying operation; exact owned draft/version verification has a separate 4-second deadline. A matching draft requires an explicit leave choice; only a distinct saved revision holding the exact scene permits automatic reconciliation. Matching an unchanged older revision preserves the draft choice. Unverified state stays open with retry. Reentry releases only the departed view and reads the existing owner-scoped copy; stale saves cannot clear newer drafts. Keep remains strict.",
       "evidence": [
+        "The first-learner browser journey checks direct shelf focus and saved-scene identity, toolbar reachability and canvas bounds from phone portrait through compact landscape. The storage journey cancels and accepts a delayed save through the visible My scenes button and reopens the exact draft.",
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G; `creation/ui.ts:398\u2013418,1308\u20131315`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
         "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",

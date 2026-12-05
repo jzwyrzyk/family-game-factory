@@ -96,13 +96,10 @@ async function runCreationExitChecks(browser, base, fixture) {
       // Cancel keeps the editor usable. A late save of the previous snapshot
       // must not clear the newer autosave made after the canceled departure.
       await editTitle(page, 'Draft before canceled exit');
-      let back = '#creationBack';
-      if (!await page.locator(back).isVisible()) {
-        await page.locator('#creationMore > summary').click();
-        back = '#creationMoreScenes';
-      }
+      assert.equal(await page.locator('#creationMore').evaluate(menu => menu.open), false);
+      assert.equal(await page.getByRole('button', {name: 'My scenes', exact: true}).isVisible(), true);
       await holdNextSceneRead(page, 'releaseCanceledSave');
-      await timedLeave(page, back, 'releaseCanceledSave', false);
+      await timedLeave(page, '#creationBack', 'releaseCanceledSave', false);
       assert.equal(await page.locator('#creationWorkspace').isVisible(), true);
       const newer = await editTitle(page, 'Newer draft after canceled exit');
       await page.evaluate(() => window.releaseCanceledSave());
@@ -113,6 +110,15 @@ async function runCreationExitChecks(browser, base, fixture) {
       await page.locator('#page-studio-library').waitFor({state: 'visible'});
       await reopenScene(page, source.id);
       assert.deepEqual(await page.evaluate(() => FG.creation.scene()), newer);
+
+      const shelfDraft = await editTitle(page, 'Draft carried through My scenes');
+      await holdNextSceneRead(page, 'releaseShelfSave');
+      await timedLeave(page, '#creationBack', 'releaseShelfSave', true);
+      await page.waitForFunction(id => document.activeElement?.dataset.scene === id, source.id);
+      await page.locator(`[data-scene="${source.id}"]`).click();
+      await page.locator('#creationResumeDraft').click();
+      assert.deepEqual(await page.evaluate(() => FG.creation.scene()), shelfDraft);
+      await page.evaluate(() => window.releaseShelfSave());
 
       // Every save-dependent action shares the bounded wait. After declining
       // an exit, Keep/Copy must not occupy the serial queue forever and strand

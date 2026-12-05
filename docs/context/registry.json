@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "9715987e999774d821a3c1c2cce8b59ce22ce5cb65c89f903f1cf940e0551f3f",
-      "reviewedAt": "2026-12-05T20:31:09.026Z",
+      "sourceDigest": "3f9edc2e9f82a4dc82b38522fc7161183c4b74622def411878ee9c8145718251",
+      "reviewedAt": "2026-12-05T21:09:42.626Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The Studio contract covers direct first entry, device-local early narration, the nested World dialog and recovery of interrupted scene saves.",
+      "reviewReason": "Phones show a direct My scenes action beside the title and compact landscape keeps it in the existing toolbar. The guarded shelf return restores focus to the current scene.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T20:53:52.113Z",
-      "sourceDigest": "1063f20f2db73f22e2612674b4c6b7fe821402d4eb5dbd894e8c5e314ace9a49",
+      "reviewedAt": "2026-12-05T21:09:42.931Z",
+      "sourceDigest": "a6aac2213e99e1ec740623c8fcbfb4e2635154e588f08738b19117e9a1cfbf29",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The standalone drawing smoke holds an actual IndexedDB transaction across the parts editor close and checks the saved region, original artwork and exact movement history.",
+      "reviewReason": "The ordinary first-learner browser and indexed storage journeys exercise the direct exit, fitted canvas, delayed-save choice and exact reentry.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "164669f19dfc108a29bf1420ce6dd4f4da8f482ca951a4159dc89f170eaeccd7",
-      "reviewedAt": "2026-12-05T20:31:09.536Z",
+      "sourceDigest": "fbb677b58c320416b83963de2f2263797865bff04a706abaad2db572a1693500",
+      "reviewedAt": "2026-12-05T21:09:42.756Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The navigation and responsive design references track the shared core Studio, with Escape dismissing the World dialog before returning the expanded scene to its normal layout.",
+      "reviewReason": "The navigation contract and inventory require an immediate shelf exit on compact editors, with touch targets, focus restoration and nonoverlapping toolbar controls.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

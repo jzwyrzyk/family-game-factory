@@ -14,7 +14,7 @@ try{for(const [name,width,height]of [['desktop',1440,1000],['landscape',1180,820
   };
  });
  await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/');await page.waitForFunction(()=>!!FG.studio&&!!FG.creation);await exploreWelcome(page);
- const back=async()=>{if(await page.locator('#creationBack').isVisible())await page.locator('#creationBack').click();else{if(!await page.locator('#creationMore').evaluate(e=>e.open))await page.locator('#creationMore summary').click();await page.locator('#creationMoreScenes').click();}};
+ const back=async()=>page.locator('#creationBack').click();
  const capture=async label=>{await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,label+' fits '+name);await page.screenshot({path:out+'/'+name+'-'+label+'.png',fullPage:true});};
  await page.locator('#studioDestinations img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
  await page.mouse.move(1,1);await capture('home');
