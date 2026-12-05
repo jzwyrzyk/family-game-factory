@@ -24,6 +24,7 @@ import dev_foundation_plan as planner
 import dev_foundation_apply as access
 import dev_runtime_images as image_ops
 import dev_release as release
+import dev_approved_stage_recovery as approved_recovery
 import dev_stage_recovery as recovery
 import dev_stage_revision
 import dev_drawing_stage as drawing
@@ -309,7 +310,10 @@ def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=
                 approved.match_service(component, before)
             require(before['revision'] == name and before['traffic'] == {name: 100},
                     'DEV_DRAWING_SERVING_BASELINE_CHANGED')
-    if drawing_stage:
+    if request['candidate'] == approved_recovery.CANDIDATE:
+        require(drawing_stage == drawing.APPROVED_PROOF, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
+        approved_recovery.bind(cloud, request, manifest, record, read_json=read_json)
+    elif drawing_stage:
         drawing.bind_intent(cloud, request, record, manifest, read_json=read_json)
     require(receipt['previousManifestSha256'] == fingerprint(previous) and receipt['configChange'] is False,
             'DEV_UPDATE_STAGE_BASELINE_MISMATCH')
@@ -388,7 +392,7 @@ def execute(cloud, target, request, proof=None):
             require_guarded_source(expected_proof, request['candidate'])
         names = ('prepare-intent', 'manifest', 'prepared', 'stage-intent', 'stage-verified',
                  'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
-        if request['candidate'] == recovery.CANDIDATE:
+        if request['candidate'] in (recovery.CANDIDATE, approved_recovery.CANDIDATE):
             names += (recovery.RECOVERY_INTENT,)
         for name in names:
             generation = cloud.receipt_generation(key + name + '.json')
@@ -415,9 +419,12 @@ def execute(cloud, target, request, proof=None):
     previous, manifest, receipts = load_inputs(cloud, target, request)
     drawing_release = drawing.qualified(proof, request['candidate'])
     expected_proof = drawing.predecessor_marker(request['previousCandidate'])
+    forward_stage = phase == 'stage' and request['candidate'] == approved_recovery.CANDIDATE
+    if forward_stage:
+        require(drawing_release == drawing.APPROVED_PROOF, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
     if drawing_release == drawing.APPROVED_PROOF:
         approved.reviewed()
-        if phase in ('prepare', 'stage'):
+        if phase in ('prepare', 'stage') and not forward_stage:
             approved.verify_capture(cloud, target, image_ops.source_api(approved.APPLICATION))
     if phase != 'rollback' and (expected_proof or drawing_release in drawing.GUARDED_PROOFS):
         require(drawing_release in drawing.GUARDED_PROOFS,
@@ -452,6 +459,8 @@ def execute(cloud, target, request, proof=None):
                 'runtimeMutations': 0}
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
     if phase == 'stage':
+        if forward_stage:
+            return approved_recovery.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         if request['candidate'] == recovery.CANDIDATE:
             return recovery.reconcile_stage(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         def reserve(snapshot):
@@ -602,6 +611,9 @@ def main():
             proof = qualify_source(request)
             if request['operation'] not in ('rollback', 'inspect'):
                 image_ops.fetch_candidate(request['candidate'])
+            if request['operation'] in ('prepare', 'stage') and drawing.APPROVED_PROOF in proof:
+                # The baseline recheck reproduces the earlier build's archives from its exact Git blobs.
+                image_ops.fetch_candidate(approved.APPLICATION)
         if args.preflight:
             return 0
         with planner.plan_stage('update_credentials'):

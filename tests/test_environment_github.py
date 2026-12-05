@@ -121,6 +121,61 @@ class FakeGitHub:
             self.after_download()
 
 
+class HistoricalReleaseReads(unittest.TestCase):
+    def setUp(self):
+        self.api = FakeGitHub()
+        self.repo = {"id": github.REPOSITORY_ID, "full_name": github.REPOSITORY, "owner": {"id": 356692244},
+                     "private": False, "has_projects": True, "pushed_at": "2026-12-02T12:00:00Z",
+                     "open_issues": 10, "open_issues_count": 10}
+        self.pr = {"number": 279, "state": "closed", "merged": True, "draft": False,
+                   "merged_at": "2026-12-02T12:00:00Z", "merge_commit_sha": "a"*40,
+                   "base": {"ref":"main", "sha":"b"*40, "repo":copy.deepcopy(self.repo)},
+                   "head": {"ref":"fix/dev-artwork-reopen", "sha":"c"*40, "repo":copy.deepcopy(self.repo)},
+                   "requested_teams": [], "labels": [{"name":"release"}], "open_issues_count": 7}
+
+    def reads(self, records):
+        with patch.object(self.api, "request", side_effect=records) as request:
+            results = [github._repair_pr(self.api, 279, "fix/dev-artwork-reopen") for _ in records]
+            self.assertEqual(request.call_count, len(records))
+            return results
+
+    def test_unrelated_nested_repository_activity_does_not_change_fresh_release_readback(self):
+        second = copy.deepcopy(self.pr)
+        second["base"]["repo"].update(open_issues=13, open_issues_count=13)
+        second["head"]["repo"].update(pushed_at="2026-12-03T15:00:00Z")
+        first, reread = self.reads([self.pr, second])
+        self.assertEqual(first, reread)
+        self.assertEqual(second["base"]["repo"]["open_issues"], 13)
+        self.assertEqual(self.pr["base"]["repo"], self.repo)
+
+    def test_every_other_repository_membership_and_pr_binding_survives_comparison(self):
+        for path, changed in ((("base","sha"),"d"*40), (("head","sha"),"e"*40), (("merge_commit_sha",),"f"*40),
+                    (("merged_at",),"2026-12-02T13:00:00Z"), (("requested_teams",),[{"id":1}]),
+                    (("labels",),[]), (("head","repo","owner","id"),42), (("base","repo","private"),True),
+                    (("head","repo","has_projects"),False), (("open_issues_count",),8)):
+            with self.subTest(path=path):
+                second = copy.deepcopy(self.pr)
+                target = second
+                for key in path[:-1]:
+                    target = target[key]
+                target[path[-1]] = changed
+                first, reread = self.reads([self.pr, second])
+                self.assertNotEqual(first, reread)
+
+    def test_wrong_repository_pr_state_or_branch_is_still_refused_on_reread(self):
+        for path, changed in ((("number",), 280), (("state",),"open"), (("draft",),True), (("merged",),False),
+                    (("base","ref"),"other"), (("head","ref"),"another-repair"),
+                    (("head","repo","id"),42), (("base","repo","full_name"),"other/repository")):
+            with self.subTest(path=path):
+                second = copy.deepcopy(self.pr)
+                target = second
+                for key in path[:-1]:
+                    target = target[key]
+                target[path[-1]] = changed
+                with self.assertRaises(github.GitHubError):
+                    self.reads([self.pr, second])
+
+
 class CandidateTests(unittest.TestCase):
     def setUp(self):
         # Full receipt authentication has its own adversarial API/archive tests.

@@ -513,7 +513,16 @@ def _repair_pr(api: GitHub, number: int = DEV_REPAIR_PR, head_ref: str = DEV_REP
     except ci_evidence.EvidenceError:
         raise GitHubError("DEV_REPAIR_PR_UNVERIFIED") from None
     sha(pr.get("merge_commit_sha"))
-    return pr
+    # REST includes current repository-wide activity in each side of a closed
+    # PR. Unrelated pushes and issue activity do not change its release review.
+    # Keep fresh reads and compare every other PR, repository and owner field.
+    record = dict(pr)
+    for side in ("base", "head"):
+        branch = pr[side]
+        repo = {key: value for key, value in branch["repo"].items()
+                if key not in ("pushed_at", "open_issues", "open_issues_count")}
+        record[side] = {**branch, "repo": repo}
+    return record
 
 
 def _reviewed_registry(api: GitHub, original_base: dict, original: dict, protected_base: dict,

@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T17:37:25.582Z",
-      "sourceDigest": "93f13132d913cf413679c3a0ee9f4dc63ddda7e64e41cb736938330474c95284",
+      "reviewedAt": "2026-12-05T17:42:26.233Z",
+      "sourceDigest": "9aed931866310221e0e0de3da74bd56a69001394db70b53ed6243dc565270f7e",
       "reviewOutcome": "updated",
-      "reviewReason": "The first learner browser journey exercises both Escape presses and focus return on the actual scene and World controls.",
+      "reviewReason": "The real scene journey checks nested Escape and focus return at both tested sizes. The protected documentation workflow checks the prospective tree against its actual Git base.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T01:48:11.330Z",
-      "sourceDigest": "625096b22cf90f8e45e00d0e2b49b5e4c35f8efb6a91fc157e938d9deebb6e2b",
+      "reviewedAt": "2026-12-05T03:13:19.192Z",
+      "sourceDigest": "246184f3a9b8e055928f150931f5874c0bedab0e1ce4d34132ab8300361b9b93",
       "reviewOutcome": "updated",
-      "reviewReason": "Sealed the exact additive #301 forward-source verifier 3367eaf0e5ca565d171e4929e32b43a4d83e2f66 above its originally published protected PR head.",
+      "reviewReason": "Recorded the shared cause of both failed #300 jobs and the requirement to authenticate the original prospective CI and protected documentation job for the corrected release.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1704,10 +1704,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.687Z",
-      "sourceDigest": "b9211816c6807d5907fa6f368519e320f80e968b18829250acbd324dc7dba7c7",
+      "reviewedAt": "2026-12-05T03:12:16.028Z",
+      "sourceDigest": "598733bb5b915ee3ac872131f7356d72d3c28eff31aef2f6c1c4649dd74db018",
       "reviewOutcome": "updated",
-      "reviewReason": "The PR template and agent entrypoint require concrete spending-window, game-lineage, and worker assignment and revocation regressions for applicable changes.",
+      "reviewReason": "Documented the real parent range and added a regression using a PR that retained its original base after main acquired a document.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

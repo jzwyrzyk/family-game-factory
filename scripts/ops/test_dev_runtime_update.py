@@ -1,6 +1,11 @@
 """Fixture-only checks of the protected image-only release boundaries."""
 import copy
+from contextlib import chdir, redirect_stderr
+import io
 import json
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -81,6 +86,61 @@ class EvidenceCloud(FakeCloud):
                 raise update.planner.PlanCommandFailure('FIXTURE_RESPONSE_LOST')
             return result
         return super().run(*args)
+
+
+class PreflightSourceTests(unittest.TestCase):
+    def run_phase(self, phase, candidate, proof, *, preflight=True):
+        argv = ['dev_runtime_update.py'] + (['--preflight'] if preflight else [])
+        values = request(phase, candidate=candidate, previousCandidate=update.approved.APPLICATION)
+        with patch.object(update.sys, 'argv', argv), patch.object(update, 'context', return_value=values), \
+                patch.object(update.planner, 'target', return_value=TARGET), \
+                patch.object(update.protected, 'verify_owner_review'), patch.object(update, 'qualify_source', return_value=proof):
+            return update.main()
+
+    def test_approved_predecessor_is_fetched_before_cloud_access_from_depth_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repository, checkout = root / 'origin', root / 'runner'
+            subprocess.run(['git', 'init', '-q', '-b', 'main', repository], check=True)
+            source_file = repository / 'src/main.ts'
+            source_file.parent.mkdir()
+
+            def commit(contents):
+                source_file.write_text(contents)
+                subprocess.run(['git', 'add', 'src/main.ts'], cwd=repository, check=True)
+                subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                                '-c', 'commit.gpgSign=false', 'commit', '-qm', contents], cwd=repository, check=True)
+                return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repository, text=True).strip()
+
+            predecessor = commit('original')
+            candidate = commit('candidate')
+            subprocess.run(['git', 'clone', '-q', '--depth=1', repository.as_uri(), checkout], check=True)
+            proof = {update.drawing.APPROVED_PROOF: candidate}
+            with chdir(checkout), patch.object(update.planner, 'credentials') as credentials:
+                self.assertNotEqual(subprocess.run(['git', 'cat-file', '-e', predecessor], capture_output=True).returncode, 0)
+                with patch.object(update.approved, 'APPLICATION', '0' * 40), redirect_stderr(io.StringIO()) as errors:
+                    self.assertEqual(self.run_phase('prepare', candidate, proof, preflight=False), 2)
+                self.assertEqual(json.loads(errors.getvalue())['stage'], 'protected_update_source')
+                credentials.assert_not_called()
+                with patch.object(update.approved, 'APPLICATION', predecessor):
+                    self.assertEqual(self.run_phase('prepare', candidate, proof), 0)
+                # The same reader that reconstructs build archives now sees the historical blobs.
+                update.image_ops.images.stage_sources(checkout, root / 'staged', predecessor, ['src'], services=True)
+                self.assertEqual((root / 'staged/src/main.ts').read_text(), 'original')
+                self.assertEqual((checkout / 'src/main.ts').read_text(), 'candidate')
+                self.assertEqual(subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(), candidate)
+
+    def test_predecessor_fetch_is_limited_to_phases_that_rebuild_its_receipts(self):
+        for phase, marker, expected in (
+            ('stage', update.drawing.APPROVED_PROOF, [CANDIDATE, update.approved.APPLICATION]),
+            ('promote', update.drawing.APPROVED_PROOF, [CANDIDATE]),
+            ('prepare', update.drawing.DESIGN_PROOF, [CANDIDATE]),
+            ('rollback', None, []), ('inspect', None, []),
+        ):
+            proof = {marker: CANDIDATE} if marker else None
+            with self.subTest(phase=phase, marker=marker), patch.object(update.image_ops, 'fetch_candidate') as fetch:
+                self.assertEqual(self.run_phase(phase, CANDIDATE, proof), 0)
+                self.assertEqual([args.args[0] for args in fetch.call_args_list], expected)
 
 
 class DocumentationPairTests(unittest.TestCase):
