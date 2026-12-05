@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T21:01:48.505Z",
+      "reviewedAt": "2026-12-05T21:01:49.531Z",
       "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
       "reviewOutcome": "updated",
-      "reviewReason": "Added regressions for the exact fixed merge TEST hold and every provider operator file required for the existing source check.",
+      "reviewReason": "The registered baseline fixes the approved provider source and TEST hold regression inputs before sealing the fixed caller.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T21:01:48.693Z",
-      "sourceDigest": "7437e1c99fd349f77539a5f787362cd194dd638899a49b1669f61a9061cd8ead",
+      "reviewedAt": "2026-12-05T21:01:49.659Z",
+      "sourceDigest": "19fc4cd21c00b927b9a751507286ebd7edc0faca0cf72db68369953b312d811e",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the fixed merge TEST hold and the existing controller-bound provider phase requirements after the fixed caller integration.",
+      "reviewReason": "Bound the immutable build signer to the reviewed checkpoint retaining both the provider source and the protected TEST hold.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
