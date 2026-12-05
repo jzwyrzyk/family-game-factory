@@ -12,6 +12,9 @@ SCOPE = "persistent-dev-attended-android-drawing"
 STEPS = ["usb-tablet-and-native-chrome", "authenticated-trusted-synthetic-entry", workshop.STEPS[0],
          "actual-touch-on-drawing-paper", *workshop.STEPS[1:], "turned-copy-preserves-earlier-original"]
 
+REVISION_STEPS = [*STEPS[:-1], "actual-touch-edit-on-kept-drawing",
+                  *workshop.REVISION_STEPS[len(workshop.STEPS):], STEPS[-1]]
+
 
 @dataclass(frozen=True)
 class Producer:
@@ -37,14 +40,15 @@ def hardware_report(report, producer, application_sha, current_entry_sha256):
     audit.keys(report, {"version", "scope", "sourceSha", "startedAt", "finishedAt", "status", "stage",
                         "steps", "probeSha", "androidApi", "chromeVersion", "completeUatPassed", "authorizesMutation",
                         "beforeSha256", "afterSha256"}, "physical workshop report")
-    audit.require(type(report["version"]) is int and report["version"] == 1 and report["scope"] == SCOPE
+    steps = REVISION_STEPS if report["version"] == 2 else STEPS
+    audit.require(type(report["version"]) is int and report["version"] in (1, 2) and report["scope"] == SCOPE
                   and report["probeSha"] == producer.probe_sha and report["sourceSha"] == application_sha and report["beforeSha256"] == report["afterSha256"] == current_entry_sha256
                   and report["completeUatPassed"] is False and report["authorizesMutation"] is False
-                  and report["status"] == "passed" and report["stage"] == "final-readback" and report["steps"] == STEPS
+                  and report["status"] == "passed" and report["stage"] == "final-readback" and report["steps"] == steps
                   and audit.integer(report["androidApi"], 24) and report["androidApi"] < 100
                   and isinstance(report["chromeVersion"], str) and re.fullmatch(r"[1-9][0-9]{1,3}(?:\.[0-9]{1,6}){3}", report["chromeVersion"]),
                   "Incomplete, substituted or mismatched physical workshop observation")
-    return list(STEPS)
+    return list(steps)
 
 
 def authenticate_android(api, producer, run_id, *, application_sha, current_entry_sha256, now):

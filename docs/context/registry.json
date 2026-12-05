@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T14:42:09.508Z",
-      "sourceDigest": "739b09948d56837bafca3d1628c3729c5e2df44e50d3e1e200a28897978a6d8f",
+      "reviewedAt": "2026-12-05T18:49:50.011Z",
+      "sourceDigest": "f1cb5a9c6a85752394e56aeeefd8c8eb3cc7b2ba487302e5ffc9806357882669",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The native drawing evidence improves validation of the existing Keep, owner and version commitments without changing the product doctrine or child creative journey.",
+      "reviewReason": "Reviewed the drawing draft protection update against original artwork fidelity and ownership. The acceptance observer checks the actual pixels and parent digest after turning a separate copy. The existing product doctrine and family ownership contract remain current.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T18:45:40.036Z",
-      "sourceDigest": "70dcfc1fe28be55d377e73052fd3f60227ed7f9eaef43ae7d10fccb3286a3e14",
+      "reviewedAt": "2026-12-05T18:50:24.259Z",
+      "sourceDigest": "ee29437e689cd11689b6183286c7218f28710dd26e58cb2a71a280f7ed9c2d96",
       "reviewOutcome": "updated",
-      "reviewReason": "The acceptance contract retains the original permanent operations receipt and now verifies saved authors, words, paragraphs and reading order in attended Studio.",
+      "reviewReason": "The combined acceptance contract requires the existing permanent operations receipt, exact authors, words, paragraphs and reading order on Studio reopen, and the recovered drawing’s exact source and turned pixels. The touchscreen rehearsal selects the matching title and rejects both re-encoding and rotation in the wrong direction. Enrolled physical observation and current serving readback remain necessary.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T23:02:14.656Z",
-      "sourceDigest": "1ecf00057267fccc8f83f6ffe7c39f20dd59cd23325c9ff50fa03164a4b6017d",
+      "reviewedAt": "2026-12-04T02:26:06.249Z",
+      "sourceDigest": "6d9549832b5420666e18b1e4bda9fc4e56c80f35725f7a54cdc8af8ac7bcfeb8",
       "reviewOutcome": "updated",
-      "reviewReason": "Delivery records the current operational qualification gate and open live evidence.",
+      "reviewReason": "The Android operator procedure now requires the independently enrolled synthetic profile digest, distinct readiness and tablet runs, and the version 2 hardware receipt.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2019,10 +2019,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "54df57da9733db472d8edc62aae68e9861974ffbf2b432c61b02624282c7f11b",
-      "reviewedAt": "2026-12-03T14:41:20.478Z",
+      "sourceDigest": "474f2ba3d277d52c00d75aee9190fbe19bb3d753515aa1fe2ac6947373620ba0",
+      "reviewedAt": "2026-12-05T18:49:19.051Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Drawing evidence separates the native tablet and operator observation from local rehearsals and checks original-byte, owner and derivative continuity after reopening.",
+      "reviewReason": "The attended drawing contract now covers exact turned pixels and parent provenance after recovering an interrupted revision. The shared bounded helper includes decoded PNG dimensions for that comparison. All input artwork in the rehearsal is synthetic and the private receipt retains its fixed fields.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",

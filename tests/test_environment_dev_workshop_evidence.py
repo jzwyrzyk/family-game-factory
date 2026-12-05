@@ -24,20 +24,22 @@ def iso(offset):
 
 class FixtureAPI:
     """An offline transport using the real ZIP parsing/digest path."""
-    def __init__(self):
-        repo = {"private": True, "id": 77, "full_name": "example/private-dev"}
-        self.run = {"id": 11, "run_attempt": 1, "repository": repo, "head_repository": dict(repo),
-                    "head_sha": PRODUCER.controller_sha, "path": PRODUCER.workflow, "event": "workflow_dispatch",
+    def __init__(self, producer=PRODUCER, run_id=11):
+        self.root = f"repos/{producer.repository}/actions"
+        self.run_path = f"{self.root}/runs/{run_id}"
+        repo = {"private": True, "id": producer.repository_id, "full_name": producer.repository}
+        self.run = {"id": run_id, "run_attempt": 1, "repository": repo, "head_repository": dict(repo),
+                    "head_sha": producer.controller_sha, "path": producer.workflow, "event": "workflow_dispatch",
                     "head_branch": "main", "status": "completed", "conclusion": "success",
                     "run_started_at": iso(-60000), "updated_at": iso(-4000)}
-        self.job = {"name": PRODUCER.job, "head_sha": PRODUCER.controller_sha, "run_id": 11, "run_attempt": 1,
+        self.job = {"name": producer.job, "head_sha": producer.controller_sha, "run_id": run_id, "run_attempt": 1,
                     "runner_group_name": "GitHub Actions", "labels": ["ubuntu-24.04"],
                     "status": "completed", "conclusion": "success", "steps": [
-                        {"name": PRODUCER.probe_step, "status": "completed", "conclusion": "success",
+                        {"name": producer.probe_step, "status": "completed", "conclusion": "success",
                          "started_at": iso(-40000), "completed_at": iso(-10000)}]}
-        self.row = {"id": 22, "name": "dev-workshop-11-1", "expired": False, "expires_at": iso(300000),
-                    "created_at": iso(-8000), "workflow_run": {"id": 11, "repository_id": 77,
-                    "head_repository_id": 77, "head_sha": PRODUCER.controller_sha}}
+        self.row = {"id": 22, "name": f"dev-workshop-{run_id}-1", "expired": False, "expires_at": iso(300000),
+                    "created_at": iso(-8000), "workflow_run": {"id": run_id, "repository_id": producer.repository_id,
+                    "head_repository_id": producer.repository_id, "head_sha": producer.controller_sha}}
         self.data = {"version": 1, "scope": "persistent-dev-local-drawing", "sourceSha": SOURCE,
                      "startedAt": NOW-36000, "finishedAt": NOW-12000, "status": "passed", "stage": "final-readback",
                      "steps": list(evidence.STEPS), "beforeSha256": ENTRY, "afterSha256": ENTRY,
@@ -53,16 +55,16 @@ class FixtureAPI:
         self.row.update({"digest": "sha256:" + hashlib.sha256(self.bytes).hexdigest(), "size_in_bytes": len(self.bytes)})
 
     def request(self, path):
-        if path == "repos/example/private-dev/actions/runs/11":
+        if path == self.run_path:
             return copy.deepcopy(self.run)
-        if path == "repos/example/private-dev/actions/artifacts/22":
+        if path == self.root + "/artifacts/22":
             return copy.deepcopy(self.fresh or self.row)
         raise AssertionError("Unexpected lookup")
 
     def pages(self, path, key):
-        if (path, key) == ("repos/example/private-dev/actions/runs/11/attempts/1/jobs", "jobs"):
+        if (path, key) == (self.run_path + "/attempts/1/jobs", "jobs"):
             return [self.job]
-        if (path, key) == ("repos/example/private-dev/actions/runs/11/artifacts", "artifacts"):
+        if (path, key) == (self.run_path + "/artifacts", "artifacts"):
             return [self.row]
         raise AssertionError("Unexpected enumeration")
 

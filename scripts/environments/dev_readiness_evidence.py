@@ -49,8 +49,7 @@ class Runtime:
 
 
 def enrolled_job(run, job, producer):
-    actor = {"id": 356692244, "login": "jzwyrzyk"}
-    return (all(all(run.get(key, {}).get(k) == v for k, v in actor.items()) for key in ("actor", "triggering_actor"))
+    return (workshop.enrolled_actor(run)
             and job.get("runner_group_name") == "jems-dev-household-acceptance"
             and job.get("runner_id") == producer.runner_id and job.get("runner_group_id") == producer.runner_group_id
             and {"self-hosted", "jems-dev-household-acceptance"}.issubset(job.get("labels", [])))

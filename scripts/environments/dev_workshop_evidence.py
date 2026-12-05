@@ -19,6 +19,8 @@ STEPS = [
     "keep-preserves-original-and-owner",
     "home-reload-and-reopen-original",
 ]
+REVISION_STEPS = [*STEPS, "recover-interrupted-keep-to-exact-editable-revision",
+                  "reload-and-reopen-pinned-original-after-revision"]
 
 
 @dataclass(frozen=True)
@@ -40,15 +42,23 @@ def _hosted_report(report, producer, application_sha, current_entry_sha256):
     audit.keys(report, {*extra, "version", "scope", "sourceSha", "startedAt", "finishedAt", "status", "stage",
                         "steps", "completeUatPassed", "authorizesMutation", "beforeSha256", "afterSha256"},
                "workshop report")
-    need(type(report["version"]) is int and report["version"] == 1 and report["scope"] == "persistent-dev-local-drawing"
+    steps = REVISION_STEPS if report["version"] == 2 else STEPS
+    need(type(report["version"]) is int and report["version"] in (1, 2) and report["scope"] == "persistent-dev-local-drawing"
          and report["sourceSha"] == application_sha and report["status"] == "passed" and report["stage"] == "final-readback"
-         and report["steps"] == STEPS and report["completeUatPassed"] is False and report["authorizesMutation"] is False
+         and report["steps"] == steps and report["completeUatPassed"] is False and report["authorizesMutation"] is False
          and report["beforeSha256"] == report["afterSha256"] == current_entry_sha256,
          "Partial, substituted or mismatched workshop observation")
-    return list(STEPS)
+    return list(steps)
+
+
+def enrolled_actor(run):
+    return all(run.get(field, {}).get("id") == 356692244 and run[field].get("login") == "jzwyrzyk"
+               for field in ("actor", "triggering_actor"))
 
 
 def _hosted_job(run, job, producer):
+    if producer.machine_observer and producer.repository == "family-game-factory-lab/jems-release-dispatch-dev" and not enrolled_actor(run):
+        return False
     return (job.get("runner_group_name") == "GitHub Actions" and "ubuntu-24.04" in job.get("labels", [])
             and "self-hosted" not in job["labels"])
 
@@ -126,4 +136,5 @@ def read_workshop_run(api, producer, run_id, *, application_sha, current_entry_s
     return {"scope": report["scope"], "sourceSha": application_sha, "observedEntrySha256": current_entry_sha256,
             "receipt": {"runId": run_id, "runAttempt": 1, "artifactId": row["id"],
                         "archiveSha256": row["digest"][7:], "memberSha256": member_hash},
+            "startedAt": report["startedAt"], "finishedAt": report["finishedAt"],
             "verifiedSteps": verified_steps, "functionalAcceptanceVerified": False, "authorizesMutation": False}

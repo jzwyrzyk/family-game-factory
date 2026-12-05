@@ -95,12 +95,13 @@ async function entryFingerprint(config, readBytes, hashBundle) {
   return sha(JSON.stringify([sha(dev), sha(build), sha(factory), sha(shell), entries]));
 }
 
-async function exercise(page, base, complete, markPaper = paper => paper.press('Enter'), stateReader = readDrawingState) {
+async function exercise(page, base, complete, markPaper = paper => paper.press('Enter'), stateReader = readDrawingState, checkProfile) {
   const name = 'DEV workshop check';
   const art = page.locator('#page-art-studio');
   const editor = page.locator('dialog.drawing-paint');
   const saved = () => editor.locator('[data-draft-state]').filter({ hasText: /^Saved on this device$/ }).waitFor();
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  if (checkProfile) await checkProfile(page);
   await exploreWelcome(page);
   await page.locator('#studioNavMenu').click();
   await page.locator('#studioMenuDialog').waitFor({ state: 'visible' });
@@ -158,8 +159,128 @@ async function exercise(page, base, complete, markPaper = paper => paper.press('
   complete('home-reload-and-reopen-original');
 }
 
+// Hold only a native read lock in a separate, disposable same-origin tab. Its
+// transaction reads one missing key and never writes or substitutes artwork.
+// The app can seal its recovery journal but its final image write must queue.
+async function interruptKeep(page, editor, base) {
+  const locker = await page.context().newPage();
+  try {
+    await locker.goto(new URL('jems-dev.json', base).href);
+    await locker.evaluate(() => new Promise((resolve, reject) => {
+      const open = indexedDB.open('family-private-drawings-v1');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const read = open.result.transaction('drawings', 'readonly');
+        window.jemsWorkshopLockReleased = false;
+        read.oncomplete = read.onabort = () => { window.jemsWorkshopLockReleased = true; };
+        const store = read.objectStore('drawings');
+        const deadline = performance.now() + 20000;
+        function hold() {
+          store.getKey('dev-workshop-unused-lock-key').onsuccess = () => {
+            resolve();
+            if (performance.now() < deadline) hold();
+          };
+        }
+        hold();
+      };
+    }));
+    // Observe the actual transaction creation. The original method still owns
+    // the transaction, its requests, durability and completion events.
+    await page.evaluate(() => {
+      const nativeTransaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (...args) {
+        const tx = nativeTransaction.apply(this, args);
+        if (this.name === 'family-private-drawings-v1' && tx.mode === 'readwrite' && tx.objectStoreNames.contains('drawings')) {
+          window.jemsWorkshopKeepQueued = true;
+          IDBDatabase.prototype.transaction = nativeTransaction;
+        }
+        return tx;
+      };
+    });
+    await page.bringToFront();
+    await editor.locator('[data-save]').click();
+    await page.waitForFunction(() => window.jemsWorkshopKeepQueued === true);
+    await page.reload({waitUntil:'commit'});
+    assert.equal(await locker.evaluate(() => window.jemsWorkshopLockReleased), false);
+  } finally {
+    await locker.close();
+  }
+}
+
+async function reopenSavedArt(page, name) {
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(() => !!window.FG?.studio);
+  const art = page.locator('#page-art-studio');
+  if (!await art.isVisible()) await navigate(page, 'studioMenuArt');
+  await art.locator('#artGrid .art-card').filter({has:page.getByText(name,{exact:true})}).click();
+  await art.getByRole('heading',{name,exact:true}).and(art.locator('#artDetailTitle')).waitFor();
+}
+
+async function interruptedRevision(page, base, complete, markEdit = async paper => {
+  await paper.press('ArrowRight');
+  await paper.press('Enter');
+}) {
+  const originalName = 'DEV workshop check', revisedName = 'DEV workshop revision';
+  const art = page.locator('#page-art-studio');
+  const editor = page.locator('dialog.drawing-paint');
+  const original = (await readDrawingState(page, true)).images[0];
+  const pixels = () => editor.locator('[data-paper]').evaluate(async canvas => {
+    const image = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', image.data)),b=>b.toString(16).padStart(2,'0')).join('');
+  });
+  await page.getByRole('button', {name:'Keep drawing', exact:true}).click();
+  const originalPixels = original.pixelSha256;
+  assert.equal(await pixels(), originalPixels);
+  await openDrawingOptions(editor);
+  await editor.locator('[data-title]').fill(revisedName);
+  const paper = editor.locator('[data-paper]');
+  await markEdit(paper);
+  await editor.locator('[data-draft-state]').filter({hasText:/^Saved on this device$/}).waitFor();
+  const [draft] = (await readDrawingState(page, true)).drafts;
+  assert.equal(draft.sheet.markCount, 2);
+  // The keyboard cursor is a temporary overlay on the currently edited canvas.
+  // Compare the reopened canvas to the acknowledged PNG's actual decoded pixels.
+  const editedPixels = draft.sheet.pixelSha256;
+  assert.notEqual(editedPixels, originalPixels);
+  assert.notEqual(draft.actual, original.actual);
+  assert.equal(draft.sha256, draft.actual);
+  await interruptKeep(page, editor, base);
+  await page.waitForFunction(() => window.FG?.studio);
+  if (!await art.isVisible()) await navigate(page, 'studioMenuArt');
+  const interrupted = await readDrawingState(page, true);
+  assert.deepEqual(interrupted.images, [original]);
+  assert.deepEqual(interrupted.drafts, [draft]);
+  await art.locator('#artDrawButton').click();
+  await page.locator('dialog.dp-recovery').getByRole('button', {name:'Keep this picture'}).click();
+  await page.locator('#artDetailTitle').filter({hasText:revisedName}).waitFor();
+  const after = await readDrawingState(page, true);
+  const revision = after.images.find(row => row.sourceId === original.id);
+  assert.equal(after.drafts.length, 0);
+  assert.equal(after.images.length, 2);
+  assert.equal(revision.id, draft.id);
+  assert.equal(revision.owner, original.owner);
+  assert.equal(revision.actual, draft.actual);
+  assert.equal(revision.sha256, draft.actual);
+  assert.equal(revision.sourceSha256, original.actual);
+  assert.deepEqual(after.images.find(row => row.id === original.id), original);
+  await finishArtSave(page);
+  await reopenSavedArt(page, revisedName);
+  await page.getByRole('button', {name:'Keep drawing',exact:true}).click();
+  assert.equal(await editor.locator('[data-title]').inputValue(), revisedName);
+  assert.equal(await pixels(), editedPixels);
+  complete('recover-interrupted-keep-to-exact-editable-revision');
+  await reopenSavedArt(page, originalName);
+  const reopened = await readDrawingState(page, true);
+  assert.deepEqual(reopened.images, after.images);
+  assert.deepEqual(reopened.drafts, []);
+  await page.getByRole('button', {name:'Keep drawing', exact:true}).click();
+  assert.equal(await editor.locator('[data-title]').inputValue(), originalName);
+  assert.equal(await pixels(), originalPixels);
+  complete('reload-and-reopen-pinned-original-after-revision');
+}
+
 async function observe(browser, config) {
-  const report = { version: 1, scope: config.local ? 'loopback-workshop-fixture' : 'persistent-dev-local-drawing', sourceSha: config.source,
+  const report = { version: 2, scope: config.local ? 'loopback-workshop-fixture' : 'persistent-dev-local-drawing', sourceSha: config.source,
     startedAt: Date.now(), status: 'failed', stage: 'authenticated-entry', steps: [],
     completeUatPassed: false, authorizesMutation: false };
   let context, close;
@@ -188,7 +309,9 @@ async function observe(browser, config) {
       await handleJourneyRequest(route, closing, config, result);
     });
     report.stage = 'workshop';
-    await exercise(page, config.base.href, step => { report.steps.push(step); });
+    const complete = step => { report.steps.push(step); };
+    await exercise(page, config.base.href, complete);
+    await interruptedRevision(page, config.base.href, complete);
     report.stage = 'browser-teardown';
     await close();
     close = null;
@@ -231,5 +354,5 @@ async function main() {
   } finally { await browser.close(); }
 }
 
-module.exports = { target, staticRequest, serving, entryFingerprint, exercise, observe };
+module.exports = { target, staticRequest, serving, entryFingerprint, exercise, interruptedRevision, reopenSavedArt, observe };
 if (require.main === module) main().catch(() => { console.error('DEV_WORKSHOP_PROBE_FAILED'); process.exitCode = 1; });

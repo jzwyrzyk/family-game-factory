@@ -5,7 +5,7 @@ const {promisify} = require('node:util');
 const {createHash} = require('node:crypto');
 const {writeFile} = require('node:fs/promises');
 const {anonymousDenied} = require('./protected-browser.cjs');
-const {entryFingerprint, exercise, staticRequest} = require('./persistent-dev-art.cjs');
+const {entryFingerprint, exercise, interruptedRevision, reopenSavedArt, staticRequest} = require('./persistent-dev-art.cjs');
 const {openDetails, readDrawingState} = require('../art-ui.cjs');
 
 const origin = 'https://jems-dev-app-300049441641.us-east5.run.app';
@@ -100,34 +100,104 @@ async function emptySyntheticShelf(page) {
   });
 }
 
-async function touchPaper(paper) {
+async function requireSyntheticProfile(page, pin) {
+  assert(/^[a-f0-9]{64}$/.test(pin),'ENROLLED_SYNTHETIC_PROFILE_REQUIRED');
+  await page.waitForFunction(()=>typeof window.FG?.store?.current==='function');
+  const matches=await page.evaluate(async expected=>{
+    const id=window.FG.store.current()?.id;
+    if(typeof id!=='string'||!id)return false;
+    const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id)));
+    return Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('')===expected;
+  },pin);
+  assert(matches,'ENROLLED_SYNTHETIC_PROFILE_REQUIRED');
+}
+
+async function touchPaper(paper, instruction) {
+  const options=paper.page().locator('dialog.drawing-paint [data-options]');
+  if(await options.evaluate(details=>details.open))await options.locator(':scope > summary').click();
   await paper.evaluate(() => document.activeElement?.blur());
   await paper.scrollIntoViewIfNeeded();
-  console.log('On the authorized Android tablet, tap the blank drawing paper once.');
-  await paper.evaluate(el=>new Promise((resolve,reject)=>{
-    const abort=new AbortController();
-    const timer=setTimeout(()=>{abort.abort();reject(Error('TOUCH_REQUIRED'));},60000);
-    el.addEventListener('pointerup',event=>{
-      if(event.isTrusted && event.pointerType==='touch'){
-        clearTimeout(timer);abort.abort();resolve(true);
-      }
-    },{signal:abort.signal});
-  }));
+  await paper.evaluate(el=>{
+    el.jemsAttendedTouch = new Promise(resolve=>{
+      const abort=new AbortController();
+      const timer=setTimeout(()=>{abort.abort();resolve(false);},60000);
+      let start;
+      el.addEventListener('pointerdown',event=>{
+        if(event.isTrusted && event.isPrimary && event.pointerType==='touch')start={id:event.pointerId,x:event.clientX,y:event.clientY};
+      },{signal:abort.signal});
+      // The drawing viewport captures the pointer after it starts on paper.
+      document.addEventListener('pointerup',event=>{
+        if(event.isTrusted && event.isPrimary && event.pointerType==='touch' && event.pointerId===start?.id && Math.hypot(event.clientX-start.x,event.clientY-start.y)<=12){
+          clearTimeout(timer);abort.abort();resolve(true);
+        }
+      },{capture:true,signal:abort.signal});
+    });
+  });
+  console.log(instruction);
+  assert(await paper.evaluate(el=>el.jemsAttendedTouch), 'ATTENDED_TOUCH_REQUIRED');
 }
 
 async function olderOriginal(page) {
-  const [original]=(await readDrawingState(page,true)).images;
+  const before=(await readDrawingState(page,true)).images;
+  const originals=before.filter(row=>!row.sourceId);
+  assert.equal(originals.length,1);
+  const [original]=originals;
   await openDetails(page.locator('#artDetails .art-detail-tools'));
   await page.getByRole('button',{name:'Trim, turn & clean up'}).click();
   const editor=page.locator('dialog.art-picture[open]');
+  const turn=await editor.locator('[data-preview]').evaluate(async canvas=>{
+    const {width,height}=canvas;
+    const {data}=canvas.getContext('2d').getImageData(0,0,width,height);
+    const source=new Uint32Array(data.buffer,data.byteOffset,width*height);
+    const rotated=new Uint32Array(source.length);
+    // Move the original RGBA pixels without using the editor's transform implementation.
+    for(let y=0;y<height;y++){
+      for(let x=0;x<width;x++)rotated[x*height+height-1-y]=source[y*width+x];
+    }
+    async function fingerprint(bytes){
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+      return Array.from(digest,value=>value.toString(16).padStart(2,'0')).join('');
+    }
+    return {width,height,source:await fingerprint(source),rotated:await fingerprint(rotated)};
+  });
+  assert.deepEqual([turn.width,turn.height,turn.source],[original.width,original.height,original.pixelSha256],
+    'ORIGINAL_PICTURE_PIXELS_REQUIRED');
   await editor.locator('[data-turn]').click();await editor.locator('[data-save]').click();
   await editor.waitFor({state:'detached'});
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!window.FG?.studio);
   const {images}=await readDrawingState(page,true);
-  assert.equal(images.length,2);
-  assert.deepEqual(images.find(d=>d.id===original.id),original);
-  const copy=images.find(d=>d.sourceId===original.id);
+  assert.equal(images.length,before.length+1);
+  for(const kept of before)assert.deepEqual(images.find(row=>row.id===kept.id),kept);
+  const copy=images.find(row=>before.every(kept=>kept.id!==row.id));
+  assert.equal(copy?.sourceId,original.id);
+  assert.equal(copy.sourceSha256,original.actual);
+  assert.deepEqual([copy.width,copy.height,copy.pixelSha256],[turn.height,turn.width,turn.rotated],
+    'TURNED_PICTURE_PIXELS_REQUIRED');
   assert(copy && copy.id!==original.id && copy.owner===original.owner && copy.actual===copy.sha256 && copy.sha256!==original.sha256);
+}
+
+async function androidDrawing(page, base, steps, profilePin) {
+  const checkProfile=page=>requireSyntheticProfile(page,profilePin);
+  const checkedState=async page=>{
+    await checkProfile(page);
+    const state=await readDrawingState(page,true);
+    assert([...state.images,...state.drafts].every(row=>row.owner===profilePin),'SYNTHETIC_ART_OWNER_REQUIRED');
+    return state;
+  };
+  await exercise(page,base,step=>steps.push(step),async paper=>{
+    await checkProfile(page);
+    await touchPaper(paper,'On the enrolled tablet, tap once on the blank drawing paper.');
+    steps.push(androidSteps[2]);
+  },checkedState,checkProfile);
+  await interruptedRevision(page,base,step=>steps.push(step),async paper=>{
+    await checkProfile(page);
+    await touchPaper(paper,'On the enrolled tablet, tap once in a different, unmarked part of the drawing.');
+    steps.push('actual-touch-edit-on-kept-drawing');
+  });
+  await reopenSavedArt(page,'DEV workshop check');
+  await olderOriginal(page);
+  await checkedState(page);
+  steps.push(androidSteps[3]);
 }
 
 function chromeEndpoint(version,port) {
@@ -139,7 +209,7 @@ function chromeEndpoint(version,port) {
   return ws.href;
 }
 
-async function observe(source,pinnedSerial,probeSha) {
+async function observe(source,pinnedSerial,probeSha,profilePin) {
   assert(/^[0-9a-f]{40}$/.test(source) && /^[0-9a-f]{40}$/.test(probeSha));
   const {chromium}=require('playwright');
   const serial=await adb(['-d'],'get-serialno');
@@ -154,6 +224,7 @@ async function observe(source,pinnedSerial,probeSha) {
     const [context]=browser.contexts();assert.equal(browser.contexts().length,1);[page]=context.pages();assert.equal(context.pages().length,1);
     const initial=new URL(page.url());assert(initial.origin===origin&&initial.pathname==='/'&&!initial.search);
     assert(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)>=600));
+    await requireSyntheticProfile(page,profilePin);
     assert(await emptySyntheticShelf(page));
     assert(!await page.evaluate(()=>!!navigator.serviceWorker?.controller));
     const guard=route=>{
@@ -161,13 +232,12 @@ async function observe(source,pinnedSerial,probeSha) {
       if(url.origin===origin&&request.method()==='GET'&&(staticRequest(url)||url.pathname==='/v1/sessions/status'&&!url.search))return route.continue();
       return route.abort('blockedbyclient');
     };
-    await page.route('**/*',guard);stopRouting=()=>page.unroute('**/*',guard);
+    await context.route('**/*',guard);stopRouting=()=>context.unroute('**/*',guard);
     const startedAt=Date.now(),beforeSha256=await servingOnTablet(page,source),steps=[...androidSteps.slice(0,2)];
-    await exercise(page,origin+'/',step=>steps.push(step),async paper=>{await touchPaper(paper);steps.push(androidSteps[2]);},page=>readDrawingState(page,true));
-    await olderOriginal(page);steps.push(androidSteps[3]);
+    await androidDrawing(page,origin+'/',steps,profilePin);
     const afterSha256=await servingOnTablet(page,source);assert.equal(afterSha256,beforeSha256);
     assert.deepEqual(await deviceInfo(serial,pinnedSerial),beforeDevice);
-    return {version:1,scope:'persistent-dev-attended-android-drawing',sourceSha:source,probeSha,startedAt,finishedAt:Date.now(),
+    return {version:2,scope:'persistent-dev-attended-android-drawing',sourceSha:source,probeSha,startedAt,finishedAt:Date.now(),
       beforeSha256,afterSha256,steps,androidApi:beforeDevice.androidApi,chromeVersion:version.Browser.slice(7),
       completeUatPassed:false,authorizesMutation:false,status:'passed',stage:'final-readback'};
   } finally {
@@ -184,9 +254,9 @@ async function main(){
   assert(/^[0-9a-f]{40}$/.test(probeSha));
   const {stdout}=await execute('git',['rev-parse','HEAD'],{cwd:__dirname,timeout:5000,maxBuffer:512});
   assert.equal(stdout.trim(),probeSha);
-  const report=await observe(process.env.JEMS_ANDROID_SOURCE_SHA,process.env.JEMS_ANDROID_DEVICE_SHA256,probeSha);
+  const report=await observe(process.env.JEMS_ANDROID_SOURCE_SHA,process.env.JEMS_ANDROID_DEVICE_SHA256,probeSha,process.env.JEMS_ANDROID_PROFILE_SHA256);
   await writeFile(process.argv[2],JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});
   console.log('Android drawing workshop completed on the enrolled tablet.');
 }
-module.exports={chromeEndpoint,tabletIdentity,olderOriginal,emptySyntheticShelf,observe};
+module.exports={chromeEndpoint,tabletIdentity,olderOriginal,androidDrawing,emptySyntheticShelf,observe};
 if(require.main===module)main().catch(()=>{console.error('ANDROID_WORKSHOP_INCOMPLETE');process.exitCode=1;});
