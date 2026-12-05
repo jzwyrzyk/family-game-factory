@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T20:31:09.322Z",
-      "sourceDigest": "566eb814cc274f04174aa5ae57a67b4d41e6e042c721cc3a025d28852d3d59b5",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The public delivery workflow still verifies the prospective merge and preserves source, gated runtime promotion and authenticated acceptance as independent records.",
+      "reviewedAt": "2026-12-05T20:55:31.209Z",
+      "sourceDigest": "feff90e41352a1ef6367b0a1f917e7cd5f306f8c60305502823655b9c4d15479",
+      "reviewOutcome": "updated",
+      "reviewReason": "The joined source retains the protected provider controller and exact serving-release handoff. The Studio repair needs its own CI and source admission before a subsequent DEV promotion.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
