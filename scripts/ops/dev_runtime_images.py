@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/environments'))
 import ci_evidence
 import github as environment_github
+import dev_source_objects
 
 PR = 226
 PROVIDER_READ_OPERATIONS = frozenset({'provider-plan', 'provider-stage', 'provider-promote', 'provider-fund', 'provider-readback'})
@@ -163,15 +164,44 @@ def verify_current(request):
 class DrawingSourceReads(environment_github.GitHub):
     """Reuse content-addressed Git objects between the repeated source gates of one process."""
 
-    @lru_cache(maxsize=96)
-    def _object(self, endpoint):
-        return super().request(endpoint)
+    retry_unavailable_reads = True
+    OBJECT = re.compile(re.escape(environment_github.PREFIX) + r'/git/(commits|blobs|trees)/([a-f0-9]{40})(\?recursive=1)?')
+
+    def __init__(self, root=ROOT):
+        self.root = root
+
+    def _remote(self, endpoint, method='GET', data=None):
+        try:
+            return super().request(endpoint, method, data)
+        except environment_github.GitHubError as error:
+            if method != 'GET' or data is not None or not str(error).startswith('GITHUB_API_'):
+                raise
+            # Only emit a fixed route family. IDs, queries and response bodies can contain private data.
+            path = endpoint.removeprefix(environment_github.PREFIX + '/').partition('?')[0].split('/')
+            group = path[0] if path[0] in ('branches', 'commits', 'compare', 'pulls', 'environments', 'deployments') else 'repository'
+            if len(path) > 1 and path[0] == 'git' and path[1] in ('commits', 'trees', 'blobs'):
+                group = 'git_' + path[1]
+            elif len(path) > 1 and path[0] == 'actions' and path[1] in ('workflows', 'jobs', 'runs', 'artifacts'):
+                group = 'actions_' + path[1]
+            check = str(error) + '_READ_' + group.upper()
+            if isinstance(error, environment_github.GitHubHTTPError):
+                raise environment_github.GitHubHTTPError(check, error.retry_delay) from None
+            raise environment_github.GitHubError(check) from None
+
+    @lru_cache(maxsize=192)
+    def _object(self, endpoint, collection, oid):
+        local = dev_source_objects.read(self.root, collection, oid)
+        if local is not None:
+            return local
+        return self._remote(endpoint)
 
     def request(self, endpoint, method='GET', data=None):
-        route = re.escape(environment_github.PREFIX) + r'/git/(?:(?:commits|blobs)/[a-f0-9]{40}|trees/[a-f0-9]{40}\?recursive=1)'
-        if method == 'GET' and data is None and re.fullmatch(route, endpoint):
-            return deepcopy(self._object(endpoint))
-        return super().request(endpoint, method, data)
+        match = self.OBJECT.fullmatch(endpoint)
+        if method == 'GET' and data is None and match:
+            collection, oid, recursive = match.groups()
+            if (collection == 'trees') == bool(recursive):
+                return deepcopy(self._object(endpoint, collection, oid))
+        return self._remote(endpoint, method, data)
 
 
 _drawing_reads = DrawingSourceReads()
@@ -211,18 +241,26 @@ def reviewed_release(request, api, current_main, *, provider_preflight=False, fi
         # The operator must specifically retain the repaired application, including file modes.
         candidate_files, current = (environment_github._files(api, item) for item in (candidate, source))
         if environment_github.dev_feedback.MODULE in candidate_files:
-            require(environment_github.is_mobile_feedback_merge(api, candidate),
-                    'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
             feedback = environment_github.dev_feedback
-            permitted = feedback.operator_matches(environment_github, api, candidate, source, candidate_files, current)
-            if not permitted and provider_preflight:
+            require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
+            if provider_preflight:
                 require(request.get('operation') in PROVIDER_READ_OPERATIONS, 'DEV_PROVIDER_QUALIFICATION_READ_REQUIRED')
-                permitted = feedback.forward_provider_controller(environment_github, api, candidate, source)
-            if not permitted and fixed_controller is not None:
+            if provider_preflight and candidate == feedback.RUNTIME_HISTORY_APPLICATION:
+                matches = feedback.forward_provider_controller(environment_github, api, candidate, source)
+            elif (candidate == feedback.RUNTIME_HISTORY_APPLICATION and request.get('operation') in ('prepare', 'stage', 'promote')
+                    and request.get('previousCandidate') == feedback.APPROVED_PREDECESSOR
+                    and request.get('previousManifestKind') == 'update'):
+                matches = feedback.runtime_history_controller(environment_github, api, source, current,
+                                                             operation=request['operation'])
+            else:
+                matches = feedback.operator_matches(environment_github, api, candidate, source, candidate_files, current)
+            if not matches and provider_preflight and candidate != feedback.RUNTIME_HISTORY_APPLICATION:
+                matches = feedback.forward_provider_controller(environment_github, api, candidate, source)
+            if not matches and fixed_controller is not None:
                 require(isinstance(fixed_controller, str) and re.fullmatch(r'[a-f0-9]{40}', fixed_controller)
                         and not provider_preflight, 'DEV_IMAGE_FIXED_CONTROLLER_REQUIRED')
-                permitted = feedback.fixed_build_controller(environment_github, api, candidate, source) == fixed_controller
-            require(permitted, 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
+                matches = feedback.fixed_build_controller(environment_github, api, candidate, source) == fixed_controller
+            require(matches, 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
             current_main(source)
             return 'release'
         delta = environment_github._file_delta(candidate_files, current)

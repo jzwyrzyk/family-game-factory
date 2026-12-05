@@ -25,6 +25,7 @@ import dev_foundation_plan as planner
 import dev_foundation_apply as access
 import dev_runtime_images as image_ops
 import dev_release as release
+import dev_approved_stage_recovery as approved_recovery
 import dev_stage_recovery as recovery
 import dev_stage_revision
 import dev_drawing_stage as drawing
@@ -116,6 +117,53 @@ def merged_documentation_checks_pass(api, source):
     return True
 
 
+# First protected #308 controller results for the observed #311 release. Only
+# canonical hashes of the published terminal reports belong in this controller.
+PROVIDER_RELEASE_RUNS = {
+    'stage': ('47552698358', 145775775130, '240e79e9a6dffc76c14d7fabb5ffe0f150f76eac58bad80c1c48032ca44ffc1e'),
+    'promote': ('47556107684', 145786592369, '3b2e3ed813cb04906fa8491d3552372c9aad2d9c31516cbb8711603f50aff868'),
+    'inspect': ('47558186822', 145793141658, '2442f98bc8f79169999520e2728df2c344a8984f072fd02a7b077e57d252a8f3'),
+}
+
+
+def verify_provider_release(request):
+    import dev_promoted_design_baseline as baseline
+    feedback = environment_github.dev_feedback
+    enrolled = feedback.FORWARD_PROVIDER_CHECKPOINT
+    source = approved_recovery.CANDIDATE
+    require(isinstance(enrolled, tuple) and len(enrolled) == 8 and enrolled[0] == request['candidate'] == source
+            and enrolled[6:] == (feedback.FORWARD_SERVING_CONTROLLER, feedback.FORWARD_PROVIDER_POST_APP_STAGE_HEAD)
+            and request['source'] != source and request['operation'] in image_ops.PROVIDER_READ_OPERATIONS,
+            'DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED')
+    reports = {}
+    for phase, (run, job_id, digest) in PROVIDER_RELEASE_RUNS.items():
+        value, reference, job = baseline.github_report(phase, run, image_ops.github, baseline.actions_log,
+                                                       release_source=(source, feedback.FORWARD_SERVING_CONTROLLER))
+        preflight = [step for step in job['steps'] if step.get('name') == recovery.PREFLIGHT_STEP]
+        require(reference == {'run': run, 'job': str(job_id)} and job['id'] == job_id
+                and len(preflight) == 1 and preflight[0].get('status') == 'completed'
+                and preflight[0].get('conclusion') == 'success' and planner.digest(value) == digest,
+                'DEV_PROVIDER_ORIGINAL_RELEASE_CHANGED')
+        reports[phase] = value
+    stage, promote, inspection = (reports[phase] for phase in ('stage', 'promote', 'inspect'))
+    objects = inspection['objects']
+    require(stage['status'] == 'DEV_UPDATE_STAGED' and stage['stageRunId'] == PROVIDER_RELEASE_RUNS['stage'][0]
+            and promote['status'] == 'DEV_UPDATE_PROMOTED' and promote['authenticatedJourneysVerified'] is False
+            and inspection['status'] == 'DEV_UPDATE_OBSERVED' and inspection['retryAuthorized'] is False
+            and set(objects) == {*approved_recovery.OBJECTS, approved_recovery.INTENT, approved_recovery.APP_INTENT,
+                                 'stage-verified', 'promote-intent', 'promote-verified'}
+            and objects['stage-verified'] == {'generation': stage['stageGeneration'], 'sha256': stage['stageSha256']}
+            and objects['promote-verified']['generation'] == promote['receiptGeneration']
+            and set(inspection['services']) == set(release.ORDER), 'DEV_PROVIDER_RELEASE_RECEIPTS_CHANGED')
+    for component, live in inspection['services'].items():
+        revision = service(component) + '-d' + source[:8] + objects['manifest']['sha256'][:8]
+        traffic = live['traffic']
+        require(live['configurationAndAccessVerified'] is True and live['latestIdentity'] == 'candidate'
+                and live['latestRevision'] == revision and set(traffic) == {revision}
+                and traffic[revision]['identity'] == 'candidate' and traffic[revision]['percent'] == 100
+                and traffic[revision]['image'] == live['latestImage'], 'DEV_PROVIDER_SERVING_RELEASE_CHANGED')
+
+
 def qualify_source(request, api=None):
     protected.current_main(request['source'])
     if request['operation'] in ('rollback', 'inspect'):
@@ -136,8 +184,9 @@ def qualify_source(request, api=None):
             proof = image_ops.repaired_ci(request, api)
         if drawing.APPROVED_PROOF in proof:
             approved.reviewed()
-            # Funding uses its independently reviewed provider release-state and financial controls.
-            require(not request['operation'].startswith('provider-'), 'DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED')
+            if request['operation'].startswith('provider-'):
+                verify_provider_release(request)
+                protected.current_main(request['source'])
         return proof
     rules = json.loads((image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
     policy = environment_github.required_checks(rules)
@@ -210,7 +259,7 @@ def load_inputs(cloud, target, request):
 
 
 def require_guarded_source(name, candidate, error='DEV_DRAWING_REOPEN_MERGE_REQUIRED'):
-    api = environment_github.GitHub()
+    api = image_ops.source_api(candidate)
     if name == drawing.REOPEN_PROOF:
         require(environment_github.is_drawing_reopen_merge(api, candidate), error)
         return
@@ -317,7 +366,10 @@ def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=
                 approved.match_service(component, before)
             require(before['revision'] == name and before['traffic'] == {name: 100},
                     'DEV_DRAWING_SERVING_BASELINE_CHANGED')
-    if drawing_stage:
+    if request['candidate'] == approved_recovery.CANDIDATE:
+        require(drawing_stage == drawing.APPROVED_PROOF, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
+        approved_recovery.bind(cloud, request, manifest, record, read_json=read_json)
+    elif drawing_stage:
         drawing.bind_intent(cloud, request, record, manifest, read_json=read_json)
     require(receipt['previousManifestSha256'] == fingerprint(previous) and receipt['configChange'] is False,
             'DEV_UPDATE_STAGE_BASELINE_MISMATCH')
@@ -396,8 +448,10 @@ def execute(cloud, target, request, proof=None):
             require_guarded_source(expected_proof, request['candidate'])
         names = ('prepare-intent', 'manifest', 'prepared', 'stage-intent', 'stage-verified',
                  'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
-        if request['candidate'] == recovery.CANDIDATE:
+        if request['candidate'] in (recovery.CANDIDATE, approved_recovery.CANDIDATE):
             names += (recovery.RECOVERY_INTENT,)
+        if request['candidate'] == approved_recovery.CANDIDATE:
+            names += (approved_recovery.APP_INTENT,)
         for name in names:
             generation = cloud.receipt_generation(key + name + '.json')
             if generation is not None:
@@ -423,9 +477,12 @@ def execute(cloud, target, request, proof=None):
     previous, manifest, receipts = load_inputs(cloud, target, request)
     drawing_release = drawing.qualified(proof, request['candidate'])
     expected_proof = drawing.predecessor_marker(request['previousCandidate'])
+    forward_stage = phase == 'stage' and request['candidate'] == approved_recovery.CANDIDATE
+    if forward_stage:
+        require(drawing_release == drawing.APPROVED_PROOF, 'DEV_DRAWING_RELEASE_EVIDENCE_REQUIRED')
     if drawing_release == drawing.APPROVED_PROOF:
         approved.reviewed()
-        if phase in ('prepare', 'stage'):
+        if phase in ('prepare', 'stage') and not forward_stage:
             approved.verify_capture(cloud, target, image_ops.source_api(approved.APPLICATION))
     if phase != 'rollback' and (expected_proof or drawing_release in drawing.GUARDED_PROOFS):
         require(drawing_release in drawing.GUARDED_PROOFS,
@@ -460,6 +517,8 @@ def execute(cloud, target, request, proof=None):
                 'runtimeMutations': 0}
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
     if phase == 'stage':
+        if forward_stage:
+            return approved_recovery.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         if request['candidate'] == recovery.CANDIDATE:
             return recovery.reconcile_stage(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         def reserve(snapshot):
@@ -610,6 +669,9 @@ def main():
             proof = qualify_source(request)
             if request['operation'] not in ('rollback', 'inspect'):
                 image_ops.fetch_candidate(request['candidate'])
+            if request['operation'] in ('prepare', 'stage') and drawing.APPROVED_PROOF in proof:
+                # The baseline recheck reproduces the earlier build's archives from its exact Git blobs.
+                image_ops.fetch_candidate(approved.APPLICATION)
         if args.preflight:
             return 0
         with planner.plan_stage('update_credentials'):

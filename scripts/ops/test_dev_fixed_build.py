@@ -5,7 +5,9 @@ import io
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -39,6 +41,21 @@ def zipbytes(data):
         for name,row in data:
             z.writestr(name,row)
     return out.getvalue()
+
+
+class FixedPackageTests(unittest.TestCase):
+    def test_executor_imports_from_packaged_files(self):
+        import dev_fixed_build_package as package
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in package.FILES:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(package.ROOT / name, path)
+            subprocess.run([sys.executable, '-I', '-B', '-c',
+                            "import sys; sys.path.insert(0,sys.argv[1]); import dev_fixed_build",
+                            str(root / 'scripts/ops')], cwd=root, check=True)
 
 
 class ForwardControllerTests(unittest.TestCase):

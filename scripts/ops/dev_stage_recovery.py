@@ -43,21 +43,21 @@ def exact_request(request):
             and request['run'] not in {rid for rid, _ in RUNS.values()}, 'DEV_RECOVERY_REQUEST_CHANGED')
 
 
-def historical_runs(request):
-    for phase, (run_id, conclusion) in RUNS.items():
+def historical_runs(request, *, candidate, source, runs, jobs):
+    for phase, (run_id, conclusion) in runs.items():
         run = images.github('actions/runs/' + run_id)
         require(str(run.get('id')) == run_id and run.get('workflow_id') == WORKFLOW_ID
                 and run.get('path') == f'.github/workflows/{ENVIRONMENT}.yml'
-                and run.get('display_title') == f'DEV update {phase} {CANDIDATE} on {CANDIDATE}'
-                and run.get('head_sha') == CANDIDATE and run.get('head_branch') == 'main'
+                and run.get('display_title') == f'DEV update {phase} {candidate} on {source}'
+                and run.get('head_sha') == source and run.get('head_branch') == 'main'
                 and run.get('event') == 'workflow_dispatch' and run.get('run_attempt') == 1
                 and run.get('status') == 'completed' and run.get('conclusion') == conclusion
                 and run.get('repository', {}).get('id') == run.get('head_repository', {}).get('id') == 1458033181
                 and str(run.get('actor', {}).get('id')) == request['actorId']
                 and run.get('actor', {}).get('login') == request['actor'], 'DEV_RECOVERY_HISTORICAL_RUN_CHANGED')
-        job = images.github('actions/jobs/' + str(JOBS[phase]))
-        require(job.get('id') == JOBS[phase] and str(job.get('run_id')) == run_id and job.get('run_attempt') == 1
-                and job.get('head_sha') == CANDIDATE and job.get('name') == 'update'
+        job = images.github('actions/jobs/' + str(jobs[phase]))
+        require(job.get('id') == jobs[phase] and str(job.get('run_id')) == run_id and job.get('run_attempt') == 1
+                and job.get('head_sha') == source and job.get('name') == 'update'
                 and job.get('status') == 'completed' and job.get('conclusion') == conclusion,
                 'DEV_RECOVERY_HISTORICAL_JOB_CHANGED')
         for name, result in ((PREFLIGHT_STEP, 'success'), (EXECUTE_STEP, conclusion)):
@@ -117,7 +117,7 @@ def reconcile_stage(cloud, request, manifest, previous, receipts, evidence, *, r
             and isinstance(evidence.get('ciEvidence'), dict), 'DEV_RECOVERY_RELEASE_CHANGED')
     stage_latches(cloud, None)
     original = original_intent(cloud, read_json)
-    historical_runs(request)
+    historical_runs(request, candidate=CANDIDATE, source=CANDIDATE, runs=RUNS, jobs=JOBS)
     existing = release.preflight(manifest, cloud, receipts)
     require(all(service(c) in existing for c in release.ORDER), 'DEV_RECOVERY_EXISTING_SERVICES_REQUIRED')
     before = original['before']

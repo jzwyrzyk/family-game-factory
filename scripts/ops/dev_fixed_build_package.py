@@ -16,7 +16,7 @@ FILES = {
     *('scripts/deployment/' + name + '.py' for name in ('build', 'dev_bootstrap', 'dev_contract', 'dev_images')),
     *('scripts/environments/' + name + '.py' for name in ('ci_evidence', 'dev_feedback', 'github')),
     *('scripts/ops/' + name + '.py' for name in ('dev_api_enablement', 'dev_fixed_build', 'dev_fixed_build_proof', 'dev_fixed_build_transport',
-                                                  'dev_foundation_plan', 'dev_ordinary_image_source', 'dev_runtime_images')),
+                                                  'dev_foundation_plan', 'dev_ordinary_image_source', 'dev_runtime_images', 'dev_source_objects')),
 }
 DOCKERFILE = 'scripts/ops/fixed-build/Dockerfile'
 

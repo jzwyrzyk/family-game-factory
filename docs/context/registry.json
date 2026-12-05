@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T22:40:52.429Z",
-      "sourceDigest": "a9862dcdab924ff98c1d79c07fbdb09b78bd5a947f9f8753fb498b9e814c09d0",
+      "reviewedAt": "2026-12-05T20:39:00.452Z",
+      "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
       "reviewOutcome": "updated",
-      "reviewReason": "The original CI receipt content is independently checked by the fixed DEV executor. The evidence guide now identifies both original group generations, the signed native witness, replay and repeat-operation qualification.",
+      "reviewReason": "The fixed DEV executor imports its release verifier from the complete reviewed package and retains the original suite archive and WebKit requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T04:49:00.880Z",
-      "sourceDigest": "efb62d1d449cea27dfa032687bd1e07ed4914794524ab1a2807d0232e20ced23",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The caller and packaged controller now reference the same immutable signer whose registered source includes ordinary application authorization. The protected approval, publication and commissioning requirements remain current.",
+      "reviewedAt": "2026-12-05T20:39:00.711Z",
+      "sourceDigest": "06c2629483a8189f1c631eb8c46589c24383b1f66a88738d9e209aa6534e46ae",
+      "reviewOutcome": "updated",
+      "reviewReason": "The fixed caller preserves provider and runtime admission, requires the observed-serving provider successor, and packages its verified Git reader.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1704,10 +1704,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.687Z",
-      "sourceDigest": "b9211816c6807d5907fa6f368519e320f80e968b18829250acbd324dc7dba7c7",
+      "reviewedAt": "2026-12-05T03:12:16.028Z",
+      "sourceDigest": "598733bb5b915ee3ac872131f7356d72d3c28eff31aef2f6c1c4649dd74db018",
       "reviewOutcome": "updated",
-      "reviewReason": "The PR template and agent entrypoint require concrete spending-window, game-lineage, and worker assignment and revocation regressions for applicable changes.",
+      "reviewReason": "Documented the real parent range and added a regression using a PR that retained its original base after main acquired a document.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

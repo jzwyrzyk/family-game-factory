@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { check, refresh, sourceDigest, matches, REGISTRY } from '../check-docs.mjs';
+import { check, eventRange, refresh, sourceDigest, matches, REGISTRY } from '../check-docs.mjs';
 
 const now = new Date('2026-11-19T02:00:00.000Z');
 const reason = 'Reviewed the changed fixture and confirmed the documented interface and observed behavior remain accurate.';
@@ -90,6 +90,29 @@ test('an updated review needs a changed routed document in the actual PR range',
   put(root, 'GUIDE.md', '# Guide\n\nThe current flag now uses a named value. [Source](src/app.js).\n');
   head = commit(root);
   assert.deepEqual(check(root, { base, head, now }).errors, []);
+});
+
+test('PR review uses the tested first parent when GitHub retains an older PR base', t => {
+  const root = fixture(t);
+  const old = git(root, 'rev-parse', 'HEAD');
+  put(root, 'GUIDE.md', '# Guide\n\nDocumentation already present on main.\n');
+  const base = commit(root);
+  put(root, 'src/app.js', 'export const current = "changed";\n');
+  refresh(root, 'app', 'updated', reason, now);
+  const head = commit(root);
+  const tree = git(root, 'rev-parse', head + '^{tree}');
+  const merge = git(root, 'commit-tree', tree, '-p', base, '-p', head, '-m', 'Prospective merge');
+  git(root, 'checkout', '-q', '--detach', merge);
+  const eventPath = join(root, '.git', 'pr-event.json');
+  writeFileSync(eventPath, JSON.stringify({ pull_request: { base: { sha: old }, head: { sha: head } } }));
+  const env = { GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: eventPath, GITHUB_SHA: merge };
+  assert.deepEqual(check(root, { base: old, head, now }).errors, []);
+  const range = eventRange(root, env);
+  assert.deepEqual(range, { base, head: merge });
+  assert.equal(hasError(check(root, { ...range, now }), /no routed document changed/), true);
+  assert.throws(() => eventRange(root, { ...env, GITHUB_SHA: head }), /prospective merge/);
+  writeFileSync(eventPath, JSON.stringify({ pull_request: { base: { sha: old }, head: { sha: base } } }));
+  assert.throws(() => eventRange(root, env), /prospective merge/);
 });
 
 test('a specific unchanged review supports changes with no documentation impact', t => {
