@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T23:50:17.356Z",
-      "sourceDigest": "61ca39ed568fd139a01f1a5fe21341e146402facf1ec50ea3e9095dd354e5829",
+      "reviewedAt": "2026-12-05T03:14:27.102Z",
+      "sourceDigest": "801181b162d77d7679cc7d2f3254faef5534213c792b0f359e8b24ef7b0e5a7e",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the protected stage stop, unknown write boundary, separate read-only inspection and retained traffic and acceptance holds.",
+      "reviewReason": "Record the inspected partial stage, serving traffic, protected controller merge, shared documentation failure, proposed PR 318 correction and outstanding live acceptance.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
