@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4c7f1ef8949d57569bac9335279c3379a10376f558c5722eda5e181c33227100",
-      "reviewedAt": "2026-12-03T05:09:28.820Z",
+      "sourceDigest": "6826c12b17d9315bc40fd513cb116f599b7ac9a2501c93d6ed93b08d1b3114b3",
+      "reviewedAt": "2026-12-05T17:37:24.939Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Creative Studio now documents owner-bound scene draft recovery, explicit editor exit decisions and returning to the original game after an interrupted version save.",
+      "reviewReason": "The scene contract describes closing the World dialog before leaving the expanded stage and returning focus to the World control.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T03:12:15.623Z",
-      "sourceDigest": "e04dce386242e1b2c3b11711f5ebef18edb82e440fc594f15e365728750f20af",
+      "reviewedAt": "2026-12-05T17:42:26.233Z",
+      "sourceDigest": "9aed931866310221e0e0de3da74bd56a69001394db70b53ed6243dc565270f7e",
       "reviewOutcome": "updated",
-      "reviewReason": "Updated the maintenance guide to verify the prospective tree against its actual Git base; the protected and PR checks now attribute identical content to the release.",
+      "reviewReason": "The real scene journey checks nested Escape and focus return at both tested sizes. The protected documentation workflow checks the prospective tree against its actual Git base.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2123,10 +2123,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "877232b24cf151797fec8a25f5574545e152e76d78e2fdbd20e11e761d760630",
-      "reviewedAt": "2026-12-03T05:13:39.407Z",
+      "sourceDigest": "68bfa037a275edd74bc5b8dd02e3ffdf3e2a24c5154c534bdad11b5a8cecc31a",
+      "reviewedAt": "2026-12-04T02:24:26.769Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The storage contracts cover bounded IndexedDB operations, verified WebKit replay, linked device and workshop recovery, additive restores and immutable historical records.",
+      "reviewReason": "Documented the optional scene save current-operation guard after asynchronous snapshot reads and before submission, with existing source-row CAS, owner scope, schema and Keep boundaries retained.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "f96295e8bcb9834024a472e15d2acbf8c2c2cde8d660b6cb15e81164c819ab15",
-      "reviewedAt": "2026-12-03T06:42:46.933Z",
+      "sourceDigest": "437d754822c749a3533ce06e0c21bc24bd54dfc1e492268e65ac0b85a61be448",
+      "reviewedAt": "2026-12-05T17:37:25.323Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The shared history records the earliest browser-confirmed native entry, preserves query and direct-entry semantics, and checks saved state under real reload and fast Back and Forward.",
+      "reviewReason": "The navigation standard covers the order of Escape handling when a child opens a dialog over an expanded stage.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
