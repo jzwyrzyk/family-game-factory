@@ -189,6 +189,39 @@ async function main() {
     await finishArtSave(app);
     assert.equal(await app.locator('dialog[open]').count(), 0);
     assert.equal(await app.locator('#artGrid .art-card').count(), 2);
+    // Open the saved movement from the ordinary gallery. A real IndexedDB
+    // transaction holds the library reads until the editor's native close
+    // event, as can happen when another tab has an active transaction.
+    await app.locator(`[data-art-id="${revision.id}"]`).click();
+    await app.locator('#artEditMovement').click();
+    await parts.waitFor({state: 'visible'});
+    await parts.evaluate(async dialog => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('family-private-drawings-v1');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      let closed = false;
+      dialog.addEventListener('close', () => { closed = true; }, {once: true});
+      const transaction = db.transaction('drawings', 'readwrite');
+      transaction.oncomplete = transaction.onabort = () => db.close();
+      await new Promise((resolve, reject) => {
+        function hold() {
+          const read = transaction.objectStore('drawings').count();
+          read.onerror = () => reject(read.error);
+          read.onsuccess = () => {
+            resolve();
+            if (!closed) hold();
+          };
+        }
+        hold();
+      });
+    });
+    await parts.locator('[data-cp-save]').click();
+    await parts.waitFor({state: 'detached'});
+    await saved.waitFor({state: 'visible'});
+    assert.deepEqual(await library(app), afterParts, 'confirming an existing movement retains the exact drawing and movement versions');
+    await finishArtSave(app);
     const assets = await app.locator('#page-art-studio img:visible').evaluateAll(images =>
       images.every(image => image.complete && image.naturalWidth > 0));
     assert.ok(assets, 'visible My Art images load');

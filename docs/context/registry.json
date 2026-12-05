@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-04T12:34:12.978Z",
-      "sourceDigest": "c1818f5ddcb90dd1cd27f46ae2f2a03f463cb091fa5b67c1008344f28165a09a",
-      "reviewOutcome": "updated",
-      "reviewReason": "The doctrine and December 4 decision require grade-appropriate instruction within the child’s editable scene from first entry.",
+      "reviewedAt": "2026-12-05T20:53:51.717Z",
+      "sourceDigest": "5d67ea9b0a62faad80c0f0d6ece40b5f881e2f8f7777cee611abbed1f8d36cfe",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Child-owned drawing and movement versions remain unchanged when My Art returns to the saved drawing after a movement confirmation.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T20:31:09.129Z",
-      "sourceDigest": "d24751db2ecaeec8c8e9945b853df7f4a3b6b9e8d98e1aba69a59e9d6244b668",
+      "reviewedAt": "2026-12-05T20:53:52.113Z",
+      "sourceDigest": "1063f20f2db73f22e2612674b4c6b7fe821402d4eb5dbd894e8c5e314ace9a49",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The joined first-entry and scene suites use the existing device and speech fixtures. Foreground revision and unsaved exit acceptance remain separate assertions.",
+      "reviewReason": "The standalone drawing smoke holds an actual IndexedDB transaction across the parts editor close and checks the saved region, original artwork and exact movement history.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2005,10 +2005,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4e1090ff441f028a04ecc14a51137281a64d5a272a30064b73fa6de39c76aed8",
-      "reviewedAt": "2026-12-03T05:32:40.729Z",
+      "sourceDigest": "3bbfacf97b270263a6bd21f0430876a55c765117130e7dd92fcab5a00a87f654",
+      "reviewedAt": "2026-12-05T20:53:51.898Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Drawing close and navigation exercises now wait for a durable receipt or verify the explicit discard decision. Original-art replay and two-device recovery assertions are independently checked.",
+      "reviewReason": "The tablet drawing contract describes returning to the saved result after either saving a new movement or confirming its existing version from the gallery.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
