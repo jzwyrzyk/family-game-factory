@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T15:18:18.250Z",
-      "sourceDigest": "c26b69ddaf64ebbbb80a50091f9f79031e7395bdc6eaef3d8fa22002ef0c8e34",
+      "reviewedAt": "2026-12-05T14:16:46.583Z",
+      "sourceDigest": "d6416c913cfcfe3b82b4b4b42f88622e5c023683c9cb1e771fedc182244fcb79",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented strict financial journal and readiness retention on the protected operator, alongside the Android observer using the same credential-free preparation path.",
+      "reviewReason": "The attended Studio contract now requires the reopened transcript to preserve authors, displayed paragraphs and original reading order as well as saved words.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T15:18:18.550Z",
-      "sourceDigest": "9e3dcd10ab69efdbe062afcfe42a3a4c810226881f86b402161818cbc805d453",
+      "reviewedAt": "2026-12-03T16:01:28.338Z",
+      "sourceDigest": "a0c768b02f37e64131d9156da3ca1f7479e35f3c5f5882aa856e3bd8f58e6bca",
       "reviewOutcome": "updated",
-      "reviewReason": "Integrated the restricted first-party receipt installation for both Android and household readiness, preserving separate live operator enrollment and evidence prerequisites.",
+      "reviewReason": "Recorded that the attended Studio rehearsal runs after the candidate build and browser installation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
