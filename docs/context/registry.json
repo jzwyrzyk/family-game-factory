@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T21:01:50.031Z",
-      "sourceDigest": "39b39e6934f7781bda593ed052fc144cdbcc773c198531143969cc481d7f3ea3",
+      "reviewedAt": "2026-12-05T22:06:22.301Z",
+      "sourceDigest": "4ba7dd8bbda6b5540eb86bba9675fcb4271120825cd3ec81b53b5587d10a6347",
       "reviewOutcome": "updated",
-      "reviewReason": "Pinned the protected fixed build caller and its witness to the registered provider-compatible verifier.",
+      "reviewReason": "Record protected #306 qualification and TEST holds, original #316 failures and corrections, verified preview, successor source controls and open household evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
