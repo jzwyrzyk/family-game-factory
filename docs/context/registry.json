@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T03:13:19.192Z",
-      "sourceDigest": "246184f3a9b8e055928f150931f5874c0bedab0e1ce4d34132ab8300361b9b93",
+      "reviewedAt": "2026-12-05T17:46:21.074Z",
+      "sourceDigest": "3413d8d40d7258087ea9926c94a35c94251978e986faf0c49ca04afaec33cbb4",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the shared cause of both failed #300 jobs and the requirement to authenticate the original prospective CI and protected documentation job for the corrected release.",
+      "reviewReason": "The DEV runtime contract records the named app revision checks, generation and raw archive digest required for promotion, and the final reviewed implementation on the native #308 branch.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

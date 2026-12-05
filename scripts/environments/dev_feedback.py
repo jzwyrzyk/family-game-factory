@@ -907,9 +907,58 @@ def documentation_continuation(g, api, source, current, operation):
     raise g.GitHubError("DEV_FEEDBACK_DOCUMENTATION_LINEAGE_UNVERIFIED")
 
 
+SOURCE_READ_BASE = "a3dfd931fb3b79abd2c61c1b14c43050876635f0"
+SOURCE_READ_DRAFT = "bd5571b3eadb4df6462ac97a399e82d4c11590ed"
+SOURCE_READ_INTEGRATION = "2beb945c876dd362b77bc595e332f08b5f63cd74"
+SOURCE_READ_REVIEWED = "f2824099a777b09bec5430b7ebbd310e8e0c6f1d"
+SOURCE_READ_APP_IMPLEMENTATION = "33e892354aeaa7b44287ce02d5ea126f1d38b82b"
+SOURCE_READ_APP_REVIEWED = "349932f05e45c29faf33334d71fb3abbc9119601"
+SOURCE_READ_CHECKPOINT = "e115a50a5a42ede578b03373ab97ba16663b0dc6"
+SOURCE_READ_BRANCH = "repair/dev-source-object-reads"
+SOURCE_READ_TEST = "scripts/ops/test_dev_source_read_continuation.py"
+
+
+def source_read_continuation(g, api, source, current, operation):
+    """Qualify the exact reviewed app-only stage on the protected #318 base."""
+    if operation not in (None, "stage", "promote"):
+        return False
+    parents = g._commit_parents(api, source)
+    require(g, len(parents) == 2 and parents[0] == SOURCE_READ_BASE
+            and g._commit_parents(api, parents[1]) == [SOURCE_READ_CHECKPOINT]
+            and g._commit_parents(api, SOURCE_READ_CHECKPOINT) == [SOURCE_READ_APP_REVIEWED]
+            and g._commit_parents(api, SOURCE_READ_APP_REVIEWED) == [SOURCE_READ_APP_IMPLEMENTATION]
+            and g._commit_parents(api, SOURCE_READ_APP_IMPLEMENTATION) == [SOURCE_READ_REVIEWED]
+            and g._commit_parents(api, SOURCE_READ_REVIEWED) == [SOURCE_READ_INTEGRATION]
+            and g._commit_parents(api, SOURCE_READ_INTEGRATION) == [SOURCE_READ_DRAFT, SOURCE_READ_BASE],
+            "SOURCE_READ_MERGE_PARENTS_CHANGED")
+    head = parents[1]
+    checkpoint = g._files(api, SOURCE_READ_CHECKPOINT)
+    delta = g._file_delta(checkpoint, current)
+    require(g, set(delta) == {MODULE, SOURCE_READ_TEST, REGISTRY, "docs/operations/DEV-RUNTIME-UPDATES.md"}
+            and all(new and new[:2] == ("100644", "blob") and (old is None or old[:2] == new[:2])
+                    for old, new in delta.values()), "SOURCE_READ_CHECKPOINT_CHANGED")
+    registry_matches(g, api, checkpoint, current)
+    base = g._files(api, SOURCE_READ_BASE)
+    def reviewed():
+        pr = documentation_review(g, api, source, SOURCE_READ_BASE, head)
+        require(g, pr.get("number") == 308 and pr["head"]["ref"] == SOURCE_READ_BRANCH,
+                "SOURCE_READ_REVIEW_CHANGED")
+        return pr
+    pr = reviewed()
+    require(g, documentation_continuation(g, api, SOURCE_READ_BASE, base, operation), "SOURCE_READ_PREDECESSOR_CHANGED")
+    if operation is not None:
+        tree = g.ci_evidence.commit(api, head)["tree"]["sha"]
+        original_readback_ci(g, api, pr, head, tree, base, current, (SOURCE_READ_BASE,))
+        require(g, protected_documentation_passed(g, api, source), "SOURCE_READ_PROTECTED_CHECK_REQUIRED")
+    require(g, reviewed() == pr, "SOURCE_READ_REVIEW_CHANGED")
+    return True
+
+
 def runtime_history_controller(g, api, source, current, *, operation=None):
     """Verify the exact acquisition fix, its reviewed protected merge and the unmodified application."""
     application = RUNTIME_HISTORY_APPLICATION
+    if SOURCE_READ_TEST in current:
+        return source_read_continuation(g, api, source, current, operation)
     if DOCUMENTATION_TEST in current:
         return documentation_continuation(g, api, source, current, operation)
     parents = g._commit_parents(api, source)

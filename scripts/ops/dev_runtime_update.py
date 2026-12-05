@@ -203,7 +203,7 @@ def load_inputs(cloud, target, request):
 
 
 def require_guarded_source(name, candidate, error='DEV_DRAWING_REOPEN_MERGE_REQUIRED'):
-    api = environment_github.GitHub()
+    api = image_ops.source_api(candidate)
     if name == drawing.REOPEN_PROOF:
         require(environment_github.is_drawing_reopen_merge(api, candidate), error)
         return
@@ -394,6 +394,8 @@ def execute(cloud, target, request, proof=None):
                  'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
         if request['candidate'] in (recovery.CANDIDATE, approved_recovery.CANDIDATE):
             names += (recovery.RECOVERY_INTENT,)
+        if request['candidate'] == approved_recovery.CANDIDATE:
+            names += (approved_recovery.APP_INTENT,)
         for name in names:
             generation = cloud.receipt_generation(key + name + '.json')
             if generation is not None:
