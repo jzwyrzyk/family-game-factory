@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T19:12:53.702Z",
-      "sourceDigest": "d68b0dd7ce4edd43b090ac17e069e39f976cead0541361075adf5c0a1c933241",
+      "reviewedAt": "2026-12-05T20:29:04.908Z",
+      "sourceDigest": "2509b7a9b3f55988cf6b91a07ff9f43b277085f110c14054855d3297afe882e4",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the actual protected #311 promotion and separate serving inspection, and the hosted qualification of permanent operational and exact artwork acceptance controls.",
+      "reviewReason": "Record independent serving inspection of all four DEV services, the promotion receipt and the open functional acceptance work.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
