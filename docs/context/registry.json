@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T18:51:53.585Z",
-      "sourceDigest": "4ca2aebc97aed83b3a1048f4b36aebb1490868a795b51bee0a52ea204eb6a43c",
+      "reviewedAt": "2026-12-05T19:12:53.702Z",
+      "sourceDigest": "d68b0dd7ce4edd43b090ac17e069e39f976cead0541361075adf5c0a1c933241",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the owner-approved zero-traffic #311 stage, its original immutable receipt and the separate protected DEV promotion request.",
+      "reviewReason": "Record the actual protected #311 promotion and separate serving inspection, and the hosted qualification of permanent operational and exact artwork acceptance controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

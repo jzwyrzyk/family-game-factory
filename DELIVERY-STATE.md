@@ -1,10 +1,12 @@
 # Jems delivery state
 
-## December 5 UTC · All four #311 revisions staged at zero traffic
+## December 5 UTC · #311 promoted to DEV
 
 The named owner approved the app-only stage. At 18:49:17 UTC the original protected job returned `DEV_UPDATE_STAGED` for #311 and sealed stage receipt generation `1796496556974831` with SHA-256 `b6daa467051694917ba558414e5a44f2567686994562ddc4262a1e203c111f87`. It reopened both previous stage histories, preserved the coach, preview and gateway revisions, staged the app and verified all four candidate revisions at zero traffic. #292 continued serving DEV. [Protected stage and original receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47552698358/job/145775775130)
 
-The installed dispatcher then opened the separate protected promotion, bound to that successful stage receipt. Traffic cutover requires its own original successful result. A subsequent serving inspection must verify all four live routes. Provider activation, permanent operational access and the 41 live proofs across 22 journeys remain open. TEST and PROD remain held. [DEV promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47556107684)
+At 19:11:00 UTC the separately approved promotion completed on its first attempt. It verified the exact stage receipt and returned `DEV_UPDATE_PROMOTED` with receipt generation `1796497860784978`. The installed dispatcher opened a separate read-only inspection of all four serving revisions, their traffic, configuration and saved release records. Provider activation and settlement, commissioned keyless access and the 41 live proofs across 22 journeys remain open. TEST and PROD remain held. [Original promotion receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47556107684/job/145786592369) · [Independent serving inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47558186822)
+
+The #309 operational receipt gate now integrates with the current #304 Studio observer. All ten original PR workflows passed. The #310 Android workshop checks exact original art selection, parent digest, saved dimensions and every pixel of the clockwise rotation after reopening. All twelve original PR workflows passed. Physical-device acceptance still requires an attended run with the enrolled probe against serving DEV. [Operational completion gate](https://github.com/jzwyrzyk/family-game-factory/pull/309) · [Artwork recovery observer](https://github.com/jzwyrzyk/family-game-factory/pull/310)
 
 ## December 5 UTC · App-only controller on protected main
 
