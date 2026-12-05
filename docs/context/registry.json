@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T17:53:14.580Z",
-      "sourceDigest": "7064a5943efff7fa1d7633fb8508b0057da85b5fae301320d79ae0ae6e3b442c",
+      "reviewedAt": "2026-12-05T17:54:07.504Z",
+      "sourceDigest": "197d9a922a6c4f343c14145ad5347f221d4cdde51cde4d1d9ef746e79398707c",
       "reviewOutcome": "updated",
-      "reviewReason": "The browser journey exercises both local coding dialogs using a synthetic available narration service, approved older learner playback, and device-only early learner outcomes.",
+      "reviewReason": "The shared scene browser check verifies both device-only early reading and optional older-profile playback. The protected documentation check compares the real prospective tree with its actual Git base.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T12:34:14.024Z",
-      "sourceDigest": "a8d95233978f7087c7b2762f04b6b6e4db4cd8d07422e37be6d172e02423898a",
+      "reviewedAt": "2026-12-05T17:54:07.829Z",
+      "sourceDigest": "b1ff6917d43350c098082ea1ea2461198826e9475755ba6942844f612eaea5bd",
       "reviewOutcome": "updated",
-      "reviewReason": "The UI review guide distinguishes the current playable coding views from historical evidence; the deployment journey checks authored movement and Keep.",
+      "reviewReason": "The UI review distinguishes the current playable shared Studio and its authored movement from historical evidence. The protected documentation workflow and first-attempt release qualification keep their independent records.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1704,10 +1704,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.687Z",
-      "sourceDigest": "b9211816c6807d5907fa6f368519e320f80e968b18829250acbd324dc7dba7c7",
+      "reviewedAt": "2026-12-05T03:12:16.028Z",
+      "sourceDigest": "598733bb5b915ee3ac872131f7356d72d3c28eff31aef2f6c1c4649dd74db018",
       "reviewOutcome": "updated",
-      "reviewReason": "The PR template and agent entrypoint require concrete spending-window, game-lineage, and worker assignment and revocation regressions for applicable changes.",
+      "reviewReason": "Documented the real parent range and added a regression using a PR that retained its original base after main acquired a document.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
