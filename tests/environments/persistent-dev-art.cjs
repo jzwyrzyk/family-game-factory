@@ -212,8 +212,8 @@ async function reopenSavedArt(page, name) {
   await page.waitForFunction(() => !!window.FG?.studio);
   const art = page.locator('#page-art-studio');
   if (!await art.isVisible()) await navigate(page, 'studioMenuArt');
-  await art.locator('#artGrid .art-card').filter({hasText:name}).click();
-  await page.locator('#artDetailTitle').filter({hasText:name}).waitFor();
+  await art.locator('#artGrid .art-card').filter({has:page.getByText(name,{exact:true})}).click();
+  await art.getByRole('heading',{name,exact:true}).and(art.locator('#artDetailTitle')).waitFor();
 }
 
 async function interruptedRevision(page, base, complete, markEdit = async paper => {

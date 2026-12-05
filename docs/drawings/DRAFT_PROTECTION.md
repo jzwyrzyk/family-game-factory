@@ -39,7 +39,7 @@ The latest successful checkpoint replaces the preceding checkpoint for that draf
 
 ## Leaving, interruption and recovery
 
-The attended Android workshop tests this boundary by editing a kept native drawing with a second real touch. It interrupts the queued Keep, reopens the acknowledged edit and the original through My Art, and compares their pixels and immutable records. A local touchscreen rehearsal exercises the probe. Physical DEV acceptance requires the enrolled tablet’s original private receipt and independent serving readback. [DEV acceptance contract](../development/DEV-EXPERIENCE-ACCEPTANCE.md#attended-android-drawing-workshop)
+The attended Android workshop tests this boundary by editing a kept native drawing with a second real touch. It interrupts the queued Keep, reopens the acknowledged edit and the original through My Art, and compares their pixels and immutable records. It turns a copy of the original, then verifies the decoded pixels, swapped dimensions and parent digest after reload. A local touchscreen rehearsal exercises the probe. Physical DEV acceptance requires the enrolled tablet’s original private receipt and independent serving readback. [DEV acceptance contract](../development/DEV-EXPERIENCE-ACCEPTANCE.md#attended-android-drawing-workshop)
 
 Normal Close flushes outstanding work. Profile changes are held while a pending checkpoint finishes; the child can then switch profiles. Every callback retains its original owner and editor lifetime. A route transition can finish that still-open owner's checkpoint, but a disposed editor or changed owner cannot commit a delayed write. Visibility and unload handlers attempt an extra flush; recovery does not depend on those events firing.
 

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {createHash}=require('node:crypto');
-const {chromeEndpoint,tabletIdentity,androidDrawing,emptySyntheticShelf}=require('./persistent-dev-android.cjs');
+const {chromeEndpoint,tabletIdentity,androidDrawing,emptySyntheticShelf,olderOriginal}=require('./persistent-dev-android.cjs');
 const normal={serial:'fixture-serial',type:'user',debuggable:'0',verified:'green',qemu:'',bootQemu:'0',usb:'usb:1-5.4',
   state:'device',characteristics:'tablet,nosdcard',size:'Physical size: 1600x2560',density:'Physical density: 320',sdk:'34'};
 const pin=createHash('sha256').update(normal.serial).digest('hex');
@@ -61,5 +61,20 @@ if(process.env.JEMS_WORKSHOP_FIXTURE_DIR) test('disposable touchscreen browser r
       'actual-touch-edit-on-kept-drawing','recover-interrupted-keep-to-exact-editable-revision',
       'reload-and-reopen-pinned-original-after-revision','turned-copy-preserves-earlier-original']);
     assert.equal(await emptySyntheticShelf(page),false);
+
+    // Both re-encoding and turning the wrong way produce valid new PNGs.
+    const {reopenSavedArt}=require('./persistent-dev-art.cjs');
+    for(const substituteTurns of [0,3]){
+      await reopenSavedArt(page,'DEV workshop check');
+      await page.evaluate(turns=>{
+        document.addEventListener('click',event=>{
+          const button=event.target.closest('dialog.art-picture [data-turn]');
+          if(!event.isTrusted||!button)return;
+          event.stopImmediatePropagation();
+          for(let i=0;i<turns;i++)button.click();
+        },{capture:true});
+      },substituteTurns);
+      await assert.rejects(olderOriginal(page),/TURNED_PICTURE_PIXELS_REQUIRED/);
+    }
   }finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });

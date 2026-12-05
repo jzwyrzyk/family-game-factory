@@ -145,6 +145,23 @@ async function olderOriginal(page) {
   await openDetails(page.locator('#artDetails .art-detail-tools'));
   await page.getByRole('button',{name:'Trim, turn & clean up'}).click();
   const editor=page.locator('dialog.art-picture[open]');
+  const turn=await editor.locator('[data-preview]').evaluate(async canvas=>{
+    const {width,height}=canvas;
+    const {data}=canvas.getContext('2d').getImageData(0,0,width,height);
+    const source=new Uint32Array(data.buffer,data.byteOffset,width*height);
+    const rotated=new Uint32Array(source.length);
+    // Move the original RGBA pixels without using the editor's transform implementation.
+    for(let y=0;y<height;y++){
+      for(let x=0;x<width;x++)rotated[x*height+height-1-y]=source[y*width+x];
+    }
+    async function fingerprint(bytes){
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+      return Array.from(digest,value=>value.toString(16).padStart(2,'0')).join('');
+    }
+    return {width,height,source:await fingerprint(source),rotated:await fingerprint(rotated)};
+  });
+  assert.deepEqual([turn.width,turn.height,turn.source],[original.width,original.height,original.pixelSha256],
+    'ORIGINAL_PICTURE_PIXELS_REQUIRED');
   await editor.locator('[data-turn]').click();await editor.locator('[data-save]').click();
   await editor.waitFor({state:'detached'});
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!window.FG?.studio);
@@ -153,6 +170,9 @@ async function olderOriginal(page) {
   for(const kept of before)assert.deepEqual(images.find(row=>row.id===kept.id),kept);
   const copy=images.find(row=>before.every(kept=>kept.id!==row.id));
   assert.equal(copy?.sourceId,original.id);
+  assert.equal(copy.sourceSha256,original.actual);
+  assert.deepEqual([copy.width,copy.height,copy.pixelSha256],[turn.height,turn.width,turn.rotated],
+    'TURNED_PICTURE_PIXELS_REQUIRED');
   assert(copy && copy.id!==original.id && copy.owner===original.owner && copy.actual===copy.sha256 && copy.sha256!==original.sha256);
 }
 

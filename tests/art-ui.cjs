@@ -55,7 +55,8 @@ async function readDrawingState(page, bounded = false) {
         const surface=new OffscreenCanvas(bitmap.width,bitmap.height);
         const context=surface.getContext('2d');
         context.drawImage(bitmap,0,0);
-        return await hash(context.getImageData(0,0,bitmap.width,bitmap.height).data);
+        return {width:bitmap.width,height:bitmap.height,
+          pixelSha256:await hash(context.getImageData(0,0,bitmap.width,bitmap.height).data)};
       } finally {bitmap.close();}
     }
     const identifier = value => bounded ? hash(new TextEncoder().encode(value)) : value;
@@ -73,13 +74,13 @@ async function readDrawingState(page, bounded = false) {
         if (bounded) {
           return {id: await identifier(id), owner: await identifier(owner),
             name: name === 'DEV workshop check' ? name : null, revision, sha256, actual: await hash(bytes),
-            sheet: {markCount: sheet.marks.length, sourceSha256: await hash(source), pixelSha256:await pixels(bytes)}};
+            sheet: {markCount: sheet.marks.length, sourceSha256: await hash(source), pixelSha256:(await pixels(bytes)).pixelSha256}};
         }
         return { id, owner, name, revision, sha256, actual: await hash(bytes), sheet };
       }));
       const images = await Promise.all(drawings.map(async ({ id, owner, sha256, bytes, sourceId, sourceSha256 }) =>
         ({id: await identifier(id), owner: await identifier(owner), sha256, actual: await hash(bytes),
-          ...(bounded ? {pixelSha256:await pixels(bytes)} : {}),
+          ...(bounded ? await pixels(bytes) : {}),
           ...(sourceId && (!bounded || /^[a-f0-9]{64}$/.test(sourceSha256)) ? {sourceSha256} : {}), sourceId: sourceId && bounded ? await identifier(sourceId) : sourceId})));
       const tombstones = meta.filter(row => row.id.startsWith('sketch-draft-deleted:')).map(row => row.tombstone);
       return { drafts, images, tombstones:bounded?[]:tombstones };
