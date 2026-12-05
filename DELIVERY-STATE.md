@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 5 UTC · All four #311 revisions staged at zero traffic
+
+The named owner approved the app-only stage. At 18:49:17 UTC the original protected job returned `DEV_UPDATE_STAGED` for #311 and sealed stage receipt generation `1796496556974831` with SHA-256 `b6daa467051694917ba558414e5a44f2567686994562ddc4262a1e203c111f87`. It reopened both previous stage histories, preserved the coach, preview and gateway revisions, staged the app and verified all four candidate revisions at zero traffic. #292 continued serving DEV. [Protected stage and original receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47552698358/job/145775775130)
+
+The installed dispatcher then opened the separate protected promotion, bound to that successful stage receipt. Traffic cutover requires its own original successful result. A subsequent serving inspection must verify all four live routes. Provider activation, permanent operational access and the 41 live proofs across 22 journeys remain open. TEST and PROD remain held. [DEV promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47556107684)
+
 ## December 5 UTC · App-only controller on protected main
 
 At 18:03 UTC GitHub merged #308 into protected main at `d35031bc4ac18b77bb7f4dfcee58cf15916c624e`. Its exact tree matches the original PR Arcade archive, which covered 155 commands across 14 suites. All ten original PR workflows and both checks triggered when the draft became ready passed. This controller reopens both previous staging histories, checks that the named app revision is absent before reserving the update and again before writing, and verifies the exact reservation bytes before promotion. The protected push, DEV stage and serving inspection each have their own result. [PR Arcade](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47549853082) · [Protected merge](https://github.com/jzwyrzyk/family-game-factory/commit/d35031bc4ac18b77bb7f4dfcee58cf15916c624e) · [Protected push](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47551384939)

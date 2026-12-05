@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T18:18:01.982Z",
-      "sourceDigest": "4a03937e7b93b217742e8105771fd71d271798a32f9b25f21b3ff513c5489f6e",
+      "reviewedAt": "2026-12-05T18:51:53.585Z",
+      "sourceDigest": "4ca2aebc97aed83b3a1048f4b36aebb1490868a795b51bee0a52ea204eb6a43c",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the genuine protected-main #308 results, explicit TEST hold, single original DEV stage request and hosted early-grade follow-up checks.",
+      "reviewReason": "Record the owner-approved zero-traffic #311 stage, its original immutable receipt and the separate protected DEV promotion request.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
