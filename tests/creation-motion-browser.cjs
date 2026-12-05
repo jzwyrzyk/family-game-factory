@@ -87,6 +87,13 @@ const {openArtMore}=require('./art-ui.cjs');
       };
       return scene;
     });
+    // Undo can restore the old saved content while retaining a current draft.
+    // That unchanged revision does not prove the quota-rejected new save worked.
+    const beforeRejectedExit=await page.evaluate(id=>{
+      const workspace=FG.creation.export(),project=workspace.projects.find(p=>p.id===id);
+      return {headId:project.headId,keptId:project.keptId,scene:workspace.revisions.find(r=>r.id===project.headId).scene};
+    },left.id);
+    assert.deepEqual(beforeRejectedExit.scene,left);
     const savedDraftExit=page.waitForEvent('dialog');
     await Promise.all([savedDraftExit.then(prompt=>{
       assert.match(prompt.message(),/Leave with your saved draft/);return prompt.accept();
@@ -97,6 +104,9 @@ const {openArtMore}=require('./art-ui.cjs');
       return FG.creation.export().drafts.find(d=>d.projectId===id);
     },left.id);
     assert.deepEqual(held.scene,left);
+    const afterRejectedExit=await page.evaluate(id=>FG.creation.export().projects.find(p=>p.id===id),left.id);
+    assert.equal(afterRejectedExit.headId,beforeRejectedExit.headId);
+    assert.equal(afterRejectedExit.keptId,beforeRejectedExit.keptId);
     await page.locator('[data-scene="'+left.id+'"]').click();
     await page.locator('#creationResumeDraft').click();
     assert.deepEqual(await page.evaluate(()=>FG.creation.scene()),left);

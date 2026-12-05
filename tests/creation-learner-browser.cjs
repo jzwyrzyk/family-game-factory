@@ -252,6 +252,13 @@ const complexScene={
         if(stage.canvas.width<stage.wrap.width*.9)assert.ok(newArea>oldArea*1.15,'a height-limited scene becomes materially larger');
         else assert.ok(newArea>=oldArea*.99,'a width-limited portrait scene keeps its maximal uncropped size');
         await capture(page,name+'-expanded');
+        await tap(page.locator('#creationEditWorld'));
+        const worldDialog=page.getByRole('dialog',{name:'Make your world',exact:true});
+        await worldDialog.waitFor();
+        await page.keyboard.press('Escape');
+        await worldDialog.waitFor({state:'hidden'});
+        assert.equal(await page.locator('#creationFullscreen').getAttribute('aria-pressed'),'true','closing World preserves the expanded stage');
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'creationEditWorld','focus returns to the World control');
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('#creationFullscreen').getAttribute('aria-pressed'),'false');
         assert.deepEqual(await scene(),initial,'entering and leaving expanded view cannot edit the scene');

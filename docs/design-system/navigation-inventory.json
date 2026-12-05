@@ -73,7 +73,7 @@
       "entry": "Creative Studio from Home/menu",
       "primaryAction": "Make scene, choose world/experiment, code/play/keep",
       "exit": "My Games / My Scenes / contextual Back / Exit view",
-      "leavePolicy": "On failed version save, offer confirmed departure only after verifying the exact persisted owner, base and draft. Keep remains strict.",
+      "leavePolicy": "Every version-save caller, including Keep/Copy and exits, has an 8-second deadline without retiring the underlying operation; exact owned draft/version verification has a separate 4-second deadline. A matching draft requires an explicit leave choice; only a distinct saved revision holding the exact scene permits automatic reconciliation. Matching an unchanged older revision preserves the draft choice. Unverified state stays open with retry. Reentry releases only the departed view and reads the existing owner-scoped copy; stale saves cannot clear newer drafts. Keep remains strict.",
       "status": "source-reviewed",
       "issues": [],
       "reviewActions": [
@@ -83,7 +83,8 @@
         "Live cloud Chromium marker 4db5dbe53470: LIVE-08/LIVE-09; see navigation-audit-2026-12-02/live-observations.json.",
         "Normal-path observation only. Nested states, injected failures, real devices, grade and trusted-role combinations are not thereby passed.",
         "Source baseline 4db5dbe5347089fab716d08341765c7e79b2ba12.",
-        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run."
+        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run.",
+        "Navigation follow-up originally based on main 1b4ba48cdb9e2b7c5e98a103f665db9317e30cf6 and reconciled onto main d41212a8029420e0c54b2e79b6a454dd0745c64f: tests/storage-creation-ui.cjs includes tests/helpers/creation-exit.cjs for timed-out/canceled/accepted/refused exits, Keep/Copy followed by My Games without late side effects, exact reentry, bounded reconciliation and Back/Forward after delayed acknowledgment at desktop and phone sizes. tests/storage-creation-browser.cjs holds a pre-snapshot save and verifies newer draft, head and kept-pointer preservation. tests/creation-motion-browser.cjs preserves the explicit draft choice after quota rejection when Undo matches the unchanged old revision. Synthetic local coverage only; authenticated DEV, physical devices and fault injection inside the required learning overlay remain unverified."
       ]
     },
     {
@@ -1191,7 +1192,7 @@
       "entry": "Add action \u2192 Play / Keep",
       "primaryAction": "Edit blocks and characters, Play, then Keep a version.",
       "exit": "My Games, My scenes; More \u2192 My scenes",
-      "leavePolicy": "On failed version save, offer confirmed departure only after verifying the exact persisted owner, base and draft. Keep remains strict.",
+      "leavePolicy": "Every version-save caller, including Keep/Copy and exits, has an 8-second deadline without retiring the underlying operation; exact owned draft/version verification has a separate 4-second deadline. A matching draft requires an explicit leave choice; only a distinct saved revision holding the exact scene permits automatic reconciliation. Matching an unchanged older revision preserves the draft choice. Unverified state stays open with retry. Reentry releases only the departed view and reads the existing owner-scoped copy; stale saves cannot clear newer drafts. Keep remains strict.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G; `creation/ui.ts:398\u2013418,1308\u20131315`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
@@ -1199,7 +1200,8 @@
         "Existing coverage source read; not rerun by this audit agent: tests/creation-learner-browser.cjs.",
         "Existing coverage source read; not rerun by this audit agent: tests/creation-recovery-browser.cjs.",
         "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage.",
-        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run."
+        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run.",
+        "Navigation follow-up originally based on main 1b4ba48cdb9e2b7c5e98a103f665db9317e30cf6 and reconciled onto main d41212a8029420e0c54b2e79b6a454dd0745c64f: tests/storage-creation-ui.cjs includes tests/helpers/creation-exit.cjs for timed-out/canceled/accepted/refused exits, Keep/Copy followed by My Games without late side effects, exact reentry, bounded reconciliation and Back/Forward after delayed acknowledgment at desktop and phone sizes. tests/storage-creation-browser.cjs holds a pre-snapshot save and verifies newer draft, head and kept-pointer preservation. tests/creation-motion-browser.cjs preserves the explicit draft choice after quota rejection when Undo matches the unchanged old revision. Synthetic local coverage only; authenticated DEV, physical devices and fault injection inside the required learning overlay remain unverified."
       ],
       "status": "source-reviewed",
       "issues": [],
@@ -1410,13 +1412,14 @@
       "entry": "Play/check after due checkpoint \u2192 answer/continue",
       "primaryAction": "Answer the required learning activity and continue when its gate is complete.",
       "exit": "Visible My Games; Escape intentionally prevented",
-      "leavePolicy": "On failed version save, offer confirmed departure only after verifying the exact persisted owner, base and draft. Keep remains strict.",
+      "leavePolicy": "Every version-save caller, including Keep/Copy and exits, has an 8-second deadline without retiring the underlying operation; exact owned draft/version verification has a separate 4-second deadline. A matching draft requires an explicit leave choice; only a distinct saved revision holding the exact scene permits automatic reconciliation. Matching an unchanged older revision preserves the draft choice. Unverified state stays open with retry. Reentry releases only the departed view and reads the existing owner-scoped copy; stale saves cannot clear newer drafts. Keep remains strict.",
       "evidence": [
         "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: G conditional; `creation/ui.ts:146\u2013147,356\u2013377`",
         "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
         "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
         "Existing coverage source read; not rerun by this audit agent: tests/creation-learner-browser.cjs.",
-        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run."
+        "Integration candidate: creation-motion-browser.cjs exercises shelf return and exact draft recovery. creation-private-art-browser.cjs injects a persistent version failure on return to the source game. The required learning exit shares this implementation and awaits its own injected fault run.",
+        "Navigation follow-up originally based on main 1b4ba48cdb9e2b7c5e98a103f665db9317e30cf6 and reconciled onto main d41212a8029420e0c54b2e79b6a454dd0745c64f: tests/storage-creation-ui.cjs includes tests/helpers/creation-exit.cjs for timed-out/canceled/accepted/refused exits, Keep/Copy followed by My Games without late side effects, exact reentry, bounded reconciliation and Back/Forward after delayed acknowledgment at desktop and phone sizes. tests/storage-creation-browser.cjs holds a pre-snapshot save and verifies newer draft, head and kept-pointer preservation. tests/creation-motion-browser.cjs preserves the explicit draft choice after quota rejection when Undo matches the unchanged old revision. Synthetic local coverage only; authenticated DEV, physical devices and fault injection inside the required learning overlay remain unverified."
       ],
       "status": "source-reviewed",
       "issues": [],
