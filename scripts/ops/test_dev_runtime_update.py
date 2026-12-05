@@ -384,6 +384,76 @@ class UpdateTests(unittest.TestCase):
             update.bind_stage(self.cloud, {**values, 'stageSha256': '0' * 64}, manifest, previous)
 
 
+class ServingPredecessorPreparationTests(unittest.TestCase):
+    def setUp(self):
+        self.previous = {**PREVIOUS, 'sourceSha': update.approved_recovery.CANDIDATE}
+        self.cloud = EvidenceCloud()
+        prefix = self.previous['sourceSha'] + '/'
+        names = {*update.approved_recovery.OBJECTS, update.approved_recovery.INTENT,
+                 update.approved_recovery.APP_INTENT, 'stage-verified', 'promote-intent', 'promote-verified'}
+        self.journal = {}
+        for index, name in enumerate(sorted(names), 1):
+            record = self.previous if name == 'manifest' else {'object': name}
+            generation = str(index)
+            self.cloud.put(update.RECEIPTS + prefix + name + '.json', generation, record)
+            self.journal[name] = {'generation': generation, 'sha256': update.planner.digest(record)}
+        manifest = self.journal['manifest']
+        self.request = {'previousCandidate': self.previous['sourceSha'], 'previousManifestKind': 'update',
+                        'previousManifestGeneration': manifest['generation'], 'previousManifestSha256': manifest['sha256']}
+        self.services = {}
+        self.fresh = {}
+        for component in update.release.ORDER:
+            rev = service(component) + '-reviewed'
+            version = {'uid': 'trusted-' + component, 'generation': '13'}
+            image = self.previous['images'][component]
+            runtime = update.planner.digest({'runtime': component})
+            self.services[component] = {'latestRevision': rev, 'latestImage': image, 'resourceVersion': version,
+                                        'traffic': {rev: {'runtimeSha256': runtime}}}
+            self.fresh[component] = {'revision': rev, 'image': image, 'traffic': {rev: 100}, 'runtimeSha256': runtime,
+                                     'resourceVersion': {**version, 'resourceVersion': 'fresh-read-token'}}
+        self.enterContext(patch.object(update, 'original_serving_311', return_value={'objects': self.journal, 'services': self.services}))
+        self.enterContext(patch.object(update.release, 'preflight', return_value={service(c) for c in update.release.ORDER}))
+        self.before = self.enterContext(patch.object(update.drawing, 'before_stage', side_effect=lambda _c, _p, name: self.fresh[name]))
+
+    def check(self):
+        update.verify_baseline(self.previous, self.cloud, request=self.request)
+
+    def test_sealed_history_and_all_four_serving_services_required(self):
+        self.check()
+        self.assertEqual([call.args[2] for call in self.before.call_args_list], list(update.release.ORDER))
+        for key, value in [('previousCandidate', CANDIDATE), ('previousManifestKind', 'initial'),
+                           ('previousManifestGeneration', '777'), ('previousManifestSha256', '0' * 64)]:
+            with self.subTest(field=key), patch.dict(self.request, {key: value}), self.assertRaisesRegex(update.planner.DevError, 'MANIFEST_CHANGED'):
+                self.check()
+        prefix = update.RECEIPTS + self.previous['sourceSha'] + '/'
+        for name in ['rollback-intent', 'rollback-verified']:
+            with self.subTest(name=name), patch.dict(self.cloud.current, {prefix + name + '.json': '99'}), self.assertRaisesRegex(update.planner.DevError, 'RETIRED'):
+                self.check()
+        for name, ref in self.journal.items():
+            full = prefix + name + '.json'
+            with self.subTest(object=name), patch.dict(self.cloud.current, {full: '777'}), self.assertRaisesRegex(update.planner.DevError, 'GENERATION_CHANGED'):
+                self.check()
+            with self.subTest(bytes=name), patch.dict(self.cloud.objects, {(full, ref['generation']): b'{}'}), self.assertRaisesRegex(update.planner.DevError, 'OBJECT_DIGEST_MISMATCH'):
+                self.check()
+        self.assertEqual(self.cloud.records, [])
+
+    def test_successor_prepare_cannot_append_an_intent_with_the_wrong_journal(self):
+        req = {**BASE, **self.request, 'previousManifestGeneration': '777', 'source': SOURCE,
+               'run': '51', 'operation': 'prepare'}
+        with patch.object(update, 'load_inputs', return_value=(self.previous, {}, [])), self.assertRaisesRegex(update.planner.DevError, 'MANIFEST_CHANGED'):
+            update.execute(self.cloud, TARGET, req)
+        self.assertEqual(self.cloud.records, [])
+
+    def test_live_configuration_replacement_or_partial_traffic_holds_preparation(self):
+        for name, state in self.fresh.items():
+            for key, value in [('revision', 'other'), ('image', 'different'), ('traffic', {state['revision']: 99}),
+                               ('runtimeSha256', '0' * 64), ('resourceVersion', {**state['resourceVersion'], 'uid': 'new'}),
+                               ('resourceVersion', {**state['resourceVersion'], 'generation': '14'})]:
+                with self.subTest(component=name, field=key), patch.dict(state, {key: value}), self.assertRaisesRegex(update.planner.DevError, 'SERVING_PREDECESSOR_CHANGED'):
+                    self.check()
+        self.assertEqual(self.cloud.records, [])
+
+
 class AuthorityTests(unittest.TestCase):
     def cloud(self, phase='stage'):
         with patch.object(update.planner, 'account_token', return_value='fixture-token'):

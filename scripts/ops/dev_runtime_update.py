@@ -127,7 +127,6 @@ PROVIDER_RELEASE_RUNS = {
 
 
 def verify_provider_release(request):
-    import dev_promoted_design_baseline as baseline
     feedback = environment_github.dev_feedback
     enrolled = feedback.FORWARD_PROVIDER_CHECKPOINT
     source = approved_recovery.CANDIDATE
@@ -135,10 +134,17 @@ def verify_provider_release(request):
             and enrolled[6:] == (feedback.FORWARD_SERVING_CONTROLLER, feedback.FORWARD_PROVIDER_POST_APP_STAGE_HEAD)
             and request['source'] != source and request['operation'] in image_ops.PROVIDER_READ_OPERATIONS,
             'DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED')
+    original_serving_311()
+
+
+def original_serving_311():
+    """Re-read the three original protected results for this historical release."""
+    import dev_promoted_design_baseline as baseline
+    source = approved_recovery.CANDIDATE
     reports = {}
     for phase, (run, job_id, digest) in PROVIDER_RELEASE_RUNS.items():
         value, reference, job = baseline.github_report(phase, run, image_ops.github, baseline.actions_log,
-                                                       release_source=(source, feedback.FORWARD_SERVING_CONTROLLER))
+                                                       release_source=(source, environment_github.dev_feedback.FORWARD_SERVING_CONTROLLER))
         preflight = [step for step in job['steps'] if step.get('name') == recovery.PREFLIGHT_STEP]
         require(reference == {'run': run, 'job': str(job_id)} and job['id'] == job_id
                 and len(preflight) == 1 and preflight[0].get('status') == 'completed'
@@ -162,6 +168,7 @@ def verify_provider_release(request):
                 and live['latestRevision'] == revision and set(traffic) == {revision}
                 and traffic[revision]['identity'] == 'candidate' and traffic[revision]['percent'] == 100
                 and traffic[revision]['image'] == live['latestImage'], 'DEV_PROVIDER_SERVING_RELEASE_CHANGED')
+    return inspection
 
 
 def qualify_source(request, api=None):
@@ -315,12 +322,41 @@ def verify_design_predecessor(cloud, previous):
     protected.verify_owner_review(drawing.PREVIOUS_PROMOTE_RUN, environment=ENVIRONMENT)
 
 
-def verify_baseline(previous, cloud, *, drawing_release=False):
+def serving_311_predecessor(previous, cloud, request):
+    original = original_serving_311()
+    objects = original['objects']
+    manifest = objects['manifest']
+    require(request and request['previousCandidate'] == previous['sourceSha'] == approved_recovery.CANDIDATE
+            and request['previousManifestKind'] == 'update' and request['previousManifestGeneration'] == manifest['generation']
+            and request['previousManifestSha256'] == manifest['sha256'] == fingerprint(previous),
+            'DEV_NEXT_RELEASE_PREDECESSOR_MANIFEST_CHANGED')
+    prefix = approved_recovery.CANDIDATE + '/'
+    for name in ('rollback-intent', 'rollback-verified'):
+        require(cloud.receipt_generation(prefix + name + '.json') is None, 'DEV_NEXT_RELEASE_PREDECESSOR_RETIRED')
+    for name, ref in objects.items():
+        path = prefix + name + '.json'
+        require(cloud.receipt_generation(path) == ref['generation'], 'DEV_NEXT_RELEASE_PREDECESSOR_GENERATION_CHANGED')
+        read_json(cloud, RECEIPTS + path, ref['generation'], ref['sha256'])
+    return original['services']
+
+
+def verify_baseline(previous, cloud, *, drawing_release=False, request=None):
     existing = release.preflight(previous, cloud, verify_source=False)
     require(all(service(component) in existing for component in release.ORDER), 'DEV_UPDATE_EXISTING_SERVICES_REQUIRED')
+    served = None
+    if request is not None and previous['sourceSha'] == approved_recovery.CANDIDATE:
+        served = serving_311_predecessor(previous, cloud, request)
     for component in release.ORDER:
-        if drawing_release:
-            drawing.before_stage(cloud, previous, component)
+        if drawing_release or served is not None:
+            state = drawing.before_stage(cloud, previous, component)
+            if served is not None:
+                original = served[component]
+                revision = original['latestRevision']
+                require(state['revision'] == revision and state['image'] == original['latestImage']
+                        and state['traffic'] == {revision: 100}
+                        and state['runtimeSha256'] == original['traffic'][revision]['runtimeSha256']
+                        and all(state['resourceVersion'][key] == original['resourceVersion'][key] for key in ('uid', 'generation')),
+                        'DEV_NEXT_RELEASE_SERVING_PREDECESSOR_CHANGED')
             continue
         state = release.verify_service(previous, component, release.describe(previous, cloud, component))
         release.verify_access(previous, cloud, component)
@@ -504,7 +540,7 @@ def execute(cloud, target, request, proof=None):
     if drawing_release == drawing.APPROVED_PROOF or (phase == 'rollback' and expected_proof == drawing.APPROVED_PROOF):
         evidence['designBaselineSha256'] = approved.reviewed()['sha256']
     if phase == 'prepare':
-        verify_baseline(previous, cloud, drawing_release=drawing_release)
+        verify_baseline(previous, cloud, drawing_release=drawing_release, request=request)
         release.verify_build_receipts(manifest, cloud, receipts)
         image_ops.verify_update_candidate(request)
         cloud.append(key + 'prepare-intent.json', {**evidence, 'status': 'DEV_UPDATE_PREPARE_STARTED',
