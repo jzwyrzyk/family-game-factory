@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T20:39:00.452Z",
+      "reviewedAt": "2026-12-05T21:01:48.505Z",
       "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
       "reviewOutcome": "updated",
-      "reviewReason": "The fixed DEV executor imports its release verifier from the complete reviewed package and retains the original suite archive and WebKit requirements.",
+      "reviewReason": "Added regressions for the exact fixed merge TEST hold and every provider operator file required for the existing source check.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T20:40:28.332Z",
-      "sourceDigest": "50f3d31e7a6922b52b4f6e0efed3fcca4ab248a0a012ca44960c3f8f2324ea6f",
+      "reviewedAt": "2026-12-05T21:01:48.693Z",
+      "sourceDigest": "7437e1c99fd349f77539a5f787362cd194dd638899a49b1669f61a9061cd8ead",
       "reviewOutcome": "updated",
-      "reviewReason": "The protected DEV image caller and deterministic OCI package reference the same fixed verifier commit on the serving-source successor.",
+      "reviewReason": "Recorded the fixed merge TEST hold and the existing controller-bound provider phase requirements after the fixed caller integration.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

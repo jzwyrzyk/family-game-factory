@@ -30,6 +30,13 @@ import dev_source_objects
 
 PR = 226
 PROVIDER_READ_OPERATIONS = frozenset({'provider-plan', 'provider-stage', 'provider-promote', 'provider-fund', 'provider-readback'})
+# These files execute or authenticate the approved provider phases. The fixed
+# build integration may delegate their original #311 check only if each still
+# matches the protected #305 operator, including file type and mode.
+PROVIDER_OPERATOR_PATHS = (
+    '.github/workflows/jems-dev-runtime-update.yml', 'scripts/ops/dev_provider_controller.py',
+    'scripts/ops/dev_runtime_update.py', 'scripts/ops/dev_promoted_design_baseline.py',
+)
 NATIVE_CHECK = {'context': 'auth-contract', 'integration_id': 15368}
 NATIVE_WORKFLOW = '.github/workflows/trusted-device-security.yml'
 NATIVE_WORKFLOW_ID = 422646577
@@ -230,6 +237,20 @@ def verify_update_candidate(request, api=None, *, provider_preflight=False, fixe
                             provider_preflight=provider_preflight, fixed_controller=fixed_controller)
 
 
+def provider_controller_matches(api, candidate, source, current):
+    g = environment_github
+    feedback = g.dev_feedback
+    if feedback.forward_provider_controller(g, api, candidate, source):
+        return True
+    if feedback.FIXED_PIN not in current or not feedback.fixed_build_controller(g, api, candidate, source):
+        return False
+    # fixed_build_controller verifies the genuine #305 merge and its entire
+    # tree against FIXED_PROVIDER_HEAD before admitting its exact #306 successor.
+    original = g._files(api, feedback.FIXED_PROVIDER_HEAD)
+    return all(path in original and original[path][:2] == ('100644', 'blob')
+               and current.get(path) == original[path] for path in PROVIDER_OPERATOR_PATHS)
+
+
 def reviewed_release(request, api, current_main, *, provider_preflight=False, fixed_controller=None):
     """Check the installed release set, including its application and operator trees."""
     candidate, source = request['candidate'], request['source']
@@ -246,7 +267,7 @@ def reviewed_release(request, api, current_main, *, provider_preflight=False, fi
             if provider_preflight:
                 require(request.get('operation') in PROVIDER_READ_OPERATIONS, 'DEV_PROVIDER_QUALIFICATION_READ_REQUIRED')
             if provider_preflight and candidate == feedback.RUNTIME_HISTORY_APPLICATION:
-                matches = feedback.forward_provider_controller(environment_github, api, candidate, source)
+                matches = provider_controller_matches(api, candidate, source, current)
             elif (candidate == feedback.RUNTIME_HISTORY_APPLICATION and request.get('operation') in ('prepare', 'stage', 'promote')
                     and request.get('previousCandidate') == feedback.APPROVED_PREDECESSOR
                     and request.get('previousManifestKind') == 'update'):

@@ -1162,10 +1162,10 @@ def forward_provider_controller(g, api, candidate, source):
 
 # Register only the reviewed #306 synchronization after it exists. The next commit
 # makes the immutable reusable workflow, then its child binds the two caller pins.
-FIXED_CHECKPOINT = ('3cec19369a9958872fca24899da0ea3c2f68882d', 'f43c7f1393903e650c72069cacc0dc13fbbf43b8')
-FIXED_PREVIOUS = "2dc16cfd6b43dfcbeb1b21e6b377bf25433ad387"
+FIXED_CHECKPOINT = None
+FIXED_PREVIOUS = "e153ffbdeac0e3de4d16a80019903c8b981ebba0"
 FIXED_PROVIDER_HEAD = "a3a662f3cd28288fd538eb1f09e3186c31e6f8f6"
-FIXED_OLD_SIGNER = "4ff08a6ddaf2039b91b8aeafd0866d13ae0ed85c"
+FIXED_OLD_SIGNER = "2cd5a3a37d58eb5e704c2834915b5cb2ecf4faa9"
 FIXED_BRANCH = "prepare/dev-fixed-build-caller"
 FIXED_CALLER = ".github/workflows/jems-dev-runtime-images.yml"
 FIXED_PIN = "scripts/ops/fixed-build/witness-sha"
@@ -1211,7 +1211,7 @@ def fixed_build_controller(g, api, candidate, source):
     controller = sync_parents[0]
     first = parents(controller)
     require(g, len(first) == 1 and parents(first[0]) == [baseline]
-            and parents(baseline) == [FIXED_PREVIOUS, FIXED_PROVIDER_HEAD]
+            and parents(baseline) == [FIXED_PREVIOUS]
             and tree_of(baseline) == tree and tree_of(source) == tree_of(sync) == tree_of(controller),
             "FIXED_REVIEWED_LINEAGE_CHANGED")
     signer = first[0]
@@ -1342,7 +1342,9 @@ def static_hold(g, api, source, parents, current):
         release = matching_release(g, api, source)
         provider_seal_changed = (release is None and len(parents) == 2 and PROMOTED_OPERATOR_SEAL in current
                                  and current[PROMOTED_OPERATOR_SEAL] != g._files(api, parents[0]).get(PROMOTED_OPERATOR_SEAL))
-        if release is None and not provider_seal_changed and runtime_history_controller(g, api, source, current):
+        # A fixed caller carries the older #308 seal too. Its own protected
+        # merge must reach the stricter fixed_build_controller check below.
+        if release is None and FIXED_PIN not in current and not provider_seal_changed and runtime_history_controller(g, api, source, current):
             source = RUNTIME_HISTORY_APPLICATION
             release = matching_release(g, api, source)
             require(g, release is not None and release.head == FORWARD_HEAD, "CI_CONTINUATION_STATIC_HOLD_UNVERIFIED")

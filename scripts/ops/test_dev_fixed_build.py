@@ -66,7 +66,7 @@ class ForwardControllerTests(unittest.TestCase):
         self.base, self.baseline, self.signer, self.controller, self.sync, self.final = (
             fixture.ident('fixed-306-example-'+name) for name in ('base','baseline','signer','controller','sync','final'))
         self.api = Mock()
-        self.parents = {self.baseline: [self.f.FIXED_PREVIOUS, self.f.FIXED_PROVIDER_HEAD], self.signer: [self.baseline],
+        self.parents = {self.baseline: [self.f.FIXED_PREVIOUS], self.signer: [self.baseline],
                         self.controller: [self.signer], self.sync: [self.controller, self.base], self.final: [self.base, self.sync]}
         tree = fixture.ident('original baseline tree')
         self.enterContext(patch.object(self.f, 'FIXED_CHECKPOINT', (self.baseline,tree)))
@@ -118,6 +118,35 @@ class ForwardControllerTests(unittest.TestCase):
         self.api.pages.return_value += [{'number':311,'merge_commit_sha':self.final}]
         with self.assertRaises(self.g.GitHubError):
             self.admit()
+
+    def test_static_hold_checks_the_reviewed_fixed_merge_before_the_older_runtime_seal(self):
+        f, g = self.f, self.g
+        current = {**self.files[self.controller], f.FORWARD_NATIVE: ('100644', 'blob', f.FORWARD_NATIVE_BLOB)}
+        records = {f.FORWARD_PR: {'merge_commit_sha': self.candidate}, 305: self.previous, 306: self.pr}
+        self.provider.side_effect = lambda g, api, candidate, source: source == self.base
+        with patch.object(f, 'matching_release', return_value=None), patch.object(f, 'runtime_history_controller') as history, \
+             patch.object(g, '_repair_pr', side_effect=lambda api, n, branch: records[n]):
+            self.assertTrue(f.static_hold(g, self.api, self.final, self.parents[self.final], current))
+            with patch.dict(self.parents, {self.sync: [self.base, self.controller]}), self.assertRaises(g.GitHubError):
+                f.static_hold(g, self.api, self.final, self.parents[self.final], current)
+            history.assert_not_called()
+
+    def test_provider_read_on_fixed_merge_requires_unchanged_305_operator_and_private_pins(self):
+        import dev_runtime_images as images
+
+        self.provider.side_effect = lambda g, api, candidate, source: source == self.base
+        original = {path: ('100644', 'blob', SHA) for path in images.PROVIDER_OPERATOR_PATHS}
+        self.files[self.f.FIXED_PROVIDER_HEAD] = original
+        current = {**self.files[self.controller], **original}
+        self.assertTrue(images.provider_controller_matches(self.api, self.candidate, self.final, current))
+        for path in original:
+            for entry in (('100644', 'blob', PIN), ('100755', 'blob', SHA), None):
+                with self.subTest(path=path, entry=entry), patch.dict(current, {path: entry}):
+                    self.assertFalse(images.provider_controller_matches(self.api, self.candidate, self.final, current))
+        with patch.dict(self.parents, {self.baseline: [self.signer]}), self.assertRaises(self.g.GitHubError):
+            images.provider_controller_matches(self.api, self.candidate, self.final, current)
+        self.assertFalse(images.provider_controller_matches(self.api, self.candidate, self.sync, current))
+        self.assertFalse(images.provider_controller_matches(self.api, PIN, self.final, current))
 
     def test_unregistered_and_foreign_candidate_do_not_read(self):
         with patch.object(self.f,'FIXED_CHECKPOINT',None):
