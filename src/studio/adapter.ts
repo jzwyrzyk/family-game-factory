@@ -48,33 +48,67 @@ export class StudioGames {
 export class AsyncStudioGames {
   private selected:{key:string;value:Promise<NativeWorkspace>}|undefined;
   private working=new Map<string,Revision>();
-  constructor(private storage:StoragePort,private fg:any){if(typeof window!=='undefined')window.addEventListener('jems:native-authority-changed',()=>{this.selected?.value.then(value=>value.close()).catch(()=>{});this.selected=undefined;this.working.clear();});}
-  private async store(owner:string){
+  constructor(private storage:StoragePort,private fg:any){
+    if(typeof window==='undefined')return;
+    const clearSelection=()=>{
+      this.selected?.value.then(value=>value.close()).catch(()=>{});
+      this.selected=undefined;
+      this.working.clear();
+    };
+    window.addEventListener('factory-profile',clearSelection);
+    window.addEventListener('jems:native-authority-changed',clearSelection);
+  }
+  private select(owner:string){
     if(this.fg.store.current().id!==owner)throw Error('Player changed. Reopen your game.');
     const key=JSON.stringify([adultWorkspaceId(),owner]);
     if(this.selected?.key!==key){
       this.selected?.value.then(value=>value.close()).catch(()=>{});this.working.clear();
       this.selected={key,value:NativeWorkspace.open(this.storage,()=>String(this.fg.store.current().id))};
     }
-    const selected=this.selected,value=await selected.value;
-    if(this.selected!==selected||this.fg.store.current().id!==owner||JSON.stringify([adultWorkspaceId(),owner])!==key)throw Error('Player changed. Reopen your game.');
+    return this.selected;
+  }
+  private isCurrent(owner:string,selected:typeof this.selected){
+    return selected!==undefined&&this.selected===selected&&this.fg.store.current().id===owner
+      &&selected.key===JSON.stringify([adultWorkspaceId(),owner]);
+  }
+  private checkSelection(owner:string,selected:typeof this.selected){
+    if(!this.isCurrent(owner,selected))throw Error('Player changed. Reopen your game.');
+  }
+  private async store(owner:string,selected=this.select(owner)){
+    const value=await selected.value;
+    this.checkSelection(owner,selected);
     return value;
   }
   async ready(owner:string){await this.store(owner);}
   async list(owner:string){const store=await this.store(owner),items=[];let after:string|null=null;do{const page=await store.page(owner,after,40);items.push(...page.items);after=page.next;}while(after);return items;}
   async create(owner:string,game:GameId,name:string,config:Mechanics,drawingRigId?:string){return (await this.store(owner)).create(owner,game,name,config,undefined,drawingRigId);}
   async project(id:string,owner:string){return (await this.store(owner)).project(id,owner);}
-  async revision(id:string,owner:string,revisionId?:string){const value=await(await this.store(owner)).revision(id,owner,revisionId);if(!revisionId)this.working.set(JSON.stringify([owner,id]),value);return value;}
-  cachedRevision(id:string,owner:string){return this.working.get(JSON.stringify([owner,id]));}
+  async revision(id:string,owner:string,revisionId?:string){
+    const selected=this.select(owner);
+    const store=await this.store(owner,selected);
+    const value=await store.revision(id,owner,revisionId);
+    this.checkSelection(owner,selected);
+    if(!revisionId)this.working.set(JSON.stringify([owner,id]),value);
+    return value;
+  }
+  cachedRevision(id:string,owner:string){
+    if(!this.isCurrent(owner,this.selected))return undefined;
+    return this.working.get(JSON.stringify([owner,id]));
+  }
   async historyPage(id:string,owner:string,after:string|null=null,limit=24){return(await this.store(owner)).historyPage(id,owner,after,limit);}
   async history(id:string,owner:string){const store=await this.store(owner),items=[];let after:string|null=null;do{const page=await store.historyPage(id,owner,after,40);items.push(...page.items);after=page.next;}while(after);return items;}
   clonePlayState(owner:string,from:string,to:string){new StudioGames(this.storage,this.fg).clonePlayState(owner,from,to);}
   async keep(owner:string,id:string,baseId:string,config:Mechanics,prompt:string,hypothesis:string,stateKey:string){
-    const store=await this.store(owner),revision=await store.commit(id,owner,config,prompt,hypothesis,undefined,baseId);
+    const selected=this.select(owner),store=await this.store(owner,selected),revision=await store.commit(id,owner,config,prompt,hypothesis,undefined,baseId);
+    this.checkSelection(owner,selected);
     try{this.clonePlayState(owner,stateKey,revision.id);await store.keep(id,owner,revision.id);}catch(error){
-      if((await store.project(id,owner)).headId===revision.id)await store.checkout(id,owner,baseId,revision.id);
+      this.checkSelection(owner,selected);
+      const project=await store.project(id,owner);
+      this.checkSelection(owner,selected);
+      if(project.headId===revision.id)await store.checkout(id,owner,baseId,revision.id);
       throw error;
     }
+    this.checkSelection(owner,selected);
     this.working.set(JSON.stringify([owner,id]),revision);return revision;
   }
   async undo(owner:string,id:string){await(await this.store(owner)).undo(id,owner);this.working.delete(JSON.stringify([owner,id]));}

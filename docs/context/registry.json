@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:54.647Z",
-      "sourceDigest": "9180adb4823f02ba94db28cf13095017f64890e2e23abb952a75c01e5e563fb7",
-      "reviewOutcome": "updated",
-      "reviewReason": "Studio and the compact family workshop preserve dictated drafts, identify overflow, and cancel device read-aloud when a recording, navigation or learner change interrupts the session.",
+      "reviewedAt": "2026-12-04T03:19:51.271Z",
+      "sourceDigest": "f9cf0a2a79e87b553fbac64449bf85d5d1a20d090b027f1a51bda2cabcf31bee",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Studio now discards a completed read after a player returns or an adult workspace changes. The existing foreground player contract and child-facing controls continue to apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T17:42:26.233Z",
-      "sourceDigest": "9aed931866310221e0e0de3da74bd56a69001394db70b53ed6243dc565270f7e",
-      "reviewOutcome": "updated",
-      "reviewReason": "The real scene journey checks nested Escape and focus return at both tested sizes. The protected documentation workflow checks the prospective tree against its actual Git base.",
+      "reviewedAt": "2026-12-05T20:30:17.887Z",
+      "sourceDigest": "7d6f94bd332a7fccc777d6a78bc8b26bb3e673e7f3945fcde7452fff119105a4",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The joined Studio navigation and foreground identity regressions exercise delayed reads, focus return and exact saved revisions under the existing browser contract.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2123,10 +2123,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "68bfa037a275edd74bc5b8dd02e3ffdf3e2a24c5154c534bdad11b5a8cecc31a",
-      "reviewedAt": "2026-12-04T02:24:26.769Z",
+      "sourceDigest": "86f25dde9cd986f8d7f0f0e0c9cfa9ad539d807f4b83101f103b75c623281afc",
+      "reviewedAt": "2026-12-05T20:30:18.134Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the optional scene save current-operation guard after asynchronous snapshot reads and before submission, with existing source-row CAS, owner scope, schema and Keep boundaries retained.",
+      "reviewReason": "The storage rollout describes both the scene save guard before submission and the foreground identity checks surrounding asynchronous Studio revision reads.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
