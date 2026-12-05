@@ -238,14 +238,16 @@ def verify_update_candidate(request, api=None, *, provider_preflight=False):
             require(environment_github.is_mobile_feedback_merge(api, candidate), 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
             if provider_preflight:
                 require(request.get('operation') in PROVIDER_READ_OPERATIONS, 'DEV_PROVIDER_QUALIFICATION_READ_REQUIRED')
-            if (candidate == feedback.RUNTIME_HISTORY_APPLICATION and request.get('operation') in ('prepare', 'stage', 'promote')
+            if provider_preflight and candidate == feedback.RUNTIME_HISTORY_APPLICATION:
+                matches = feedback.forward_provider_controller(environment_github, api, candidate, source)
+            elif (candidate == feedback.RUNTIME_HISTORY_APPLICATION and request.get('operation') in ('prepare', 'stage', 'promote')
                     and request.get('previousCandidate') == feedback.APPROVED_PREDECESSOR
                     and request.get('previousManifestKind') == 'update'):
                 matches = feedback.runtime_history_controller(environment_github, api, source, current,
                                                              operation=request['operation'])
             else:
                 matches = feedback.operator_matches(environment_github, api, candidate, source, candidate_files, current)
-            if not matches and provider_preflight:
+            if not matches and provider_preflight and candidate != feedback.RUNTIME_HISTORY_APPLICATION:
                 matches = feedback.forward_provider_controller(environment_github, api, candidate, source)
             require(matches, 'DEV_IMAGE_FEEDBACK_OPERATOR_CHANGED_APPLICATION')
             protected.current_main(source)

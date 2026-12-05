@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T18:05:01.869Z",
-      "sourceDigest": "dd5a08877529b25f54bb58f17d50599ea59d93cf1be171742e41a4c574343d73",
+      "reviewedAt": "2026-12-05T20:35:34.809Z",
+      "sourceDigest": "36fdec4f2e859d66851884de7f3f9cadbd5412d159f1419fc31ef9b4d559109f",
       "reviewOutcome": "updated",
-      "reviewReason": "The provider guide records the protected app-only continuation and explains the corresponding registration and seal.",
+      "reviewReason": "The provider controller verifies the original stage, separate promotion and independent serving report for the approved DEV application before private access.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

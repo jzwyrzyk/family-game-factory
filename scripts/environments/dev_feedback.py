@@ -1007,7 +1007,7 @@ def runtime_history_controller(g, api, source, current, *, operation=None):
 # An operator checkpoint is enrolled by the protected review AFTER the genuine
 # application and normalized operator sync exist. Never initialize with a projected SHA.
 # Application, tree, operator sync, sync tree, and separately protected runtime bases.
-FORWARD_PROVIDER_CHECKPOINT = ('fea6ad52be801d78852a42770c817cfbd5dd9f00', '60664c04c7743bd569265924f2af7364e53d7563', '95dee0458d19696bf29bb959d1de7bdd2629f2f7', '253943dff88f44f79f4550e97775b932ddfc197b', 'e71c4e696a6a41a685cd94bc53ba4083348d0856', 'a3dfd931fb3b79abd2c61c1b14c43050876635f0', 'd35031bc4ac18b77bb7f4dfcee58cf15916c624e')
+FORWARD_PROVIDER_CHECKPOINT = None
 FORWARD_PROVIDER_READ_BLOBS = {
     "scripts/ops/dev_runtime_images.py": "119bf547c90d19867bf829b6bba389d22fe65b77",
     "scripts/ops/dev_runtime_update.py": "5785251e5f55b8827db04ac06fbed40d22152618",
@@ -1030,6 +1030,13 @@ FORWARD_PROVIDER_APP_STAGE_READ_BLOBS = {
     "scripts/ops/dev_runtime_images.py": "d4e7970c5c04b58ea34f4e7c80bee22f78ffa1bb",
     "scripts/ops/dev_runtime_update.py": "2e37d11c4745c87163bbd4c4c6e2657ef5a91942",
 }
+FORWARD_SERVING_CONTROLLER = "d35031bc4ac18b77bb7f4dfcee58cf15916c624e"
+FORWARD_PROVIDER_POST_APP_STAGE_HEAD = "350a76f0586697e105270d35506f5cb0f6db645a"
+FORWARD_PROVIDER_SERVING_READ_BLOBS = {
+    "scripts/ops/dev_runtime_images.py": "57bfdbdd8682ca9da8edbb36058e6ccc5383328b",
+    "scripts/ops/dev_runtime_update.py": "5c3914b22afa0f44612d25082064234327b80876",
+    "scripts/ops/dev_promoted_design_baseline.py": "2b4eaabee32856642138a3e65ea20fa44605a9cf",
+}
 FORWARD_PROVIDER_PR = 305
 FORWARD_PROVIDER_BRANCH = "prepare/dev-provider-worker-handoff-controller"
 FORWARD_PROVIDER_HEAD = "f8e5834495593f3e8c1abf01c1a0a7fead5c612a"
@@ -1040,7 +1047,7 @@ def forward_provider_controller(g, api, candidate, source):
     enrollment = FORWARD_PROVIDER_CHECKPOINT
     if enrollment is None:
         return False
-    require(g, isinstance(enrollment, tuple) and len(enrollment) in (4, 5, 6, 7)
+    require(g, isinstance(enrollment, tuple) and len(enrollment) in (4, 5, 6, 7, 8)
             and all(isinstance(item, str) and g.SHA.fullmatch(item) for item in enrollment),
             "FORWARD_OPERATOR_ENROLLMENT_INVALID")
     application, application_tree, prepared, prepared_tree = enrollment[:4]
@@ -1072,7 +1079,7 @@ def forward_provider_controller(g, api, candidate, source):
                 and protected_documentation_passed(g, api, base), "FORWARD_OPERATOR_RECOVERY_BASE_CHANGED")
         recorded_bases.add(base)
         previous_head, read_blobs = FORWARD_PROVIDER_POST_HISTORY_HEAD, FORWARD_PROVIDER_RECOVERY_READ_BLOBS
-    if len(enrollment) == 7:
+    if len(enrollment) >= 7:
         require(g, base == SOURCE_READ_BASE, "FORWARD_OPERATOR_RECOVERY_BASE_CHANGED")
         base = enrollment[6]
         files = g._files(api, base)
@@ -1081,6 +1088,16 @@ def forward_provider_controller(g, api, candidate, source):
                 "FORWARD_OPERATOR_APP_STAGE_BASE_CHANGED")
         recorded_bases.add(base)
         previous_head, read_blobs = FORWARD_PROVIDER_POST_RECOVERY_HEAD, FORWARD_PROVIDER_APP_STAGE_READ_BLOBS
+    prepared_parents = [previous_head, base]
+    retained = {}
+    if len(enrollment) == 8:
+        require(g, base == FORWARD_SERVING_CONTROLLER and enrollment[7] == FORWARD_PROVIDER_POST_APP_STAGE_HEAD,
+                "FORWARD_OPERATOR_SERVING_BASE_CHANGED")
+        # The predecessor already contains the protected #308 merge. Preserve its
+        # original registration and seal while the same PR adds the serving gate.
+        prepared_parents = [FORWARD_PROVIDER_POST_APP_STAGE_HEAD]
+        retained[PROMOTED_OPERATOR_SEAL] = g._files(api, prepared_parents[0])[PROMOTED_OPERATOR_SEAL]
+        read_blobs = FORWARD_PROVIDER_SERVING_READ_BLOBS
     sealed = record["head"]["sha"]
     seal_parent = g._commit_parents(api, sealed)
     require(g, len(seal_parent) == 1 and initial["merge_commit_sha"] == application
@@ -1090,7 +1107,7 @@ def forward_provider_controller(g, api, candidate, source):
             "FORWARD_OPERATOR_MERGE_CHANGED")
     enrolled = seal_parent[0]
     require(g, g._commit_parents(api, enrolled) == [prepared]
-            and g._commit_parents(api, prepared) == [previous_head, base]
+            and g._commit_parents(api, prepared) == prepared_parents
             and g.ci_evidence.commit(api, prepared)["tree"]["sha"] == prepared_tree,
             "FORWARD_OPERATOR_CHECKPOINT_CHANGED")
     release = matching_release(g, api, application)
@@ -1102,7 +1119,8 @@ def forward_provider_controller(g, api, candidate, source):
     delta = g._file_delta(base_files, before)
     require(g, provider in delta and before.get(provider) == g._files(api, FORWARD_PROVIDER_HEAD).get(provider)
             and all(before.get(path) == ("100644", "blob", digest) for path, digest in read_blobs.items())
-            and set(delta) <= {MODULE, REGISTRY, provider, "scripts/ops/test_dev_promoted_operator.py",
+            and all(before.get(path) == value for path, value in retained.items())
+            and set(delta) <= {MODULE, REGISTRY, provider, *retained, "scripts/ops/test_dev_promoted_operator.py",
                                "docs/operations/DEV-RUNTIME-UPDATES.md", *read_blobs}
             and all(old and new and old[:2] == new[:2] == ("100644", "blob") for old, new in delta.values()),
             "FORWARD_OPERATOR_APPLICATION_FILES_CHANGED")

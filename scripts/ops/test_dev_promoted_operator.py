@@ -204,7 +204,15 @@ class ForwardQualification(unittest.TestCase):
         history = next(row for row in stage.api.prs.values() if row["head"]["ref"] == f.RUNTIME_HISTORY_BRANCH)
         self.verify_provider_reads(stage.api, history, stage.history, stage)
 
-    def verify_provider_reads(self, api=None, history=None, recovery=None, stage=None):
+    def test_post_promotion_controller_is_a_linear_successor_of_the_prior_seal(self):
+        from test_dev_source_read_continuation import SourceReadContinuation
+        stage = SourceReadContinuation()
+        stage.setUp()
+        self.addCleanup(stage.doCleanups)
+        history = next(row for row in stage.api.prs.values() if row["head"]["ref"] == f.RUNTIME_HISTORY_BRANCH)
+        self.verify_provider_reads(stage.api, history, stage.history, stage, serving=True)
+
+    def verify_provider_reads(self, api=None, history=None, recovery=None, stage=None, *, serving=False):
         api = api or self.api
         runtime_base = history["merge_commit_sha"] if history else self.merge
         base = stage.source if stage else recovery.anchor if recovery else runtime_base
@@ -223,6 +231,13 @@ class ForwardQualification(unittest.TestCase):
             self.enterContext(patch.object(f, "FORWARD_PROVIDER_POST_RECOVERY_HEAD", original))
         chain = {original: [REVIEWED], prepared: [original, base], qualified: [prepared],
                  sealed: [qualified], installed: [base, sealed]}
+        if serving:
+            prior = ident("previous provider seal")
+            self.enterContext(patch.multiple(f, FORWARD_PROVIDER_POST_APP_STAGE_HEAD=prior, FORWARD_SERVING_CONTROLLER=base,
+                                            RUNTIME_HISTORY_APPLICATION=self.merge))
+            chain[prior] = [original]
+            chain[prepared] = [prior]
+            read_blobs = f.FORWARD_PROVIDER_SERVING_READ_BLOBS
         for sha, parents in chain.items():
             api.parents[sha] = parents
             api.tree_ids[sha] = ident("provider tree " + sha)
@@ -243,6 +258,11 @@ class ForwardQualification(unittest.TestCase):
             enrollment += (recovery.anchor,)
         if stage:
             enrollment += (base,)
+        if serving:
+            enrollment += (prior,)
+            old_seal = file(api.blob({"checkpoint": ident("previous registration")}))
+            api.trees[api.tree_ids[prior]] = {**api.tree(base), f.PROMOTED_OPERATOR_SEAL: old_seal}
+            updated[f.PROMOTED_OPERATOR_SEAL] = old_seal
         def stored(source):
             content = source.encode()
             sha = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
@@ -280,9 +300,15 @@ class ForwardQualification(unittest.TestCase):
                     return {images.APPROVED_PROOF: self.merge, "testedSha": self.merge, "sourceHeadSha": self.merge, "runAttempt": 1}
                 with patch.object(images, "repaired_ci", side_effect=source_ci) as ci:
                     for operation in images.PROVIDER_READ_OPERATIONS:
-                        with self.subTest(provider=operation), self.assertRaisesRegex(
-                                images.planner.DevError, "DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED"):
-                            update.qualify_source({**request, "operation": operation}, api)
+                        request_phase = {**request, "operation": operation}
+                        if serving:
+                            with self.subTest(provider=operation), patch.object(update, "verify_provider_release") as original_release:
+                                self.assertEqual(update.qualify_source(request_phase, api)["testedSha"], self.merge)
+                                original_release.assert_called_once_with(request_phase)
+                        else:
+                            with self.subTest(provider=operation), self.assertRaisesRegex(
+                                    images.planner.DevError, "DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED"):
+                                update.qualify_source(request_phase, api)
                     self.assertEqual(ci.call_count, len(images.PROVIDER_READ_OPERATIONS))
             if recovery:
                 with patch.dict(record["base"], sha=runtime_base):
@@ -333,6 +359,68 @@ class ForwardQualification(unittest.TestCase):
             with self.subTest(rows=len(rows)), patch.object(self, "rows", rows), \
                     self.assertRaisesRegex(g.GitHubError, "UNIQUE_PR_REQUIRED"):
                 g._current_target(self.api, self.merge)
+
+
+class ProviderServingReceiptTests(unittest.TestCase):
+    def setUp(self):
+        import dev_promoted_design_baseline as baseline
+        source = update.approved_recovery.CANDIDATE
+        self.request = {'candidate': source, 'source': ident('exact merged provider'), 'operation': 'provider-plan'}
+        checkpoint = (source,) + (ident('earlier'),) * 5 + (f.FORWARD_SERVING_CONTROLLER, f.FORWARD_PROVIDER_POST_APP_STAGE_HEAD)
+        self.enterContext(patch.object(f, 'FORWARD_PROVIDER_CHECKPOINT', checkpoint))
+        self.calls = []
+        self.runs = dict(update.PROVIDER_RELEASE_RUNS)
+        self.enterContext(patch.object(update, 'PROVIDER_RELEASE_RUNS', self.runs))
+        objects = {name: {'generation': gen, 'sha256': digest} for name, (gen, digest) in update.approved_recovery.OBJECTS.items()}
+        for name in (update.approved_recovery.INTENT, update.approved_recovery.APP_INTENT, 'stage-verified', 'promote-intent', 'promote-verified'):
+            objects[name] = {'generation': '1234', 'sha256': 'a' * 64}
+        services = {}
+        for c in update.release.ORDER:
+            revision = update.service(c) + '-d' + source[:8] + objects['manifest']['sha256'][:8]
+            services[c] = {'configurationAndAccessVerified': True, 'latestIdentity': 'candidate', 'latestRevision': revision,
+                           'latestImage': 'exact-image', 'traffic': {revision: {'identity': 'candidate', 'percent': 100, 'image': 'exact-image'}}}
+        self.reports = {'stage': {'status': 'DEV_UPDATE_STAGED', 'stageRunId': self.runs['stage'][0],
+                                  'stageGeneration': '1234', 'stageSha256': 'a' * 64},
+                        'promote': {'status': 'DEV_UPDATE_PROMOTED', 'receiptGeneration': '1234', 'authenticatedJourneysVerified': False},
+                        'inspect': {'status': 'DEV_UPDATE_OBSERVED', 'retryAuthorized': False, 'objects': objects, 'services': services}}
+        self.preflight = {'name': update.recovery.PREFLIGHT_STEP, 'status': 'completed', 'conclusion': 'success'}
+        def original(phase, run, fetch, log_reader, *, release_source):
+            self.assertEqual(release_source, (source, f.FORWARD_SERVING_CONTROLLER))
+            self.calls.append(phase)
+            job = self.runs[phase][1]
+            return self.reports[phase], {'run': run, 'job': str(job)}, {'id': job, 'steps': [self.preflight]}
+        self.enterContext(patch.object(baseline, 'github_report', side_effect=original))
+        self.reseal()
+
+    def reseal(self):
+        for phase, report in self.reports.items():
+            run, job, _ = self.runs[phase]
+            self.runs[phase] = (run, job, update.planner.digest(report))
+
+    def test_all_three_original_protected_reports_are_required(self):
+        update.verify_provider_release(self.request)
+        self.assertEqual(self.calls, ['stage', 'promote', 'inspect'])
+        self.reports['stage']['stageGeneration'] = '1235'
+        with self.assertRaisesRegex(update.planner.DevError, 'ORIGINAL_RELEASE_CHANGED'):
+            update.verify_provider_release(self.request)
+        self.reseal()
+        with self.assertRaisesRegex(update.planner.DevError, 'RELEASE_RECEIPTS_CHANGED'):
+            update.verify_provider_release(self.request)
+
+    def test_incomplete_history_or_partial_serving_stays_held(self):
+        with patch.dict(self.preflight, conclusion='skipped'), self.assertRaisesRegex(update.planner.DevError, 'ORIGINAL_RELEASE_CHANGED'):
+            update.verify_provider_release(self.request)
+        service = self.reports['inspect']['services']['gateway']
+        service['traffic'][service['latestRevision']]['percent'] = 99
+        self.reseal()
+        with self.assertRaisesRegex(update.planner.DevError, 'SERVING_RELEASE_CHANGED'):
+            update.verify_provider_release(self.request)
+        with patch.object(f, 'FORWARD_PROVIDER_CHECKPOINT', None), self.assertRaisesRegex(update.planner.DevError, 'RELEASE_STATE_REQUIRED'):
+            update.verify_provider_release(self.request)
+        with self.assertRaisesRegex(update.planner.DevError, 'RELEASE_STATE_REQUIRED'):
+            update.verify_provider_release({**self.request, 'source': self.request['candidate']})
+        with self.assertRaisesRegex(update.planner.DevError, 'RELEASE_STATE_REQUIRED'):
+            update.verify_provider_release({**self.request, 'operation': 'stage'})
 
 
 if __name__ == "__main__":
