@@ -291,7 +291,7 @@ On that runner, the authorized operator opens a dedicated Chromium profile conta
 
 1. Type a synthetic idea and use Send. Continue the discussion for at least two connected replies until Build is enabled and the observer reports readiness.
 2. Choose Build once, wait for Ready, then choose Play. Start the generated game and use its controls. Choose Keep after the observer reports gameplay.
-3. Return Home, reload the library, and reopen the same saved card. Start the reopened game and use a control again. The observer compares the exact saved turns using a disposable key held in memory. It also verifies the same acknowledged game revision played before and after the reload.
+3. Return Home, reload the library, and reopen the same saved card. Start the reopened game and use a control again. The observer compares each original turn's author, saved words, displayed paragraphs and position in the conversation using a disposable key held in memory. It also verifies the same acknowledged game revision played before and after the reload.
 
 All interactions belong to the operator. If a request or outcome is uncertain, inspect the existing job and its receipts. Each observation accepts a single acknowledged Build and Keep. The observer emits fixed stages, a turn count and times, and the protected process correlates the opaque job with the first-attempt worker run, isolated test and cleanup. The retained file contains release and worker fingerprints and the job digest. It contains no transcript, audio, browser credential or preview grant.
 

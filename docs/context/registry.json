@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T23:02:14.129Z",
-      "sourceDigest": "b93c1f5e0431c4f65f0389d32ca3f3c923557f659cb4e704f7376aac3f80d69d",
+      "reviewedAt": "2026-12-05T18:45:40.036Z",
+      "sourceDigest": "70dcfc1fe28be55d377e73052fd3f60227ed7f9eaef43ae7d10fccb3286a3e14",
       "reviewOutcome": "updated",
-      "reviewReason": "The acceptance workflow tests original operations receipts and preserves outstanding journey evidence.",
+      "reviewReason": "The acceptance contract retains the original permanent operations receipt and now verifies saved authors, words, paragraphs and reading order in attended Studio.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
