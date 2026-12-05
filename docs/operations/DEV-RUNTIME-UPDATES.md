@@ -223,6 +223,12 @@ The December 4 inspection found that coach and preview had their #311 revisions 
 
 After protected integration, the ordinary stage command recognizes this interrupted release. It binds the original preparation, failed stage and successful inspection to the saved manifest, source and images. It checks the two existing candidate revisions, both untouched services and the four serving routes. It records a single recovery intent before updating gateway and app at zero traffic. The final stage receipt links both attempts. The existing promotion command verifies that link before it can move traffic. A changed service or an uncertain write stops the operation for inspection. The same command cannot spend the recovery intent twice.
 
+### Documentation checks for the #300 recovery controller
+
+The original #300 pull request qualified its prospective tree across 14 Arcade suites and 155 commands. After the merge, the documentation and Arcade preparation jobs both reported that the validation review marked a document updated outside the actual merge range. The protected push reached no deployment step. [Original Arcade receipt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47470059325) · [Protected documentation result](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47471376393/job/145520486524)
+
+For a new controller, compare the prospective tree to its actual first Git parent before merging. The same check runs on the protected push. A later documentation revision can retain an already qualified controller when the release verifier confirms the original review and that the revision preserved the executable files and policy. The runtime stage still verifies the approved #311 images, the interrupted stage and the four live services before any write.
+
 ### Reusing the five verified #311 images after a preparation failure
 
 The first #311 preparation stopped before the first release record or service change. Its depth-one checkout contained the #311 controller. Reconstructing the original #292 application image receipt also required the Git objects from #292. The protected source checks and Google authentication had already succeeded when that reconstruction failed. [Original preparation job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47408821585/job/145306550030) · [Original #311 image build](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47385261757/job/145223812784)
