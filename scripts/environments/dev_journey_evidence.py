@@ -24,6 +24,7 @@ import dev_experience as audit
 import dev_workshop_evidence as workshop
 import dev_android_evidence as android
 import dev_readiness_evidence as funded
+import dev_operational_receipt as operations
 import dev_studio_evidence as studio
 import dev_readiness_identity as identity
 from production_gate import json_bytes
@@ -247,6 +248,7 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
             actions=None, worker_api=None, android_run=None, android_producer=None, android_actions=None,
             capture_probe=None, readiness_run=None, readiness_producer=None, readiness_actions=None, runtime=None,
             studio_run=None, studio_producer=None, studio_actions=None, studio_worker_get=None,
+            operations_run=None, operations_producer=None, operations_actions=None,
             clock=lambda: time.time_ns() // 1_000_000):
     validate(manifest, release=True)
     audit.require(fingerprint(manifest) == installed_manifest_sha256 and manifest["projectId"] == "jems-jzw-dev"
@@ -254,6 +256,7 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
                   "Protected DEV manifest mismatch")
     audit.require(workshop_run is None or (audit.integer(workshop_run) and producer is not None and actions is not None),
                   "Expected only a first-attempt run ID and installed observer policy")
+    audit.require(operations_run is None or capture_probe is None, "Operations intake requires collection mode")
     source = manifest["sourceSha"]
     before = verify_serving(manifest, cloud)
     worker = worker_identity(manifest["worker"], worker_api) if worker_api else None
@@ -348,6 +351,16 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
             audit.require(clock() < proof["expiresAt"], "Fresh readiness expired during Studio receipt intake")
             verified.append(observed_studio)
         verified.append(proof)
+    operations_status = {"status": "outstanding"}
+    if operations_run is not None:
+        audit.require(operations_producer is not None and operations_actions is not None, "Operations enrollment required")
+        operations_status = operations.authenticate(operations_actions, operations_producer, operations_run,
+            source=source, entry=entry, manifest=installed_manifest_sha256, serving=audit.digest(before), now=clock())
+        check_current()
+        last = clock()
+        audit.require(0 <= last - operations_status["observedAt"] < operations.FRESH_MS, "Expired operations status")
+        if complete:
+            audit.require(last < proof["expiresAt"], "Readiness expired during operations intake")
     catalog = audit.catalog()
     inventory = [{"requirement": row["id"], "surface": row["surface"], "proof": kind, "requires": NEEDS[kind],
                   "partialObservation": any(e["requirement"] == row["id"] and e["proof"] == kind for e in evidence)}
@@ -359,7 +372,9 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
             "observedReleaseFields": expected, "unverifiedReleaseFields": sorted(audit.IDENTITY_FIELDS - set(expected)),
             "observedEntrySha256": entry, "releaseIdentitySha256": release_digest, "verifiedProofs": verified,
             "verifiedJourneys": verified_journeys, "observations": evidence, "outstandingProofs": inventory,
-            "functionalAcceptanceVerified": bool(verified) and not inventory and bool(expected.get("familyReleaseIdentitySha256")),
+            "permanentOperations": operations_status,
+            "functionalAcceptanceVerified": bool(verified) and not inventory and bool(expected.get("familyReleaseIdentitySha256"))
+                                          and operations_status["status"] == "verified",
             "authorizesMutation": False}
 
 
@@ -370,6 +385,7 @@ def main():
     parser.add_argument("--studio-run", type=int, help="Original attended Studio run, with a separate current --readiness-run")
     parser.add_argument("--workshop-run", type=int, help="First-attempt run ID from the independently pinned private machine workshop")
     parser.add_argument("--android-run", type=int, help="First-attempt run ID from the independently installed physical tablet producer")
+    parser.add_argument("--operations-run", type=int, help="Original operational qualification run for the serving release")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--capture-readiness", action="store_true", help="Produce the enrolled private observer's typed household report")
     mode.add_argument("--readiness-run", type=int, help="Authenticate the installed household observer's first-attempt run")
@@ -401,7 +417,18 @@ def main():
             studio_producer = studio.Producer(readiness_producer.controller_sha, readiness_producer.probe_sha,
                                               readiness_producer.runner_id, readiness_producer.runner_group_id)
             studio_actions = WorkshopActions(studio_producer, args.studio_run)
+        operations_producer = operations_actions = None
+        if args.operations_run is not None:
+            prefix = "JEMS_DEV_OPERATIONS_"
+            enrollment = {name: os.environ[prefix + name.upper()] for name in
+                          ("repository", "repository_id", "controller_sha", "workflow", "job", "probe_step",
+                           "actor_id", "runner_id", "runner_group_id")}
+            for name in ("repository_id", "actor_id", "runner_id", "runner_group_id"):
+                enrollment[name] = int(enrollment[name])
+            operations_producer = operations.Producer(**enrollment)
+            operations_actions = WorkshopActions(operations_producer, args.operations_run)
         result = collect(manifest, os.environ["JEMS_DEV_APPROVED_MANIFEST_SHA256"], OperatorReadback(manifest), site,
+                         operations_run=args.operations_run, operations_producer=operations_producer, operations_actions=operations_actions,
                          workshop_run=args.workshop_run, producer=producer, actions=actions,
                          android_run=args.android_run, android_producer=android_producer, android_actions=android_actions,
                          worker_api=read_worker_github if args.read_worker or complete else None,

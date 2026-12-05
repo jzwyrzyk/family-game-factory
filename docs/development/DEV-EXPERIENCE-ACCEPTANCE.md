@@ -39,6 +39,12 @@ Existing local art preservation, parent controls, reports, exact revision pins,
 and learning evidence must be retained. An unverified operating journey is not
 evidence that its implementation is absent.
 
+## Permanent DEV operational access
+
+DEV completion requires a release through the installed keyless build path and a separately qualified read-only diagnostics path. Routine operation must work without renewing administrator privileges. The standing privilege scope and costs need owner approval. Each release retains its protected reviews.
+
+The authenticated journey collector accepts an original operations run with `--operations-run`. It verifies the enrolled producer, the original receipt, its freshness and independently observed serving release. Keep detailed access and spending evidence private. The operations result accompanies the existing journey inventory. A verified operations receipt leaves every other outstanding proof visible.
+
 ## Run and interpret the audit
 
 ```sh
