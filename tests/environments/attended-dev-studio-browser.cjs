@@ -98,9 +98,26 @@ async function exercise(browser, server, variant) {
         el.dataset.signature=JSON.stringify(saved);
       });
     }
+    if (variant === 'reordered') {
+      await page.locator('#studioMessages').evaluate(box => {
+        const [first, second] = box.querySelectorAll('.studio-message[data-message]');
+        first.before(second);
+      });
+    }
+    if (variant === 'display-changed') {
+      await page.locator('#studioMessages .studio-message[data-message] > p').first()
+        .evaluate(p => { p.textContent = 'A different idea appears in the reopened conversation.'; });
+    }
+    if (variant === 'author-changed') {
+      await page.locator('#studioMessages .studio-message.child').first()
+        .evaluate(message => message.setAttribute('aria-label', 'jems'));
+    }
     await play();
-    if(variant==='changed') {
-      assert.match((await result).error.message,/SAVED_TURNS_CHANGED/);return;
+    if (['changed', 'reordered', 'display-changed', 'author-changed'].includes(variant)) {
+      const {error} = await result;
+      assert.ok(error, 'Observer accepted a changed saved conversation: ' + variant);
+      assert.match(error.message, /SAVED_TURNS_CHANGED/);
+      return;
     }
     const done=await result;if(done.error)throw done.error;
     assert.deepEqual(done.report.steps,STEPS);assert.equal(done.report.turns,2);
@@ -112,7 +129,7 @@ async function main() {
   try {
     const browser = await chromium.launch({headless: true, executablePath: process.env.CHROMIUM_PATH || undefined});
     try {
-      for (const variant of ['pass', 'mock', 'untrusted', 'changed']) {
+      for (const variant of ['pass', 'mock', 'untrusted', 'changed', 'reordered', 'display-changed', 'author-changed']) {
         await exercise(browser, server, variant);
         console.log('Controlled Studio observation:', variant);
       }

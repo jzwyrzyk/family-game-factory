@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T16:04:23.179Z",
-      "sourceDigest": "c5f22fdea0ae606175492c2d9497f0e0c344af78478214b9213e43bbbb33e418",
+      "reviewedAt": "2026-12-05T14:16:46.583Z",
+      "sourceDigest": "d6416c913cfcfe3b82b4b4b42f88622e5c023683c9cb1e771fedc182244fcb79",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the independent Node contract job and controlled browser rehearsal, including cleanup on Chromium launch failure and genuine directional gameplay input.",
+      "reviewReason": "The attended Studio contract now requires the reopened transcript to preserve authors, displayed paragraphs and original reading order as well as saved words.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
