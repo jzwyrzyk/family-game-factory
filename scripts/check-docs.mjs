@@ -214,11 +214,18 @@ function argumentsFor(argv) {
   return args;
 }
 
-function eventRange() {
-  if (!process.env.GITHUB_EVENT_PATH) return {};
-  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  if (process.env.GITHUB_EVENT_NAME === 'pull_request') return { base: event.pull_request.base.sha, head: event.pull_request.head.sha };
-  if (process.env.GITHUB_EVENT_NAME === 'push') return { base: event.before, head: event.after };
+export function eventRange(root, env = process.env) {
+  if (!env.GITHUB_EVENT_PATH) return {};
+  const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
+  if (env.GITHUB_EVENT_NAME === 'pull_request') {
+    const tested = git(root, 'rev-parse', 'HEAD');
+    const parents = git(root, 'show', '-s', '--format=%P', tested).split(' ');
+    if (tested !== env.GITHUB_SHA || parents.length !== 2 || parents[1] !== event.pull_request.head.sha) {
+      throw new Error('Documentation review requires the checked-out prospective merge of the pull request head.');
+    }
+    return { base: parents[0], head: tested };
+  }
+  if (env.GITHUB_EVENT_NAME === 'push') return { base: event.before, head: event.after };
   return {};
 }
 
@@ -232,7 +239,8 @@ function main() {
       return;
     }
     if (args.command !== 'check') throw new Error('Use check or refresh <area>.');
-    const result = check(root, { ...eventRange(), ...(args.base ? { base: args.base } : {}), ...(args.head ? { head: args.head } : {}) });
+    const range = args.base || args.head ? { base: args.base, head: args.head } : eventRange(root);
+    const result = check(root, range);
     if (process.env.DOC_PRINT_DIGESTS === 'true') {
       for (const area of result.areas) console.log('DOC_SOURCE_DIGEST', area.id, area.digest);
     }

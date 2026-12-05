@@ -186,18 +186,31 @@ class ForwardQualification(unittest.TestCase):
         runtime = RuntimeHistoryController()
         runtime.setUp()
         self.addCleanup(runtime.doCleanups)
-        self.verify_provider_reads(runtime)
+        self.verify_provider_reads(runtime.api, runtime.pr)
 
-    def verify_provider_reads(self, runtime=None):
-        api = runtime.api if runtime else self.api
-        base = runtime.source if runtime else self.merge
-        read_blobs = f.FORWARD_PROVIDER_POST_REPAIR_READ_BLOBS if runtime else f.FORWARD_PROVIDER_READ_BLOBS
+    def test_provider_requires_protected_recovery_and_preserves_the_historical_pr_base(self):
+        from test_dev_documentation_continuation import DocumentationContinuation
+        recovery = DocumentationContinuation()
+        recovery.setUp()
+        self.addCleanup(recovery.doCleanups)
+        history = next(row for row in recovery.api.prs.values() if row["head"]["ref"] == f.RUNTIME_HISTORY_BRANCH)
+        self.verify_provider_reads(recovery.api, history, recovery)
+
+    def verify_provider_reads(self, api=None, history=None, recovery=None):
+        api = api or self.api
+        runtime_base = history["merge_commit_sha"] if history else self.merge
+        base = recovery.anchor if recovery else runtime_base
+        read_blobs = f.FORWARD_PROVIDER_POST_REPAIR_READ_BLOBS if history else f.FORWARD_PROVIDER_READ_BLOBS
+        if recovery:
+            read_blobs = f.FORWARD_PROVIDER_RECOVERY_READ_BLOBS
         original, prepared, qualified, sealed, installed = (ident("handoff " + name) for name in
             ("original", "sync", "registration", "seal", "installed"))
         self.enterContext(patch.object(f, "FORWARD_PROVIDER_HEAD", original))
-        if runtime:
-            self.enterContext(patch.multiple(f, FORWARD_PROVIDER_RUNTIME_PR=runtime.pr["number"],
-                                            FORWARD_PROVIDER_RUNTIME_HEAD=runtime.head, FORWARD_PROVIDER_PRE_REPAIR_HEAD=original))
+        if history:
+            self.enterContext(patch.multiple(f, FORWARD_PROVIDER_RUNTIME_PR=history["number"],
+                                            FORWARD_PROVIDER_RUNTIME_HEAD=history["head"]["sha"], FORWARD_PROVIDER_PRE_REPAIR_HEAD=original))
+        if recovery:
+            self.enterContext(patch.object(f, "FORWARD_PROVIDER_POST_HISTORY_HEAD", original))
         chain = {original: [REVIEWED], prepared: [original, base], qualified: [prepared],
                  sealed: [qualified], installed: [base, sealed]}
         for sha, parents in chain.items():
@@ -214,7 +227,9 @@ class ForwardQualification(unittest.TestCase):
         updated.update({name: file(sha) for name, sha in read_blobs.items()})
         api.trees[api.tree_ids[original]] = {**api.tree(REVIEWED), **updated}
         enrollment = (self.merge, api.tree_ids[self.merge], prepared, api.tree_ids[prepared])
-        if runtime:
+        if history:
+            enrollment += (runtime_base,)
+        if recovery:
             enrollment += (base,)
         def stored(source):
             content = source.encode()
@@ -257,12 +272,21 @@ class ForwardQualification(unittest.TestCase):
                                 images.planner.DevError, "DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED"):
                             update.qualify_source({**request, "operation": operation}, api)
                     self.assertEqual(ci.call_count, len(images.PROVIDER_READ_OPERATIONS))
-            if runtime:
-                for field, other in (("head", {**runtime.pr["head"], "sha": self.merge}),
-                                     ("base", {**runtime.pr["base"], "sha": original})):
-                    with self.subTest(field=field), patch.dict(runtime.pr, {field: other}), self.assertRaises(g.GitHubError):
+            if recovery:
+                with patch.dict(record["base"], sha=runtime_base):
+                    self.assertTrue(f.forward_provider_controller(g, api, self.merge, installed))
+                    with patch.dict(api.parents, {installed: [runtime_base, sealed]}), self.assertRaises(g.GitHubError):
                         f.forward_provider_controller(g, api, self.merge, installed)
-                with patch.dict(api.tree(base), {f.RUNTIME_HISTORY_SEAL: file(api.blob({"checkpoint": original}))}), self.assertRaises(g.GitHubError):
+                recovery.docs(base, False)
+                with self.assertRaisesRegex(g.GitHubError, "RECOVERY_BASE_CHANGED"):
+                    f.forward_provider_controller(g, api, self.merge, installed)
+                recovery.docs(base)
+            if history:
+                for field, other in (("head", {**history["head"], "sha": self.merge}),
+                                     ("base", {**history["base"], "sha": original})):
+                    with self.subTest(field=field), patch.dict(history, {field: other}), self.assertRaises(g.GitHubError):
+                        f.forward_provider_controller(g, api, self.merge, installed)
+                with patch.dict(api.tree(runtime_base), {f.RUNTIME_HISTORY_SEAL: file(api.blob({"checkpoint": original}))}), self.assertRaises(g.GitHubError):
                     f.forward_provider_controller(g, api, self.merge, installed)
             for name in read_blobs:
                 with self.subTest(swapped=name), patch.dict(before, {name: file(ident("swapped read hook"))}), \

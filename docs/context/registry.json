@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
+      "reviewedAt": "2026-12-05T03:12:15.623Z",
+      "sourceDigest": "e04dce386242e1b2c3b11711f5ebef18edb82e440fc594f15e365728750f20af",
       "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewReason": "Updated the maintenance guide to verify the prospective tree against its actual Git base; the protected and PR checks now attribute identical content to the release.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T21:07:21.751Z",
-      "sourceDigest": "d1cd06a9bd90c79c1c6adbabd2b9d28a81b5d4e4af8cc10178051d6a528b9b69",
+      "reviewedAt": "2026-12-05T14:13:20.211Z",
+      "sourceDigest": "8bc964c65944c16c4ad10a8efcdd01a3139bd4021f502555779a139722ab2f65",
       "reviewOutcome": "updated",
-      "reviewReason": "Sealed the registered read-only provider controller against its reviewed source while preserving the independent DEV promotion, custody and spending requirements.",
+      "reviewReason": "Recorded the protected runtime recovery history and documentation job required before the separate provider caller can verify the DEV application.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1704,10 +1704,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.687Z",
-      "sourceDigest": "b9211816c6807d5907fa6f368519e320f80e968b18829250acbd324dc7dba7c7",
+      "reviewedAt": "2026-12-05T03:12:16.028Z",
+      "sourceDigest": "598733bb5b915ee3ac872131f7356d72d3c28eff31aef2f6c1c4649dd74db018",
       "reviewOutcome": "updated",
-      "reviewReason": "The PR template and agent entrypoint require concrete spending-window, game-lineage, and worker assignment and revocation regressions for applicable changes.",
+      "reviewReason": "Documented the real parent range and added a regression using a PR that retained its original base after main acquired a document.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
