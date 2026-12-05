@@ -43,6 +43,18 @@ test('first-party API protects real revision and job identifiers on read, change
   assert.ok((await call(b,'/v1/sessions/enroll',payload,'')).status>=400);
   const paired=await call(a,'/v1/sessions/enroll',payload,'');assert.equal(paired.status,200);
   const fresh=paired.cookie.map(v=>v.split(';')[0]).join('; ');
+  assert.equal((await call(a,'/v1/devices',undefined,fresh)).status,401);
+  const otherUnlock=await call(a,'/v1/devices/unlock',{parentPassphrase:parent},fresh);
+  assert.equal(otherUnlock.status,200);
+  const otherGuardian=otherUnlock.cookie.map(v=>v.split(';')[0]).join('; ');
+  assert.equal((await call(a,'/v1/devices',undefined,a.cookies+'; '+otherGuardian)).status,403);
+  const [firstRoster,secondRoster]=await Promise.all([cookie,fresh+'; '+otherGuardian].map(raw=>call(a,'/v1/devices',undefined,raw)));
+  const current=(roster:typeof firstRoster)=>{assert.equal(roster.status,200);assert.ok(roster.json.parentExpiresAt>Date.now());
+   const matches=roster.json.devices.filter((device:{current:boolean})=>device.current);assert.equal(matches.length,1);return matches[0].id;};
+  const firstId=current(firstRoster),secondId=current(secondRoster);
+  assert.notEqual(firstId,secondId);
+  assert.ok(firstRoster.json.devices.some((device:{id:string})=>device.id===secondId));
+  assert.ok(secondRoster.json.devices.some((device:{id:string})=>device.id===firstId));
   assert.ok((await call(b,'/v1/sessions/renew',{},fresh)).status>=400);
   assert.equal((await call(a,'/v1/sessions/renew',{},fresh)).status,200);
   await mutate('suspend',a.id);assert.ok((await call(a,'/v1/revisions/'+revision)).status>=400);

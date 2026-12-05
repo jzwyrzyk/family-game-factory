@@ -1,0 +1,151 @@
+# Install only in the private dispatcher on reviewed main. An independent operator
+# enrolls the restricted runner, protected manifest/probe pins and vetted read tools.
+name: Observe private household DEV readiness
+on:
+  workflow_dispatch:
+    inputs:
+      attend_studio:
+        description: Observe the enrolled synthetic operator using an already approved, funded Studio
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  REVIEWED_PROBE: INSTALL_REVIEWED_PUBLIC_PROBE_SHA
+concurrency:
+  group: dev-household-readiness
+  cancel-in-progress: false
+jobs:
+  readiness:
+    name: Observe household DEV readiness
+    if: >-
+      github.event.repository.private == true && github.repository == 'family-game-factory-lab/jems-release-dispatch-dev' &&
+      github.repository_id == '1475811670' && github.repository_owner_id == '357047835' &&
+      github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == '1' &&
+      github.actor_id == '356692244' && github.actor == 'jzwyrzyk' && github.triggering_actor == 'jzwyrzyk' &&
+      github.sha == vars.DEV_READINESS_CONTROLLER_SHA
+    runs-on:
+      group: jems-dev-household-acceptance
+      labels: [self-hosted, jems-dev-household-acceptance]
+    timeout-minutes: ${{ inputs.attend_studio && 44 || 18 }}
+    steps:
+      - name: Check independent source pins
+        shell: bash
+        env:
+          PROBE: ${{ vars.DEV_READINESS_PROBE_SHA }}
+          CONTROLLER: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
+        run: |
+          set -euo pipefail
+          [[ "$REVIEWED_PROBE" =~ ^[0-9a-f]{40}$ && "$PROBE" == "$REVIEWED_PROBE" ]]
+          [[ "$GITHUB_WORKFLOW_SHA" == "$CONTROLLER" && "$RUNNER_ENVIRONMENT" == self-hosted ]]
+          [[ "$GITHUB_WORKFLOW_REF" == family-game-factory-lab/jems-release-dispatch-dev/.github/workflows/dev-household-readiness.yml@refs/heads/main ]]
+      - name: Fetch the approved public probe without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$GITHUB_WORKSPACE" == "$PWD" && "$GITHUB_REF_PROTECTED" == true ]]
+          mkdir probe
+          echo JEMS_CREATED_PROBE=1 >> "$GITHUB_ENV"
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
+          git -C probe -c core.hooksPath=/dev/null init --quiet
+          git -C probe -c core.hooksPath=/dev/null -c credential.helper= fetch --quiet --no-tags https://github.com/jzwyrzyk/family-game-factory.git "+refs/heads/main:refs/remotes/origin/main" "$REVIEWED_PROBE"
+          git -C probe -c core.hooksPath=/dev/null checkout --quiet --detach "$REVIEWED_PROBE"
+          test "$(git -C probe rev-parse HEAD)" = "$REVIEWED_PROBE"
+      - name: Fetch the approved first-party receipt action
+        env:
+          JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PROBE }}
+          JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
+          SOURCE_READ_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 -I -B probe/scripts/environments/prepare_attended_workshop.py
+      - name: Install the integrity-locked artifact SDK
+        working-directory: controller/.github/actions/retain-workshop
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the locked browser client for attended Studio
+        if: ${{ inputs.attend_studio }}
+        working-directory: probe
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Capture the current release and four readiness responses
+        working-directory: probe
+        shell: bash
+        env:
+          JEMS_DEV_READINESS_PROBE_SHA: ${{ vars.DEV_READINESS_PROBE_SHA }}
+          JEMS_DEV_READINESS_FINANCE_PINS: ${{ vars.DEV_READINESS_FINANCE_PINS }}
+          JEMS_DEV_READINESS_WORKER_CONFIG_SHA256: ${{ vars.DEV_READINESS_WORKER_CONFIG_SHA256 }}
+          JEMS_DEV_APPROVED_MANIFEST_SHA256: ${{ vars.DEV_READINESS_MANIFEST_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$(git rev-parse HEAD)" == "$REVIEWED_PROBE" ]]
+          dir=/run/jems-dev-acceptance
+          export JEMS_DEV_APP_BUILD_RECEIPT="$dir/app-verified.json" JEMS_DEV_SERVICES_BUILD_RECEIPT="$dir/services-verified.json"
+          export JEMS_DEV_READINESS_FINANCE_RECEIPT="$dir/finance-readback.json"
+          JEMS_UAT_IAP_TOKEN="$(cat "$dir/iap-token")"
+          JEMS_DEV_TRUSTED_SESSION="$(cat "$dir/synthetic-session")"
+          export JEMS_UAT_IAP_TOKEN JEMS_DEV_TRUSTED_SESSION
+          output="$(mktemp -d "$RUNNER_TEMP/jems-readiness.XXXXXX")"
+          echo "JEMS_READINESS_OUTPUT=$output" >> "$GITHUB_ENV"
+          python3 scripts/environments/dev_journey_evidence.py --manifest "$dir/manifest.json" --capture-readiness > "$output/readiness.json"
+      - name: Retain the bounded private observation
+        uses: ./controller/.github/actions/retain-workshop
+        env:
+          JEMS_WORKSHOP_PRIVATE: ${{ github.event.repository.private }}
+          JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PROBE }}
+          JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
+      - name: Observe the attended household Studio journey
+        if: ${{ inputs.attend_studio }}
+        working-directory: probe
+        env:
+          JEMS_DEV_READINESS_PROBE_SHA: ${{ vars.DEV_READINESS_PROBE_SHA }}
+          JEMS_DEV_READINESS_FINANCE_PINS: ${{ vars.DEV_READINESS_FINANCE_PINS }}
+          JEMS_DEV_READINESS_WORKER_CONFIG_SHA256: ${{ vars.DEV_READINESS_WORKER_CONFIG_SHA256 }}
+          JEMS_DEV_APPROVED_MANIFEST_SHA256: ${{ vars.DEV_READINESS_MANIFEST_SHA256 }}
+          JEMS_DEV_STUDIO_SOURCE_SHA: ${{ vars.DEV_STUDIO_APPROVED_SOURCE_SHA }}
+          JEMS_DEV_STUDIO_WORKER_SHA: ${{ vars.DEV_STUDIO_APPROVED_WORKER_SHA }}
+          JEMS_DEV_STUDIO_PROFILE_SHA256: ${{ vars.DEV_STUDIO_SYNTHETIC_PROFILE_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=/run/jems-dev-acceptance
+          export JEMS_DEV_APP_BUILD_RECEIPT="$dir/app-verified.json" JEMS_DEV_SERVICES_BUILD_RECEIPT="$dir/services-verified.json"
+          export JEMS_DEV_READINESS_FINANCE_RECEIPT="$dir/finance-readback.json"
+          JEMS_UAT_IAP_TOKEN="$(cat "$dir/iap-token")"
+          JEMS_DEV_TRUSTED_SESSION="$(cat "$dir/synthetic-session")"
+          export JEMS_UAT_IAP_TOKEN JEMS_DEV_TRUSTED_SESSION
+          output="$(mktemp -d "$RUNNER_TEMP/jems-studio.XXXXXX")"
+          echo "JEMS_STUDIO_OUTPUT=$output" >> "$GITHUB_ENV"
+          python3 -B scripts/environments/dev_studio_evidence.py --readiness "$JEMS_READINESS_OUTPUT/readiness.json" > "$output/studio.json"
+      - name: Retain the separate attended Studio observation
+        if: ${{ inputs.attend_studio }}
+        uses: ./controller/.github/actions/retain-workshop
+        env:
+          JEMS_WORKSHOP_KIND: attended-studio
+          JEMS_WORKSHOP_SOURCE_SHA: ${{ vars.DEV_STUDIO_APPROVED_SOURCE_SHA }}
+          JEMS_STUDIO_WORKER_SHA: ${{ vars.DEV_STUDIO_APPROVED_WORKER_SHA }}
+          JEMS_WORKSHOP_PRIVATE: ${{ github.event.repository.private }}
+          JEMS_WORKSHOP_PROBE_SHA: ${{ env.REVIEWED_PROBE }}
+          JEMS_WORKSHOP_CONTROLLER_SHA: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
+      - name: Remove the temporary Studio observation
+        if: ${{ always() && env.JEMS_STUDIO_OUTPUT != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${JEMS_STUDIO_OUTPUT%/*}" == "$RUNNER_TEMP" && "${JEMS_STUDIO_OUTPUT##*/}" == jems-studio.* ]]
+          rm -f -- "$JEMS_STUDIO_OUTPUT/studio.json"
+          rmdir -- "$JEMS_STUDIO_OUTPUT"
+      - name: Remove local receipt
+        if: ${{ always() && env.JEMS_READINESS_OUTPUT != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${JEMS_READINESS_OUTPUT%/*}" == "$RUNNER_TEMP" && "${JEMS_READINESS_OUTPUT##*/}" == jems-readiness.* ]]
+          rm -f -- "$JEMS_READINESS_OUTPUT/readiness.json"
+          rmdir -- "$JEMS_READINESS_OUTPUT"
+      - name: Remove this job's disposable checkouts
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PWD" == "$GITHUB_WORKSPACE" && "$PWD" != / ]]
+          if [[ "${JEMS_CREATED_CONTROLLER:-}" == 1 ]]; then rm -rf -- "$GITHUB_WORKSPACE/controller"; fi
+          if [[ "${JEMS_CREATED_PROBE:-}" == 1 ]]; then rm -rf -- "$GITHUB_WORKSPACE/probe"; fi

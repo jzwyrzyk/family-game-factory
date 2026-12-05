@@ -56,6 +56,20 @@ class JourneyEvidenceTests(unittest.TestCase):
         return verifier.collect(self.manifest, verifier.fingerprint(self.manifest), self.cloud, self.site,
                                 clock=kwargs.pop("clock", lambda: NOW), **kwargs)
 
+    def test_operations_receipt_keeps_the_existing_journey_proofs_independent(self):
+        from test_environment_dev_operational_receipt import fixture, POLICY
+        baseline = self.collect()
+        self.assertEqual(baseline["permanentOperations"], {"status": "outstanding"})
+        api = fixture()
+        api.data.update(sourceSha=self.manifest["sourceSha"], entrySha256=baseline["observedEntrySha256"],
+                        manifestSha256=verifier.fingerprint(self.manifest),
+                        servingSha256=verifier.audit.digest(verifier.verify_serving(self.manifest, self.cloud)))
+        api.archive(name="operations.json")
+        result = self.collect(operations_run=11, operations_producer=POLICY, operations_actions=api)
+        self.assertEqual(result["permanentOperations"]["status"], "verified")
+        self.assertEqual(result["outstandingProofs"], baseline["outstandingProofs"])
+        self.assertFalse(result["functionalAcceptanceVerified"])
+
     def test_unavailable_readiness_and_unqualified_releases_stay_visible(self):
         report = self.collect()
         self.assertEqual(set(report["observedReleaseFields"]), {"sourceSha", "deploymentManifestSha256",
@@ -72,6 +86,20 @@ class JourneyEvidenceTests(unittest.TestCase):
         self.assertEqual(observation["statuses"]["generation"]["reason"], "ALLOWANCE_REQUIRED")
         self.assertEqual(set(verifier.NEEDS), verifier.audit.PROOFS)
         self.assertEqual([p for p, anon in self.site.requests if p.startswith("/v1/")], list(verifier.STATUS.values()))
+
+    def test_android_run_attaches_only_observed_android_steps(self):
+        from test_environment_dev_android_evidence import AndroidAPI
+        api=AndroidAPI()
+        self.site.session=None
+        entry=verifier.entry_identity(self.site,self.manifest["sourceSha"])
+        api.data.update(sourceSha=self.manifest["sourceSha"],beforeSha256=entry,afterSha256=entry)
+        api.archive("android-workshop.json")
+        result=self.collect(android_run=11,android_producer=api.producer,android_actions=api)
+        self.assertEqual([(row["requirement"],row["proof"]) for row in result["observations"]],
+                         [("navigation-and-safe-exits","physical-android-tablet"),("original-art-drafts-and-keep","physical-android-tablet")])
+        self.assertEqual(len(result["outstandingProofs"]),41)
+        self.assertFalse(result["functionalAcceptanceVerified"])
+        self.assertFalse(result["authorizesMutation"])
 
     def test_existing_workshop_producer_only_covers_its_observed_steps(self):
         self.site.session = None

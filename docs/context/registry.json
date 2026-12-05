@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T20:53:51.717Z",
-      "sourceDigest": "5d67ea9b0a62faad80c0f0d6ece40b5f881e2f8f7777cee611abbed1f8d36cfe",
+      "reviewedAt": "2026-12-05T21:22:40.239Z",
+      "sourceDigest": "ab5f937323b68f856b235e99848dd68e8332a46298f039512f9641815479092a",
       "reviewOutcome": "unchanged",
-      "reviewReason": "Child-owned drawing and movement versions remain unchanged when My Art returns to the saved drawing after a movement confirmation.",
+      "reviewReason": "The Studio repair returns the learner to their own saved movement version. The artwork observer checks that the older original, its exact edited pixels and ownership survive Keep. Original artwork and learner control retain their established product requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T21:20:24.747Z",
-      "sourceDigest": "62ac2afc49a52a3435d2f865521a12ab7aeccb5535f52b7bd109558326d6593c",
+      "reviewedAt": "2026-12-05T21:22:40.520Z",
+      "sourceDigest": "a410f6bacbbe2c5dd4148fc72df0a4f6cd2716a55d4e6f503049c98bb01c6326",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the Studio journey and recovery tests together with the fixed-build caller checks. The validation guide records the immutable source witness and the protected provider and TEST receipts.",
+      "reviewReason": "The combined candidate preserves the compact scene controls and interrupted save fixtures, verifies authored Studio turns through reload, and checks the original, edited revision and rotated derivative in the drawing fixtures. The proof collector requires the independently observed serving release, current operator evidence and attended device receipts. The fixed-build witness retains its separate exact-source checks.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T21:20:24.999Z",
-      "sourceDigest": "de3e728730246e4ffc7f90d9298664432dd97ae8007da6036de199c7c4bc77f8",
+      "reviewedAt": "2026-12-05T21:22:40.945Z",
+      "sourceDigest": "25f4ec3f1995c401e0dba4a19e0dabfd952594846772a6b99a30e49b5cd3e4e2",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the Studio delivery state alongside the fixed-build caller and its registered verifier. The DEV operations guide records the required signing and source checks for a later release.",
+      "reviewReason": "The delivery record distinguishes the combined Studio and artwork candidate, including the protected fixed-build caller, from the release serving DEV. The observer sources remain pinned independently of the app revision. Permanent operations, paid access and authenticated household or device evidence retain their separate requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1681,6 +1681,20 @@
           "sourceDigest": "6cb820d400ff093c2436dfe8c1239d1fdc38f410d7a8b1e2719b642d14840f19",
           "reviewOutcome": "updated",
           "reviewReason": "Reconciled PR282's complete historical db130493 and 063061f private-preview receipts with current main's separately verified PR279 stable DEV promotion. Preserved both exact-source delivery review records and every earlier failure, cancellation, artifact and acceptance limit. Explicitly scoped those preview receipts away from mobile-feedback source 81e0cf0; no new hosted success, stable DEV deployment, TEST/production release or owner acceptance is claimed."
+        },
+        {
+          "sourceCommit": "6cb2fae81844001054134e660293149df19aa68d",
+          "reviewedAt": "2026-12-03T13:07:24.296Z",
+          "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate."
+        },
+        {
+          "sourceCommit": "11978aec751e61edddc1ae4a976b0ed9a0e6fe70",
+          "reviewedAt": "2026-12-03T14:41:19.989Z",
+          "sourceDigest": "368707b846a19415cf233eaf11e7cceb337c650276b20edf30154830db37a384",
+          "reviewOutcome": "updated",
+          "reviewReason": "The DEV acceptance contract documents the separately installed native producer, private evidence intake and remaining hardware, authentication and consent dependencies."
         }
       ]
     },
@@ -1704,10 +1718,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T03:12:16.028Z",
-      "sourceDigest": "598733bb5b915ee3ac872131f7356d72d3c28eff31aef2f6c1c4649dd74db018",
+      "reviewedAt": "2026-12-05T21:22:41.315Z",
+      "sourceDigest": "10492b8ff9da1013a2f13f1eb58a438aeb19a2e0434ae37104c88bc3b2005e55",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the real parent range and added a regression using a PR that retained its original base after main acquired a document.",
+      "reviewReason": "Contributor and PR guidance binds the Studio journey and recovery checks to the authenticated DEV acceptance inventory. Documentation range checks retain the actual PR parent. Protected enrollment and receipt details remain private.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2005,10 +2019,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "3bbfacf97b270263a6bd21f0430876a55c765117130e7dd92fcab5a00a87f654",
-      "reviewedAt": "2026-12-05T20:53:51.898Z",
+      "sourceDigest": "1a7552cb22bfd0a411d2b82bf27aaf61794b2df623f595d30435a848643de0d1",
+      "reviewedAt": "2026-12-05T21:22:41.567Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The tablet drawing contract describes returning to the saved result after either saving a new movement or confirming its existing version from the gallery.",
+      "reviewReason": "The drawing contract preserves the normal return from movement editing and the immutable earlier drawing. The artwork observer checks the exact edit, parent digest, dimensions and decoded pixels after reload. Physical evidence remains bound to the enrolled tablet.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
