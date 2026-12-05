@@ -43,11 +43,11 @@ def require(g, condition, reason):
         raise g.GitHubError("DEV_FEEDBACK_" + reason)
 
 
-def review_projection(g, registry):
+def review_projection(g, registry, areas=COMBINED_REVIEWS):
     """Only current evidence fields may be recomputed for the two combined inputs."""
     result = deepcopy(registry)
     require(g, isinstance(result, dict) and isinstance(result.get("areas"), list), "REGISTRY_UNVERIFIED")
-    for area_id in COMBINED_REVIEWS:
+    for area_id in areas:
         rows = [row for row in result["areas"] if isinstance(row, dict) and row.get("id") == area_id]
         require(g, len(rows) == 1, "REGISTRY_UNVERIFIED")
         row = rows[0]
@@ -64,11 +64,11 @@ def review_projection(g, registry):
     return result
 
 
-def registry_matches(g, api, reference, current):
+def registry_matches(g, api, reference, current, areas=COMBINED_REVIEWS):
     try:
         before, after = (g.ci_evidence.policy_json(api, tree, REGISTRY)[0] for tree in (reference, current))
         # Canonical JSON also preserves scalar types: True must never equal policy version 1.
-        normalized = [json.dumps(review_projection(g, value), sort_keys=True, separators=(",", ":"))
+        normalized = [json.dumps(review_projection(g, value, areas), sort_keys=True, separators=(",", ":"))
                       for value in (before, after)]
         require(g, normalized[0] == normalized[1], "REGISTRY_UNVERIFIED")
     except (g.ci_evidence.EvidenceError, ValueError, KeyError, TypeError):
@@ -741,7 +741,7 @@ def original_readback_ci(g, api, pr, head, tested_tree, trusted, current, review
     match = re.fullmatch(r"arcade-validation-([0-9a-f]{40})-1", names[0]) if len(names) == 1 else None
     require(g, match is not None, "READBACK_ORIGINAL_RECEIPT_REQUIRED")
     tested = ci.commit(api, match[1])
-    require(g, [p.get("sha") for p in tested.get("parents", [])] == [READBACK_BASE, head]
+    require(g, [p.get("sha") for p in tested.get("parents", [])] == [reviewed_bases[0], head]
             and tested["tree"]["sha"] == tested_tree, "READBACK_TESTED_MERGE_CHANGED")
     suites, manifest = ci.required_suites(api, trusted, current)
     options = {"closed_merge": True}
@@ -817,9 +817,101 @@ def readback_controller(g, api, source, head, current, operation):
     return True
 
 
+# The parent of the review-check repair is the protected merge of #300. Its
+# independently verified PR and native archive remain the release authority.
+DOCUMENTATION_BASE = "3a02c2da6eab136430b973218067b7a35ca5a769"
+DOCUMENTATION_BASE_HEAD = "37ccdfaa1c409becd1123a0d2f0f9a9ae8439d0a"
+DOCUMENTATION_BRANCH = "fix/dev-protected-documentation-range"
+DOCUMENTATION_TEST = "scripts/ops/test_dev_documentation_continuation.py"
+DOCUMENTATION_PROSE = {"docs/context/MAINTENANCE.md", "docs/operations/DEV-RUNTIME-UPDATES.md"}
+DOCUMENTATION_CHECKER = {"scripts/check-docs.mjs": "e8146e70b25d530ee4d1ccf2664a616513ecb162",
+                         "scripts/tests/check-docs.test.mjs": "febe353fea34eb0bcacb5e082e8a78858a9de654"}
+DOCUMENTATION_CHANGES = {MODULE, DOCUMENTATION_TEST, REGISTRY, *DOCUMENTATION_CHECKER, *DOCUMENTATION_PROSE}
+DOCUMENTATION_REVIEWS = (*COMBINED_REVIEWS, "context")
+
+
+def documentation_review(g, api, source, base, head, branch=None):
+    linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")
+    require(g, len(linked) == 1 and type(linked[0].get("number")) is int
+            and linked[0].get("merge_commit_sha") == source and linked[0].get("head", {}).get("sha") == head,
+            "DOCUMENTATION_MERGE_UNVERIFIED")
+    name = linked[0].get("head", {}).get("ref")
+    require(g, isinstance(name, str) and name and (branch is None or name == branch), "DOCUMENTATION_BRANCH_CHANGED")
+    pr = g._repair_pr(api, linked[0]["number"], name)
+    recorded = pr["base"]["sha"]
+    require(g, (recorded == base or (branch is None and g._descends_from(api, base, recorded)))
+            and pr["head"]["sha"] == head and pr["merge_commit_sha"] == source
+            and g.ci_evidence.commit(api, head)["tree"]["sha"] == g.ci_evidence.commit(api, source)["tree"]["sha"],
+            "DOCUMENTATION_MERGE_TREE_CHANGED")
+    return pr
+
+
+def protected_documentation_passed(g, api, source):
+    # Weekly reviews can attach another identically named check to the same SHA.
+    # The immutable merge is qualified by its own native push workflow.
+    workflow = g.CHECK_WORKFLOWS["Documentation references"]
+    runs = api.pages(f"{g.PREFIX}/actions/workflows/{workflow.rsplit('/', 1)[-1]}/runs?event=push&head_sha={source}", "workflow_runs")
+    if len(runs) != 1:
+        return False
+    run = runs[0]
+    if not (g._valid_run(run, source, workflow) and run.get("workflow_id") == 423412887
+            and run.get("event") == "push" and run.get("head_branch") == "main" and run.get("run_attempt") == 1
+            and g.ci_evidence.positive(run.get("id"))):
+        return False
+    jobs = api.pages(f"{g.PREFIX}/actions/runs/{run['id']}/attempts/1/jobs", "jobs")
+    matches = [job for job in jobs if job.get("name") == "Documentation references"]
+    if len(matches) != 1:
+        return False
+    job = matches[0]
+    checks = [s for s in job.get("steps", []) if s.get("name") == "Check reference integrity and reviewed source"]
+    return (job.get("run_id") == run["id"] and job.get("run_attempt") == 1 and job.get("head_sha") == source
+            and job.get("status") == "completed" and job.get("conclusion") == "success"
+            and len(checks) == 1 and checks[0].get("status") == "completed" and checks[0].get("conclusion") == "success")
+
+
+def documentation_continuation(g, api, source, current, operation):
+    if operation not in (None, "stage", "promote"):
+        return False
+    cursor, files = source, current
+    for _ in range(CONTROL_HISTORY_LIMIT):
+        parents = g._commit_parents(api, cursor)
+        require(g, len(parents) == 2, "DOCUMENTATION_MERGE_PARENTS_CHANGED")
+        base, head = parents
+        before = g._files(api, base)
+        delta = g._file_delta(before, files)
+        require(g, delta and all(new and new[:2] == ("100644", "blob") and (old is None or old[:2] == new[:2])
+                                 for old, new in delta.values()), "DOCUMENTATION_FILES_CHANGED")
+        if REGISTRY in delta:
+            registry_matches(g, api, before, files, DOCUMENTATION_REVIEWS)
+        if base == DOCUMENTATION_BASE:
+            require(g, set(delta) == DOCUMENTATION_CHANGES and g._commit_parents(api, head) == [base]
+                    and all(files[path][2] == blob for path, blob in DOCUMENTATION_CHECKER.items()),
+                    "DOCUMENTATION_REPAIR_CHANGED")
+            pr = documentation_review(g, api, cursor, base, head, DOCUMENTATION_BRANCH)
+            require(g, g._commit_parents(api, base) == [READBACK_BASE, DOCUMENTATION_BASE_HEAD]
+                    and readback_controller(g, api, base, DOCUMENTATION_BASE_HEAD, before, operation),
+                    "DOCUMENTATION_ORIGINAL_CONTROLLER_CHANGED")
+            if operation is not None:
+                tree = g.ci_evidence.commit(api, head)["tree"]["sha"]
+                original_readback_ci(g, api, pr, head, tree, before, files, (base,))
+                require(g, protected_documentation_passed(g, api, source),
+                        "DOCUMENTATION_PROTECTED_CHECK_REQUIRED")
+            require(g, documentation_review(g, api, cursor, base, head, DOCUMENTATION_BRANCH) == pr,
+                    "DOCUMENTATION_REVIEW_CHANGED")
+            return True
+        # Every intervening protected merge must carry only review metadata or
+        # prose. A later revert cannot erase a prior executable change.
+        require(g, set(delta) <= DOCUMENTATION_PROSE | {LEDGER, REGISTRY}, "DOCUMENTATION_ONLY_REQUIRED")
+        documentation_review(g, api, cursor, base, head)
+        cursor, files = base, before
+    raise g.GitHubError("DEV_FEEDBACK_DOCUMENTATION_LINEAGE_UNVERIFIED")
+
+
 def runtime_history_controller(g, api, source, current, *, operation=None):
     """Verify the exact acquisition fix, its reviewed protected merge and the unmodified application."""
     application = RUNTIME_HISTORY_APPLICATION
+    if DOCUMENTATION_TEST in current:
+        return documentation_continuation(g, api, source, current, operation)
     parents = g._commit_parents(api, source)
     if len(parents) == 2 and parents[0] == READBACK_BASE:
         return readback_controller(g, api, source, parents[1], current, operation)

@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T02:51:06.513Z",
+      "reviewedAt": "2026-12-05T03:12:15.623Z",
       "sourceDigest": "e04dce386242e1b2c3b11711f5ebef18edb82e440fc594f15e365728750f20af",
       "reviewOutcome": "updated",
-      "reviewReason": "The runtime guide covers the authenticated #300 historical PR association. CI still verifies original jobs, checks the actual and prospective ordered Git parents and trees, and rejects a substituted base.",
+      "reviewReason": "Updated the maintenance guide to verify the prospective tree against its actual Git base; the protected and PR checks now attribute identical content to the release.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T02:51:45.472Z",
-      "sourceDigest": "f6d43398ac4b766d65323627310afb129ecdab3ea3308a1a63ffb18eda8cb0db",
+      "reviewedAt": "2026-12-05T03:13:19.192Z",
+      "sourceDigest": "246184f3a9b8e055928f150931f5874c0bedab0e1ce4d34132ab8300361b9b93",
       "reviewOutcome": "updated",
-      "reviewReason": "The final review record pins the tested implementation. The guide binds the two remaining zero-traffic updates, their recovery receipts and the preserved original GitHub review to the December 4 inspection.",
+      "reviewReason": "Recorded the shared cause of both failed #300 jobs and the requirement to authenticate the original prospective CI and protected documentation job for the corrected release.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1704,10 +1704,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.687Z",
-      "sourceDigest": "b9211816c6807d5907fa6f368519e320f80e968b18829250acbd324dc7dba7c7",
+      "reviewedAt": "2026-12-05T03:12:16.028Z",
+      "sourceDigest": "598733bb5b915ee3ac872131f7356d72d3c28eff31aef2f6c1c4649dd74db018",
       "reviewOutcome": "updated",
-      "reviewReason": "The PR template and agent entrypoint require concrete spending-window, game-lineage, and worker assignment and revocation regressions for applicable changes.",
+      "reviewReason": "Documented the real parent range and added a regression using a PR that retained its original base after main acquired a document.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
