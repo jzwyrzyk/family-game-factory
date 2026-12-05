@@ -71,7 +71,7 @@ Menus and disclosures must be operable with keyboard and touch, expose their exp
 
 Native fullscreen, expanded play and embedded/generated previews are separate review states. Keep trusted host-owned Pause/Exit controls reachable inside the actual fullscreen surface. Test Escape and touch exit, including when focus is inside an iframe or canvas. Fullscreen refusal or loss must return to a usable fitted layout. The containing application must retain a way out when preview content fails or ignores input; do not broaden iframe permissions, cross-origin access or generated-code authority to add that escape.
 
-Creative Studio keeps the one-level **My scenes** button on the editing surface in portrait and landscape. Returning focuses the saved scene card or its shelf heading. Resize, rotation, mobile browser bars, the on-screen keyboard and zoom must not clip or cover the only exit. Test phone/tablet portrait, landscape and short-height layouts. Preserve browser zoom and ordinary page scrolling; constrain game/canvas interaction only within its intended region.
+Creative Studio keeps the one-level **My scenes** button on the editing surface in portrait and landscape. On short landscape screens, both exits and read-aloud fit above the Code and Play controls. Returning focuses the saved scene card or its shelf heading. Resize, rotation, mobile browser bars, the on-screen keyboard and zoom must not clip or cover the only exit. Test phone/tablet portrait, landscape and short-height layouts. Preserve browser zoom and ordinary page scrolling; constrain game/canvas interaction only within its intended region.
 
 ## 6. Recover without depending on a working service
 

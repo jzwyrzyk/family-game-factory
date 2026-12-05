@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "3f9edc2e9f82a4dc82b38522fc7161183c4b74622def411878ee9c8145718251",
-      "reviewedAt": "2026-12-05T21:09:42.626Z",
+      "sourceDigest": "ade6a52af6740b4b32d5eff6a2d4ecf29feb0c87c37aa904008d904d0058cd4f",
+      "reviewedAt": "2026-12-05T21:13:34.877Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Phones show a direct My scenes action beside the title and compact landscape keeps it in the existing toolbar. The guarded shelf return restores focus to the current scene.",
+      "reviewReason": "The Studio guide records the short landscape toolbar above Code and Play with direct scene return and fitted canvas.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T21:09:42.931Z",
-      "sourceDigest": "a6aac2213e99e1ec740623c8fcbfb4e2635154e588f08738b19117e9a1cfbf29",
+      "reviewedAt": "2026-12-05T21:13:35.165Z",
+      "sourceDigest": "80a31937085e5d836faea42fa16a9ad9092f4b46e01bd0b84e3d63e39291c7d8",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The ordinary first-learner browser and indexed storage journeys exercise the direct exit, fitted canvas, delayed-save choice and exact reentry.",
+      "reviewReason": "The existing validation guide continues to cover learner journeys and held storage writes. The tests now check both view targets and await the recovered draft.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "fbb677b58c320416b83963de2f2263797865bff04a706abaad2db572a1693500",
-      "reviewedAt": "2026-12-05T21:09:42.756Z",
+      "sourceDigest": "7534e5e4b25fe0573754205b3146c0cc74c38d986f9d5c05a524e846d64a89d6",
+      "reviewedAt": "2026-12-05T21:13:35.446Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The navigation contract and inventory require an immediate shelf exit on compact editors, with touch targets, focus restoration and nonoverlapping toolbar controls.",
+      "reviewReason": "The navigation reference specifies that both exits and the read aloud control fit above the compact Code and Play switch.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

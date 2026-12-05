@@ -46,7 +46,7 @@ async function checkSceneToolbar(page, label) {
   const back=page.getByRole('button',{name:'My scenes',exact:true});
   assert.equal(await back.isVisible(),true,label+': the one-level exit is visible with More closed');
   const controls=await page.locator('#creationWorkspace').evaluate(()=>{
-    const nodes=['#creationRead','#creationHome','#creationBack','#creationTitle','#creationUndo','#creationKeep','#creationMore>summary'];
+    const nodes=['#creationRead','#creationHome','#creationBack','#creationTitle','#creationUndo','#creationKeep','#creationMore>summary','#creationCodeView','#creationPlayView'];
     return nodes.map(selector=>{
       const control=document.querySelector(selector),r=control.getBoundingClientRect();
       const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
@@ -249,8 +249,8 @@ const complexScene={
         await switchView('play');
         await checkSceneToolbar(page,name);
         if(name==='landscape'){
-          for(const width of [568,600,667]){
-            await page.setViewportSize({width,height:width===568?320:360});
+          for(const width of [560,568,600,667]){
+            await page.setViewportSize({width,height:width<=568?320:360});
             await checkSceneToolbar(page,'short '+width);
             await fittedStage(page,'short '+width,[200,112]);
           }

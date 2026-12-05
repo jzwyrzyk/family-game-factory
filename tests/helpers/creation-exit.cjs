@@ -117,6 +117,7 @@ async function runCreationExitChecks(browser, base, fixture) {
       await page.waitForFunction(id => document.activeElement?.dataset.scene === id, source.id);
       await page.locator(`[data-scene="${source.id}"]`).click();
       await page.locator('#creationResumeDraft').click();
+      await page.waitForFunction(title => FG.creation.scene()?.title === title, shelfDraft.title);
       assert.deepEqual(await page.evaluate(() => FG.creation.scene()), shelfDraft);
       await page.evaluate(() => window.releaseShelfSave());
 

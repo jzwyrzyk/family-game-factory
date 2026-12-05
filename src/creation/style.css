@@ -257,7 +257,8 @@ body.creation-editing .site-header.studio-practice-navigation,body.creation-edit
 }
 @media (max-height:600px) and (min-width:560px) and (orientation:landscape) {
   #page-creation.has-scene { padding:6px 8px; }.has-scene .creation-heading-copy { display:none; }.has-scene .creation-heading { position:absolute; top:6px; left:8px; margin:0; }.has-scene .creation-heading-actions { width:auto; gap:6px; }
-  /* Keep both named exits and the reader on the existing single landscape row. */
+  /* Keep both named exits and the reader above the Code and Play controls. */
+  #page-creation.has-scene .creation-reading-tools { padding:0; }
   #page-creation.has-scene #creationWorkspace { padding-top:56px; }
   #page-creation.has-scene .creation-project-bar { display:flex; position:absolute; top:6px; right:8px; z-index:5; padding:0; min-height:48px; margin:0; flex-wrap:nowrap; gap:6px; }
   .creation-title-label { display:none; }.creation-version-actions { width:auto; margin:0; }
@@ -286,7 +287,7 @@ body.creation-editing .site-header.studio-practice-navigation,body.creation-edit
 }
 @media (min-width:560px) and (max-width:740px) and (max-height:600px) and (orientation:landscape) {
   #page-creation.has-scene :is(#creationHome,#creationKeep) .jems-icon { display:none; }
-  #page-creation.has-scene #creationRead { max-width:112px; min-height:48px; padding-inline:4px; line-height:1.05; }
+  #page-creation.has-scene #creationRead { width:134px; min-height:48px; padding:0 4px; line-height:1.05; }
   #page-creation.has-scene #creationRead span { white-space:normal; }
 }
 @media (prefers-reduced-motion:reduce) {
