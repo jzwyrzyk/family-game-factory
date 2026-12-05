@@ -909,7 +909,9 @@ def documentation_continuation(g, api, source, current, operation):
 
 SOURCE_READ_BASE = "a3dfd931fb3b79abd2c61c1b14c43050876635f0"
 SOURCE_READ_DRAFT = "bd5571b3eadb4df6462ac97a399e82d4c11590ed"
-SOURCE_READ_CHECKPOINT = "2beb945c876dd362b77bc595e332f08b5f63cd74"
+SOURCE_READ_INTEGRATION = "2beb945c876dd362b77bc595e332f08b5f63cd74"
+SOURCE_READ_REVIEWED = "f2824099a777b09bec5430b7ebbd310e8e0c6f1d"
+SOURCE_READ_CHECKPOINT = "33e892354aeaa7b44287ce02d5ea126f1d38b82b"
 SOURCE_READ_BRANCH = "repair/dev-source-object-reads"
 SOURCE_READ_TEST = "scripts/ops/test_dev_source_read_continuation.py"
 
@@ -921,7 +923,9 @@ def source_read_continuation(g, api, source, current, operation):
     parents = g._commit_parents(api, source)
     require(g, len(parents) == 2 and parents[0] == SOURCE_READ_BASE
             and g._commit_parents(api, parents[1]) == [SOURCE_READ_CHECKPOINT]
-            and g._commit_parents(api, SOURCE_READ_CHECKPOINT) == [SOURCE_READ_DRAFT, SOURCE_READ_BASE],
+            and g._commit_parents(api, SOURCE_READ_CHECKPOINT) == [SOURCE_READ_REVIEWED]
+            and g._commit_parents(api, SOURCE_READ_REVIEWED) == [SOURCE_READ_INTEGRATION]
+            and g._commit_parents(api, SOURCE_READ_INTEGRATION) == [SOURCE_READ_DRAFT, SOURCE_READ_BASE],
             "SOURCE_READ_MERGE_PARENTS_CHANGED")
     head = parents[1]
     checkpoint = g._files(api, SOURCE_READ_CHECKPOINT)

@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T14:41:01.230Z",
-      "sourceDigest": "bc4c442a9e27d32c470524d1fdabf036185077b605f498a559f24c08e2098bb4",
+      "reviewedAt": "2026-12-05T17:40:40.275Z",
+      "sourceDigest": "dbde7c75062d489c1c82fbba2d4af99913b72c32ddc0efcccbc5eec1c07164d8",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the December 5 inspection and sanitized GitHub failures. The protected transport revision binds stage and promotion to the actual reviewed integration and original CI.",
+      "reviewReason": "Documented the inspected three-service zero-traffic state, the original and consumed staging intents, and the single-use app completion with separate promotion checks.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

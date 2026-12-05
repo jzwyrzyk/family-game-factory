@@ -13,12 +13,15 @@ class SourceReadContinuation(TestCase):
         self.addCleanup(history.doCleanups)
         self.history, self.api = history, history.api
         g, f, api = docs.g, docs.f, history.api
-        checkpoint, draft = docs.ident('integrated original 308'), docs.ident('original 308')
+        checkpoint, draft = docs.ident('app-only stage checkpoint'), docs.ident('original 308')
+        integrated, reviewed = docs.ident('integrated original 308'), docs.ident('previously reviewed transport')
         self.enterContext(patch.multiple(f, SOURCE_READ_BASE=history.anchor, SOURCE_READ_CHECKPOINT=checkpoint,
-                                         SOURCE_READ_DRAFT=draft))
+                                         SOURCE_READ_DRAFT=draft, SOURCE_READ_INTEGRATION=integrated, SOURCE_READ_REVIEWED=reviewed))
         tree = {**api.tree(history.anchor), 'scripts/ops/dev_runtime_images.py': docs.blob(docs.ident('reviewed transport'))}
         self.before = tree
-        api.parents[checkpoint] = [draft, history.anchor]
+        api.parents[checkpoint], api.parents[reviewed] = [reviewed], [integrated]
+        api.parents[integrated] = [draft, history.anchor]
+        api.tree_ids[integrated] = api.tree_ids[reviewed] = api.tree_ids[history.anchor]
         api.tree_ids[checkpoint] = docs.ident('transport tree')
         api.trees[api.tree_ids[checkpoint]] = tree
         self.current = {**tree, **{path: docs.blob(docs.ident(path + ' reviewed change')) for path in
