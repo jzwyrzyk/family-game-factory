@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T21:09:33.796Z",
-      "sourceDigest": "ea04105827fa4325130e3c2502597c13a9dd68a765a719e88e3bf3ba0b58c3d1",
+      "reviewedAt": "2026-12-05T22:03:21.228Z",
+      "sourceDigest": "a6621012811eb893bf4174301f3ad7973b168aae1ba9d6daabf9fcb115a7654b",
       "reviewOutcome": "updated",
-      "reviewReason": "Record protected provider-source qualification, the reproducible Studio repair, worker and build-package evidence, and the remaining live acceptance gates.",
+      "reviewReason": "Record protected #306 qualification and TEST holds, original #316 failures and corrections, verified preview, successor source controls and open household evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
