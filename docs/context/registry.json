@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T21:01:50.031Z",
-      "sourceDigest": "39b39e6934f7781bda593ed052fc144cdbcc773c198531143969cc481d7f3ea3",
+      "reviewedAt": "2026-12-05T21:28:45.888Z",
+      "sourceDigest": "35003a3711c8f268061e683b9266d1d99adfd28c90b5c35f84ea0213ed99efcb",
       "reviewOutcome": "updated",
-      "reviewReason": "Pinned the protected fixed build caller and its witness to the registered provider-compatible verifier.",
+      "reviewReason": "The DEV image update contract now describes binding the exact previously inspected four-service release, its manifest and recovery journal before successor preparation.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
