@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 5 UTC · Protected #318 qualified and the #311 recovery stage was submitted
+
+All eight original protected-main workflows passed on #318 at `a3dfd931fb3b79abd2c61c1b14c43050876635f0`. The release operator verified the original Arcade archive against its published digest, the merge tree and all 155 assigned commands across 14 suites. The TEST selector recorded `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` and skipped deployment. [Protected Arcade job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47518195721/job/145671559686) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47519275326/job/145671736137)
+
+The original inspection found the #311 coach and preview revisions at zero traffic. All four services continued to serve #292. The protected recovery request reuses the same five images and original manifest. It checks the four original receipt objects and all four services before staging only gateway and app at zero traffic. GitHub opened the separate DEV environment review. Promotion, independent serving inspection and the 41 live proofs across 22 journeys remain outstanding. TEST and PROD remain held. [Original inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47449716440/job/145448101800) · [Recovery staging request](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47529349656/job/145702844022)
+
 ## December 5 UTC · #311 partial stage observed and #300 recovery controller merged
 
 At 02:36 UTC the protected inspection found the #311 coach and preview revisions staged at zero traffic. Gateway and app still had their #292 revisions. All four services sent 100% of traffic to #292. The inspection verified the original prepared manifest and stage intent. The stage had stopped before it could record a verified completion. [Original inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47449716440/job/145448101800)

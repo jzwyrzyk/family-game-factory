@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T03:14:27.102Z",
-      "sourceDigest": "801181b162d77d7679cc7d2f3254faef5534213c792b0f359e8b24ef7b0e5a7e",
+      "reviewedAt": "2026-12-05T14:16:41.106Z",
+      "sourceDigest": "62708410d085b4c2219ac865c2c7e25fb9dc7012d1f863252b3b8dbd6a0a9e53",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the inspected partial stage, serving traffic, protected controller merge, shared documentation failure, proposed PR 318 correction and outstanding live acceptance.",
+      "reviewReason": "Verify the original protected #318 archive and TEST hold and record the distinct zero-traffic forward-stage request.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
