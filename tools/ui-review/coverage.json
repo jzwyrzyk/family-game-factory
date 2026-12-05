@@ -239,9 +239,9 @@
       "action": "coding-make"
     },
     {
-      "id": "coding-intro",
-      "label": "Creative Studio: optional movement introduction",
-      "action": "coding-intro"
+      "id": "coding-more-tools",
+      "label": "Creative Studio: expanded coding tools",
+      "action": "coding-more-tools"
     },
     {
       "label": "My Rock \u00b7 original drawing",

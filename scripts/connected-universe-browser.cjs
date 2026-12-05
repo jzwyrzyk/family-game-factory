@@ -364,7 +364,6 @@ async function journey(page, base) {
   assert.notEqual(revisedRig, rockRig);
   await page.locator('#artHome').click();
   await navigate(page, '#studioNavScenes');
-  if (await page.locator('#creationIntroduction').isVisible()) await page.locator('#creationIntroSkip').click();
   await page.locator('#creationFreeMode').click();
   await page.locator('#creationSaved .creation-saved-card').filter({hasText: originalScene.title}).click();
   assert.equal(await page.evaluate(() => FG.creation.scene().actors[0].assetId), originalScene.actors[0].assetId);

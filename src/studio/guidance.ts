@@ -2,9 +2,11 @@ import type { Experiment } from './design';
 import type { StudioSession } from './notebook';
 
 /** Small, optional explanations. These IDs are presentation preferences, never achievements. */
-export const GUIDE_TIP_IDS = ['idea', 'waiting', 'ready', 'play', 'improve', 'keep', 'saved', 'scenes', 'practice', 'progress', 'studio-intro'] as const;
+export const GUIDE_TIP_IDS = ['idea', 'waiting', 'ready', 'play', 'improve', 'keep', 'saved', 'scenes', 'practice', 'progress'] as const;
 export type GuideTipId = typeof GUIDE_TIP_IDS[number];
-export type GuidePreferences = { welcomeDismissed: boolean; dismissedTips: GuideTipId[] };
+// Old notebooks and backups may contain the retired tutorial's dismissal.
+const storedGuideTipIds = [...GUIDE_TIP_IDS, 'studio-intro'] as const;
+export type GuidePreferences = { welcomeDismissed: boolean; dismissedTips: (typeof storedGuideTipIds[number])[] };
 export type GuideCopy = { title: string; description: string };
 export const GUIDE_TIPS: Readonly<Record<GuideTipId, GuideCopy>> = {
   idea: { title: 'Start with your idea', description: 'Start with something you imagine. Jems will help you choose how it looks and plays before you build.' },
@@ -17,7 +19,6 @@ export const GUIDE_TIPS: Readonly<Record<GuideTipId, GuideCopy>> = {
   scenes: { title: 'Make a little story', description: 'Give a character actions, then press Play. The blocks change this scene; a linked game keeps its own saved version.' },
   practice: { title: 'Watch, try, make it yours', description: 'Watch the scene, try your own instructions, and check what happens. Hints are here whenever you need them.' },
   progress: { title: 'Different ways to grow', description: 'Gems celebrate completed activities. Your maker level follows your creations. Open Practice to see what you have been working on.' },
-  'studio-intro': {title:'Your first steps',description:'Choose arrows and play to see your instructions move a character.'},
 };
 
 export const isGuideTipId = (value: unknown): value is GuideTipId =>
@@ -33,8 +34,8 @@ export function validateGuidePreferences(input: unknown): GuidePreferences {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
     Object.keys(value).some(key => key !== 'welcomeDismissed' && key !== 'dismissedTips') ||
     typeof value.welcomeDismissed !== 'boolean' || !Array.isArray(value.dismissedTips) ||
-    value.dismissedTips.length > GUIDE_TIP_IDS.length ||
-    !value.dismissedTips.every(isGuideTipId) || new Set(value.dismissedTips).size !== value.dismissedTips.length)
+    value.dismissedTips.length > storedGuideTipIds.length ||
+    !value.dismissedTips.every(tip => storedGuideTipIds.includes(tip)) || new Set(value.dismissedTips).size !== value.dismissedTips.length)
     throw Error('Invalid journey guidance preferences.');
   return { welcomeDismissed: value.welcomeDismissed, dismissedTips: [...value.dismissedTips] };
 }

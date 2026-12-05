@@ -1101,23 +1101,21 @@
     },
     {
       "key": "creative:C01",
-      "label": "Creative Studio first introduction",
+      "label": "Creative Studio coding tools in an editable scene",
       "kind": "state",
-      "source": "src/creation/introduction.ts",
-      "entry": "Home/menu \u2192 arrows \u2192 Play",
-      "primaryAction": "Explore the demonstration and continue into Creative Studio.",
-      "exit": "Skip for now / Explore Creative Studio; My Games",
-      "leavePolicy": "Transient demonstration, no saved work expected; dismissal failure blocks skip but Home remains",
+      "source": "src/creation/ui.ts",
+      "entry": "Open a scene and choose More tools. On compact screens expand Characters & tools first.",
+      "primaryAction": "Edit the selected character\u2019s program, then run it in the same scene.",
+      "exit": "First steps, My scenes or My Games",
+      "leavePolicy": "Switching tool views preserves the scene, blocks and selected character. Leaving the editor uses its existing save and recovery flow.",
       "evidence": [
-        "Source-only inspection at baseline 4db5dbe5347089fab716d08341765c7e79b2ba12: S/B; `creation/introduction.ts:11\u201342`",
-        "No runtime acceptance claimed. Local fault-injection browser execution was blocked by the environment; normal button presence is not a behavior pass.",
-        "Feature state has no independent browser-history route; browser Back/Forward and direct-entry behavior require the shared shell contract.",
-        "reviewActions map existing UI-review entry controls only; they do not assert exit/error/keyboard coverage."
+        "The First steps and More tools controls select a presentation of the same editable project. The retired first-visit exercise has no runtime route.",
+        "The coding-more-tools review view opens the real editor. Authenticated DEV acceptance is separate."
       ],
       "status": "source-reviewed",
       "issues": [],
       "reviewActions": [
-        "coding-intro"
+        "coding-more-tools"
       ]
     },
     {
@@ -1125,7 +1123,7 @@
       "label": "Creative Studio landing + saved scenes",
       "kind": "state",
       "source": "src/creation/ui.ts",
-      "entry": "Make scene / Rebuild / Experiment / saved card",
+      "entry": "Home or menu \u2192 Creative Studio, for both first and later visits",
       "primaryAction": "Make a scene, Rebuild, Experiment or open a retained scene.",
       "exit": "My Games",
       "leavePolicy": "Shelf errors retain global/local exit; loading state should be verified",
@@ -1146,7 +1144,7 @@
       "label": "Make a scene: world/starter selection",
       "kind": "state",
       "source": "src/creation/ui.ts",
-      "entry": "Choose world/starter/Pal \u2192 editor",
+      "entry": "Make a scene from the shelf, Create a scene from the early-player handoff or Start a separate scene from a game \u2192 world and starter picker",
       "primaryAction": "Choose a world, starter or Pal to create the scene.",
       "exit": "Creative Studio landing; My Games",
       "leavePolicy": "Scene created before opening; action queue serializes; blocked storage reports status",

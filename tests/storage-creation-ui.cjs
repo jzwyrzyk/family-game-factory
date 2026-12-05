@@ -1,35 +1,29 @@
 /* Actual storage-preview Creation Studio with retained legacy originals. */
 const {runCreationExitChecks}=require('./helpers/creation-exit.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),{build}=require('esbuild'),{chromium,webkit}=require('playwright'),{start}=require('./browser-server.cjs'),{navigate,exploreWelcome}=require('./studio-entry.cjs');
-// A prepared library reads many retained revisions before offering its intro.
+// A prepared library reads the first page of retained scenes before taking focus.
 async function openSceneShelf(page){
  await navigate(page,'#studioNavScenes');
- await page.waitForFunction(()=>document.activeElement?.matches('#creationHeading, #creationIntroduction h2'));
- if(await page.locator('#creationIntroSkip').isVisible()) await page.locator('#creationIntroSkip').click();
+ await page.waitForFunction(()=>document.activeElement?.id === 'creationHeading');
  await page.locator('#creationSavedSection').waitFor({state:'visible'});
 }
-// Hold one real, completed first-page read across the transition out of the intro.
+// Hold one real, completed first-page read while opening the prepared shelf.
 // Its data and transaction remain untouched. The test releases the UI callback.
 async function openSceneShelfWithPendingRead(page) {
  await page.evaluate(() => {
-  const onSkip = event => {
-   if (!event.target.closest('#creationIntroSkip')) return;
-   document.removeEventListener('click', onSkip, true);
-   const openCursor = IDBObjectStore.prototype.openCursor;
-   IDBObjectStore.prototype.openCursor = function(range, ...rest) {
-    if (this.name === 'records' && typeof range?.lower === 'string' &&
-        range.lower.endsWith('"creation-projects",')) {
-     IDBObjectStore.prototype.openCursor = openCursor;
-     const transaction = this.transaction;
-     transaction.addEventListener('complete', event => {
-      event.stopImmediatePropagation();
-      window.releaseSceneShelfRead = () => transaction.oncomplete(event);
-     }, {once:true});
-    }
-    return openCursor.call(this, range, ...rest);
-   };
+  const openCursor = IDBObjectStore.prototype.openCursor;
+  IDBObjectStore.prototype.openCursor = function(range, ...rest) {
+   if (this.name === 'records' && typeof range?.lower === 'string' &&
+       range.lower.endsWith('"creation-projects",')) {
+    IDBObjectStore.prototype.openCursor = openCursor;
+    const transaction = this.transaction;
+    transaction.addEventListener('complete', event => {
+     event.stopImmediatePropagation();
+     window.releaseSceneShelfRead = () => transaction.oncomplete(event);
+    }, {once:true});
+   }
+   return openCursor.call(this, range, ...rest);
   };
-  document.addEventListener('click', onSkip, true);
  });
  await Promise.all([
   openSceneShelf(page),

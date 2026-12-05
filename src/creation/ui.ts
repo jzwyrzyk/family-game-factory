@@ -41,8 +41,7 @@ import { firstStepsSummary, simpleMove, directionMove, FIRST_STEPS_ACTIONS } fro
 import './style.css';
 import './landing.css';
 import { applyPalArtworkMask } from '../pals/presentation-image';
-import {createStudioIntroduction} from './introduction';
-import {STUDIO_WELCOME, studioDirectionRecording} from './recorded-directions';
+import {MAKE_SCENE_PROMPT, STUDIO_WELCOME, studioDirectionRecording} from './recorded-directions';
 
 type Host = {
   enter(): boolean | Promise<boolean>;
@@ -145,8 +144,6 @@ export function installCreationStudio(host: Host) {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => page.querySelector<T>('#' + id)!;
   const learningDialog = $<HTMLDialogElement>('creationLearning');
   learningDialog.addEventListener('cancel', event => event.preventDefault());
-  const introduction=createStudioIntroduction(host.guidance, () => act(() => shelf('landing')));
-  $('creationShelf').before(introduction.element);
   let closeMotionEditor: (() => void) | undefined;
   const pathButton=iconNode('button','creation-button','edit','Draw a path');
   pathButton.id='creationDrawPath';pathButton.hidden=true;
@@ -177,21 +174,23 @@ export function installCreationStudio(host: Host) {
   const status = (message: string, error = false) => { $('creationStatus').textContent = message; $('creationStatus').classList.toggle('is-error', error); };
   const readingTools=node('div','creation-reading-tools'); readingTools.id='creationReadingTools';
   function readingText() {
-    if(!introduction.element.hidden)return introduction.readingText();
-    if(!$('creationWelcome').hidden)return STUDIO_WELCOME;
     const message=$('creationStatus').textContent?.trim();
+    if (!$('creationShelf').hidden) {
+      if (!$('creationWelcome').hidden) return [message, STUDIO_WELCOME].filter(Boolean).join(' ');
+      if (!$('creationFreeShelf').hidden) return [message, MAKE_SCENE_PROMPT].filter(Boolean).join(' ');
+    }
     const feedback=$('creationFeedback');
     if(scene && !feedback.hidden && feedback.textContent?.trim())return [message,feedback.textContent,$('creationChallengeBrief').querySelector('.creation-hint')?.textContent].filter(Boolean).join('. ');
     if(challengeId){const goal=getCreationChallenge(challengeId)!;return [message,goal.title,goal.brief,...goal.requirements,$('creationChallengeBrief').querySelector('.creation-hint')?.textContent].filter(Boolean).join('. ');}
     if(scene){const actor=scene.actors.find(actor=>actor.id===selectedActor);return [message,'Choose a character, add an action, then press Play to see what happens.',actor?'You are editing '+actor.name+'.':'',$('creationSceneWords').textContent].filter(Boolean).join(' ');}
     return [message,$('creationSubtitle').textContent,$('creationChallengeShelf').hidden?'Choose a world or open one of your saved scenes.':'Choose a scene challenge. Watch it, then rebuild it your way.'].filter(Boolean).join('. ');
   }
-  const sceneReading=createReadAloudControl({text:readingText,recording:text=>
-    !introduction.element.hidden||!$('creationWelcome').hidden?studioDirectionRecording(text):undefined,
-    deviceOnly:()=>isEarlyGrade(profileGrade(FG.store.current())),canRead:()=>visible&&!FG.learning.active});
+  const deviceOnlyReading=()=>isEarlyGrade(profileGrade(FG.store.current()));
+  const sceneReading=createReadAloudControl({text:readingText,recording:studioDirectionRecording,
+    deviceOnly:deviceOnlyReading,canRead:()=>visible&&!FG.learning.active});
   sceneReading.button.id='creationRead';sceneReading.button.dataset.action='read-creation';
   readingTools.append(sceneReading.element);$('creationHeadingActions').prepend(readingTools);
-  const actorReading=createReadAloudControl({text:()=>[$('creationActorDialogTitle').textContent,$('creationActorArtStatus').textContent,'Choose a character to add it to your scene.'].filter(Boolean).join('. '),canRead:()=>visible&&!FG.learning.active&&$<HTMLDialogElement>('creationActorDialog').open});
+  const actorReading=createReadAloudControl({text:()=>[$('creationActorDialogTitle').textContent,$('creationActorArtStatus').textContent,'Choose a character to add it to your scene.'].filter(Boolean).join('. '),deviceOnly:deviceOnlyReading,canRead:()=>visible&&!FG.learning.active&&$<HTMLDialogElement>('creationActorDialog').open});
   actorReading.button.dataset.action='read-character-picker';
   $('creationActorDialogTitle').closest('.creation-shelf-heading')!.after(actorReading.element);
   for(const event of ['close','cancel'])$('creationActorDialog').addEventListener(event,()=>actorReading.stop());
@@ -261,6 +260,7 @@ export function installCreationStudio(host: Host) {
     },
   });
   const worldEditor=createWorldEditor({
+    deviceOnlyReading,
     scene:()=>scene,privateArt,current:()=>isCurrent()&&!FG.learning.active&&!challengeId&&!recoveryPending,
     async chooseArt(container,current,use){
       const captured=owner();
@@ -487,7 +487,7 @@ export function installCreationStudio(host: Host) {
     expandedBlockId = ''; page.classList.add('has-scene'); document.body.classList.add('creation-editing');
     $('creationShelf').hidden = true; $('creationWorkspace').hidden = false; $('creationCodePane').scrollTop = 0; $('creationVersions').hidden = true; $('creationFeedback').hidden = true;
     $('creationRecovery').hidden = !recoveryPending;
-    introduction.hide();$('creationHeading').textContent=challengeId?'Rebuild a scene':'Make a scene';$('creationSubtitle').textContent='Add an action. Play. Make it yours.';
+    $('creationHeading').textContent=challengeId?'Rebuild a scene':'Make a scene';$('creationSubtitle').textContent='Add an action. Play. Make it yours.';
     $('creationSaveState').textContent = loaded.project.keptId === revisionId ? 'Your kept version' : 'Saved on this device';
     $<HTMLButtonElement>('creationRun').disabled=false;$<HTMLButtonElement>('creationVideo').disabled=false;$<HTMLButtonElement>('creationDownload').disabled=false;
     if (loaded.project.challengeId && !challengeId) status('This scene’s original challenge is no longer available. You can still edit and keep your scene.');
@@ -496,7 +496,13 @@ export function installCreationStudio(host: Host) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   async function enter() { if (!await host.enter()) return false; visible = true; page.classList.remove('hidden'); startCheckpointTimer(); return true; }
-  async function open(id?: string) { await act(async () => { if (!await enter()) return; if (id) await loadScene(id); else if (await shelf() && introduction.needed()) { $('creationShelf').hidden=true;introduction.show(); } }); }
+  async function open(id?: string) {
+    await act(async () => {
+      if (!await enter()) return;
+      if (id) await loadScene(id);
+      else await shelf();
+    });
+  }
   async function openChallenges() { await act(async () => { if (!await enter()) return; await shelf('challenge'); }); }
   async function shelf(mode: 'landing' | 'free' | 'challenge' = 'landing', userExit=false) {
     if (locked()) return false;
@@ -510,9 +516,9 @@ export function installCreationStudio(host: Host) {
     stop(); worlds.close(); worldEditor.close(); scene = null; draftDeparture=null; entryId = ''; sceneOwner = capturedOwner; sourceSessionId = ''; recoveryPending = false;
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear(); setExpandedView(false); page.classList.remove('has-scene'); document.body.classList.remove('creation-editing');
     $('creationWorkspace').hidden = true; $('creationShelf').hidden = false;
-    introduction.hide();$('creationWelcome').hidden=mode!=='landing';$('creationLandingBack').hidden=mode==='landing';
+    $('creationWelcome').hidden=mode!=='landing';$('creationLandingBack').hidden=mode==='landing';
     $('creationHeading').innerHTML=mode==='landing'?'Make it. <span>Make it move.</span>':mode==='free'?'Make a scene':'Rebuild a scene';
-    $('creationSubtitle').textContent=mode==='landing'?'Build scenes with coding blocks.':mode==='free'?'Choose a world. Imagine what happens next.':'Watch it. Build it. Try again.';
+    $('creationSubtitle').textContent=mode==='landing'?'Build scenes with coding blocks.':mode==='free'?MAKE_SCENE_PROMPT:'Watch it. Build it. Try again.';
     $('creationFreeShelf').hidden = mode !== 'free'; $('creationChallengeShelf').hidden = mode !== 'challenge';
     $('creationFreeMode').setAttribute('aria-pressed', String(mode === 'free')); $('creationChallengeMode').setAttribute('aria-pressed', String(mode === 'challenge'));
     await renderShelf(capturedOwner, currentView);
@@ -1710,8 +1716,12 @@ export function installCreationStudio(host: Host) {
   const api = {
     open, openChallenges, close:leave,
     prepareIndexedCreation:async()=>{await actionQueue;await saveVersion();await prepareIndexedCreation(profileStorage(localStorage),owner);const old=activeStore;activeStore=null;await old?.then(value=>value.close());await shelf();},
-    openMake(){return act(async()=>{if(await enter())await shelf('free');});},
-    openIntroduction(){return act(async()=>{if (!await enter() || !await shelf()) return; $('creationShelf').hidden=true;introduction.show();});},
+    async openMake(message?: string) {
+      await act(async () => {
+        if (!await enter()) return;
+        if (await shelf('free') && message) status(message);
+      });
+    },
     openCatalogue(assetId:string) {
       return act(async () => {
         const captured = owner();

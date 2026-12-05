@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:21.756Z",
-      "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions.",
+      "reviewedAt": "2026-12-04T12:34:12.978Z",
+      "sourceDigest": "c1818f5ddcb90dd1cd27f46ae2f2a03f463cb091fa5b67c1008344f28165a09a",
+      "reviewOutcome": "updated",
+      "reviewReason": "The doctrine and December 4 decision require grade-appropriate instruction within the child’s editable scene from first entry.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-04T03:19:51.271Z",
-      "sourceDigest": "f9cf0a2a79e87b553fbac64449bf85d5d1a20d090b027f1a51bda2cabcf31bee",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "Studio now discards a completed read after a player returns or an adult workspace changes. The existing foreground player contract and child-facing controls continue to apply.",
+      "reviewedAt": "2026-12-05T20:31:08.436Z",
+      "sourceDigest": "82806c09961b64bd8c10f95544527e7a02d27be503435fa5407777da8c6af418",
+      "reviewOutcome": "updated",
+      "reviewReason": "First entry reaches the same editable Creative Studio at each grade. The combined navigation preserves drafts and returns focus inside the expanded World dialog before an exit.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "6826c12b17d9315bc40fd513cb116f599b7ac9a2501c93d6ed93b08d1b3114b3",
-      "reviewedAt": "2026-12-05T17:37:24.939Z",
+      "sourceDigest": "9715987e999774d821a3c1c2cce8b59ce22ce5cb65c89f903f1cf940e0551f3f",
+      "reviewedAt": "2026-12-05T20:31:09.026Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The scene contract describes closing the World dialog before leaving the expanded stage and returning focus to the World control.",
+      "reviewReason": "The Studio contract covers direct first entry, device-local early narration, the nested World dialog and recovery of interrupted scene saves.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T20:30:17.887Z",
-      "sourceDigest": "7d6f94bd332a7fccc777d6a78bc8b26bb3e673e7f3945fcde7452fff119105a4",
+      "reviewedAt": "2026-12-05T20:31:09.129Z",
+      "sourceDigest": "d24751db2ecaeec8c8e9945b853df7f4a3b6b9e8d98e1aba69a59e9d6244b668",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The joined Studio navigation and foreground identity regressions exercise delayed reads, focus return and exact saved revisions under the existing browser contract.",
+      "reviewReason": "The joined first-entry and scene suites use the existing device and speech fixtures. Foreground revision and unsaved exit acceptance remain separate assertions.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T17:46:21.074Z",
-      "sourceDigest": "3413d8d40d7258087ea9926c94a35c94251978e986faf0c49ca04afaec33cbb4",
-      "reviewOutcome": "updated",
-      "reviewReason": "The DEV runtime contract records the named app revision checks, generation and raw archive digest required for promotion, and the final reviewed implementation on the native #308 branch.",
+      "reviewedAt": "2026-12-05T20:31:09.322Z",
+      "sourceDigest": "566eb814cc274f04174aa5ae57a67b4d41e6e042c721cc3a025d28852d3d59b5",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The public delivery workflow still verifies the prospective merge and preserves source, gated runtime promotion and authenticated acceptance as independent records.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1873,10 +1873,10 @@
         "tests/problem-solving-*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "621216b617a969c97475091b77a20f3ba0831afeacb1c8deadba92794c0934f1",
-      "reviewedAt": "2026-12-03T05:32:38.260Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "The early activity shelf offers a guarded scene when no authored experiment is available. Its exit and spoken action requirements are recorded in the activity and navigation contracts.",
+      "sourceDigest": "d9870f79e46e729a7103f770a36a4f86ace33153c0edd56721be8247c55febd4",
+      "reviewedAt": "2026-12-04T12:34:14.278Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The same Try an experiment card still opens the existing activity, whose scoring, return path and grade guard are untouched.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "437d754822c749a3533ce06e0c21bc24bd54dfc1e492268e65ac0b85a61be448",
-      "reviewedAt": "2026-12-05T17:37:25.323Z",
+      "sourceDigest": "164669f19dfc108a29bf1420ce6dd4f4da8f482ca951a4159dc89f170eaeccd7",
+      "reviewedAt": "2026-12-05T20:31:09.536Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The navigation standard covers the order of Escape handling when a child opens a dialog over an expanded stage.",
+      "reviewReason": "The navigation and responsive design references track the shared core Studio, with Escape dismissing the World dialog before returning the expanded scene to its normal layout.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

@@ -152,8 +152,6 @@ async function narrationJourney(browser,url){
     await activate('#studioNavProblemSolving');await onlyPage('page-problem-solving');
     assert.equal(await page.evaluate(()=>document.body.classList.contains('creation-open')),false);
     const afterNavigation=await page.evaluate(()=>FG.studio.exportNotebook()),beforeNavigation=JSON.parse(notebookBefore);
-    assert.deepEqual(afterNavigation.guidance,{player1:{welcomeDismissed:false,dismissedTips:['studio-intro']}},'explicit Skip records only its owner-scoped presentation preference');
-    delete afterNavigation.guidance;delete beforeNavigation.guidance;
     assert.deepEqual(afterNavigation,beforeNavigation,'navigation cannot earn or rewrite making evidence');
     if(device==='touch'){
       await page.setViewportSize({width:320,height:740});await overflow();

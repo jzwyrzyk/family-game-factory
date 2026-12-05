@@ -35,7 +35,6 @@ const {start}=require('./browser-server.cjs');
       };
     });
     await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/?creation=1');
-    await page.locator('#creationIntroSkip').click();
     await page.locator('#creationFreeMode').click();
     await page.locator('[data-creation-starter=dragon]').click();
     await page.locator('#creationCanvas').waitFor();
