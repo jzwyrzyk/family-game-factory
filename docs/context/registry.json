@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T14:14:16.117Z",
-      "sourceDigest": "295752e4566f2ceda8ee146be3814751a729400ba1bb75640e629e3c21c9623d",
+      "reviewedAt": "2026-12-05T14:14:37.343Z",
+      "sourceDigest": "dcea6eebe2889bcaf31eecf1e0f0409cbe5d2c7d1bf5d99a919d51ba15f24565",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound the reviewed provider source to the actual recovery merge and its documentation check as recorded in the protected runtime operations guide.",
+      "reviewReason": "Sealed the registered provider source for the protected recovery lineage described in the DEV runtime guide and retained independent live release and funding controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
