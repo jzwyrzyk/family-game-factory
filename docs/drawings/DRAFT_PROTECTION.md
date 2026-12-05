@@ -39,6 +39,8 @@ The latest successful checkpoint replaces the preceding checkpoint for that draf
 
 ## Leaving, interruption and recovery
 
+The attended Android workshop tests this boundary by editing a kept native drawing with a second real touch. It interrupts the queued Keep, reopens the acknowledged edit and the original through My Art, and compares their pixels and immutable records. It turns a copy of the original, then verifies the decoded pixels, swapped dimensions and parent digest after reload. A local touchscreen rehearsal exercises the probe. Physical DEV acceptance requires the enrolled tablet’s original private receipt and independent serving readback. [DEV acceptance contract](../development/DEV-EXPERIENCE-ACCEPTANCE.md#attended-android-drawing-workshop)
+
 Normal Close flushes outstanding work. Profile changes are held while a pending checkpoint finishes; the child can then switch profiles. Every callback retains its original owner and editor lifetime. A route transition can finish that still-open owner's checkpoint, but a disposed editor or changed owner cannot commit a delayed write. Visibility and unload handlers attempt an extra flush; recovery does not depend on those events firing.
 
 Reopening a draft verifies its PNG fingerprint and the owner of its source. Sheet drawings can come from two editor paths, one that draws each mark as it is added and one that redraws the whole page. The verifier tries those paths on the editor’s normal canvas and compares each replay with the saved drawing after decoding both PNGs. The editor uses a path only if the dimensions and every red, green, blue and alpha value match.
@@ -68,6 +70,8 @@ Prepared-record write helpers are not network validators. A caller must validate
 ## Qualification
 
 `tests/art-storage-browser.cjs` runs the focused `tests/sketch-draft-storage.cjs` cases against actual Chromium IndexedDB and PNG codecs. They cover transactional quota rollback, retry, captured snapshots, concurrent/stale writers, sibling guards, corrupt/malformed portable data, renderer mismatch, tombstones, source retention and atomic Keep.
+
+The hosted Chromium workshop exercises a real interrupted revision Keep on a disposable profile. It reloads after the final image transaction queues, recovers through the chooser, and checks both PNG digests, the parent pin and the reopened original editor’s pixels. Its protected reader checks the serving release before crediting the household deployed UI observation. [DEV artwork acceptance](../development/DEV-EXPERIENCE-ACCEPTANCE.md#interrupted-keep-and-an-older-artwork-revision-on-household-dev)
 
 `tests/sketch-recovery.cjs` runs `tests/sketch-draft-recovery.cjs` on the built application. It terminates a Chromium renderer while a keyboard drawing gesture is still active, reopens the same browser partition, and compares the acknowledged identity, bytes/hash and editable marks. It also covers offline local saving, visible quota failure, newest-state download, retry, undo/redo, two-child isolation and explicit Keep. The fixture records zero outgoing POSTs and no reward state mutation. Phone, desktop and landscape screenshots use synthetic marks only.
 

@@ -16,6 +16,8 @@ The [owner-approved coaching standard](docs/design-coach/GOLD_STANDARD.md) is th
 
 The owner's November 19, 2026 direction adds child-facing computational practice to the creation experience. A child's game characters and ideas can become editable stories, animations, and behavior rules. Free creation and **watch a scene, then rebuild it** practice share meaningful actions; practice should help children gain control of their own creations. Children can start with a game, a story, or a challenge without a compulsory ladder.
 
+Every Creative Studio entry leads to the same editable scenes. Introduce sequencing inside the child’s real project. Grade-appropriate controls and read-aloud support let a beginner create, play and revise something they can keep. [Studio entry decision](docs/decisions/2026-12-04-core-studio-entry.md)
+
 Use demonstrated behavior, predictions, experiments, and revisions as specific formative observations. Allow equivalent working programs. An AI-authored scene, copied solution, or hint-supported attempt must not be counted as independent mastery. Critical thinking and computational thinking are intended capabilities, with no global thinking score or validated growth claim implied by this first implementation. [ADR0007](docs/decisions/0007-creation-and-rebuild-practice.md) records the accepted development direction; the [Creation Studio contract](docs/creation-studio/README.md) distinguishes current source adapters from the broader continuous-project vision.
 
 ## 2. Deliver the actual playable experience

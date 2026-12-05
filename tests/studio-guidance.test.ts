@@ -88,6 +88,15 @@ test('old notebooks restore with defaults and new preferences round-trip through
   restored.restore(old); assert.deepEqual(restored.guidance(OWNER), freshGuidance());
 });
 
+test('old Studio tutorial dismissals round-trip without altering authored game records', () => {
+  const book = new StudioNotebook(new Memory());
+  const game = book.create(OWNER, 'new', 'Dragon flight');
+  const backup = { ...book.read(), guidance: { [OWNER]: { welcomeDismissed: true, dismissedTips: ['studio-intro'] } } };
+  book.restore(validateNotebook(backup));
+  assert.deepEqual(book.read(), backup);
+  assert.deepEqual(book.get(game.id, OWNER), game);
+});
+
 test('guide preferences reject unknown fields, invalid IDs, duplicates, unsafe owners, and unbounded profiles', () => {
   const base = { version: 1, sessions: [], active: {} };
   const badValues: unknown[] = [null, [], {}, { welcomeDismissed: 'yes', dismissedTips: [] },

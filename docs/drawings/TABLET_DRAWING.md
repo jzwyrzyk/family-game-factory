@@ -4,7 +4,7 @@
 
 ## The ordinary journey
 
-**My Art → Draw here → Save → Done.** Saving is a complete outcome. The child can instead choose **Make it move** from the saved picture. Naming, categorization, background correction, animation and a new game are optional.
+**My Art → Draw here → Save → Done.** Saving is a complete outcome. The child can instead choose **Make it move** from the saved picture. Finishing a movement returns to the saved drawing with **Done** available, including when the child reopens an existing movement from the gallery. Naming, categorization, background correction, animation and a new game are optional.
 
 The December 1 mobile refinement makes **Draw here** the first blue-to-purple action, matching Home's Invent a game. **Add a picture** reveals upload and camera; **More art options** reveals collection administration. The saved-art shelf remains visible. In the canvas Save uses the shared primary action; after saving Done is primary, Keep drawing remains beside it, and Make it move is secondary. The disclosures change presentation only; the existing import, owner, draft and exact-art authorities still perform every operation.
 

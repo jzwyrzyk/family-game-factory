@@ -64,6 +64,8 @@ Open the **Standalone UI review** run and expand **Open the interactive review w
 
 The primary download uploads immediately after the build, separately from browser evidence. Download availability does not by itself imply passing tests: check the run’s test step or the acceptance notes. Screenshot names use portable characters for Windows extraction.
 
+On the current review, open Creative Studio to inspect the landing shelf. The coding views cover the starter picker, the editable workspace in First steps and More tools for the same workspace. The [December 4 decision](../decisions/2026-12-04-core-studio-entry.md) retired the first-visit exercise seen in the older evidence below.
+
 ## Child experience candidate, November 25
 
 The modernization candidate includes the consolidated My Journey sections, Make/Rebuild/experiment landing, optional live movement introduction, My Art, the revised Home/menu, and saved-concept Build states. The toolbar labels the represented source as **candidate branch** or **merged main**; downloads use the exact represented SHA. PR builds check out and package the PR head rather than its merge base. The workflow also runs the production-bundle four-viewport modernization journey and uploads complete screenshots under `child-modernization/`. The offline review remains synthetic and separate from DEV deployment or owner acceptance. See the [decision](../decisions/2026-11-25-child-experience-modernization.md) and [acceptance record](../evidence/child-modernization/README.md).

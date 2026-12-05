@@ -42,6 +42,29 @@ async function fittedStage(page,label,minimum){
   return geometry;
 }
 
+async function checkSceneToolbar(page, label) {
+  const back=page.getByRole('button',{name:'My scenes',exact:true});
+  assert.equal(await back.isVisible(),true,label+': the one-level exit is visible with More closed');
+  assert.equal(await back.locator('.jems-icon').isVisible(),true,label+': the direct exit retains its back arrow');
+  const controls=await page.locator('#page-creation').evaluate(()=>{
+    const nodes=['#creationRead','#creationHome','#creationBack','#creationTitle','#creationUndo','#creationKeep','#creationMore>summary','#creationCodeView','#creationPlayView'];
+    return nodes.map(selector=>{
+      const control=document.querySelector(selector),r=control.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {selector,x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height,
+        inViewport:r.x>=0&&r.y>=0&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5,reachable:control.contains(hit)};
+    }).filter(r=>r.width&&r.height);
+  });
+  for(const [i,r] of controls.entries()){
+    assert.ok(r.inViewport&&r.reachable,label+': unobstructed header target '+r.selector);
+    if(r.selector==='#creationBack')assert.ok(r.width>=48&&r.height>=48,label+': 48px direct exit');
+    for(const other of controls.slice(i+1)){
+      assert.ok(r.right<=other.x+.5||other.right<=r.x+.5||r.bottom<=other.y+.5||other.bottom<=r.y+.5,
+        label+': header targets overlap '+r.selector+' and '+other.selector);
+    }
+  }
+}
+
 async function readableSurface(page,label){
   const result=await page.locator('#page-creation').evaluate(root=>{
     const visible=element=>{
@@ -109,9 +132,7 @@ async function browserZoom(port){
     const page=await context.newPage(), {tap,reach}=await inputs(page,false);
     await page.route('**/factory-config.json',r=>r.fulfill({json:{version:1,mode:'unavailable'}}));
     await page.goto(`http://127.0.0.1:${port}/arcade/?creation=1`);
-    await page.locator('#creationIntroduction').waitFor({state:'visible'});
-    if(await page.locator('#creationIntroduction').isVisible())await tap(page.locator('#creationIntroSkip'));
-        await tap(page.locator('#creationFreeMode'));await tap(page.locator('[data-creation-starter="blank"]'));
+    await tap(page.locator('#creationFreeMode'));await tap(page.locator('[data-creation-starter="blank"]'));
     await tap(page.locator('[data-add-block="move"]'));
     const authored=await page.evaluate(()=>FG.creation.scene());
     const settings=await context.newPage();
@@ -184,13 +205,9 @@ const complexScene={
       const edit=async id=>{const button=page.locator(`[data-edit-block="${id}"]`);if(await button.getAttribute('aria-expanded')!=='true')await tap(button);};
       const add=type=>tap(page.locator(`[data-add-block="${type}"]`));
       const backToScenes=async()=>{
-        if(await page.locator('#creationBack').isVisible())await tap(page.locator('#creationBack'));
-        else {
-          // On 320px and short-landscape screens the same scene-shelf action
-          // is inside More, keeping My Games and the stage visible.
-          await tap(page.locator('#creationMore > summary'));
-          await tap(page.locator('#creationMoreScenes'));
-        }
+        const project=(await scene()).id, back=page.locator('#creationBack');
+        await tap(back);
+        await page.waitForFunction(id=>document.activeElement?.dataset.scene===id,project);
       };
       try{
         await page.goto(`http://127.0.0.1:${server.address().port}/arcade/?creation=1`);
@@ -198,7 +215,6 @@ const complexScene={
         await pacing(page);
         await capture(page,name+'-shelf');
         await readableSurface(page,name+' shelf');
-        if(await page.locator('#creationIntroduction').isVisible())await tap(page.locator('#creationIntroSkip'));
         await tap(page.locator('#creationFreeMode'));await tap(page.locator('[data-creation-starter="blank"]'));
         const initial=await scene(),id=initial.id;
         assert.equal(await page.locator('#creationSimpleMode').getAttribute('aria-pressed'),'true','First steps is the ordinary entrance');
@@ -232,6 +248,21 @@ const complexScene={
         await readableSurface(page,name+' code');
         for(const action of ['emit','set','change'])assert.equal(await page.locator(`[data-add-block="${action}"]`).isVisible(),false,'advanced action is optional: '+action);
         await switchView('play');
+        await checkSceneToolbar(page,name);
+        if(name==='landscape'){
+          for(const width of [560,568,600,667]){
+            await page.setViewportSize({width,height:width<=568?320:360});
+            await checkSceneToolbar(page,'short '+width);
+            await fittedStage(page,'short '+width,[200,112]);
+            if(width===560){
+              const spacing=await page.addStyleTag({content:'#page-creation :is(button,summary) { letter-spacing:.12em; word-spacing:.16em; }'});
+              try{
+                await checkSceneToolbar(page,'short 560 with increased text spacing');
+              }finally{await spacing.evaluate(style=>style.remove());}
+            }
+          }
+          await page.setViewportSize(viewport);
+        }
         const stage=await fittedStage(page,name+' beginner',minimumStage[name]);
         await readableSurface(page,name+' beginner');
         const actor=initial.actors[0],destination={x:300,y:285};
@@ -252,6 +283,13 @@ const complexScene={
         if(stage.canvas.width<stage.wrap.width*.9)assert.ok(newArea>oldArea*1.15,'a height-limited scene becomes materially larger');
         else assert.ok(newArea>=oldArea*.99,'a width-limited portrait scene keeps its maximal uncropped size');
         await capture(page,name+'-expanded');
+        await tap(page.locator('#creationEditWorld'));
+        const worldDialog=page.getByRole('dialog',{name:'Make your world',exact:true});
+        await worldDialog.waitFor();
+        await page.keyboard.press('Escape');
+        await worldDialog.waitFor({state:'hidden'});
+        assert.equal(await page.locator('#creationFullscreen').getAttribute('aria-pressed'),'true','closing World preserves the expanded stage');
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'creationEditWorld','focus returns to the World control');
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('#creationFullscreen').getAttribute('aria-pressed'),'false');
         assert.deepEqual(await scene(),initial,'entering and leaving expanded view cannot edit the scene');

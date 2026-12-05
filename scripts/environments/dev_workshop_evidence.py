@@ -19,6 +19,8 @@ STEPS = [
     "keep-preserves-original-and-owner",
     "home-reload-and-reopen-original",
 ]
+REVISION_STEPS = [*STEPS, "recover-interrupted-keep-to-exact-editable-revision",
+                  "reload-and-reopen-pinned-original-after-revision"]
 
 
 @dataclass(frozen=True)
@@ -32,11 +34,49 @@ class Producer:
     machine_observer: bool = False
 
 
+def _hosted_report(report, producer, application_sha, current_entry_sha256):
+    need = audit.require
+    extra = {"machineApiDenied"} if producer.machine_observer else set()
+    if producer.machine_observer:
+        need(report.get("machineApiDenied") is True, "Machine API denial missing")
+    audit.keys(report, {*extra, "version", "scope", "sourceSha", "startedAt", "finishedAt", "status", "stage",
+                        "steps", "completeUatPassed", "authorizesMutation", "beforeSha256", "afterSha256"},
+               "workshop report")
+    steps = REVISION_STEPS if report["version"] == 2 else STEPS
+    need(type(report["version"]) is int and report["version"] in (1, 2) and report["scope"] == "persistent-dev-local-drawing"
+         and report["sourceSha"] == application_sha and report["status"] == "passed" and report["stage"] == "final-readback"
+         and report["steps"] == steps and report["completeUatPassed"] is False and report["authorizesMutation"] is False
+         and report["beforeSha256"] == report["afterSha256"] == current_entry_sha256,
+         "Partial, substituted or mismatched workshop observation")
+    return list(steps)
+
+
+def enrolled_actor(run):
+    return all(run.get(field, {}).get("id") == 356692244 and run[field].get("login") == "jzwyrzyk"
+               for field in ("actor", "triggering_actor"))
+
+
+def _hosted_job(run, job, producer):
+    if producer.machine_observer and producer.repository == "family-game-factory-lab/jems-release-dispatch-dev" and not enrolled_actor(run):
+        return False
+    return (job.get("runner_group_name") == "GitHub Actions" and "ubuntu-24.04" in job.get("labels", [])
+            and "self-hosted" not in job["labels"])
+
+
 def authenticate_workshop(api, producer, run_id, *, application_sha, current_entry_sha256, now):
     """Read immutable evidence from a pinned producer. Never validate a supplied report."""
+    audit.require(type(producer.machine_observer) is bool, "Invalid static workshop producer")
+    return read_workshop_run(api, producer, run_id, application_sha=application_sha, current_entry_sha256=current_entry_sha256,
+                             now=now, job_matches=_hosted_job, verify_report=_hosted_report,
+                             artifact_prefix="dev-workshop", member="workshop.json")
+
+
+def read_workshop_run(api, producer, run_id, *, application_sha, current_entry_sha256, now, job_matches,
+                      verify_report, artifact_prefix, member, max_duration_ms=240_000):
+    """Fetch the original bounded artifact for a validated workflow and exact successful probe step."""
     need = audit.require
     need(re.fullmatch(r"[\w.-]+/[\w.-]+", producer.repository)
-         and type(producer.machine_observer) is bool and audit.integer(producer.repository_id) and audit.integer(run_id)
+         and audit.integer(producer.repository_id) and audit.integer(run_id)
          and audit.hexadecimal(producer.controller_sha, 40) and audit.hexadecimal(application_sha, 40)
          and audit.hexadecimal(current_entry_sha256, 64) and audit.integer(now)
          and re.fullmatch(r"\.github/workflows/[\w-]+\.ya?ml", producer.workflow)
@@ -58,12 +98,11 @@ def authenticate_workshop(api, producer, run_id, *, application_sha, current_ent
     job = jobs[0]
     need(job.get("head_sha") == producer.controller_sha and job.get("run_id") == run_id
          and job.get("run_attempt") == 1 and job.get("status") == "completed" and job.get("conclusion") == "success"
-         and job.get("runner_group_name") == "GitHub Actions" and "ubuntu-24.04" in job.get("labels", [])
-         and "self-hosted" not in job["labels"], "Unqualified browser job")
+         and job_matches(run, job, producer), "Unqualified browser job")
     steps = [s for s in job.get("steps", []) if s.get("name") == producer.probe_step]
     need(len(steps) == 1 and steps[0].get("status") == "completed" and steps[0].get("conclusion") == "success",
          "Browser probe skipped or unsuccessful")
-    name = f"dev-workshop-{run_id}-1"
+    name = f"{artifact_prefix}-{run_id}-1"
     artifacts = [a for a in api.pages(f"{run_url}/artifacts", "artifacts") if a.get("name") == name]
     need(len(artifacts) == 1, "Expected one first-attempt workshop artifact")
     row = artifacts[0]
@@ -81,22 +120,12 @@ def authenticate_workshop(api, producer, run_id, *, application_sha, current_ent
 
     # The existing production intake bounds the ZIP, authenticates its actual
     # bytes and parses the single expected member as data without executing it.
-    report, member_hash = intake.receipt(api, row, "workshop.json")
-    extra = {"machineApiDenied"} if producer.machine_observer else set()
-    if producer.machine_observer:
-        need(report.get("machineApiDenied") is True, "Machine API denial missing")
-    audit.keys(report, {*extra, "version", "scope", "sourceSha", "startedAt", "finishedAt", "status", "stage",
-                        "steps", "completeUatPassed", "authorizesMutation", "beforeSha256", "afterSha256"},
-               "workshop report")
-    need(type(report["version"]) is int and report["version"] == 1 and report["scope"] == "persistent-dev-local-drawing"
-         and report["sourceSha"] == application_sha and report["status"] == "passed" and report["stage"] == "final-readback"
-         and report["steps"] == STEPS and report["completeUatPassed"] is False and report["authorizesMutation"] is False
-         and report["beforeSha256"] == report["afterSha256"] == current_entry_sha256,
-         "Partial, substituted or mismatched workshop observation")
+    report, member_hash = intake.receipt(api, row, member)
+    verified_steps = verify_report(report, producer, application_sha, current_entry_sha256)
     # GitHub step timestamps may truncate fractional seconds. The observation
     # must still be inside this particular probe step, before artifact creation.
     need(audit.integer(report["startedAt"]) and audit.integer(report["finishedAt"])
-         and report["finishedAt"] - report["startedAt"] <= 240_000
+         and report["finishedAt"] - report["startedAt"] <= max_duration_ms
          and millis(run.get("run_started_at")) <= millis(steps[0].get("started_at")) <= report["startedAt"] <= report["finishedAt"]
          < millis(steps[0].get("completed_at")) + 1000 and report["finishedAt"] < created + 1000 and report["finishedAt"] <= now,
          "Workshop observation outside verified job")
@@ -107,4 +136,5 @@ def authenticate_workshop(api, producer, run_id, *, application_sha, current_ent
     return {"scope": report["scope"], "sourceSha": application_sha, "observedEntrySha256": current_entry_sha256,
             "receipt": {"runId": run_id, "runAttempt": 1, "artifactId": row["id"],
                         "archiveSha256": row["digest"][7:], "memberSha256": member_hash},
-            "verifiedSteps": list(STEPS), "functionalAcceptanceVerified": False, "authorizesMutation": False}
+            "startedAt": report["startedAt"], "finishedAt": report["finishedAt"],
+            "verifiedSteps": verified_steps, "functionalAcceptanceVerified": False, "authorizesMutation": False}

@@ -55,8 +55,7 @@ Creative Studio destinations use the dedicated connected-arrow `creativeStudioTi
 including the gallery and Practice's creative activity links. Math/English Practice
 uses `practiceTile`, the paired `1 + 1` / `Aa` learning mark. Keep these compact
 symbols distinct from the large `creativeStudio` dragon-and-code introduction and
-open-scene starter. `creativeStudioIntro` retains the first exercise background;
-`gemChest` identifies the gems-in-a-box experiment. Generic `blocks` remains a
+open-scene starter. The `gemChest` illustration identifies the gems-in-a-box experiment. Generic `blocks` remains a
 compatibility entry, with no role as a Practice or Creative Studio destination.
 Resolve the two thumbnails through this registry rather than adding page-specific
 copies or shrinking a hero illustration. The [feature thumbnail contract](../brand/README.md#feature-thumbnails)

@@ -182,9 +182,15 @@ export function installArtStudio(host:Host){
     const movementSaved=async()=>{if(current(captured,run)){await showKeptDrawing(item,captured,run,false);status('Picture and movement saved in My Art.');}};
     const advancedMovement=async(rigId?:string)=>{const editor=await openDrawingLab(captured,item,savedId=>host.openCar(savedId,()=>current(captured,run)),{startWithParts:true,...(rigId && !usesOriginalSprite(versions.find(r=>r.id===rigId)?.assembly.motion)?{rigId}:{}),isCurrent:()=>current(captured,run),onSaved:movementSaved});editor?.addEventListener('close',()=>{if(current(captured,run))void refresh();},{once:true});};
     const editMovement=async(rigId?:string)=>{
-      const editor=await openChildParts(captured,item,()=>current(captured,run),movementSaved,
-        {...(rigId && !usesOriginalSprite(versions.find(r=>r.id===rigId)?.assembly.motion)?{rigId}:{}),onAdvanced:()=>advancedMovement(rigId)});
-      editor?.addEventListener('close',()=>{if(current(captured,run)&&!$('artDetails').classList.contains('is-kept'))void refresh();},{once:true});
+      let kept=false;
+      const editor=await openChildParts(captured,item,()=>current(captured,run),()=>{
+        // The editor closes before My Art has finished reading the saved revision.
+        kept=true;
+        return movementSaved();
+      },{...(rigId && !usesOriginalSprite(versions.find(r=>r.id===rigId)?.assembly.motion)?{rigId}:{}),onAdvanced:()=>advancedMovement(rigId)});
+      editor?.addEventListener('close',()=>{
+        if(!kept&&current(captured,run)&&!$('artDetails').classList.contains('is-kept'))void refresh();
+      },{once:true});
     };
     const openEditor=button('Make it move','play',()=>editMovement(choice.value||undefined),true);openEditor.id='artEditMovement';
     const animate=button('Move the whole picture','play',async()=>{

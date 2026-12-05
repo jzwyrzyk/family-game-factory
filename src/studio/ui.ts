@@ -120,7 +120,7 @@ export async function installStudio(){
    const family=document.documentElement.dataset.privateBeta==='true';
    await openParent(!family);
    if(family)FG.parentDashboard?.openTab('settings');
- },home,()=>creation.open(),()=>pals.state,()=>String(FG.store.current().id));
+ },home,()=>creation.openMake(),()=>pals.state,()=>String(FG.store.current().id));
  let notebook:NotebookWorkspace,notebookOwner=String(FG.store.current().id),notebookReady:Promise<void>=Promise.resolve();
  try{notebook=await NotebookWorkspace.open(profileStorage(localStorage),()=>String(FG.store.current().id),notifyRewardSourceSaved);}catch(error){
   const warning=el('p','notice',String((error as Error).message));$('page-home').prepend(warning);return;
@@ -2289,10 +2289,13 @@ export async function installStudio(){
    status('Opening the editable scene included with this game…');
    const response=await clientFor(s).creationManifest(remoteId);
    if(owner()!==capturedOwner||epoch!==capturedEpoch||route!=='studio'||activeId!==s.id)return;
-   if(!response.manifest){creation.open();globalStatus.textContent='This game has no editable scene. Choose a starter for a separate scene. Your game stays saved.';return;}
+   if(!response.manifest){
+    await creation.openMake('This game has no editable scene. Choose a starter for a separate scene. Your game stays saved.');
+    return;
+   }
    (await creation.fromStudio({...s,projectId:response.projectId,remoteId:response.revisionId},undefined,response.manifest));return;
   }
-  if(!s.projectId||!['dragon','buckets','robot'].includes(s.game)){creation.open();return;}
+  if(!s.projectId||!['dragon','buckets','robot'].includes(s.game)){await creation.openMake();return;}
   const revision=(await games.revision(s.projectId,s.owner,showing==='history'&&viewedRevisionId?viewedRevisionId:undefined));
   if(owner()!==capturedOwner||epoch!==capturedEpoch||route!=='studio'||activeId!==s.id)return;
   if(showing==='candidate'&&s.candidate?.config)throw Error('Keep this game version first, then use Animate & code to carry that version into a scene.');

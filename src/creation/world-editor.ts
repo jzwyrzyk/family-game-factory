@@ -14,6 +14,7 @@ import './world-editor.css';
 
 type Change = (world:SceneWorld)=>void;
 interface Host {
+  deviceOnlyReading():boolean;
   scene():CreationProject|null;
   mutate(change:Change):Promise<void>;
   privateArt:PrivateArtResolver;
@@ -60,7 +61,7 @@ export function createWorldEditor(host:Host) {
     for(const button of get('[data-props]').querySelectorAll('button'))button.disabled=!!full;
   }
   propCollection.onchange=renderProps;
-  const speaker=createReadAloudControl({text:()=>['Make your world. Choose a backdrop. Add a decoration, then tap the picture to place it.',get('[data-status]').textContent].filter(Boolean).join(' '),canRead:()=>dialog.open&&host.current()});
+  const speaker=createReadAloudControl({text:()=>['Make your world. Choose a backdrop. Add a decoration, then tap the picture to place it.',get('[data-status]').textContent].filter(Boolean).join(' '),deviceOnly:host.deviceOnlyReading,canRead:()=>dialog.open&&host.current()});
   get('header').insertBefore(speaker.element,get('[data-done]'));
   let disposePicker:(()=>void)|undefined;
   function clearPicker() {

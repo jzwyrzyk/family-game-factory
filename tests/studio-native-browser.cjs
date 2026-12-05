@@ -1,8 +1,51 @@
 /* Synthetic IndexedDB/native+notebook recovery and actual preview Studio. */
 const assert=require('node:assert/strict'),http=require('node:http');
 const {build}=require('esbuild'),{chromium,webkit}=require('playwright');
+async function checkRevisionSelection(page){
+ const observations=await page.evaluate(async()=>{
+  const owner='player1',adult='adult:11111111-2222-3333-4444-555555555555';
+  let foreground=owner;
+  const api=new studioTest.AsyncStudioGames(localStorage,{store:{current:()=>({id:foreground})}});
+  const [project]=await api.list(owner);
+  const revision=await api.revision(project.id,owner);
+  if(api.cachedRevision(project.id,owner)?.id!==revision.id)throw Error('Missing foreground revision');
+  foreground='player2';
+  const otherPlayer=api.cachedRevision(project.id,owner)===undefined;
+  foreground=owner;
+  studioTest.setAdultWorkspace(adult);
+  const otherWorkspace=api.cachedRevision(project.id,owner)===undefined;
+  studioTest.setAdultWorkspace(null);
+
+  // Hold delivery after a real native read finishes, then leave and reopen
+  // the same profile. An old completion must not refill its new selection.
+  const prototype=studioTest.NativeWorkspace.prototype,read=prototype.revision;
+  let entered,release;
+  const waiting=new Promise(resolve=>{entered=resolve;});
+  const hold=new Promise(resolve=>{release=resolve;});
+  prototype.revision=async function(...args){
+   const value=await read.apply(this,args);
+   entered();
+   await hold;
+   return value;
+  };
+  try{
+   const pending=api.revision(project.id,owner).then(()=>false,error=>/Player changed/.test(error.message));
+   await Promise.race([waiting,pending.then(()=>{throw Error('Native read ended before the profile change');})]);
+   foreground='player2';window.dispatchEvent(new Event('factory-profile'));
+   foreground=owner;window.dispatchEvent(new Event('factory-profile'));
+   await api.ready(owner);
+   release();
+   const refused=await pending;
+   const cleared=api.cachedRevision(project.id,owner)===undefined;
+   const reopened=await api.revision(project.id,owner);
+   return {otherPlayer,otherWorkspace,refused,cleared,reopened:reopened.id===revision.id};
+  }finally{release();prototype.revision=read;}
+ });
+ assert.deepEqual(observations,{otherPlayer:true,otherWorkspace:true,refused:true,cleared:true,reopened:true});
+ console.log('PASS foreground revision cache and pending read on profile return and workspace change');
+}
 (async()=>{
- const bundle=await build({stdin:{contents:`export * from './src/storage/native-workspace';export * from './src/storage/indexed-native';export * from './src/storage/indexed-notebook';export * from './src/storage/studio-native-transaction';export * from './src/studio/local-project';export * from './src/studio/notebook';export * from './src/studio/adapter';export * from './src/factory/workspace';export * from './src/storage/family-state';export * from './src/runtime/manifests';export * from './src/rewards/write-guard';`,resolveDir:process.cwd()},define:{'import.meta.env.MODE':'"storage-preview"'},bundle:true,write:false,format:'iife',globalName:'studioTest',platform:'browser'});
+ const bundle=await build({stdin:{contents:`export * from './src/storage/native-workspace';export * from './src/storage/indexed-native';export * from './src/storage/indexed-notebook';export * from './src/storage/studio-native-transaction';export * from './src/studio/local-project';export * from './src/studio/notebook';export * from './src/studio/adapter';export * from './src/factory/workspace';export * from './src/storage/family-state';export * from './src/runtime/manifests';export * from './src/rewards/write-guard';export {setAdultWorkspace} from './src/adult-pilot/storage';`,resolveDir:process.cwd()},define:{'import.meta.env.MODE':'"storage-preview"'},bundle:true,write:false,format:'iife',globalName:'studioTest',platform:'browser'});
  const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/test.js'?'text/javascript':'text/html');res.end(req.url==='/test.js'?bundle.outputFiles[0].text:'<!doctype html><body><script src="/test.js"></script></body>');}).listen(0,'127.0.0.1');await new Promise(resolve=>server.listening?resolve():server.once('listening',resolve));let browser;
  try{
   browser=await (process.env.STORAGE_BROWSER==='webkit'?webkit:chromium).launch({...(process.env.STORAGE_BROWSER==='webkit'?{}:{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}),headless:true});const context=await browser.newContext(),page=await context.newPage();await page.goto(`http://127.0.0.1:${server.address().port}`);
@@ -53,6 +96,6 @@ const {build}=require('esbuild'),{chromium,webkit}=require('playwright');
    current={...profile,id:'player2'};rejected=false;try{await api.revision(original.id,owner);}catch{rejected=true;}if(!rejected)throw Error('Stale profile read');
    const other=await T.IndexedNativeStore.open(await T.nativeScope('player2'),()=>{});rejected=false;try{await other.project(original.id);}catch{rejected=true;}other.close();if(!rejected)throw Error('Cross-profile native access');indexed.close();
    return ['actual async authority','atomic native/local intent','interrupted local writes recover once','Keep preserves construction and notebook','unknown source preserved','profile switch denied','atomic native plus indexed notebook','notebook-only authority recovers legacy native half','large prepared history compound Keep/copy and atomic failed-save isolation'];
-  });assert.equal(checks.length,9);console.log(JSON.stringify({browser:process.env.STORAGE_BROWSER??'chromium',checks}));await context.close();
+  });assert.equal(checks.length,9);console.log(JSON.stringify({browser:process.env.STORAGE_BROWSER??'chromium',checks}));await checkRevisionSelection(page);await context.close();
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

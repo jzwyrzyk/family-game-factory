@@ -125,9 +125,22 @@ window.__reviewNavigate=async action=>{
  else if(action.startsWith('creative:'))await window.__reviewCreative(action.slice(9));
  else if(action==='art')await FG.artStudio.open();
  else if(action==='art-draw'){await FG.artStudio.open();click('artDrawButton');}
- else if(action==='coding-make'){FG.creation.open();await delay(80);click('creationIntroSkip');click('creationFreeMode');}
- else if(action==='coding-intro'){FG.creation.openIntroduction();}
- else if(action==='coding-editor'){FG.creation.open();await delay(80);click('creationIntroSkip');click('creationFreeMode');document.querySelector('[data-creation-starter="robot"]')?.click();}
+ else if(action==='coding-make')await FG.creation.openMake();
+ else if(action==='coding-editor'||action==='coding-more-tools'){
+  await FG.creation.openMake();
+  document.querySelector('[data-creation-starter="robot"]').click();
+  if(action==='coding-more-tools'){
+   const tools=document.getElementById('creationFullMode');
+   const deadline=Date.now()+10000;
+   while(!FG.creation.scene()||document.getElementById('page-creation').hasAttribute('aria-busy')){
+    if(Date.now()>deadline)throw Error('The editable scene did not open.');
+    await delay(20);
+   }
+   const characterTools=document.getElementById('creationCharacterTools');
+   if(characterTools.getClientRects().length&&characterTools.getAttribute('aria-expanded')==='false')characterTools.click();
+   tools.click();
+  }
+ }
  else if(action==='coding-challenge'){FG.creation.openChallenges();await delay(80);document.querySelector('[data-challenge]')?.click();}
  else if(action==='review-recovery') {
   const center=await enterParent();center.open('privacy');

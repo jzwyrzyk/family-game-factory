@@ -25,7 +25,10 @@ export class CreationWorkspace {
  async historyPage(id:string,owner:string,after:string|null=null,limit=24){this.check(owner);if(this.indexed)return this.indexed.historyPage(id,after,limit);const rows=this.legacy!.history(id,owner),start=after===null?0:rows.findIndex(r=>r.id===after)+1;return {items:rows.slice(start,start+limit),next:start+limit<rows.length?rows[start+limit-1].id:null};}
  async attempts(id:string,owner:string){this.check(owner);return this.indexed?this.indexed.attempts(id):this.legacy!.attempts(id,owner);}
  async create(owner:string,scene:CreationProject,options:{challengeId?:string}={}){this.check(owner);return this.indexed?this.indexed.create(scene,options):this.legacy!.create(owner,scene,options);}
- async save(id:string,owner:string,scene:CreationProject,head:string,label?:string){this.check(owner);return this.indexed?this.indexed.save(id,scene,head,label):this.legacy!.save(id,owner,scene,head,label);}
+ async save(id:string,owner:string,scene:CreationProject,head:string,label?:string,isCurrent?:()=>boolean){
+  const current=()=>{this.check(owner);if(isCurrent&&!isCurrent())throw Error('This scene changed while saving. Your latest draft is still here.');};
+  current();return this.indexed?this.indexed.save(id,scene,head,label,current):this.legacy!.save(id,owner,scene,head,label);
+ }
  async keep(id:string,owner:string,head?:string){this.check(owner);return this.indexed?this.indexed.keep(id,head):this.legacy!.keep(id,owner,head);}
  async autosave(id:string,owner:string,scene:CreationProject,head:string){this.check(owner);return this.indexed?this.indexed.autosave(id,scene,head):this.legacy!.autosave(id,owner,scene,head);}
  async discardDraft(id:string,owner:string){this.check(owner);return this.indexed?this.indexed.discardDraft(id):this.legacy!.discardDraft(id,owner);}

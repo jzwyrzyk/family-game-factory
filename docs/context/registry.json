@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:21.756Z",
-      "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
+      "reviewedAt": "2026-12-05T21:22:40.239Z",
+      "sourceDigest": "ab5f937323b68f856b235e99848dd68e8332a46298f039512f9641815479092a",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions.",
+      "reviewReason": "The Studio repair returns the learner to their own saved movement version. The artwork observer checks that the older original, its exact edited pixels and ownership survive Keep. Original artwork and learner control retain their established product requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -373,10 +373,10 @@
         "src/family-beta/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:54.647Z",
-      "sourceDigest": "9180adb4823f02ba94db28cf13095017f64890e2e23abb952a75c01e5e563fb7",
+      "reviewedAt": "2026-12-05T20:31:08.436Z",
+      "sourceDigest": "82806c09961b64bd8c10f95544527e7a02d27be503435fa5407777da8c6af418",
       "reviewOutcome": "updated",
-      "reviewReason": "Studio and the compact family workshop preserve dictated drafts, identify overflow, and cancel device read-aloud when a recording, navigation or learner change interrupts the session.",
+      "reviewReason": "First entry reaches the same editable Creative Studio at each grade. The combined navigation preserves drafts and returns focus inside the expanded World dialog before an exit.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4c7f1ef8949d57569bac9335279c3379a10376f558c5722eda5e181c33227100",
-      "reviewedAt": "2026-12-03T05:09:28.820Z",
+      "sourceDigest": "fea111ba1b93d735d05d1586d83329a24c410bfc738631670ab76cb06992bdbd",
+      "reviewedAt": "2026-12-05T21:35:58.008Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Creative Studio now documents owner-bound scene draft recovery, explicit editor exit decisions and returning to the original game after an interrupted version save.",
+      "reviewReason": "Creative Studio documents how My Games, My scenes, read-aloud and version actions share one naturally sized header in short landscape. The named My scenes exit keeps its directional icon, and Code and Play follow the header height.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T21:01:49.828Z",
-      "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
+      "reviewedAt": "2026-12-05T21:35:58.272Z",
+      "sourceDigest": "9a0e9cb48ca4df1d1c2e3d13c4144c58a0b9927a2ddfe7f6019e2921a5e91fd7",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the caller and source witness both reference the immutable signer for the retained provider and TEST checks.",
+      "reviewReason": "The learner review checks the My scenes arrow and all visible hit targets at 560 CSS pixels with increased text spacing. The documented navigation contract retains direct exit size, overlay and responsive checks.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T21:01:50.031Z",
-      "sourceDigest": "39b39e6934f7781bda593ed052fc144cdbcc773c198531143969cc481d7f3ea3",
+      "reviewedAt": "2026-12-05T21:22:40.945Z",
+      "sourceDigest": "25f4ec3f1995c401e0dba4a19e0dabfd952594846772a6b99a30e49b5cd3e4e2",
       "reviewOutcome": "updated",
-      "reviewReason": "Pinned the protected fixed build caller and its witness to the registered provider-compatible verifier.",
+      "reviewReason": "The delivery record distinguishes the combined Studio and artwork candidate, including the protected fixed-build caller, from the release serving DEV. The observer sources remain pinned independently of the app revision. Permanent operations, paid access and authenticated household or device evidence retain their separate requirements.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1681,6 +1681,20 @@
           "sourceDigest": "6cb820d400ff093c2436dfe8c1239d1fdc38f410d7a8b1e2719b642d14840f19",
           "reviewOutcome": "updated",
           "reviewReason": "Reconciled PR282's complete historical db130493 and 063061f private-preview receipts with current main's separately verified PR279 stable DEV promotion. Preserved both exact-source delivery review records and every earlier failure, cancellation, artifact and acceptance limit. Explicitly scoped those preview receipts away from mobile-feedback source 81e0cf0; no new hosted success, stable DEV deployment, TEST/production release or owner acceptance is claimed."
+        },
+        {
+          "sourceCommit": "6cb2fae81844001054134e660293149df19aa68d",
+          "reviewedAt": "2026-12-03T13:07:24.296Z",
+          "sourceDigest": "fd8defa57d9b6cf8c1fe464b31dab9a14cf5910344f78c2acb82380952d10442",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed the protected #292 delivery record with the DEV release controller, the independently verified predecessor promotion and unchanged private activation requirements. The actual source, hosted evidence, installed services and physical acceptance each retain a distinct gate."
+        },
+        {
+          "sourceCommit": "11978aec751e61edddc1ae4a976b0ed9a0e6fe70",
+          "reviewedAt": "2026-12-03T14:41:19.989Z",
+          "sourceDigest": "368707b846a19415cf233eaf11e7cceb337c650276b20edf30154830db37a384",
+          "reviewOutcome": "updated",
+          "reviewReason": "The DEV acceptance contract documents the separately installed native producer, private evidence intake and remaining hardware, authentication and consent dependencies."
         }
       ]
     },
@@ -1704,10 +1718,10 @@
         "docs/context/CHATGPT-PROJECT-INSTRUCTIONS.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T03:12:16.028Z",
-      "sourceDigest": "598733bb5b915ee3ac872131f7356d72d3c28eff31aef2f6c1c4649dd74db018",
+      "reviewedAt": "2026-12-05T21:22:41.315Z",
+      "sourceDigest": "10492b8ff9da1013a2f13f1eb58a438aeb19a2e0434ae37104c88bc3b2005e55",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the real parent range and added a regression using a PR that retained its original base after main acquired a document.",
+      "reviewReason": "Contributor and PR guidance binds the Studio journey and recovery checks to the authenticated DEV acceptance inventory. Documentation range checks retain the actual PR parent. Protected enrollment and receipt details remain private.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1873,10 +1887,10 @@
         "tests/problem-solving-*"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "621216b617a969c97475091b77a20f3ba0831afeacb1c8deadba92794c0934f1",
-      "reviewedAt": "2026-12-03T05:32:38.260Z",
-      "reviewOutcome": "updated",
-      "reviewReason": "The early activity shelf offers a guarded scene when no authored experiment is available. Its exit and spoken action requirements are recorded in the activity and navigation contracts.",
+      "sourceDigest": "d9870f79e46e729a7103f770a36a4f86ace33153c0edd56721be8247c55febd4",
+      "reviewedAt": "2026-12-04T12:34:14.278Z",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The same Try an experiment card still opens the existing activity, whose scoring, return path and grade guard are untouched.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2005,10 +2019,10 @@
         "tests/private-drawings.cjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "4e1090ff441f028a04ecc14a51137281a64d5a272a30064b73fa6de39c76aed8",
-      "reviewedAt": "2026-12-03T05:32:40.729Z",
+      "sourceDigest": "1a7552cb22bfd0a411d2b82bf27aaf61794b2df623f595d30435a848643de0d1",
+      "reviewedAt": "2026-12-05T21:22:41.567Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Drawing close and navigation exercises now wait for a durable receipt or verify the explicit discard decision. Original-art replay and two-device recovery assertions are independently checked.",
+      "reviewReason": "The drawing contract preserves the normal return from movement editing and the immutable earlier drawing. The artwork observer checks the exact edit, parent digest, dimensions and decoded pixels after reload. Physical evidence remains bound to the enrolled tablet.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -2123,10 +2137,10 @@
         "tests/artwork-*.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "877232b24cf151797fec8a25f5574545e152e76d78e2fdbd20e11e761d760630",
-      "reviewedAt": "2026-12-03T05:13:39.407Z",
+      "sourceDigest": "86f25dde9cd986f8d7f0f0e0c9cfa9ad539d807f4b83101f103b75c623281afc",
+      "reviewedAt": "2026-12-05T20:30:18.134Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The storage contracts cover bounded IndexedDB operations, verified WebKit replay, linked device and workshop recovery, additive restores and immutable historical records.",
+      "reviewReason": "The storage rollout describes both the scene save guard before submission and the foreground identity checks surrounding asynchronous Studio revision reads.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -2166,10 +2180,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "f96295e8bcb9834024a472e15d2acbf8c2c2cde8d660b6cb15e81164c819ab15",
-      "reviewedAt": "2026-12-03T06:42:46.933Z",
+      "sourceDigest": "dc9ac81b66f282bcadf48fed5cf403309ec9b1ad1504431d0baaf4296c69090f",
+      "reviewedAt": "2026-12-05T21:35:09.317Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The shared history records the earliest browser-confirmed native entry, preserves query and direct-entry semantics, and checks saved state under real reload and fast Back and Forward.",
+      "reviewReason": "The navigation contract specifies testing the short 560 CSS pixel toolbar with increased letter and word spacing and distinct reachable controls, including both named exits.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

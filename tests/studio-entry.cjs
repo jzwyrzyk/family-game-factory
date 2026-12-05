@@ -50,7 +50,6 @@ exports.navigate=async function navigate(page,id){
  const target=page.locator(selector);
  if(!await target.isVisible())await page.locator('#studioNavMenu').click();
  await target.click();
- if(selector==='#studioNavScenes'&&await page.locator('#creationIntroduction').isVisible())await page.locator('#creationIntroSkip').click();
 };
 /** Refresh restores the owned workshop without starting gameplay or another build. */
 exports.waitForRestoredStudio=async function waitForRestoredStudio(page,sessionId){

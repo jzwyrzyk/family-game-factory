@@ -1,5 +1,10 @@
 # Jems delivery state
 
+## December 5 · Studio and artwork acceptance
+
+The local integration combines the Studio candidate `b3787b0d`, which includes the protected fixed-build caller, with the public acceptance source `bb22f287`. The seven drawing and Android fixture checks passed against its unchanged application code at `fac18d95`, including recovery of the exact edited artwork and reopening its original. The attended Studio observer at `68d1baad` also passed its seven controlled scenarios through Keep and reopen. [Integration scope](https://github.com/jzwyrzyk/family-game-factory/pull/296#issuecomment-7412387664) · [Artwork observer](https://github.com/jzwyrzyk/family-game-factory/pull/310) · [Studio observer](https://github.com/jzwyrzyk/family-game-factory/pull/304)
+
+The protected inspection verified that all four DEV services were serving #311. The 41 live proofs and the separate permanent operational-access receipt remain open. Each observer must qualify the app source actually serving when it runs. [Serving inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47558186822) · [DEV acceptance contract](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
 
 ## December 3 · Approved synthetic DEV scope
 

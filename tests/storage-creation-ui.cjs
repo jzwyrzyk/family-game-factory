@@ -1,34 +1,29 @@
 /* Actual storage-preview Creation Studio with retained legacy originals. */
+const {runCreationExitChecks}=require('./helpers/creation-exit.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),{build}=require('esbuild'),{chromium,webkit}=require('playwright'),{start}=require('./browser-server.cjs'),{navigate,exploreWelcome}=require('./studio-entry.cjs');
-// A prepared library reads many retained revisions before offering its intro.
+// A prepared library reads the first page of retained scenes before taking focus.
 async function openSceneShelf(page){
  await navigate(page,'#studioNavScenes');
- await page.waitForFunction(()=>document.activeElement?.matches('#creationHeading, #creationIntroduction h2'));
- if(await page.locator('#creationIntroSkip').isVisible()) await page.locator('#creationIntroSkip').click();
+ await page.waitForFunction(()=>document.activeElement?.id === 'creationHeading');
  await page.locator('#creationSavedSection').waitFor({state:'visible'});
 }
-// Hold one real, completed first-page read across the transition out of the intro.
+// Hold one real, completed first-page read while opening the prepared shelf.
 // Its data and transaction remain untouched. The test releases the UI callback.
 async function openSceneShelfWithPendingRead(page) {
  await page.evaluate(() => {
-  const onSkip = event => {
-   if (!event.target.closest('#creationIntroSkip')) return;
-   document.removeEventListener('click', onSkip, true);
-   const openCursor = IDBObjectStore.prototype.openCursor;
-   IDBObjectStore.prototype.openCursor = function(range, ...rest) {
-    if (this.name === 'records' && typeof range?.lower === 'string' &&
-        range.lower.endsWith('"creation-projects",')) {
-     IDBObjectStore.prototype.openCursor = openCursor;
-     const transaction = this.transaction;
-     transaction.addEventListener('complete', event => {
-      event.stopImmediatePropagation();
-      window.releaseSceneShelfRead = () => transaction.oncomplete(event);
-     }, {once:true});
-    }
-    return openCursor.call(this, range, ...rest);
-   };
+  const openCursor = IDBObjectStore.prototype.openCursor;
+  IDBObjectStore.prototype.openCursor = function(range, ...rest) {
+   if (this.name === 'records' && typeof range?.lower === 'string' &&
+       range.lower.endsWith('"creation-projects",')) {
+    IDBObjectStore.prototype.openCursor = openCursor;
+    const transaction = this.transaction;
+    transaction.addEventListener('complete', event => {
+     event.stopImmediatePropagation();
+     window.releaseSceneShelfRead = () => transaction.oncomplete(event);
+    }, {once:true});
+   }
+   return openCursor.call(this, range, ...rest);
   };
-  document.addEventListener('click', onSkip, true);
  });
  await Promise.all([
   openSceneShelf(page),
@@ -94,4 +89,4 @@ async function readNextPageWithKeyboard(page) {
  await page.locator('#creationMoreScenesPage').click();
  await page.waitForFunction(()=>document.querySelectorAll('#creationSaved [data-scene]').length===30);
  assert.equal(await savedScenes.evaluateAll(cards => new Set(cards.map(card => card.dataset.scene)).size), 30);
- await page.locator(`[data-scene="${seeded.first}"]`).click();await page.locator('#creationWorkspace').waitFor({state:'visible'});await page.locator('#creationTitle').fill('My durable indexed scene');await page.locator('#creationTitle').press('Tab');await page.waitForFunction(()=>document.getElementById('creationSaveState').textContent.includes('Draft saved'));await page.locator('#creationKeep').click();await page.waitForFunction(()=>document.getElementById('creationSaveState').textContent==='Your kept version');await page.locator('#creationMore').evaluate(el=>el.open=true);await page.locator('#creationHistory').click();await page.locator('#creationVersions').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelectorAll('#creationVersionList button').length>=24);while(await page.locator('#creationMoreVersions').isVisible()){const count=await page.locator('#creationVersionList button').count();await page.locator('#creationMoreVersions').click();await page.waitForFunction(count=>!document.getElementById('creationMoreVersions')||document.querySelectorAll('#creationVersionList button').length>count,count);}assert.equal(await page.locator('#creationVersionList button').count(),52);await page.locator('#creationCloseHistory').click();await page.locator('#creationMore').evaluate(el=>el.open=true);await page.locator('#creationCopy').click();await page.waitForFunction(()=>FG.creation.scene()?.title==='My durable indexed scene copy');const snapshot=await page.evaluate(()=>FG.creation.captureWorkspace());assert.equal(snapshot.projects.length,31);const copied=await page.evaluate(()=>FG.creation.scene().id);assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-creation-v1')),seeded.raw);await page.reload();await page.waitForFunction(()=>window.FG?.creation&&window.FG?.studio);await openSceneShelf(page);await readNextPageWithKeyboard(page);await page.locator(`[data-scene="${copied}"]`).click();await page.waitForFunction(()=>FG.creation.scene()?.title==='My durable indexed scene copy');await page.locator('#creationRun').click();await page.waitForFunction(()=>FG.creation.snapshot()?.status==='running'||FG.creation.snapshot()?.status==='completed');assert.deepEqual(errors,[]);console.log('PASS '+layout+': prepared scene authority, 30 paged scenes, 52 versions, autosave, Keep, copy, reload/play, exact retained legacy bytes');await context.close();}}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}})().catch(e=>{console.error(e);process.exitCode=1;});
+ await page.locator(`[data-scene="${seeded.first}"]`).click();await page.locator('#creationWorkspace').waitFor({state:'visible'});await page.locator('#creationTitle').fill('My durable indexed scene');await page.locator('#creationTitle').press('Tab');await page.waitForFunction(()=>document.getElementById('creationSaveState').textContent.includes('Draft saved'));await page.locator('#creationKeep').click();await page.waitForFunction(()=>document.getElementById('creationSaveState').textContent==='Your kept version');await page.locator('#creationMore').evaluate(el=>el.open=true);await page.locator('#creationHistory').click();await page.locator('#creationVersions').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelectorAll('#creationVersionList button').length>=24);while(await page.locator('#creationMoreVersions').isVisible()){const count=await page.locator('#creationVersionList button').count();await page.locator('#creationMoreVersions').click();await page.waitForFunction(count=>!document.getElementById('creationMoreVersions')||document.querySelectorAll('#creationVersionList button').length>count,count);}assert.equal(await page.locator('#creationVersionList button').count(),52);await page.locator('#creationCloseHistory').click();await page.locator('#creationMore').evaluate(el=>el.open=true);await page.locator('#creationCopy').click();await page.waitForFunction(()=>FG.creation.scene()?.title==='My durable indexed scene copy');const snapshot=await page.evaluate(()=>FG.creation.captureWorkspace());assert.equal(snapshot.projects.length,31);const copied=await page.evaluate(()=>FG.creation.scene().id);assert.equal(await page.evaluate(()=>localStorage.getItem('family-game-factory-creation-v1')),seeded.raw);await page.reload();await page.waitForFunction(()=>window.FG?.creation&&window.FG?.studio);await openSceneShelf(page);await readNextPageWithKeyboard(page);await page.locator(`[data-scene="${copied}"]`).click();await page.waitForFunction(()=>FG.creation.scene()?.title==='My durable indexed scene copy');await page.locator('#creationRun').click();await page.waitForFunction(()=>FG.creation.snapshot()?.status==='running'||FG.creation.snapshot()?.status==='completed');assert.deepEqual(errors,[]);console.log('PASS '+layout+': prepared scene authority, 30 paged scenes, 52 versions, autosave, Keep, copy, reload/play, exact retained legacy bytes');await context.close();}await runCreationExitChecks(browser,`http://127.0.0.1:${server.address().port}/arcade/`,fixture.outputFiles[0].text);}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}})().catch(e=>{console.error(e);process.exitCode=1;});

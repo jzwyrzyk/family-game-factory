@@ -15,7 +15,6 @@ async function run() {
       const page = await browser.newPage({viewport,hasTouch:true});
       try {
         await page.goto(`http://127.0.0.1:${server.address().port}/arcade/?creation=1`);
-        await page.locator('#creationIntroSkip').click();
         const project = {schema:'jems.creation.v1',id:'source',title:'Garden',width:800,height:450,background:'meadow',
           actors:[{id:'gem',name:'Gem',assetId:'gem',x:400,y:225,size:90}],
           programs:[{id:'start',actorId:'gem',trigger:{type:'start'},actions:[]}],variables:{}};

@@ -159,3 +159,61 @@ test('both immutable mount and protected runtime values must agree before family
  assert.throws(()=>hostingPlan({...descriptorWithWorker,familyCoach:{...descriptorWithWorker.familyCoach,workerKeyVersion:'latest'}}));
 
 });
+
+test('read-only recovery observation binds two current guardian devices to the serving private-family service pair',async()=>{
+ const {environmentRelease}=await import('../scripts/beta/environment-release.mjs');
+ const {observeFamilyRecoveryDevices}=await import('../scripts/beta/observe-family-recovery.mjs');
+ const builds={gateway:{id:randomUUID(),trigger:randomUUID()},preview:{id:randomUUID(),trigger:randomUUID()}};
+ const release={descriptor,source,builds},controller={enabled:true,projectId:t.projectId,projectNumber:t.projectNumber,region:t.region};
+ const resource='projects/'+t.projectId,origin='https://f-'+familyId+'.'+hub;
+ const roles=['gateway','preview'] as const,ids=[randomUUID(),randomUUID()],contexts=[{},{}];
+ let change='',serviceReads=0;
+ const commands:string[]=[];
+ function io(args:string[]){
+  const group=args.slice(0,3).join(' ');commands.push(group);
+  const role=roles.find(key=>[builds[key].id,builds[key].trigger,t[key]].some(value=>args.includes(value)))??'gateway';
+  const name=t[role],template=plan[role].spec.template,image=template.spec.containers[0].image;
+  const revision=name+'-'+candidateRevisionSuffix(descriptor,role,source,plan[role]);
+  if(group==='builds triggers describe')return {id:builds[role].trigger,github:{owner:'jzwyrzyk',name:'family-game-factory'}};
+  if(args[0]==='builds'&&args[1]==='describe')return {id:builds[role].id,buildTriggerId:builds[role].trigger,status:'SUCCESS',
+   sourceProvenance:{resolvedGitSource:{url:'https://github.com/jzwyrzyk/family-game-factory',revision:source}},
+   substitutions:{REPO_FULL_NAME:'jzwyrzyk/family-game-factory'},results:{images:[{name:image.split('@')[0],digest:image.split('@')[1]}]}};
+  if(group==='compute url-maps describe')return plan.urlMap;
+  if(group==='compute backend-services describe'){
+   const deny=args[3]===descriptor.backends.deny;
+   return {name:args[3],selfLink:resource+'/global/backendServices/'+args[3],protocol:'HTTP',loadBalancingScheme:'EXTERNAL_MANAGED',
+    id:descriptor.iapBackendIds[role],iap:{enabled:!deny},backends:deny?[]:[{group:resource+'/regions/'+t.region+'/networkEndpointGroups/'+name}]};
+  }
+  if(group==='compute network-endpoint-groups describe')return {name,networkEndpointType:'SERVERLESS',region:'https://compute.googleapis.com/compute/v1/'+resource+'/regions/'+t.region,cloudRun:{service:name}};
+  if(group==='run services describe'){
+   serviceReads++;
+   const serving=change==='staged'||(change==='laterTraffic'&&serviceReads>4)?name+'-old':revision;
+   return {...plan[role],metadata:{...plan[role].metadata,generation:3},spec:{...plan[role].spec,traffic:[{percent:100,latestRevision:true}]},
+    status:{observedGeneration:change==='pending'?2:3,latestReadyRevisionName:serving,traffic:[{revisionName:serving,percent:100}],conditions:[{type:'Ready',status:'True'}]}};
+  }
+  if(group==='run revisions list')return change==='missing'?[]:[{metadata:{name:revision,labels:{'serving.knative.dev/service':name},annotations:template.metadata.annotations},spec:template.spec,status:{imageDigest:image,conditions:[{type:'Ready',status:'True'}]}}];
+  throw Error('Unexpected cloud operation.');
+ }
+ const pages=(current=[0,1])=>current.map((id,index)=>{
+  const frame={};
+  return {context:()=>change==='oneContext'?contexts[0]:contexts[index],url:()=>change==='household'?'https://workshop.dev.example/play/':origin+'/grown-ups',mainFrame:()=>frame,
+   waitForEvent:async(event:string,{predicate}:{predicate:(request:any)=>boolean})=>{
+    const response={serverAddr:async()=>change==='intercepted'?null:{ipAddress:'192.0.2.5'},securityDetails:async()=>change==='plaintext'?null:{protocol:'TLS 1.3',issuer:'Synthetic fixture'},
+     headers:()=>({'content-type':'application/json','cache-control':'no-store'}),status:()=>change==='denied'?403:200,fromServiceWorker:()=>change==='worker',
+     body:async()=>Buffer.from(JSON.stringify({parentExpiresAt:Date.now()+(change==='expired'?-1:60000),
+      devices:ids.map((value,i)=>({id:change==='unrelated'&&i!==id?randomUUID():value,current:i===id,name:'Synthetic private name',createdAt:Date.now()-1000,expiresAt:Date.now()+60000}))}))};
+    const request={url:()=>origin+'/v1/devices',method:()=>'GET',serviceWorker:()=>null,frame:()=>frame,redirectedFrom:()=>change==='redirect'?{}:null,response:async()=>response};
+    assert.equal(event,'requestfinished');assert.ok(predicate(request));return request;
+   }};
+ });
+ const read=(list=pages())=>{serviceReads=0;return observeFamilyRecoveryDevices(release,controller,source,list,io);};
+ const report=await read();
+ assert.deepEqual(Object.keys(report).sort(),['familyServingSha256','finishedAt','guardianBoundDevices','restoreVerified','scope','sourceSha','startedAt','version']);
+ assert.equal(report.guardianBoundDevices,2);assert.equal(report.restoreVerified,false);assert.match(report.familyServingSha256,/^[a-f0-9]{64}$/);
+ for(const value of [...ids,familyId,hub,'Synthetic private name'])assert.ok(!JSON.stringify(report).includes(value));
+ const opts={environment:'dev',source,mode:'verify-serving'};
+ for(change of ['pending','staged','missing'])await assert.rejects(environmentRelease(release,controller,opts,io));
+ change='';await assert.rejects(read(pages([0,0])),/could not be verified/);
+ for(change of ['oneContext','household','laterTraffic','redirect','worker','intercepted','plaintext','denied','expired','unrelated'])await assert.rejects(read(),/could not be verified/);
+ assert.ok(commands.every(command=>command.includes('describe')||command==='run revisions list'));
+});

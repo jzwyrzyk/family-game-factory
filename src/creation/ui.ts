@@ -41,8 +41,7 @@ import { firstStepsSummary, simpleMove, directionMove, FIRST_STEPS_ACTIONS } fro
 import './style.css';
 import './landing.css';
 import { applyPalArtworkMask } from '../pals/presentation-image';
-import {createStudioIntroduction} from './introduction';
-import {STUDIO_WELCOME, studioDirectionRecording} from './recorded-directions';
+import {MAKE_SCENE_PROMPT, STUDIO_WELCOME, studioDirectionRecording} from './recorded-directions';
 
 type Host = {
   enter(): boolean | Promise<boolean>;
@@ -98,17 +97,18 @@ export function installCreationStudio(host: Host) {
   const store=async()=>{const captured=owner();if(!activeStore||storeOwner!==captured){const old=activeStore;storeOwner=captured;indexedAuthority=false;activeStore=CreationWorkspace.open(profileStorage(localStorage),owner).then(value=>{if(owner()===captured)indexedAuthority=!!value.indexed;return value;});void old?.then(value=>value.close()).catch(()=>{});}return activeStore;};
   const page = node('section', 'page hidden'); page.id = 'page-creation';
   page.innerHTML = `
-    <header class="creation-heading"><div class="creation-heading-copy"><span class="creation-identity">Creative Studio</span><h1 id="creationHeading" tabindex="-1">Make it. <span>Make it move.</span></h1><p id="creationSubtitle">Build scenes with coding blocks.</p></div><div id="creationHeadingActions" class="creation-heading-actions"><button class="creation-button" id="creationHome">${iconMarkup('arrow', 'jems-icon--back')} My Games</button></div></header>
+    <header class="creation-heading"><div class="creation-heading-copy"><span class="creation-identity">Creative Studio</span><h1 id="creationHeading" tabindex="-1">Make it. <span>Make it move.</span></h1><p id="creationSubtitle">Build scenes with coding blocks.</p></div><div id="creationHeadingActions" class="creation-heading-actions"><button class="creation-button" id="creationHome">${iconMarkup('arrow', 'jems-icon--back')} My Games</button></div>
+      <div class="creation-project-bar"><button id="creationBack" class="creation-button creation-quiet">${iconMarkup('arrow', 'jems-icon--back')} My scenes</button><label class="creation-title-label"><span class="creation-sr">Scene title</span><input id="creationTitle" maxlength="80" aria-label="Scene title"></label><div class="creation-version-actions"><button id="creationUndo" class="creation-button" title="Undo last edit">${iconMarkup('undo')} <span>Undo</span></button><button id="creationKeep" class="creation-button creation-primary">${iconMarkup('check')} Keep</button><details class="creation-more" id="creationMore"><summary aria-label="More scene tools">${iconMarkup('menu')} <span>More</span></summary><div class="creation-more-content"><span id="creationSaveState" class="creation-save-state">Saved on this device</span><button id="creationMoreScenes">${iconMarkup('arrow', 'jems-icon--back')} My scenes</button><button id="creationRedo">${iconMarkup('undo', 'jems-icon--mirror')} Redo</button><button id="creationCopy">${iconMarkup('add')} Make a copy</button><button id="creationDownload">${iconMarkup('download')} Download editable scene</button><button id="creationImportButton">${iconMarkup('book')} Open scene file</button><button id="creationVideo">${iconMarkup('download')} Save a video</button><button id="creationHistory">${iconMarkup('clock')} Saved versions</button><div id="creationSource" class="creation-source" hidden></div><div id="creationGuideSlot"></div><button id="creationDelete">${iconMarkup('trash')} Delete this scene</button></div></details></div></div>
+    </header>
     <div id="creationStatus" class="creation-status" role="status" aria-live="polite"></div>
     <div id="creationShelf">
       <section id="creationWelcome" class="creation-welcome"><div class="creation-welcome-copy"><h2>Start with a scene.</h2><p>Put blocks together to move a character.</p></div><img src="${hostArtworkPath('creativeStudio')}" alt="" width="1080" height="692" decoding="async" class="creation-welcome-art"><div class="creation-starts"><button id="creationFreeMode" class="creation-start">${iconMarkup('star')}<span><strong>Make a scene</strong><small>Bring your ideas to life.</small></span>${iconMarkup('arrow')}</button><button id="creationChallengeMode" class="creation-start">${iconMarkup('grid')}<span><strong>Rebuild a scene</strong><small>Watch it. Can you make it?</small></span>${iconMarkup('arrow')}</button><div id="creationExperimentSlot"></div></div></section>
       <button id="creationLandingBack" class="creation-button" hidden>${iconMarkup('arrow','jems-icon--back')} Creative Studio</button>
       <section id="creationFreeShelf"><div class="creation-shelf-heading"><h2>Choose your world</h2></div><div id="creationStarters" class="creation-starters"></div></section>
       <section id="creationChallengeShelf" hidden><div class="creation-shelf-heading"><div><h2>Watch. Build. Try.</h2><p>Can your blocks make it happen?</p></div></div><div id="creationChallenges" class="creation-challenge-grid"></div><div id="creationPracticeGuideSlot"></div></section>
-      <section id="creationSavedSection" hidden><div class="creation-shelf-heading"><h2>My scenes</h2><div class="creation-shelf-tools"><button id="creationShelfImport" class="creation-button">${iconMarkup('book')} Open a scene file</button></div></div><div id="creationSaved" class="creation-saved-grid"></div></section>
+      <section id="creationSavedSection" hidden><div class="creation-shelf-heading"><h2 id="creationSavedHeading" tabindex="-1">My scenes</h2><div class="creation-shelf-tools"><button id="creationShelfImport" class="creation-button">${iconMarkup('book')} Open a scene file</button></div></div><div id="creationSaved" class="creation-saved-grid"></div></section>
     </div>
     <div id="creationWorkspace" hidden>
-      <div class="creation-project-bar"><button id="creationBack" class="creation-button creation-quiet">${iconMarkup('arrow', 'jems-icon--back')} My scenes</button><label class="creation-title-label"><span class="creation-sr">Scene title</span><input id="creationTitle" maxlength="80" aria-label="Scene title"></label><div class="creation-version-actions"><button id="creationUndo" class="creation-button" title="Undo last edit">${iconMarkup('undo')} <span>Undo</span></button><button id="creationKeep" class="creation-button creation-primary">${iconMarkup('check')} Keep</button><details class="creation-more" id="creationMore"><summary aria-label="More scene tools">${iconMarkup('menu')} <span>More</span></summary><div class="creation-more-content"><span id="creationSaveState" class="creation-save-state">Saved on this device</span><button id="creationMoreScenes">${iconMarkup('arrow', 'jems-icon--back')} My scenes</button><button id="creationRedo">${iconMarkup('undo', 'jems-icon--mirror')} Redo</button><button id="creationCopy">${iconMarkup('add')} Make a copy</button><button id="creationDownload">${iconMarkup('download')} Download editable scene</button><button id="creationImportButton">${iconMarkup('book')} Open scene file</button><button id="creationVideo">${iconMarkup('download')} Save a video</button><button id="creationHistory">${iconMarkup('clock')} Saved versions</button><div id="creationSource" class="creation-source" hidden></div><div id="creationGuideSlot"></div><button id="creationDelete">${iconMarkup('trash')} Delete this scene</button></div></details></div></div>
       <div id="creationRecovery" class="creation-recovery" hidden><span>You have unfinished changes saved on this device.</span><button id="creationResumeDraft" class="creation-button">${iconMarkup('edit')} Resume my draft</button><button id="creationDiscardDraft" class="creation-button">${iconMarkup('undo')} Use saved version</button></div>
       <section id="creationChallengeBrief" class="creation-challenge-brief" hidden></section>
       <div class="creation-view-switch" role="group" aria-label="Workspace view">
@@ -145,8 +145,6 @@ export function installCreationStudio(host: Host) {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => page.querySelector<T>('#' + id)!;
   const learningDialog = $<HTMLDialogElement>('creationLearning');
   learningDialog.addEventListener('cancel', event => event.preventDefault());
-  const introduction=createStudioIntroduction(host.guidance, () => act(() => shelf('landing')));
-  $('creationShelf').before(introduction.element);
   let closeMotionEditor: (() => void) | undefined;
   const pathButton=iconNode('button','creation-button','edit','Draw a path');
   pathButton.id='creationDrawPath';pathButton.hidden=true;
@@ -177,21 +175,23 @@ export function installCreationStudio(host: Host) {
   const status = (message: string, error = false) => { $('creationStatus').textContent = message; $('creationStatus').classList.toggle('is-error', error); };
   const readingTools=node('div','creation-reading-tools'); readingTools.id='creationReadingTools';
   function readingText() {
-    if(!introduction.element.hidden)return introduction.readingText();
-    if(!$('creationWelcome').hidden)return STUDIO_WELCOME;
     const message=$('creationStatus').textContent?.trim();
+    if (!$('creationShelf').hidden) {
+      if (!$('creationWelcome').hidden) return [message, STUDIO_WELCOME].filter(Boolean).join(' ');
+      if (!$('creationFreeShelf').hidden) return [message, MAKE_SCENE_PROMPT].filter(Boolean).join(' ');
+    }
     const feedback=$('creationFeedback');
     if(scene && !feedback.hidden && feedback.textContent?.trim())return [message,feedback.textContent,$('creationChallengeBrief').querySelector('.creation-hint')?.textContent].filter(Boolean).join('. ');
     if(challengeId){const goal=getCreationChallenge(challengeId)!;return [message,goal.title,goal.brief,...goal.requirements,$('creationChallengeBrief').querySelector('.creation-hint')?.textContent].filter(Boolean).join('. ');}
     if(scene){const actor=scene.actors.find(actor=>actor.id===selectedActor);return [message,'Choose a character, add an action, then press Play to see what happens.',actor?'You are editing '+actor.name+'.':'',$('creationSceneWords').textContent].filter(Boolean).join(' ');}
     return [message,$('creationSubtitle').textContent,$('creationChallengeShelf').hidden?'Choose a world or open one of your saved scenes.':'Choose a scene challenge. Watch it, then rebuild it your way.'].filter(Boolean).join('. ');
   }
-  const sceneReading=createReadAloudControl({text:readingText,recording:text=>
-    !introduction.element.hidden||!$('creationWelcome').hidden?studioDirectionRecording(text):undefined,
-    deviceOnly:()=>isEarlyGrade(profileGrade(FG.store.current())),canRead:()=>visible&&!FG.learning.active});
+  const deviceOnlyReading=()=>isEarlyGrade(profileGrade(FG.store.current()));
+  const sceneReading=createReadAloudControl({text:readingText,recording:studioDirectionRecording,
+    deviceOnly:deviceOnlyReading,canRead:()=>visible&&!FG.learning.active});
   sceneReading.button.id='creationRead';sceneReading.button.dataset.action='read-creation';
   readingTools.append(sceneReading.element);$('creationHeadingActions').prepend(readingTools);
-  const actorReading=createReadAloudControl({text:()=>[$('creationActorDialogTitle').textContent,$('creationActorArtStatus').textContent,'Choose a character to add it to your scene.'].filter(Boolean).join('. '),canRead:()=>visible&&!FG.learning.active&&$<HTMLDialogElement>('creationActorDialog').open});
+  const actorReading=createReadAloudControl({text:()=>[$('creationActorDialogTitle').textContent,$('creationActorArtStatus').textContent,'Choose a character to add it to your scene.'].filter(Boolean).join('. '),deviceOnly:deviceOnlyReading,canRead:()=>visible&&!FG.learning.active&&$<HTMLDialogElement>('creationActorDialog').open});
   actorReading.button.dataset.action='read-character-picker';
   $('creationActorDialogTitle').closest('.creation-shelf-heading')!.after(actorReading.element);
   for(const event of ['close','cancel'])$('creationActorDialog').addEventListener(event,()=>actorReading.stop());
@@ -261,6 +261,7 @@ export function installCreationStudio(host: Host) {
     },
   });
   const worldEditor=createWorldEditor({
+    deviceOnlyReading,
     scene:()=>scene,privateArt,current:()=>isCurrent()&&!FG.learning.active&&!challengeId&&!recoveryPending,
     async chooseArt(container,current,use){
       const captured=owner();
@@ -412,34 +413,63 @@ export function installCreationStudio(host: Host) {
   }
   function updateUndo() { $<HTMLButtonElement>('creationUndo').disabled = !undo.length; $<HTMLButtonElement>('creationRedo').disabled = !redo.length; }
   const savingVersions=new WeakMap<CreationProject,Promise<void>>();
+  let draftDeparture:CreationProject|null=null;
+  // These are UI recovery deadlines, not cancellation of a storage operation.
+  // Every save caller is bounded, including actions queued before an exit.
+  async function sceneDeadline<T>(operation:Promise<T>,milliseconds:number,message:string):Promise<T>{
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try{return await Promise.race([operation,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),milliseconds);})]);}
+    finally{clearTimeout(timer);}
+  }
   async function saveVersion() {
     if (!scene || !dirty) return;
     if (recoveryPending) throw Error(recoveryMessage);
-    const project=scene, id=entryId, profile=sceneOwner, base=revisionId, view=viewEpoch;
-    const pending=savingVersions.get(project);
-    if(pending)return pending;
-    const current=()=>project===scene && id===entryId && profile===owner() && view===viewEpoch;
-    const write=async()=>{
-      const collection=await store();
-      if(!current())throw Error('Reopen this scene in its own profile.');
-      const revision=await collection.save(id,profile,project,base);
-      if(!current())throw Error('Reopen this scene to see its saved version.');
-      revisionId=revision.id;dirty=false;
-      $('creationSaveState').textContent='Version saved · ready to keep';
-    };
-    const result=write();savingVersions.set(project,result);
-    try{await result;}finally{savingVersions.delete(project);}
+    const project=scene;
+    let pending=savingVersions.get(project);
+    if(!pending){
+      const id=entryId, profile=sceneOwner, base=revisionId, view=viewEpoch;
+      const current=()=>project===scene && id===entryId && profile===owner() && view===viewEpoch;
+      const write=async()=>{
+        const collection=await store();
+        if(!current())throw Error('Reopen this scene in its own profile.');
+        const revision=await collection.save(id,profile,project,base,undefined,current);
+        if(!current())throw Error('Reopen this scene to see its saved version.');
+        revisionId=revision.id;dirty=false;
+        $('creationSaveState').textContent='Version saved · ready to keep';
+      };
+      // Only actual settlement retires the operation. A caller's timeout must
+      // neither start a duplicate write nor resume its Keep/Copy continuation.
+      pending=write().finally(()=>savingVersions.delete(project));
+      savingVersions.set(project,pending);
+    }
+    await sceneDeadline(pending,8000,'Saving is taking longer than usual.');
   }
   async function readyToLeaveScene() {
-    const leavingScene=scene, leavingId=entryId, leavingOwner=sceneOwner, leavingView=viewEpoch;
+    const leavingScene=scene, leavingId=entryId, leavingOwner=sceneOwner, leavingView=viewEpoch, leavingRevision=revisionId;
     const sameView=()=>scene===leavingScene && entryId===leavingId && owner()===leavingOwner && viewEpoch===leavingView;
+    let timedOut=false;
     try { await saveVersion(); }
     catch (error) {
       if (!sameView() || !leavingScene || recoveryPending) throw error;
-      const {draft}=await (await store()).load(leavingId,leavingOwner);
+      timedOut=savingVersions.has(leavingScene);
+      if(timedOut)status('Saving is taking longer than usual. Checking your saved draft…');
+      let loaded:Awaited<ReturnType<CreationWorkspace['load']>>;
+      try{loaded=await sceneDeadline((async()=>await (await store()).load(leavingId,leavingOwner))(),4000,'Draft check timed out.');}
+      catch{
+        if(!sameView())return false;
+        throw Error('Could not check your saved draft. Your scene is still open. Try leaving again.');
+      }
       if (!sameView()) return false;
-      if (draft?.baseRevisionId!==revisionId || JSON.stringify(draft.scene)!==JSON.stringify(leavingScene)) throw error;
-      return confirm('Your new version could not be saved. Leave with your saved draft? Choose Resume my draft when you return.');
+      // A distinct persisted revision can prove the exact work was saved even
+      // without its acknowledgment. Matching an older version (such as after
+      // Undo) still requires the explicit saved-draft choice after rejection.
+      const exact=JSON.stringify(leavingScene);
+      if(loaded.revision.id!==leavingRevision && JSON.stringify(loaded.scene)===exact){draftDeparture=leavingScene;return true;}
+      if (loaded.draft?.baseRevisionId!==leavingRevision || JSON.stringify(loaded.draft.scene)!==exact) throw error;
+      const leave=confirm((timedOut?'Your new version is still saving.':'Your new version could not be saved.')+' Leave with your saved draft? Choose Resume my draft when you return.');
+      if(leave)draftDeparture=leavingScene;
+      else status('Your scene is still open. Keep working, or try leaving again.');
+      return leave;
     }
     return !leavingScene || sameView();
   }
@@ -449,7 +479,7 @@ export function installCreationStudio(host: Host) {
     worlds.close(); worldEditor.close(); viewEpoch++;
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear();
     status(''); $<HTMLDetailsElement>('creationMore').open = false;
-    stop(); scene = loaded.scene; entryId = id; revisionId = loaded.revision.id; sceneOwner = owner();
+    stop(); scene = loaded.scene; draftDeparture=null; entryId = id; revisionId = loaded.revision.id; sceneOwner = owner();
     selectedActor = scene.actors[0]?.id || ''; selectedProgram = scene.programs.find(p => p.actorId === selectedActor)?.id || '';
     sourceSessionId = scene.provenance?.sourceSessionId || '';
     challengeId = loaded.project.challengeId && getCreationChallenge(loaded.project.challengeId) ? loaded.project.challengeId : null; hintUsed = !!loaded.project.hintUsed; targetMode = false; undo = []; redo = []; dirty = false; insert = null; recoveryPending = !!loaded.draft;
@@ -458,7 +488,7 @@ export function installCreationStudio(host: Host) {
     expandedBlockId = ''; page.classList.add('has-scene'); document.body.classList.add('creation-editing');
     $('creationShelf').hidden = true; $('creationWorkspace').hidden = false; $('creationCodePane').scrollTop = 0; $('creationVersions').hidden = true; $('creationFeedback').hidden = true;
     $('creationRecovery').hidden = !recoveryPending;
-    introduction.hide();$('creationHeading').textContent=challengeId?'Rebuild a scene':'Make a scene';$('creationSubtitle').textContent='Add an action. Play. Make it yours.';
+    $('creationHeading').textContent=challengeId?'Rebuild a scene':'Make a scene';$('creationSubtitle').textContent='Add an action. Play. Make it yours.';
     $('creationSaveState').textContent = loaded.project.keptId === revisionId ? 'Your kept version' : 'Saved on this device';
     $<HTMLButtonElement>('creationRun').disabled=false;$<HTMLButtonElement>('creationVideo').disabled=false;$<HTMLButtonElement>('creationDownload').disabled=false;
     if (loaded.project.challengeId && !challengeId) status('This scene’s original challenge is no longer available. You can still edit and keep your scene.');
@@ -467,28 +497,38 @@ export function installCreationStudio(host: Host) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   async function enter() { if (!await host.enter()) return false; visible = true; page.classList.remove('hidden'); startCheckpointTimer(); return true; }
-  async function open(id?: string) { await act(async () => { if (!await enter()) return; if (id) await loadScene(id); else if (await shelf() && introduction.needed()) { $('creationShelf').hidden=true;introduction.show(); } }); }
+  async function open(id?: string) {
+    await act(async () => {
+      if (!await enter()) return;
+      if (id) await loadScene(id);
+      else await shelf();
+    });
+  }
   async function openChallenges() { await act(async () => { if (!await enter()) return; await shelf('challenge'); }); }
   async function shelf(mode: 'landing' | 'free' | 'challenge' = 'landing', userExit=false) {
     if (locked()) return false;
-    const capturedOwner = owner(), previousView = viewEpoch;
+    const capturedOwner = owner(), previousView = viewEpoch, leavingProject = entryId;
     if(userExit){if(!await readyToLeaveScene())return false;}else await saveVersion();
     $('creationSavedSection').hidden = true;
     $('creationSaved').replaceChildren();
     if (viewEpoch !== previousView || owner() !== capturedOwner) return false;
     const view = ++viewEpoch;
     const currentView = () => viewEpoch === view && owner() === capturedOwner;
-    stop(); worlds.close(); worldEditor.close(); scene = null; entryId = ''; sceneOwner = capturedOwner; sourceSessionId = ''; recoveryPending = false;
+    stop(); worlds.close(); worldEditor.close(); scene = null; draftDeparture=null; entryId = ''; sceneOwner = capturedOwner; sourceSessionId = ''; recoveryPending = false;
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear(); setExpandedView(false); page.classList.remove('has-scene'); document.body.classList.remove('creation-editing');
     $('creationWorkspace').hidden = true; $('creationShelf').hidden = false;
-    introduction.hide();$('creationWelcome').hidden=mode!=='landing';$('creationLandingBack').hidden=mode==='landing';
+    $('creationWelcome').hidden=mode!=='landing';$('creationLandingBack').hidden=mode==='landing';
     $('creationHeading').innerHTML=mode==='landing'?'Make it. <span>Make it move.</span>':mode==='free'?'Make a scene':'Rebuild a scene';
-    $('creationSubtitle').textContent=mode==='landing'?'Build scenes with coding blocks.':mode==='free'?'Choose a world. Imagine what happens next.':'Watch it. Build it. Try again.';
+    $('creationSubtitle').textContent=mode==='landing'?'Build scenes with coding blocks.':mode==='free'?MAKE_SCENE_PROMPT:'Watch it. Build it. Try again.';
     $('creationFreeShelf').hidden = mode !== 'free'; $('creationChallengeShelf').hidden = mode !== 'challenge';
     $('creationFreeMode').setAttribute('aria-pressed', String(mode === 'free')); $('creationChallengeMode').setAttribute('aria-pressed', String(mode === 'challenge'));
     await renderShelf(capturedOwner, currentView);
     if (!currentView()) return false;
-    status(''); if (mode === 'challenge') renderGuide('practice'); $('creationHeading').focus({ preventScroll: true });
+    status(''); if (mode === 'challenge') renderGuide('practice');
+    if (userExit && !$('creationSavedSection').hidden) {
+      const card=$('creationSaved').querySelector<HTMLButtonElement>(`[data-scene="${CSS.escape(leavingProject)}"]`);
+      (card ?? $('creationSavedHeading')).focus();
+    } else $('creationHeading').focus({preventScroll:true});
     return true;
   }
   async function create(kind: 'dragon' | 'buckets' | 'robot' | 'blank', worldId?:string) { const project = await (await store()).create(owner(), createIllustratedStarter(kind,worldId)); await loadScene(project.id); }
@@ -1334,6 +1374,12 @@ export function installCreationStudio(host: Host) {
     stopReading(); setExpandedView(false); page.classList.remove('has-scene'); document.body.classList.remove('creation-editing'); fullTools = false; expandedBlockId = '';
     closeMotionEditor?.(); closeMotionEditor=undefined; thumbnails?.clear(); privateArt.clear();stage.clear();
     $<HTMLDialogElement>('creationActorDialog').close(); $<HTMLDialogElement>('creationVersionPicker').close(); learningDialog.close();
+    if(scene && scene===draftDeparture){
+      // The child left with a verified durable copy. Reentry reads
+      // that copy instead of waiting for this departed view's unfinished save.
+      scene=null;draftDeparture=null;entryId='';revisionId='';sceneOwner='';engine=null;
+      undo=[];redo=[];dirty=false;recoveryPending=false;sourceSessionId='';
+    }
   }
   $('creationHome').onclick = async () => await act(async () => { if(await readyToLeaveScene()) host.home(); });
   $('creationBack').onclick = async () => await act(async () => await shelf('landing',true));
@@ -1651,6 +1697,8 @@ export function installCreationStudio(host: Host) {
   page.addEventListener('keydown', event => {
     event.stopPropagation();
     if (event.key === 'Escape' && !FG.learning.active) {
+      // A dialog handles its own Escape and restores focus to the control that opened it.
+      if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('dialog[open]'))) return;
       if (expandedView) { setExpandedView(false); $('creationFullscreen').focus({ preventScroll: true }); }
       if (targetMode) { stop(); freshEngine(); }
       if (!$('creationFeedback').hidden) { $('creationFeedback').hidden = true; $('creationCheck')?.focus({ preventScroll: true }); }
@@ -1673,8 +1721,12 @@ export function installCreationStudio(host: Host) {
   const api = {
     open, openChallenges, close:leave,
     prepareIndexedCreation:async()=>{await actionQueue;await saveVersion();await prepareIndexedCreation(profileStorage(localStorage),owner);const old=activeStore;activeStore=null;await old?.then(value=>value.close());await shelf();},
-    openMake(){return act(async()=>{if(await enter())await shelf('free');});},
-    openIntroduction(){return act(async()=>{if (!await enter() || !await shelf()) return; $('creationShelf').hidden=true;introduction.show();});},
+    async openMake(message?: string) {
+      await act(async () => {
+        if (!await enter()) return;
+        if (await shelf('free') && message) status(message);
+      });
+    },
     openCatalogue(assetId:string) {
       return act(async () => {
         const captured = owner();
