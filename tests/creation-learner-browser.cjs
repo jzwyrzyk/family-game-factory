@@ -45,7 +45,8 @@ async function fittedStage(page,label,minimum){
 async function checkSceneToolbar(page, label) {
   const back=page.getByRole('button',{name:'My scenes',exact:true});
   assert.equal(await back.isVisible(),true,label+': the one-level exit is visible with More closed');
-  const controls=await page.locator('#creationWorkspace').evaluate(()=>{
+  assert.equal(await back.locator('.jems-icon').isVisible(),true,label+': the direct exit retains its back arrow');
+  const controls=await page.locator('#page-creation').evaluate(()=>{
     const nodes=['#creationRead','#creationHome','#creationBack','#creationTitle','#creationUndo','#creationKeep','#creationMore>summary','#creationCodeView','#creationPlayView'];
     return nodes.map(selector=>{
       const control=document.querySelector(selector),r=control.getBoundingClientRect();
@@ -253,6 +254,12 @@ const complexScene={
             await page.setViewportSize({width,height:width<=568?320:360});
             await checkSceneToolbar(page,'short '+width);
             await fittedStage(page,'short '+width,[200,112]);
+            if(width===560){
+              const spacing=await page.addStyleTag({content:'#page-creation :is(button,summary) { letter-spacing:.12em; word-spacing:.16em; }'});
+              try{
+                await checkSceneToolbar(page,'short 560 with increased text spacing');
+              }finally{await spacing.evaluate(style=>style.remove());}
+            }
           }
           await page.setViewportSize(viewport);
         }

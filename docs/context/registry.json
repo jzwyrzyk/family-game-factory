@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "ade6a52af6740b4b32d5eff6a2d4ecf29feb0c87c37aa904008d904d0058cd4f",
-      "reviewedAt": "2026-12-05T21:13:34.877Z",
+      "sourceDigest": "fea111ba1b93d735d05d1586d83329a24c410bfc738631670ab76cb06992bdbd",
+      "reviewedAt": "2026-12-05T21:35:58.008Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The Studio guide records the short landscape toolbar above Code and Play with direct scene return and fitted canvas.",
+      "reviewReason": "Creative Studio documents how My Games, My scenes, read-aloud and version actions share one naturally sized header in short landscape. The named My scenes exit keeps its directional icon, and Code and Play follow the header height.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T21:22:40.520Z",
-      "sourceDigest": "a410f6bacbbe2c5dd4148fc72df0a4f6cd2716a55d4e6f503049c98bb01c6326",
+      "reviewedAt": "2026-12-05T21:35:58.272Z",
+      "sourceDigest": "9a0e9cb48ca4df1d1c2e3d13c4144c58a0b9927a2ddfe7f6019e2921a5e91fd7",
       "reviewOutcome": "updated",
-      "reviewReason": "The combined candidate preserves the compact scene controls and interrupted save fixtures, verifies authored Studio turns through reload, and checks the original, edited revision and rotated derivative in the drawing fixtures. The proof collector requires the independently observed serving release, current operator evidence and attended device receipts. The fixed-build witness retains its separate exact-source checks.",
+      "reviewReason": "The learner review checks the My scenes arrow and all visible hit targets at 560 CSS pixels with increased text spacing. The documented navigation contract retains direct exit size, overlay and responsive checks.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2180,10 +2180,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "7534e5e4b25fe0573754205b3146c0cc74c38d986f9d5c05a524e846d64a89d6",
-      "reviewedAt": "2026-12-05T21:13:35.446Z",
+      "sourceDigest": "dc9ac81b66f282bcadf48fed5cf403309ec9b1ad1504431d0baaf4296c69090f",
+      "reviewedAt": "2026-12-05T21:35:09.317Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The navigation reference specifies that both exits and the read aloud control fit above the compact Code and Play switch.",
+      "reviewReason": "The navigation contract specifies testing the short 560 CSS pixel toolbar with increased letter and word spacing and distinct reachable controls, including both named exits.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
