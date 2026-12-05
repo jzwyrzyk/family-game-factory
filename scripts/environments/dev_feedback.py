@@ -3,6 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from collections.abc import Callable
+import base64
 import hashlib
 import json
 import re
@@ -1003,6 +1004,162 @@ def runtime_history_controller(g, api, source, current, *, operation=None):
     return True
 
 
+# An operator checkpoint is enrolled by the protected review AFTER the genuine
+# application and normalized operator sync exist. Never initialize with a projected SHA.
+# Application, tree, operator sync, sync tree, and separately protected runtime bases.
+FORWARD_PROVIDER_CHECKPOINT = ('fea6ad52be801d78852a42770c817cfbd5dd9f00', '60664c04c7743bd569265924f2af7364e53d7563', '5febd2de0226f1c24e97566977360baa2b7ccde7', '58c8f4cd17e6ac9b6d1a6f88b8559bf0552c495a', 'e71c4e696a6a41a685cd94bc53ba4083348d0856', 'a3dfd931fb3b79abd2c61c1b14c43050876635f0', 'd35031bc4ac18b77bb7f4dfcee58cf15916c624e', '350a76f0586697e105270d35506f5cb0f6db645a')
+FORWARD_PROVIDER_READ_BLOBS = {
+    "scripts/ops/dev_runtime_images.py": "119bf547c90d19867bf829b6bba389d22fe65b77",
+    "scripts/ops/dev_runtime_update.py": "5785251e5f55b8827db04ac06fbed40d22152618",
+}
+# These are the reviewed heads of #317 and #305 before the post-repair synchronization.
+FORWARD_PROVIDER_RUNTIME_PR = 317
+FORWARD_PROVIDER_RUNTIME_HEAD = "add7d63c69b27599e8223fa23200f4fad1a9b3ac"
+FORWARD_PROVIDER_PRE_REPAIR_HEAD = "17413ae2e417d57019057b121f7c4db82c5914c3"
+FORWARD_PROVIDER_POST_REPAIR_READ_BLOBS = {
+    "scripts/ops/dev_runtime_images.py": "fa3ec6356c1776c1cb7211836c59a8f385b74609",
+    "scripts/ops/dev_runtime_update.py": "595ac9265f7eb2462d7a4ff0c7f384e7c98b7bfd",
+}
+FORWARD_PROVIDER_POST_HISTORY_HEAD = "40841c7f481f14dc5bd95dae2de7085fefaf16e9"
+FORWARD_PROVIDER_RECOVERY_READ_BLOBS = {
+    "scripts/ops/dev_runtime_images.py": "86536c7e2808489d68b2da0ba552c2e485b484ac",
+    "scripts/ops/dev_runtime_update.py": "58f01474cad95fc8853e75700704a247df37e3da",
+}
+FORWARD_PROVIDER_POST_RECOVERY_HEAD = "a6181710f5dcd07ff2829c61af7b5e5934b98486"
+FORWARD_PROVIDER_APP_STAGE_READ_BLOBS = {
+    "scripts/ops/dev_runtime_images.py": "d4e7970c5c04b58ea34f4e7c80bee22f78ffa1bb",
+    "scripts/ops/dev_runtime_update.py": "2e37d11c4745c87163bbd4c4c6e2657ef5a91942",
+}
+FORWARD_SERVING_CONTROLLER = "d35031bc4ac18b77bb7f4dfcee58cf15916c624e"
+FORWARD_PROVIDER_POST_APP_STAGE_HEAD = "350a76f0586697e105270d35506f5cb0f6db645a"
+FORWARD_PROVIDER_SERVING_READ_BLOBS = {
+    "scripts/ops/dev_runtime_images.py": "57bfdbdd8682ca9da8edbb36058e6ccc5383328b",
+    "scripts/ops/dev_runtime_update.py": "5c3914b22afa0f44612d25082064234327b80876",
+    "scripts/ops/dev_promoted_design_baseline.py": "2b4eaabee32856642138a3e65ea20fa44605a9cf",
+}
+FORWARD_PROVIDER_PR = 305
+FORWARD_PROVIDER_BRANCH = "prepare/dev-provider-worker-handoff-controller"
+FORWARD_PROVIDER_HEAD = "f8e5834495593f3e8c1abf01c1a0a7fead5c612a"
+
+
+def forward_provider_controller(g, api, candidate, source):
+    """Verify the #305 successor for static TEST hold and provider evidence reads."""
+    enrollment = FORWARD_PROVIDER_CHECKPOINT
+    if enrollment is None:
+        return False
+    require(g, isinstance(enrollment, tuple) and len(enrollment) in (4, 5, 6, 7, 8)
+            and all(isinstance(item, str) and g.SHA.fullmatch(item) for item in enrollment),
+            "FORWARD_OPERATOR_ENROLLMENT_INVALID")
+    application, application_tree, prepared, prepared_tree = enrollment[:4]
+    if candidate != application:
+        return False
+    initial = g._repair_pr(api, FORWARD_PR, FORWARD_BRANCH)
+    record = g._repair_pr(api, FORWARD_PROVIDER_PR, FORWARD_PROVIDER_BRANCH)
+    if record["merge_commit_sha"] != source:
+        return False
+    linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")
+    require(g, len(linked) == 1 and isinstance(linked[0], dict) and linked[0].get("number") == FORWARD_PROVIDER_PR
+            and linked[0].get("merge_commit_sha") == source, "FORWARD_OPERATOR_PR_CHANGED")
+    base, previous_head, read_blobs = application, FORWARD_PROVIDER_HEAD, FORWARD_PROVIDER_READ_BLOBS
+    if len(enrollment) >= 5:
+        base = enrollment[4]
+        runtime = g._repair_pr(api, FORWARD_PROVIDER_RUNTIME_PR, RUNTIME_HISTORY_BRANCH)
+        require(g, runtime["merge_commit_sha"] == base and runtime["base"]["sha"] == application
+                and runtime["head"]["sha"] == FORWARD_PROVIDER_RUNTIME_HEAD
+                and runtime_history_controller(g, api, base, g._files(api, base)), "FORWARD_OPERATOR_RUNTIME_BASE_CHANGED")
+        previous_head, read_blobs = FORWARD_PROVIDER_PRE_REPAIR_HEAD, FORWARD_PROVIDER_POST_REPAIR_READ_BLOBS
+    recorded_bases = {base}
+    if len(enrollment) >= 6:
+        # GitHub can retain the PR's previous main SHA in its base metadata. Its
+        # actual merge parent, synchronized parent and both complete trees are checked below.
+        require(g, base == READBACK_BASE, "FORWARD_OPERATOR_RUNTIME_BASE_CHANGED")
+        base = enrollment[5]
+        files = g._files(api, base)
+        require(g, DOCUMENTATION_TEST in files and documentation_continuation(g, api, base, files, None)
+                and protected_documentation_passed(g, api, base), "FORWARD_OPERATOR_RECOVERY_BASE_CHANGED")
+        recorded_bases.add(base)
+        previous_head, read_blobs = FORWARD_PROVIDER_POST_HISTORY_HEAD, FORWARD_PROVIDER_RECOVERY_READ_BLOBS
+    if len(enrollment) >= 7:
+        require(g, base == SOURCE_READ_BASE, "FORWARD_OPERATOR_RECOVERY_BASE_CHANGED")
+        base = enrollment[6]
+        files = g._files(api, base)
+        # Verify the recovery controller’s original CI and protected push before accepting its code.
+        require(g, SOURCE_READ_TEST in files and source_read_continuation(g, api, base, files, "stage"),
+                "FORWARD_OPERATOR_APP_STAGE_BASE_CHANGED")
+        recorded_bases.add(base)
+        previous_head, read_blobs = FORWARD_PROVIDER_POST_RECOVERY_HEAD, FORWARD_PROVIDER_APP_STAGE_READ_BLOBS
+    prepared_parents = [previous_head, base]
+    retained = {}
+    if len(enrollment) == 8:
+        require(g, base == FORWARD_SERVING_CONTROLLER and enrollment[7] == FORWARD_PROVIDER_POST_APP_STAGE_HEAD,
+                "FORWARD_OPERATOR_SERVING_BASE_CHANGED")
+        # The predecessor already contains the protected #308 merge. Preserve its
+        # original registration and seal while the same PR adds the serving gate.
+        prepared_parents = [FORWARD_PROVIDER_POST_APP_STAGE_HEAD]
+        retained[PROMOTED_OPERATOR_SEAL] = g._files(api, prepared_parents[0])[PROMOTED_OPERATOR_SEAL]
+        read_blobs = FORWARD_PROVIDER_SERVING_READ_BLOBS
+    sealed = record["head"]["sha"]
+    seal_parent = g._commit_parents(api, sealed)
+    require(g, len(seal_parent) == 1 and initial["merge_commit_sha"] == application
+            and record["base"]["sha"] in recorded_bases and g._commit_parents(api, source) == [base, sealed]
+            and g.ci_evidence.commit(api, application)["tree"]["sha"] == application_tree
+            and g.ci_evidence.commit(api, source)["tree"]["sha"] == g.ci_evidence.commit(api, sealed)["tree"]["sha"],
+            "FORWARD_OPERATOR_MERGE_CHANGED")
+    enrolled = seal_parent[0]
+    require(g, g._commit_parents(api, enrolled) == [prepared]
+            and g._commit_parents(api, prepared) == prepared_parents
+            and g.ci_evidence.commit(api, prepared)["tree"]["sha"] == prepared_tree,
+            "FORWARD_OPERATOR_CHECKPOINT_CHANGED")
+    release = matching_release(g, api, application)
+    require(g, release is not None and release.head == FORWARD_HEAD
+            and release_verify_merge(g, api, release, application), "FORWARD_OPERATOR_APPLICATION_CHANGED")
+    before, qualified, current = (g._files(api, sha) for sha in (prepared, enrolled, sealed))
+    base_files = g._files(api, base)
+    provider = "scripts/ops/dev_provider_controller.py"
+    delta = g._file_delta(base_files, before)
+    require(g, provider in delta and before.get(provider) == g._files(api, FORWARD_PROVIDER_HEAD).get(provider)
+            and all(before.get(path) == ("100644", "blob", digest) for path, digest in read_blobs.items())
+            and all(before.get(path) == value for path, value in retained.items())
+            and set(delta) <= {MODULE, REGISTRY, provider, *retained, "scripts/ops/test_dev_promoted_operator.py",
+                               "docs/operations/DEV-RUNTIME-UPDATES.md", *read_blobs}
+            and all(old and new and old[:2] == new[:2] == ("100644", "blob") for old, new in delta.values()),
+            "FORWARD_OPERATOR_APPLICATION_FILES_CHANGED")
+    if REGISTRY in delta:
+        registry_matches(g, api, base_files, before)
+    # Prepare all source, tests and documentation in the reviewed prior checkpoint.
+    # The registration adds only the non-self-referential sync identity to this verifier;
+    # the seal then records the independent native PR's exact reviewed commit.
+    for start, end, only in ((before, qualified, MODULE), (qualified, current, PROMOTED_OPERATOR_SEAL)):
+        delta = g._file_delta(start, end)
+        require(g, delta.keys() - {REGISTRY} == {only} and all(
+            old and new and old[:2] == new[:2] == ("100644", "blob") for old, new in delta.values()),
+            "FORWARD_OPERATOR_FILES_CHANGED")
+        if REGISTRY in delta:
+            registry_matches(g, api, start, end)
+    old_sha = before[MODULE][2]
+    blob = api.request(f"{g.PREFIX}/git/blobs/{old_sha}")
+    require(g, isinstance(blob, dict) and blob.get("sha") == old_sha and blob.get("encoding") == "base64"
+            and isinstance(blob.get("content"), str) and len(blob["content"]) < 200000, "FORWARD_OPERATOR_SOURCE_CHANGED")
+    try:
+        previous_bytes = base64.b64decode("".join(blob["content"].split()), validate=True)
+    except ValueError:
+        raise g.GitHubError("DEV_FEEDBACK_FORWARD_OPERATOR_SOURCE_CHANGED") from None
+    def git_blob(content):
+        return hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+    empty = b"\nFORWARD_PROVIDER_CHECKPOINT = None\n"
+    registered = ("\nFORWARD_PROVIDER_CHECKPOINT = " + repr(enrollment) + "\n").encode()
+    require(g, git_blob(previous_bytes) == old_sha and previous_bytes.count(empty) == 1
+            and git_blob(previous_bytes.replace(empty, registered)) == qualified[MODULE][2],
+            "FORWARD_OPERATOR_SOURCE_CHANGED")
+    seal, _ = g.ci_evidence.policy_json(api, current, PROMOTED_OPERATOR_SEAL)
+    require(g, seal == {"checkpoint": enrolled} and current == g._files(api, source),
+            "FORWARD_OPERATOR_SEAL_CHANGED")
+    require(g, g._repair_pr(api, FORWARD_PR, FORWARD_BRANCH) == initial
+            and g._repair_pr(api, FORWARD_PROVIDER_PR, FORWARD_PROVIDER_BRANCH) == record,
+            "FORWARD_OPERATOR_PR_CHANGED")
+    return True
+
+
 def release_operator_matches(g, api, release, candidate, source, candidate_files=None, current=None, checkpoint=None):
     if release.head == FORWARD_HEAD:
         return source == candidate
@@ -1111,11 +1268,20 @@ def operator_matches(g, api, candidate, source, candidate_files=None, current=No
 def static_hold(g, api, source, parents, current):
     if current.get(FORWARD_NATIVE) == ("100644", "blob", FORWARD_NATIVE_BLOB):
         release = matching_release(g, api, source)
-        if release is None and runtime_history_controller(g, api, source, current):
+        provider_seal_changed = (release is None and len(parents) == 2 and PROMOTED_OPERATOR_SEAL in current
+                                 and current[PROMOTED_OPERATOR_SEAL] != g._files(api, parents[0]).get(PROMOTED_OPERATOR_SEAL))
+        if release is None and not provider_seal_changed and runtime_history_controller(g, api, source, current):
             source = RUNTIME_HISTORY_APPLICATION
             release = matching_release(g, api, source)
-        require(g, release is not None and release.head == FORWARD_HEAD, "CI_CONTINUATION_STATIC_HOLD_UNVERIFIED")
-        return release_verify_merge(g, api, release, source)
+            require(g, release is not None and release.head == FORWARD_HEAD, "CI_CONTINUATION_STATIC_HOLD_UNVERIFIED")
+        if release is not None:
+            # Every separately registered DEV application has its own protected
+            # graph, even if its native workflow blob is shared with an older one.
+            return release_verify_merge(g, api, release, source)
+        record = g._repair_pr(api, FORWARD_PR, FORWARD_BRANCH)
+        require(g, forward_provider_controller(g, api, record["merge_commit_sha"], source),
+                "CI_CONTINUATION_STATIC_HOLD_UNVERIFIED")
+        return True
     if source != SUCCESSOR_BASE and g._descends_from(api, source, SUCCESSOR_BASE):
         if source != DESIGN_BASE and g._descends_from(api, source, DESIGN_BASE):
             if g._descends_from(api, source, APPROVED_CALLER) or g._descends_from(api, source, APPROVED_HEAD):

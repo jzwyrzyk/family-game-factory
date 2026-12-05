@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T17:46:21.074Z",
-      "sourceDigest": "3413d8d40d7258087ea9926c94a35c94251978e986faf0c49ca04afaec33cbb4",
+      "reviewedAt": "2026-12-05T20:35:58.525Z",
+      "sourceDigest": "3b7921fd2a129e0077ddb16c15afebf5ecabf37c541354fd429c796835197419",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV runtime contract records the named app revision checks, generation and raw archive digest required for promotion, and the final reviewed implementation on the native #308 branch.",
+      "reviewReason": "The sealed provider controller names the independently registered source that checks the observed DEV release and keeps the private authorization boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

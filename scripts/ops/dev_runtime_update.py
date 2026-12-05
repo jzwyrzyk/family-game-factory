@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+from functools import partial
 import hashlib
 import json
 import os
@@ -116,21 +117,76 @@ def merged_documentation_checks_pass(api, source):
     return True
 
 
+# First protected #308 controller results for the observed #311 release. Only
+# canonical hashes of the published terminal reports belong in this controller.
+PROVIDER_RELEASE_RUNS = {
+    'stage': ('47552698358', 145775775130, '240e79e9a6dffc76c14d7fabb5ffe0f150f76eac58bad80c1c48032ca44ffc1e'),
+    'promote': ('47556107684', 145786592369, '3b2e3ed813cb04906fa8491d3552372c9aad2d9c31516cbb8711603f50aff868'),
+    'inspect': ('47558186822', 145793141658, '2442f98bc8f79169999520e2728df2c344a8984f072fd02a7b077e57d252a8f3'),
+}
+
+
+def verify_provider_release(request):
+    import dev_promoted_design_baseline as baseline
+    feedback = environment_github.dev_feedback
+    enrolled = feedback.FORWARD_PROVIDER_CHECKPOINT
+    source = approved_recovery.CANDIDATE
+    require(isinstance(enrolled, tuple) and len(enrolled) == 8 and enrolled[0] == request['candidate'] == source
+            and enrolled[6:] == (feedback.FORWARD_SERVING_CONTROLLER, feedback.FORWARD_PROVIDER_POST_APP_STAGE_HEAD)
+            and request['source'] != source and request['operation'] in image_ops.PROVIDER_READ_OPERATIONS,
+            'DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED')
+    reports = {}
+    for phase, (run, job_id, digest) in PROVIDER_RELEASE_RUNS.items():
+        value, reference, job = baseline.github_report(phase, run, image_ops.github, baseline.actions_log,
+                                                       release_source=(source, feedback.FORWARD_SERVING_CONTROLLER))
+        preflight = [step for step in job['steps'] if step.get('name') == recovery.PREFLIGHT_STEP]
+        require(reference == {'run': run, 'job': str(job_id)} and job['id'] == job_id
+                and len(preflight) == 1 and preflight[0].get('status') == 'completed'
+                and preflight[0].get('conclusion') == 'success' and planner.digest(value) == digest,
+                'DEV_PROVIDER_ORIGINAL_RELEASE_CHANGED')
+        reports[phase] = value
+    stage, promote, inspection = (reports[phase] for phase in ('stage', 'promote', 'inspect'))
+    objects = inspection['objects']
+    require(stage['status'] == 'DEV_UPDATE_STAGED' and stage['stageRunId'] == PROVIDER_RELEASE_RUNS['stage'][0]
+            and promote['status'] == 'DEV_UPDATE_PROMOTED' and promote['authenticatedJourneysVerified'] is False
+            and inspection['status'] == 'DEV_UPDATE_OBSERVED' and inspection['retryAuthorized'] is False
+            and set(objects) == {*approved_recovery.OBJECTS, approved_recovery.INTENT, approved_recovery.APP_INTENT,
+                                 'stage-verified', 'promote-intent', 'promote-verified'}
+            and objects['stage-verified'] == {'generation': stage['stageGeneration'], 'sha256': stage['stageSha256']}
+            and objects['promote-verified']['generation'] == promote['receiptGeneration']
+            and set(inspection['services']) == set(release.ORDER), 'DEV_PROVIDER_RELEASE_RECEIPTS_CHANGED')
+    for component, live in inspection['services'].items():
+        revision = service(component) + '-d' + source[:8] + objects['manifest']['sha256'][:8]
+        traffic = live['traffic']
+        require(live['configurationAndAccessVerified'] is True and live['latestIdentity'] == 'candidate'
+                and live['latestRevision'] == revision and set(traffic) == {revision}
+                and traffic[revision]['identity'] == 'candidate' and traffic[revision]['percent'] == 100
+                and traffic[revision]['image'] == live['latestImage'], 'DEV_PROVIDER_SERVING_RELEASE_CHANGED')
+
+
 def qualify_source(request, api=None):
     protected.current_main(request['source'])
     if request['operation'] in ('rollback', 'inspect'):
         # Recovery/observation relies on the previously sealed stage and cannot
         # be stranded by a later PR head or an unrelated failing application CI.
         return None
-    kind = image_ops.verify_update_candidate(request, api)
+    # Only the provider caller can request the exact closed control's read-only
+    # qualification. Image-only operations retain the normal operator rule.
+    provider_read = request['operation'] in image_ops.PROVIDER_READ_OPERATIONS
+    verify = partial(image_ops.verify_update_candidate, provider_preflight=True) if provider_read else image_ops.verify_update_candidate
+    kind = verify(request, api)
     require(kind in ('dev', 'release'), 'DEV_UPDATE_SOURCE_KIND_INVALID')
     api = api or image_ops.source_api(request['candidate'])
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
-        proof = image_ops.repaired_ci(request, api)
+        if provider_read:
+            proof = image_ops.repaired_ci(request, api, recheck=verify)
+        else:
+            proof = image_ops.repaired_ci(request, api)
         if drawing.APPROVED_PROOF in proof:
             approved.reviewed()
-            # Funding uses its independently reviewed provider release-state and financial controls.
-            require(not request['operation'].startswith('provider-'), 'DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED')
+            if request['operation'].startswith('provider-'):
+                verify_provider_release(request)
+                protected.current_main(request['source'])
         return proof
     rules = json.loads((image_ops.ROOT / 'ops/github-main-ruleset.json').read_text())
     policy = environment_github.required_checks(rules)
