@@ -1,5 +1,11 @@
 # Development validation and execution inventory
 
+## Hosted job finalization
+
+The documentation check, visual-review selector and Arcade preparation job each have a 15-minute limit. On the original December 4 protected #294 push, the documentation job finished its checks, artifact upload and cleanup in 31 seconds. The Arcade preparation job completed its plan and build uploads and reached cleanup in 87 seconds. GitHub finalized those jobs after 8 minutes 12 seconds and 10 minutes 35 seconds, respectively, and marked both canceled at their former five- and ten-minute limits. The original #310 visual-selection job also reached upload and cleanup in 19 seconds and was canceled at its five-minute limit. A canceled preparation cannot supply a successful first-attempt receipt. [Documentation job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47241353456/job/144733287215) · [Arcade preparation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47241353563/job/144733288221) · [Visual selection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47240440405/job/144730329263)
+
+Changes to the Arcade workflow select the existing trusted-device integration steps, including the WebKit recovery and artwork checks. A change to release-evidence production therefore obtains fresh native proof on the same source. [Trusted-device selection](../../.github/workflows/trusted-device-security.yml)
+
 ## Editing and handoff
 
 Run `npm run check:changed` from the repository root after installing the locked dependencies and Playwright Chromium. `-- --plan` explains the actual branch and working-tree selection. `-- --base REF` selects another integration base. `-- --domain NAME` adds navigation, artwork, coding, games, math, english, coach, generated, storage or security. Shared, deleted, sensitive and unclassified executable paths take the broader route. The coverage map includes integration consumers and checks dependency changes in eligible source leaves. A focused browser loop builds the current working tree once. Inspect failures in the command output and screenshots in `test-results/`.

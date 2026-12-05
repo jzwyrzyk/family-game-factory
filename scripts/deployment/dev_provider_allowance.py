@@ -57,6 +57,7 @@ def main():
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--manifest-sha256", required=True)
     parser.add_argument("--month", required=True, help="Reviewed UTC billing month, YYYY-MM")
+    parser.add_argument("--window-start-utc-ms", type=int, help="Protected activation start for the full 30-day DEV allowance")
     parser.add_argument("--allowance-micro-usd", required=True, type=int)
     parser.add_argument("--capabilities", choices=("chat-read-aloud", "full-synthetic-ai"), default="chat-read-aloud",
                         help="Must match the already serving, separately approved provider configuration")
@@ -69,7 +70,7 @@ def main():
         values = approved_inputs(manifest, args.manifest_sha256, args.capabilities)
         verify_serving(manifest, OperatorReadback(manifest))
         cmd = ["node", "--import", "tsx", "scripts/deployment/dev_provider_ledger.ts"]
-        return subprocess.run(cmd, cwd=ROOT, input=json.dumps({**values, "month": args.month,
+        return subprocess.run(cmd, cwd=ROOT, input=json.dumps({**values, "month": args.month, "windowStart": args.window_start_utc_ms,
                               "allowance": args.allowance_micro_usd, "apply": args.apply}), text=True).returncode
     except (DevError, OSError) as error:
         print(str(error) if isinstance(error, DevError) else "DEV allowance preparation unavailable")

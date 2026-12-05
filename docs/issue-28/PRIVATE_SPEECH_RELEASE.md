@@ -43,4 +43,10 @@ The child **presses Speak**, records one short thought, **finishes**, checks or 
 
 ## Operational evidence boundary
 
+The compact private-family workshop and full Studio use the same dictation draft limit check. Both preserve the child's existing words and spacing when a transcript exceeds the remaining space. In the compact workshop, a failed device save keeps the combined words visible for recovery. Changing the learner or losing the current recording permission before the recorder finishes discards the captured audio before upload.
+
+The private-family speech button requires the family's remote speech capability and a positive private gateway status. Before capture, the child sees that the approved speech service will transcribe the recording. Browser tests exercise recording, draft overflow, device storage failure and microphone release with synthetic media on desktop and mobile layouts.
+
+Private-family DEV source in PR #292 limits its reviewed provider allocation to the approved conversation scope. The household dictation bridge has its own Google Speech approval, price, project, guardian and budget checks. Enabling private-family DEV dictation would also require an explicit family allocation for speech and a matching private executor caller approval.
+
 The original PR's evidence did not establish live GCP configuration, child-data consent, API ZDR, real model/STT calls, actual iOS/Android acceptance or a working private network deployment. Source integration is now merged. Consult [Delivery state](../../DELIVERY-STATE.md) for newer evidence rather than treating this historical evidence limit as a fresh inspection. Claims of live child readiness require the applicable completed operational gates.

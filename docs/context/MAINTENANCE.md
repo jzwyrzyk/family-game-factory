@@ -52,7 +52,9 @@ npm run docs:check
 
 These examples illustrate two different outcomes; they are not commands to run blindly. Commit the registry update alongside the change. There is no routine refresh-all operation. A timestamp or fingerprint refresh without inspecting the relevant source and prose defeats the purpose.
 
-For a PR-range check:
+On a pull request, GitHub checks out a prospective merge. Documentation review compares that tree with its first Git parent and verifies that its second parent matches the submitted head. This excludes documents already on main even when GitHub still reports the base from the day the PR opened. A push uses its actual before and after commits.
+
+To reproduce the hosted check locally, use the same two commits.
 
 ```sh
 npm run docs:check -- --base BASE_SHA --head HEAD_SHA

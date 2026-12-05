@@ -1,6 +1,7 @@
 """Exact PR #281 admission and TEST hold; never a general application allowlist."""
 from copy import deepcopy
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from collections.abc import Callable
 import hashlib
 import json
@@ -42,11 +43,11 @@ def require(g, condition, reason):
         raise g.GitHubError("DEV_FEEDBACK_" + reason)
 
 
-def review_projection(g, registry):
+def review_projection(g, registry, areas=COMBINED_REVIEWS):
     """Only current evidence fields may be recomputed for the two combined inputs."""
     result = deepcopy(registry)
     require(g, isinstance(result, dict) and isinstance(result.get("areas"), list), "REGISTRY_UNVERIFIED")
-    for area_id in COMBINED_REVIEWS:
+    for area_id in areas:
         rows = [row for row in result["areas"] if isinstance(row, dict) and row.get("id") == area_id]
         require(g, len(rows) == 1, "REGISTRY_UNVERIFIED")
         row = rows[0]
@@ -63,11 +64,11 @@ def review_projection(g, registry):
     return result
 
 
-def registry_matches(g, api, reference, current):
+def registry_matches(g, api, reference, current, areas=COMBINED_REVIEWS):
     try:
         before, after = (g.ci_evidence.policy_json(api, tree, REGISTRY)[0] for tree in (reference, current))
         # Canonical JSON also preserves scalar types: True must never equal policy version 1.
-        normalized = [json.dumps(review_projection(g, value), sort_keys=True, separators=(",", ":"))
+        normalized = [json.dumps(review_projection(g, value, areas), sort_keys=True, separators=(",", ":"))
                       for value in (before, after)]
         require(g, normalized[0] == normalized[1], "REGISTRY_UNVERIFIED")
     except (g.ci_evidence.EvidenceError, ValueError, KeyError, TypeError):
@@ -333,6 +334,34 @@ APPROVED_RUNTIME_FIX_PATHS = APPROVED_QUALIFIER_PATHS | APPROVED_RUNTIME_PATHS
 APPROVED_RUNTIME_BLOB_PATHS = APPROVED_RUNTIME_FIX_PATHS - {MODULE, REGISTRY}
 APPROVED_RUNTIME_DELTA = "5babd06f8bfa2a29e5ede6387313b2821f6d35e62cc4e09da18d5ce4e26b664d"
 
+# The signed-in native reviews and original #292 jobs are retained in this
+# baseline commit. The separately frozen verifier still needs its protected merge.
+PROMOTED_BASELINE_CHECKPOINT = "6ba437a86042f659b61ec01bfa621209fe7aa3a0"
+PROMOTED_OPERATOR_PR = 301
+PROMOTED_OPERATOR_BRANCH = "integrate/dev-promoted-runtime-operator"
+PROMOTED_OPERATOR_SOURCE = "a7b7b97e059289bb424d7fb6bf2066ae20289ff2"
+PROMOTED_APPLICATION_SYNC = "7fe50fb80fb09dbcac858f7d25c4c0f50c795601"
+PROMOTED_BASELINE_RECORD = "ops/release-initiation/dev-approved-design-baseline.json"
+PROMOTED_OPERATOR_SEAL = "ops/release-initiation/dev-approved-operator.json"
+
+
+# Independent CI-only continuation above the protected application whose original
+# main push timed out. An enrolled checkpoint can never supply release CI itself.
+FORWARD_BASE = "1b4ba48cdb9e2b7c5e98a103f665db9317e30cf6"
+FORWARD_BASE_TREE = "ac01dc5d763f578381f4b5faf1bd3ed9557e1db2"
+FORWARD_HEAD = "eee9d95130d578f9417f79cf756111a94db22010"
+FORWARD_TREE = "d30a63db88cdf45bef4d90f91c16466187c4485f"
+FORWARD_PR = 311
+FORWARD_BRANCH = "qualification/ci-finalization-294"
+PUBLISHED_OPERATOR_SYNC = "e2286d3879575611566c263e1157bdb4ae355205"
+PUBLISHED_OPERATOR_TREE = "19274f5e9e2c69892a36cbf40147b0f3a689fc20"
+FORWARD_CARRIED = frozenset({".github/workflows/test.yml"})
+FORWARD_NATIVE = ".github/workflows/trusted-device-security.yml"
+FORWARD_NATIVE_BLOB = "5bce3dc9e7daffaaa4634e12902018fcdf93e18d"
+FORWARD_PATHS = frozenset({REGISTRY, ".github/workflows/documentation.yml", ".github/workflows/test.yml",
+                           ".github/workflows/jems-visual-review.yml", FORWARD_NATIVE,
+                           "docs/evidence/DEVELOPMENT-VELOCITY.md"})
+
 
 def blob_digest(delta):
     rows = [[path, before, after] for path, (before, after) in sorted(delta.items())]
@@ -411,6 +440,29 @@ def approved_release():
                         APPROVED_RUNTIME_FIX_PATHS, frozenset(), approved_checkpoint)
 
 
+def forward_checkpoint(g, api):
+    require(g, g._commit_parents(api, FORWARD_HEAD) == [FORWARD_BASE]
+            and g.ci_evidence.commit(api, FORWARD_BASE)["tree"]["sha"] == FORWARD_BASE_TREE
+            and g.ci_evidence.commit(api, FORWARD_HEAD)["tree"]["sha"] == FORWARD_TREE,
+            "CI_CONTINUATION_CHECKPOINT_CHANGED")
+    original, application = (g._files(api, sha) for sha in (FORWARD_BASE, FORWARD_HEAD))
+    delta = g._file_delta(original, application)
+    require(g, set(delta) == FORWARD_PATHS
+            and all(before and after and before[:2] == after[:2] == ("100644", "blob")
+                    for before, after in delta.values())
+            and application[FORWARD_NATIVE] == ("100644", "blob", FORWARD_NATIVE_BLOB),
+            "CI_CONTINUATION_FILES_CHANGED")
+    registry_matches(g, api, original, application)
+    return original, application
+
+
+def forward_pr_number(g, api, candidate):
+    rows = api.pages(f"{g.PREFIX}/commits/{candidate}/pulls")
+    require(g, len(rows) == 1 and isinstance(rows[0], dict) and rows[0].get("merge_commit_sha") == candidate
+            and type(rows[0].get("number")) is int and rows[0]["number"] == FORWARD_PR, "CI_CONTINUATION_UNIQUE_PR_REQUIRED")
+    return rows[0]["number"]
+
+
 def synchronized_tree(g, api, protected, delta, registry_source, current):
     registry_matches(g, api, registry_source, current)
     expected = dict(protected)
@@ -483,6 +535,12 @@ def approved_control(g, api, installed, original, application):
 def release_control(g, api, release, installed, original=None, application=None):
     if original is None or application is None:
         original, application = release.checkpoint(g, api)
+    if release.head == FORWARD_HEAD:
+        protected = g._files(api, installed)
+        require(g, release_verify_merge(g, api, approved_release(), FORWARD_BASE)
+                and promoted_operator_matches(g, api, FORWARD_BASE, installed, protected),
+                "CI_CONTINUATION_CONTROLLER_UNVERIFIED")
+        return g._repair_pr(api, PROMOTED_OPERATOR_PR, PROMOTED_OPERATOR_BRANCH), protected
     if release.control_branch == APPROVED_CONTROL_BRANCH:
         return approved_control(g, api, installed, original, application)
     parents = g._commit_parents(api, installed)
@@ -541,18 +599,364 @@ def release_verify_merge(g, api, release, candidate, checkpoint=None):
     current = g._files(api, candidate)
     require(g, current == g._files(api, sync), "SUCCESSOR_MERGE_TREE_CHANGED")
     delta = g._file_delta(original, application)
-    if release.control_branch == APPROVED_CONTROL_BRANCH:
+    if release.control_branch == APPROVED_CONTROL_BRANCH or release.head == FORWARD_HEAD:
         require(g, g.ci_evidence.commit(api, candidate)["tree"]["sha"] == g.ci_evidence.commit(api, sync)["tree"]["sha"]
-                and all(protected.get(path) == before for path, (before, _) in delta.items() if path != REGISTRY),
+                and all(protected.get(path) == (after if path in release.carried else before)
+                        for path, (before, after) in delta.items() if path != REGISTRY),
                 "APPROVED_APPLICATION_SYNC_CHANGED")
     synchronized_tree(g, api, protected, delta, application, current)
+    if release.head == FORWARD_HEAD:
+        require(g, forward_pr_number(g, api, candidate) == release.pr, "CI_CONTINUATION_PR_CHANGED")
     require(g, g._repair_pr(api, release.pr, release.branch) == record
             and g._repair_pr(api, control_record["number"], release.control_branch) == control_record,
             "SUCCESSOR_PR_CHANGED")
     return True
 
 
+def promoted_operator_matches(g, api, candidate, source, current):
+    """Admit only the closed #301 merge, directly above the closed #294 merge."""
+    if not isinstance(PROMOTED_BASELINE_CHECKPOINT, str) or not g.SHA.fullmatch(PROMOTED_BASELINE_CHECKPOINT):
+        return False
+    if PROMOTED_OPERATOR_SEAL not in current:
+        return False
+    seal, _ = g.ci_evidence.policy_json(api, current, PROMOTED_OPERATOR_SEAL)
+    require(g, isinstance(seal, dict) and set(seal) == {"checkpoint"}
+            and isinstance(seal["checkpoint"], str) and g.SHA.fullmatch(seal["checkpoint"]),
+            "PROMOTED_OPERATOR_SEAL_CHANGED")
+    qualified = seal["checkpoint"]
+    application = g._repair_pr(api, APPROVED_PR, APPROVED_BRANCH)
+    operator = g._repair_pr(api, PROMOTED_OPERATOR_PR, PROMOTED_OPERATOR_BRANCH)
+    sealed = operator["head"]["sha"]
+    published = PUBLISHED_OPERATOR_SYNC
+    require(g, application["merge_commit_sha"] == candidate and application["head"]["sha"] == PROMOTED_APPLICATION_SYNC
+            and operator["base"]["sha"] == candidate and operator["merge_commit_sha"] == source
+            and g._commit_parents(api, source) == [candidate, sealed]
+            and g._commit_parents(api, sealed) == [qualified]
+            and g._commit_parents(api, qualified) == [published], "PROMOTED_OPERATOR_MERGE_CHANGED")
+    published_parents = g._commit_parents(api, published)
+    require(g, len(published_parents) == 2 and published_parents[1] == candidate
+            and g.ci_evidence.commit(api, published)["tree"]["sha"] == PUBLISHED_OPERATOR_TREE,
+            "PROMOTED_OPERATOR_CHECKPOINT_CHANGED")
+    enrolled = published_parents[0]
+    previous = g._files(api, published)
+    original_seal, _ = g.ci_evidence.policy_json(api, previous, PROMOTED_OPERATOR_SEAL)
+    require(g, isinstance(original_seal, dict) and set(original_seal) == {"checkpoint"}
+            and isinstance(original_seal["checkpoint"], str) and g.SHA.fullmatch(original_seal["checkpoint"]),
+            "PROMOTED_OPERATOR_SEAL_CHANGED")
+    original = original_seal["checkpoint"]
+    require(g, g._commit_parents(api, enrolled) == [original]
+            and g._commit_parents(api, original) == [PROMOTED_BASELINE_CHECKPOINT]
+            and g._commit_parents(api, PROMOTED_BASELINE_CHECKPOINT) == [PROMOTED_OPERATOR_SOURCE],
+            "PROMOTED_OPERATOR_CHECKPOINT_CHANGED")
+    reviewed, baseline, verifier, frozen, continuation = (g._files(api, sha) for sha in (
+        PROMOTED_OPERATOR_SOURCE, PROMOTED_BASELINE_CHECKPOINT, original, enrolled, qualified))
+    baseline_paths = {"scripts/ops/dev_approved_runtime_baseline.py", PROMOTED_BASELINE_RECORD}
+    original_paths = {MODULE, "scripts/ops/test_dev_promoted_operator.py", "scripts/ops/test_dev_feedback_stage.py",
+                      "docs/operations/DEV-RUNTIME-UPDATES.md"}
+    continuation_paths = original_paths | FORWARD_CARRIED | {
+        "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_drawing_stage.py",
+        "scripts/ops/test_dev_approved_runtime_baseline.py", "scripts/ops/test_dev_approved_qualification.py"}
+    for before, after, paths in ((reviewed, baseline, baseline_paths), (baseline, verifier, original_paths),
+                                 (verifier, frozen, {PROMOTED_OPERATOR_SEAL}), (previous, continuation, continuation_paths),
+                                 (continuation, current, {PROMOTED_OPERATOR_SEAL})):
+        delta = g._file_delta(before, after)
+        require(g, delta.keys() - {REGISTRY} == paths
+                and all(new and new[:2] == ("100644", "blob") and (not old or old[:2] == ("100644", "blob"))
+                        for old, new in delta.values()), "PROMOTED_OPERATOR_CHECKPOINT_FILES_CHANGED")
+        if before.get(REGISTRY) != after.get(REGISTRY):
+            registry_matches(g, api, before, after)
+    _, ci_files = forward_checkpoint(g, api)
+    require(g, all(continuation[path] == ci_files[path] for path in FORWARD_CARRIED),
+            "PROMOTED_OPERATOR_CARRIED_WORKFLOW_CHANGED")
+    require(g, PROMOTED_BASELINE_RECORD not in reviewed and PROMOTED_OPERATOR_SEAL not in verifier
+            and frozen == previous and current == g._files(api, sealed)
+            and g.ci_evidence.commit(api, enrolled)["tree"]["sha"] == PUBLISHED_OPERATOR_TREE
+            and g.ci_evidence.commit(api, sealed)["tree"]["sha"] == g.ci_evidence.commit(api, source)["tree"]["sha"],
+            "PROMOTED_OPERATOR_TREE_CHANGED")
+    require(g, g._repair_pr(api, APPROVED_PR, APPROVED_BRANCH) == application
+            and g._repair_pr(api, PROMOTED_OPERATOR_PR, PROMOTED_OPERATOR_BRANCH) == operator,
+            "PROMOTED_OPERATOR_PR_CHANGED")
+    return True
+
+
+# Only the runtime repair directly following the #311 application can consume its builds.
+RUNTIME_HISTORY_APPLICATION = "fea6ad52be801d78852a42770c817cfbd5dd9f00"
+RUNTIME_HISTORY_TREE = "60664c04c7743bd569265924f2af7364e53d7563"
+RUNTIME_HISTORY_BRANCH = "repair/dev-311-runtime-source"
+RUNTIME_HISTORY_SEAL = "ops/release-initiation/dev-runtime-history-controller.json"
+RUNTIME_HISTORY_BLOBS = {
+    "scripts/ops/dev_runtime_images.py": "4963d8d795c084c8b3a0d864901a04806b560c46",
+    "scripts/ops/test_dev_runtime_history_controller.py": "e96c8fee50148e654eba0ee616b67f0700da17bf",
+    "scripts/ops/dev_runtime_update.py": "622b15f416666bad3315ce2da1d41cb8a23e752e",
+    "scripts/ops/test_dev_runtime_update.py": "dae000baa857e62c197f2b73cadbd430a5819745",
+}
+RUNTIME_HISTORY_PATHS = frozenset({
+    MODULE, "docs/operations/DEV-RUNTIME-UPDATES.md", *RUNTIME_HISTORY_BLOBS,
+})
+
+
+# Existing #300 carries only the shared historical PR reader, its tests and guide.
+READBACK_BASE = "e71c4e696a6a41a685cd94bc53ba4083348d0856"
+READBACK_ORIGINAL = "a694eaa58e9ba119c8fed8c4001ec53270c5c918"
+READBACK_INTEGRATION = "5aa8214a11c2525b17f76636863708c9c11a21aa"
+READBACK_BRANCH = "fix/dev-readback-repo-counters"
+READBACK_SEAL = "ops/release-initiation/dev-runtime-readback-controller.json"
+READBACK_BLOBS = {
+    "scripts/environments/ci_evidence.py": "665c64cf5517794687fc05a8ddc3339b8e15ef4e",
+    "scripts/ops/dev_runtime_images.py": "0abd399bb6df17e31a9f5033d3d4cfa48a1088f2",
+    "scripts/ops/test_dev_runtime_readback_controller.py": "861d8531cd8f4b0d85b06338c6f3f2ad641ce21a",
+}
+READBACK_IMPLEMENTATION = {MODULE, "docs/operations/DEV-RUNTIME-UPDATES.md", *READBACK_BLOBS}
+
+
+# The partial stage was observed after this immutable, already sealed #300 tree.
+# Keep that implementation and review history as the parent of the recovery change.
+READBACK_BEFORE_RECOVERY = "6bf56b4299b4175cafa1758d32bce1673c35ee7a"
+# Original PR #300 and its Actions association record this earlier main SHA.
+READBACK_RECORDED_BASE = "6cb2fae81844001054134e660293149df19aa68d"
+READBACK_RECOVERY_BLOBS = {
+    "scripts/environments/ci_evidence.py": "fc106293025b948e72739c716567af70fc82dadb",
+    "scripts/ops/dev_runtime_update.py": "5fa2e2d0af8cf8d0d92271d6f35febe91ed36140",
+    "scripts/ops/dev_stage_recovery.py": "73b27bab0cd4df53a8643b7ed2898d7acc8861d6",
+    "scripts/ops/dev_approved_stage_recovery.py": "ffe0437fcd305d6a187bb999d2ef7a44c7882558",
+    "scripts/ops/test_dev_approved_stage_recovery.py": "243a90c84ac849ffa95fe076a8a6e073801df8cf",
+    "scripts/ops/test_dev_readback_recovery_source.py": "45216401a74ceeaa65479a73ff5a2af46453fbd8",
+}
+READBACK_RECOVERY_PATHS = {MODULE, "docs/operations/DEV-RUNTIME-UPDATES.md", *READBACK_RECOVERY_BLOBS}
+
+
+def original_readback_ci(g, api, pr, head, tested_tree, trusted, current, reviewed_bases):
+    ci = g.ci_evidence
+    path = f"{g.PREFIX}/actions/workflows/test.yml/runs?event=pull_request&head_sha={head}"
+    def original_run():
+        runs = api.pages(path, "workflow_runs")
+        require(g, len(runs) == 1 and runs[0].get("event") == "pull_request"
+                and runs[0].get("run_attempt") == 1 and ci.positive(runs[0].get("id")), "READBACK_ORIGINAL_CI_REQUIRED")
+        return runs[0]
+    run = original_run()
+    require(g, ci.timestamp(run.get("updated_at")) <= ci.timestamp(pr["merged_at"]), "READBACK_PREMERGE_CI_REQUIRED")
+    artifacts = api.pages(f"{g.PREFIX}/actions/runs/{run['id']}/artifacts", "artifacts")
+    names = [a.get("name") for a in artifacts if isinstance(a.get("name"), str)
+             and a["name"].startswith("arcade-validation-")]
+    match = re.fullmatch(r"arcade-validation-([0-9a-f]{40})-1", names[0]) if len(names) == 1 else None
+    require(g, match is not None, "READBACK_ORIGINAL_RECEIPT_REQUIRED")
+    tested = ci.commit(api, match[1])
+    require(g, [p.get("sha") for p in tested.get("parents", [])] == [reviewed_bases[0], head]
+            and tested["tree"]["sha"] == tested_tree, "READBACK_TESTED_MERGE_CHANGED")
+    suites, manifest = ci.required_suites(api, trusted, current)
+    options = {"closed_merge": True}
+    if len(reviewed_bases) > 1:
+        options["reviewed_bases"] = reviewed_bases
+    ci.verify_run(api, run, head, tested, pr, suites, manifest, datetime.now(timezone.utc).timestamp(), **options)
+    fresh = original_run()
+    fields = ("id", "event", "run_attempt", "head_sha", "head_branch", "status", "conclusion", "path",
+              "run_started_at", "updated_at", "pull_requests")
+    require(g, all(fresh.get(k) == run.get(k) for k in fields)
+            and all(ci.same_repo(fresh.get(k)) for k in ("repository", "head_repository")),
+            "READBACK_ORIGINAL_CI_CHANGED")
+
+
+def readback_controller(g, api, source, head, current, operation):
+    if operation not in (None, "stage", "promote"):
+        return False
+    parents = g._commit_parents(api, head)
+    require(g, len(parents) == 1, "READBACK_CONTROLLER_PARENTS_CHANGED")
+    checkpoint = parents[0]
+    lineage = g._commit_parents(api, checkpoint)
+    recovery = lineage == [READBACK_BEFORE_RECOVERY]
+    reviewed_bases = (READBACK_BASE, READBACK_RECORDED_BASE) if recovery else (READBACK_BASE,)
+
+    def closed_review():
+        pr = g._repair_pr(api, 300, READBACK_BRANCH)
+        require(g, pr["merge_commit_sha"] == source and pr["base"]["sha"] in reviewed_bases
+                and pr["head"]["sha"] == head, "READBACK_PR_CHANGED")
+        for revision in (source, head):
+            linked = api.pages(f"{g.PREFIX}/commits/{revision}/pulls")
+            require(g, len(linked) == 1 and linked[0].get("number") == 300
+                    and linked[0].get("merge_commit_sha") == source
+                    and linked[0].get("head", {}).get("sha") == head, "READBACK_UNIQUE_PR_REQUIRED")
+        return pr
+
+    pr = closed_review()
+    tree = g.ci_evidence.commit(api, head)["tree"]["sha"]
+    merged = g.ci_evidence.commit(api, source)
+    require(g, [p.get("sha") for p in merged.get("parents", [])] == [READBACK_BASE, head]
+            and merged["tree"]["sha"] == tree, "READBACK_CONTROLLER_TREE_CHANGED")
+    baseline = g._files(api, READBACK_BASE)
+    if recovery:
+        # The prior seal and all its ancestors are identified by this immutable commit.
+        reference = g._files(api, READBACK_BEFORE_RECOVERY)
+        paths, blobs = READBACK_RECOVERY_PATHS, READBACK_RECOVERY_BLOBS
+    else:
+        require(g, lineage == [READBACK_INTEGRATION]
+                and g._commit_parents(api, READBACK_INTEGRATION) == [READBACK_BASE, READBACK_ORIGINAL],
+                "READBACK_CONTROLLER_PARENTS_CHANGED")
+        reference = g._files(api, READBACK_INTEGRATION)
+        if baseline.get(REGISTRY) != reference.get(REGISTRY):
+            registry_matches(g, api, baseline, reference)
+        paths, blobs = READBACK_IMPLEMENTATION, READBACK_BLOBS
+
+    implementation = g._files(api, checkpoint)
+    changes = g._file_delta(reference, implementation)
+    require(g, changes.keys() - {REGISTRY} == paths
+            and all(new and new[:2] == ("100644", "blob") and (not old or old[:2] == new[:2])
+                    for old, new in changes.values())
+            and all(implementation[path][2] == digest for path, digest in blobs.items()),
+            "READBACK_CONTROLLER_PATHS_CHANGED")
+    seal = g._file_delta(implementation, current)
+    require(g, seal.keys() - {REGISTRY} == {READBACK_SEAL}
+            and current.get(READBACK_SEAL, ())[:2] == ("100644", "blob")
+            and g.ci_evidence.policy_json(api, current, READBACK_SEAL)[0] == {"checkpoint": checkpoint},
+            "READBACK_CONTROLLER_SEAL_CHANGED")
+    for old, new in ((reference, implementation), (implementation, current)):
+        if old.get(REGISTRY) != new.get(REGISTRY):
+            registry_matches(g, api, old, new)
+    if operation is not None:
+        original_readback_ci(g, api, pr, head, tree, baseline, current, reviewed_bases)
+    require(g, closed_review() == pr, "READBACK_PR_CHANGED")
+    return True
+
+
+# The parent of the review-check repair is the protected merge of #300. Its
+# independently verified PR and native archive remain the release authority.
+DOCUMENTATION_BASE = "3a02c2da6eab136430b973218067b7a35ca5a769"
+DOCUMENTATION_BASE_HEAD = "37ccdfaa1c409becd1123a0d2f0f9a9ae8439d0a"
+DOCUMENTATION_BRANCH = "fix/dev-protected-documentation-range"
+DOCUMENTATION_TEST = "scripts/ops/test_dev_documentation_continuation.py"
+DOCUMENTATION_PROSE = {"docs/context/MAINTENANCE.md", "docs/operations/DEV-RUNTIME-UPDATES.md"}
+DOCUMENTATION_CHECKER = {"scripts/check-docs.mjs": "e8146e70b25d530ee4d1ccf2664a616513ecb162",
+                         "scripts/tests/check-docs.test.mjs": "febe353fea34eb0bcacb5e082e8a78858a9de654"}
+DOCUMENTATION_CHANGES = {MODULE, DOCUMENTATION_TEST, REGISTRY, *DOCUMENTATION_CHECKER, *DOCUMENTATION_PROSE}
+DOCUMENTATION_REVIEWS = (*COMBINED_REVIEWS, "context")
+
+
+def documentation_review(g, api, source, base, head, branch=None):
+    linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")
+    require(g, len(linked) == 1 and type(linked[0].get("number")) is int
+            and linked[0].get("merge_commit_sha") == source and linked[0].get("head", {}).get("sha") == head,
+            "DOCUMENTATION_MERGE_UNVERIFIED")
+    name = linked[0].get("head", {}).get("ref")
+    require(g, isinstance(name, str) and name and (branch is None or name == branch), "DOCUMENTATION_BRANCH_CHANGED")
+    pr = g._repair_pr(api, linked[0]["number"], name)
+    recorded = pr["base"]["sha"]
+    require(g, (recorded == base or (branch is None and g._descends_from(api, base, recorded)))
+            and pr["head"]["sha"] == head and pr["merge_commit_sha"] == source
+            and g.ci_evidence.commit(api, head)["tree"]["sha"] == g.ci_evidence.commit(api, source)["tree"]["sha"],
+            "DOCUMENTATION_MERGE_TREE_CHANGED")
+    return pr
+
+
+def protected_documentation_passed(g, api, source):
+    # Weekly reviews can attach another identically named check to the same SHA.
+    # The immutable merge is qualified by its own native push workflow.
+    workflow = g.CHECK_WORKFLOWS["Documentation references"]
+    runs = api.pages(f"{g.PREFIX}/actions/workflows/{workflow.rsplit('/', 1)[-1]}/runs?event=push&head_sha={source}", "workflow_runs")
+    if len(runs) != 1:
+        return False
+    run = runs[0]
+    if not (g._valid_run(run, source, workflow) and run.get("workflow_id") == 423412887
+            and run.get("event") == "push" and run.get("head_branch") == "main" and run.get("run_attempt") == 1
+            and g.ci_evidence.positive(run.get("id"))):
+        return False
+    jobs = api.pages(f"{g.PREFIX}/actions/runs/{run['id']}/attempts/1/jobs", "jobs")
+    matches = [job for job in jobs if job.get("name") == "Documentation references"]
+    if len(matches) != 1:
+        return False
+    job = matches[0]
+    checks = [s for s in job.get("steps", []) if s.get("name") == "Check reference integrity and reviewed source"]
+    return (job.get("run_id") == run["id"] and job.get("run_attempt") == 1 and job.get("head_sha") == source
+            and job.get("status") == "completed" and job.get("conclusion") == "success"
+            and len(checks) == 1 and checks[0].get("status") == "completed" and checks[0].get("conclusion") == "success")
+
+
+def documentation_continuation(g, api, source, current, operation):
+    if operation not in (None, "stage", "promote"):
+        return False
+    cursor, files = source, current
+    for _ in range(CONTROL_HISTORY_LIMIT):
+        parents = g._commit_parents(api, cursor)
+        require(g, len(parents) == 2, "DOCUMENTATION_MERGE_PARENTS_CHANGED")
+        base, head = parents
+        before = g._files(api, base)
+        delta = g._file_delta(before, files)
+        require(g, delta and all(new and new[:2] == ("100644", "blob") and (old is None or old[:2] == new[:2])
+                                 for old, new in delta.values()), "DOCUMENTATION_FILES_CHANGED")
+        if REGISTRY in delta:
+            registry_matches(g, api, before, files, DOCUMENTATION_REVIEWS)
+        if base == DOCUMENTATION_BASE:
+            require(g, set(delta) == DOCUMENTATION_CHANGES and g._commit_parents(api, head) == [base]
+                    and all(files[path][2] == blob for path, blob in DOCUMENTATION_CHECKER.items()),
+                    "DOCUMENTATION_REPAIR_CHANGED")
+            pr = documentation_review(g, api, cursor, base, head, DOCUMENTATION_BRANCH)
+            require(g, g._commit_parents(api, base) == [READBACK_BASE, DOCUMENTATION_BASE_HEAD]
+                    and readback_controller(g, api, base, DOCUMENTATION_BASE_HEAD, before, operation),
+                    "DOCUMENTATION_ORIGINAL_CONTROLLER_CHANGED")
+            if operation is not None:
+                tree = g.ci_evidence.commit(api, head)["tree"]["sha"]
+                original_readback_ci(g, api, pr, head, tree, before, files, (base,))
+                require(g, protected_documentation_passed(g, api, source),
+                        "DOCUMENTATION_PROTECTED_CHECK_REQUIRED")
+            require(g, documentation_review(g, api, cursor, base, head, DOCUMENTATION_BRANCH) == pr,
+                    "DOCUMENTATION_REVIEW_CHANGED")
+            return True
+        # Every intervening protected merge must carry only review metadata or
+        # prose. A later revert cannot erase a prior executable change.
+        require(g, set(delta) <= DOCUMENTATION_PROSE | {LEDGER, REGISTRY}, "DOCUMENTATION_ONLY_REQUIRED")
+        documentation_review(g, api, cursor, base, head)
+        cursor, files = base, before
+    raise g.GitHubError("DEV_FEEDBACK_DOCUMENTATION_LINEAGE_UNVERIFIED")
+
+
+def runtime_history_controller(g, api, source, current, *, operation=None):
+    """Verify the exact acquisition fix, its reviewed protected merge and the unmodified application."""
+    application = RUNTIME_HISTORY_APPLICATION
+    if DOCUMENTATION_TEST in current:
+        return documentation_continuation(g, api, source, current, operation)
+    parents = g._commit_parents(api, source)
+    if len(parents) == 2 and parents[0] == READBACK_BASE:
+        return readback_controller(g, api, source, parents[1], current, operation)
+    if len(parents) != 2 or parents[0] != application:
+        return False
+    linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")
+    require(g, len(linked) == 1 and isinstance(linked[0], dict) and linked[0].get("merge_commit_sha") == source
+            and type(linked[0].get("number")) is int, "RUNTIME_HISTORY_UNIQUE_PR_REQUIRED")
+    number, sealed = linked[0]["number"], parents[1]
+
+    def verify_pr():
+        pr = g._repair_pr(api, number, RUNTIME_HISTORY_BRANCH)
+        require(g, pr["merge_commit_sha"] == source and pr["base"]["sha"] == application
+                and pr["head"]["sha"] == sealed, "RUNTIME_HISTORY_PR_CHANGED")
+
+    verify_pr()
+    lineage = g._commit_parents(api, sealed)
+    require(g, len(lineage) == 1 and g._descends_from(api, lineage[0], application)
+            and g.ci_evidence.commit(api, application)["tree"]["sha"] == RUNTIME_HISTORY_TREE
+            and g.ci_evidence.commit(api, sealed)["tree"]["sha"] == g.ci_evidence.commit(api, source)["tree"]["sha"],
+            "RUNTIME_HISTORY_GRAPH_CHANGED")
+    core = lineage[0]
+    original, prepared = (g._files(api, sha) for sha in (application, core))
+    delta = g._file_delta(original, prepared)
+    require(g, delta.keys() - {REGISTRY} == RUNTIME_HISTORY_PATHS
+            and all(after and after[:2] == ("100644", "blob") and (not before or before[:2] == after[:2])
+                    for before, after in delta.values())
+            and all(prepared[path][2] == digest for path, digest in RUNTIME_HISTORY_BLOBS.items()),
+            "RUNTIME_HISTORY_CORE_CHANGED")
+    seal_delta = g._file_delta(prepared, current)
+    require(g, seal_delta.keys() - {REGISTRY} == {RUNTIME_HISTORY_SEAL}
+            and RUNTIME_HISTORY_SEAL not in prepared and current[RUNTIME_HISTORY_SEAL][:2] == ("100644", "blob"),
+            "RUNTIME_HISTORY_SEAL_CHANGED")
+    checkpoint, _ = g.ci_evidence.policy_json(api, current, RUNTIME_HISTORY_SEAL)
+    require(g, checkpoint == {"checkpoint": core}, "RUNTIME_HISTORY_SEAL_CHANGED")
+    for previous, following in ((original, prepared), (prepared, current)):
+        if previous.get(REGISTRY) != following.get(REGISTRY):
+            registry_matches(g, api, previous, following)
+    verify_pr()
+    return True
+
+
 def release_operator_matches(g, api, release, candidate, source, candidate_files=None, current=None, checkpoint=None):
+    if release.head == FORWARD_HEAD:
+        return source == candidate
     require(g, g._descends_from(api, source, candidate), "SUCCESSOR_OPERATOR_ANCESTRY_CHANGED")
     candidate_files = candidate_files if candidate_files is not None else g._files(api, candidate)
     current = current if current is not None else g._files(api, source)
@@ -567,8 +971,9 @@ def release_operator_matches(g, api, release, candidate, source, candidate_files
         caller_delta = g._file_delta(g._files(api, APPROVED_CONTROL_BASE), g._files(api, APPROVED_CALLER))
         owned |= {path for path in caller_delta.keys() | APPROVED_RUNTIME_FIX_PATHS
                   if path.startswith(("scripts/", ".github/workflows/"))}
-    return all(g._dev_only_operation_path(path) and path not in owned
-               for path in g._file_delta(candidate_files, current))
+    ordinary = all(g._dev_only_operation_path(path) and path not in owned
+                   for path in g._file_delta(candidate_files, current))
+    return ordinary or (release.pr == APPROVED_PR and promoted_operator_matches(g, api, candidate, source, current))
 
 
 def release_static_hold(g, api, release, source, current):
@@ -624,6 +1029,9 @@ def matching_release(g, api, candidate):
     if len(parents) == 2:
         sync = g._commit_parents(api, parents[1])
         if sync:
+            if sync[0] == FORWARD_HEAD:
+                return ExactRelease(FORWARD_BASE, FORWARD_HEAD, forward_pr_number(g, api, candidate), FORWARD_BRANCH,
+                                    PROMOTED_OPERATOR_BRANCH, frozenset(), FORWARD_CARRIED, forward_checkpoint)
             for release in (approved_release(), design_release(), storage_release()):
                 if sync[0] == release.head:
                     return release
@@ -652,6 +1060,13 @@ def operator_matches(g, api, candidate, source, candidate_files=None, current=No
 
 
 def static_hold(g, api, source, parents, current):
+    if current.get(FORWARD_NATIVE) == ("100644", "blob", FORWARD_NATIVE_BLOB):
+        release = matching_release(g, api, source)
+        if release is None and runtime_history_controller(g, api, source, current):
+            source = RUNTIME_HISTORY_APPLICATION
+            release = matching_release(g, api, source)
+        require(g, release is not None and release.head == FORWARD_HEAD, "CI_CONTINUATION_STATIC_HOLD_UNVERIFIED")
+        return release_verify_merge(g, api, release, source)
     if source != SUCCESSOR_BASE and g._descends_from(api, source, SUCCESSOR_BASE):
         if source != DESIGN_BASE and g._descends_from(api, source, DESIGN_BASE):
             if g._descends_from(api, source, APPROVED_CALLER) or g._descends_from(api, source, APPROVED_HEAD):

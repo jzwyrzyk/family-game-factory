@@ -78,6 +78,20 @@ class LocalSourceTest(TestCase):
                 self.assertEqual(str(error.exception), check)
         self.assertEqual(response('HTTP/2.0 200 OK\nX-Request: private\n\n{"actual":true}', True), {'actual': True})
 
+    def test_terminal_dev_read_reports_only_its_endpoint_family(self):
+        from subprocess import CompletedProcess
+        source = images.DrawingSourceReads()
+        response = CompletedProcess([], 1, 'HTTP/2.0 404 private message\nX-Trace: private\n\nprivate body', 'private error')
+        for path, category in (('git/trees/' + 'a' * 40 + '?recursive=1', 'GIT_TREES'),
+                               ('actions/runs/123/artifacts?per_page=100', 'ACTIONS_RUNS'),
+                               ('commits/opaque/pulls?private=yes', 'COMMITS'), ('unknown/private', 'REPOSITORY')):
+            with self.subTest(path=path), patch.object(images.dev_source_objects, 'read', return_value=None), \
+                    patch('subprocess.run', return_value=response) as run, self.assertRaises(images.planner.PlanStageFailure) as held:
+                with images.planner.plan_stage('image_only_update'):
+                    source.request(images.environment_github.PREFIX + '/' + path)
+            self.assertEqual(str(held.exception), 'GITHUB_API_HTTP_404_READ_' + category)
+            run.assert_called_once()
+
     def test_only_dev_read_uses_one_bounded_retry_on_safe_http_failure(self):
         from subprocess import CompletedProcess, TimeoutExpired
         route = images.environment_github.PREFIX + '/branches/main'

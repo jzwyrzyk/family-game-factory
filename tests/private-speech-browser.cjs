@@ -5,7 +5,58 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {start}=require('./browser-server.cjs');
+async function compactVoice(page,feature,origin){
+ // Exercise the actual capability-scoped family feature with synthetic media.
+ // Parent admission and provider authorization have their own HTTP tests.
+ const answer='The robot sneezes rainbow spaghetti!';
+ const path='/compact-voice-fixture';
+ await page.route(origin+path,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html data-private-beta="true"><body><main></main></body></html>'}));
+ await page.route(origin+'/play/features/remote.js',route=>route.fulfill({contentType:'text/javascript',body:feature}));
+ await page.route(origin+'/play/factory-config.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({version:1,mode:'remote',apiBaseUrl:origin,previewOrigin:'https://preview.private-stt.test'})}));
+ await page.goto(origin+path);
+ const key=await page.evaluate(async()=>{
+  const learner={id:'player-one',grade:2};
+  window.FG={store:{current:()=>learner}};
+  document.documentElement.dataset.capabilities=JSON.stringify({conversation:true,remoteSpeech:true});
+  const key='jems-beta-remote-v1:'+learner.id;
+  localStorage.setItem(key,JSON.stringify({draft:'',conversation:[{role:'child',text:'Make a bridge.'},{role:'helper',text:'Which shape should your bridge have?'}]}));
+  const feature=await import('/play/features/remote.js');
+  window.closeCompact=await feature.open(document.querySelector('main'),()=>{});
+  return key;
+ });
+ const draft=page.getByLabel('Your game idea'),reader=page.getByRole('button',{name:'Read this to me'}),mic=page.getByRole('button',{name:'Speak',exact:true});
+ async function dictate(){
+  await mic.click();await page.getByRole('button',{name:'Finish speaking'}).click();
+ }
+ await reader.click();await page.waitForFunction(()=>window.__privateSpeaking);
+ assert.deepEqual(await page.evaluate(()=>window.__privateSpoken),['Which shape should your bridge have?']);
+ const full='  '+ 'x'.repeat(1196)+'  ';
+ await draft.fill(full);await dictate();
+ await page.getByText(/Your draft is full/).waitFor();
+ assert.equal(await draft.inputValue(),full);
+ assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).draft,key),full);
+ assert.equal(await page.evaluate(()=>window.__privateSpeaking),false,'starting private recording silences the reply');
+ await draft.fill('  Robot: ');await dictate();
+ await page.waitForFunction(([key,expected])=>JSON.parse(localStorage.getItem(key)).draft===expected,[key,'  Robot: '+answer]);
+ assert.equal(await draft.inputValue(),'  Robot: '+answer);
+ await page.evaluate(key=>{
+  const set=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(name,value){if(name===key)throw new DOMException('Full','QuotaExceededError');return set.call(this,name,value);};
+ },key);
+ await dictate();await page.getByText(/could not save this idea/).waitFor();
+ assert.equal(await draft.inputValue(),'  Robot: '+answer+' '+answer);
+ assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).draft,key),'  Robot: '+answer);
+ await page.evaluate(()=>{window.speechSynthesis.getVoices=()=>[];});
+ await reader.click();await page.getByText('Voice is not ready here. Ask a grown-up to read with you.').waitFor();
+ await page.getByText('Jems · Which shape should your bridge have?').waitFor();
+ await page.evaluate(()=>{window.speechSynthesis.getVoices=()=>[{name:'Samantha',voiceURI:'Samantha',lang:'en-US',localService:true}];});
+ await reader.click();await page.waitForFunction(()=>window.__privateSpeaking);
+ await page.evaluate(()=>window.closeCompact());
+ assert.equal(await page.evaluate(()=>window.__privateSpeaking),false,'leaving the family feature releases the active reading');
+ assert.equal(await mic.evaluate(button=>button.onclick),null,'the closed feature releases its microphone action');
+}
 (async()=>{
+ const feature=(await require('esbuild').build({entryPoints:['src/family-beta/remote.ts'],bundle:true,format:'esm',target:'es2022',write:false,define:{'import.meta.env.MODE':'"production"'}})).outputFiles[0].text;
  const server=start(),browser=await chromium.launch({
   executablePath:process.env.CHROMIUM_PATH||(!process.env.CI&&fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
   headless:true,args:['--no-sandbox']
@@ -70,6 +121,11 @@ const {start}=require('./browser-server.cjs');
    await page.waitForSelector('#studioPrivateMic:visible');
    assert.match(await page.locator('#studioPrivateMic').textContent(),/Speak/);
    assert.equal(await page.locator('#studioMic').isVisible(),false,'one visible Speak action');
+   const previousGrade=await page.evaluate(()=>{const profile=FG.store.current(),grade=profile.grade;profile.grade=0;return grade;});
+   await page.click('#studioPrivateMic');
+   assert.equal(await page.evaluate(()=>window.__privateStarts),0,'cached private speech availability cannot open the microphone for an unsupervised early learner');
+   await page.evaluate(grade=>{FG.store.current().grade=grade;window.dispatchEvent(new Event('factory-session-restored'));},previousGrade);
+   await page.waitForSelector('#studioPrivateMic:visible');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    await page.click('#studioPrivateMic');
    await page.waitForFunction(()=>window.__privateStarts===1);
@@ -114,8 +170,13 @@ const {start}=require('./browser-server.cjs');
    await page.click('#studioNavCreate');
    await page.waitForFunction(()=>document.getElementById('studioPrivateMic').hidden===true);
    assert.equal(audioRequests,1,'new child cannot capture audio without fresh approval');
+   authorized=true;
+   const beforeAudio=audioRequests,beforeModel=modelRequests,beforeBuild=buildRequests;
+   await compactVoice(page,feature,'https://private-stt.test');
+   assert.equal(audioRequests-beforeAudio,3,'each completed dictation sends one approved fixture request');
+   assert.equal(modelRequests,beforeModel);assert.equal(buildRequests,beforeBuild);
    assert.deepEqual(unexpectedPosts,[]);assert.deepEqual(errors,[]);
-   console.log('PASS '+device+': one Speak control, approved recording to editable draft, explicit Send only, reading/capture exclusion through delayed permission, no build, profile cleanup, no raw audio storage');
+   console.log('PASS '+device+': full and compact family dictation, editable words, preserved overflow and quota recovery, explicit device reading, unavailable voice, microphone exclusion, cancellation, no automatic build or raw audio storage');
   }finally{await ctx.close();}
  }}finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

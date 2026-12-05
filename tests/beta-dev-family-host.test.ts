@@ -135,4 +135,27 @@ test('both immutable mount and protected runtime values must agree before family
  assert.throws(()=>renderDevFamilySettings(protectedDescriptor,source,{...privateInputs,supervisedCoach:{evidence,allocation:{...allocation,maxMicroUsd:20000}}}));
  for(const override of [{FACTORY_COACH_ZDR_VERIFIED:'false'},{FACTORY_COACH_MODEL:'changed'},{FACTORY_NARRATION_APPROVED:'true'},{FACTORY_ACTIONS_APPROVED:'true'}])
   assert.throws(()=>renderDevFamilySettings({...protectedDescriptor,familyCoach:{...protectedDescriptor.familyCoach,environment:{...values,...override}}},source,privateInputs));
+ const {familyGenerationReview}=await import('./dev-funding-fixture'),generation=familyGenerationReview();
+ const combinedEvidence=[...evidence,{...evidence[0],scope:'generation' as const}];
+ const combinedAllocation={...allocation,policySha256:familyCoachDigest(allocation,combinedEvidence,values,generation)};
+ const descriptorWithWorker={...descriptor,services:{...descriptor.services,callback:{name:t.callback,identity:t.callback+'@'+t.projectId+'.iam.gserviceaccount.com',secret:t.callback+'-settings',version:'4'}},
+  familyCoach:{policySha256:combinedAllocation.policySha256,environment:values,includeGeneration:true,workerKeyVersion:'8'}};
+ const workerInputs={...inputs,supervisedCoach:{evidence:combinedEvidence,allocation:combinedAllocation,generation}};
+ const configs=renderDevFamilySettings(descriptorWithWorker,source,workerInputs),hosting=hostingPlan(descriptorWithWorker) as any;
+ assert.equal(hosting.callback.metadata.annotations['run.googleapis.com/default-url-disabled'],'false');
+ assert.equal(hosting.callback.metadata.annotations['run.googleapis.com/ingress'],'all');
+ assert.equal(hosting.gateway.metadata.annotations['run.googleapis.com/default-url-disabled'],'true');
+ assert.equal(JSON.stringify(hosting.urlMap).includes(t.callback),false);
+ assert.deepEqual(configs.callback?.gameArtWorker,{sourceSha:source,workerSha:generation.workerSha,sandboxSourceSha:generation.sandboxSourceSha,sandboxImage:t.region+'-docker.pkg.dev/'+t.projectId+'/jems-dev-sandbox/sandbox@'+generation.sandboxImageDigest});
+ assert.deepEqual(configs.gateway.gameArtWorker,configs.callback?.gameArtWorker);
+ assert.ok(configs.callback);
+ assert.notEqual(configs.callback.sessionKey,configs.gateway.sessionKey);assert.notEqual(configs.callback.previewKey,configs.preview.previewKey);
+ assert.notDeepEqual(configs.callback.beta.administrator.verifier,configs.gateway.beta.administrator.verifier);
+ const {signSession,verifySession}=await import('../server/pipeline/auth');
+ const forged=signSession({familyId,subject:'fixture',role:'designer',expiresAt:Date.now()+10000},configs.callback.sessionKey);
+ assert.throws(()=>verifySession(forged,configs.gateway.sessionKey));
+ assert.throws(()=>renderDevFamilySettings(descriptorWithWorker,source,{...workerInputs,supervisedCoach:{...workerInputs.supervisedCoach,evidence}}));
+ assert.throws(()=>renderDevFamilySettings(descriptorWithWorker,source,{...workerInputs,supervisedCoach:{...workerInputs.supervisedCoach,generation:{...generation,sandboxSourceSha:source}}}));
+ assert.throws(()=>hostingPlan({...descriptorWithWorker,familyCoach:{...descriptorWithWorker.familyCoach,workerKeyVersion:'latest'}}));
+
 });

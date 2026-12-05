@@ -195,7 +195,7 @@ export function betaRouter(d:FamilyDirectory,key:string,options:{
    if(creative||identifiedArtAccess){
     const access=await requirePlay(d,id,raw,key,'check'),profileId=req.headers['x-jems-learner'],token=req.headers['x-jems-parent-guidance'];
     if(typeof profileId!=='string'||!access.profiles.includes(profileId)||token!==undefined&&typeof token!=='string')throw Error('LEARNER_REQUIRED');
-    await withLearnerRequest({identityOnly:identifiedArtAccess,session:access.session,profileId,token,scope:path==='/v1/coach'?'conversation':path==='/v1/coach/audio'?'remoteSpeech':'generation'},async()=>{await (await options.runtime(id))(req,res);});
+    await withLearnerRequest({identityOnly:identifiedArtAccess,session:access.session,playDigest:access.playDigest,profileId,token,scope:path==='/v1/coach'?'conversation':path==='/v1/coach/audio'?'remoteSpeech':'generation'},async()=>{await (await options.runtime(id))(req,res);});
    }else await (await options.runtime(id))(req,res);
   }catch(e){
    if(res.headersSent){res.end();return;}

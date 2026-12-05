@@ -31,7 +31,7 @@ import {saveDownload} from '../parent/family-service';
 import {iconMarkup, createIcon, setIconLabel, type IconName} from '../brand/icons';
 import {PREMADE_GAMES,ORIGINAL_GAMES,isRetiredStarter} from './catalogue';
 import {installStudioVoice} from './voice';
-import {installStudioPrivateSpeech} from './private-speech';
+import {addDictatedWords,installStudioPrivateSpeech} from './private-speech';
 import {createReadAloudControl} from '../speech/read-aloud-control';
 import {configureNaturalNarration,stopReadAloud} from '../speech/friendly-narrator';
 import {createPrivateNarration} from '../speech/private-narration';
@@ -2025,12 +2025,8 @@ export async function installStudio(){
   // Both speech paths produce a draft only. The child chooses Send or Build.
   const input=$<HTMLTextAreaElement>('studioPrompt');
   const session=current(),started=epoch;
-  const combined=input.value+(input.value&&!/\s$/.test(input.value)?' ':'')+text.trim();
-  if(combined.length>input.maxLength){
-   $('studioVoiceStatus').textContent='Your draft is full. Shorten it and speak again. Your existing words are still here.';
-   input.focus();return;
-  }
-  input.value=combined;
+  if(!addDictatedWords(input,text,$('studioVoiceStatus')))return;
+  const combined=input.value;
   await flushDraft();
   if(!sameView(session,started)||panel!=='talk'||input.value!==combined)return;
   $('studioDraftStatus').textContent='Check your words, then choose Send to jems.';input.focus();
@@ -2047,7 +2043,7 @@ export async function installStudio(){
  privateSpeech=installStudioPrivateSpeech({
   button:privateMic,status:$('studioVoiceStatus'),
   renderButton:(state,label)=>{setIconLabel(privateMic,state==='idle'?'mic':state==='recording'?'stop':'close',label);privateMic.setAttribute('aria-label',state==='idle'?'Speak using parent-approved private transcription, then review your message':label);},
-  scope:()=>activeId?owner()+':'+activeId:'',
+  scope:()=>activeId&&!young()?owner()+':'+activeId:'',
   canListen:()=>route==='studio'&&panel==='talk'&&!FG.learning.active,
   onAvailability:ready=>{
    $<HTMLButtonElement>('studioMic').hidden=ready;
