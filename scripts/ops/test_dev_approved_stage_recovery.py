@@ -72,6 +72,15 @@ class ApprovedStageRecovery(unittest.TestCase):
                         {'name': forward.recovery.EXECUTE_STEP, 'status': 'completed', 'conclusion': conclusion}]}
         self.enterContext(patch.object(update.image_ops.github, 'side_effect',
                                         lambda path: self.history[path] if path in self.history else fetch(path)))
+        def revision_get(cloud, url, method):
+            name = update.drawing.revision_name(self.fixture.new, 'app')
+            self.assertEqual((cloud, method), (self.cloud, 'GET'))
+            self.assertEqual(url, f"https://run.googleapis.com/v2/projects/{self.fixture.new['projectId']}/locations/"
+                             f"{self.fixture.new['region']}/services/{update.service('app')}/revisions/{name}?fields=name")
+            if name not in self.cloud.revisions:
+                raise update.planner.PlanCommandFailure('DEV_IAM_HTTP_404')
+            return {'name': name}
+        self.lookup = self.enterContext(patch.object(forward.access.Cloud, 'iam_request', side_effect=revision_get))
         self.writes = list(self.cloud.writes())
 
     def read_record(self, name):
@@ -115,6 +124,31 @@ class ApprovedStageRecovery(unittest.TestCase):
         with self.assertRaisesRegex(update.planner.DevError, 'STAGE_LATCH'):
             self.complete()
         self.assertIsNone(self.cloud.receipt_generation(forward.key(forward.APP_INTENT)))
+        self.assertEqual(self.cloud.writes(), self.writes)
+
+    def test_app_revision_exists_or_absence_cannot_be_confirmed(self):
+        name = update.drawing.revision_name(self.fixture.new, 'app')
+        with patch.dict(self.cloud.revisions, {name: {}}), self.assertRaisesRegex(update.planner.DevError, 'ALREADY_EXISTS'):
+            self.complete()
+        self.lookup.side_effect = update.planner.PlanCommandFailure('DEV_IAM_HTTP_403')
+        with self.assertRaisesRegex(update.planner.PlanCommandFailure, '403'):
+            self.complete()
+        self.assertIsNone(self.cloud.receipt_generation(forward.key(forward.APP_INTENT)))
+        self.assertEqual(self.cloud.writes(), self.writes)
+
+    def test_revision_appearing_after_reservation_prevents_the_write(self):
+        name = update.drawing.revision_name(self.fixture.new, 'app')
+        append = self.cloud.append
+        def concurrent_revision(path, value):
+            generation = append(path, value)
+            if path == forward.key(forward.APP_INTENT):
+                self.cloud.revisions[name] = {}
+            return generation
+        with patch.object(self.cloud, 'append', side_effect=concurrent_revision), \
+                self.assertRaisesRegex(update.planner.DevError, 'ALREADY_EXISTS'):
+            self.complete()
+        self.assertIsNotNone(self.cloud.receipt_generation(forward.key(forward.APP_INTENT)))
+        self.assertIsNone(self.cloud.receipt_generation(forward.key('stage-verified')))
         self.assertEqual(self.cloud.writes(), self.writes)
 
     def test_uncertain_app_write_remains_inspect_only(self):
@@ -186,8 +220,28 @@ class ApprovedStageRecovery(unittest.TestCase):
         substituted = json.loads(self.cloud.objects[p, gen])
         substituted['incident']['inspectRun'] = '999'
         self.cloud.put(p, gen, substituted)
-        with self.assertRaisesRegex(update.planner.DevError, 'RECEIPT_LINK'):
+        with self.assertRaisesRegex(update.planner.DevError, 'OBJECT_DIGEST_MISMATCH'):
             self.fixture.execute('promote', **fields)
+        self.assertIsNone(self.cloud.receipt_generation(forward.key('promote-intent')))
+
+    def test_app_reservation_must_have_its_original_bytes_and_valid_digest(self):
+        fields = self.complete()
+        path = update.RECEIPTS + forward.key(forward.APP_INTENT)
+        key = path, self.cloud.current[path]
+        with patch.dict(self.cloud.objects, {key: self.cloud.objects[key] + b' '}), \
+                self.assertRaisesRegex(update.planner.DevError, 'OBJECT_DIGEST_MISMATCH'):
+            self.fixture.execute('promote', **fields)
+        stage = self.read_record('stage-verified')
+        stage_path = update.RECEIPTS + forward.key('stage-verified')
+        for digest in (None, '', '0', True):
+            marker = {**stage['recovery'], 'appIntentSha256': digest}
+            if digest is None:
+                del marker['appIntentSha256']
+            altered = {**stage, 'recovery': marker}
+            self.cloud.put(stage_path, fields['stageGeneration'], altered)
+            altered_fields = {**fields, 'stageSha256': update.planner.digest(altered)}
+            with self.subTest(digest=digest), self.assertRaisesRegex(update.planner.DevError, 'RECEIPT_LINK'):
+                self.fixture.execute('promote', **altered_fields)
         self.assertIsNone(self.cloud.receipt_generation(forward.key('promote-intent')))
 
     def test_refuses_changed_predecessor_record_before_writing(self):

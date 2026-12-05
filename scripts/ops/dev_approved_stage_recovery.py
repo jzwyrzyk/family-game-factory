@@ -3,6 +3,7 @@ import re
 
 import dev_approved_runtime_baseline as approved
 import dev_drawing_stage as drawing
+import dev_foundation_apply as access
 import dev_foundation_plan as planner
 import dev_release as release
 import dev_runtime_images as images
@@ -125,6 +126,19 @@ def observe(cloud, manifest, previous, before, staged):
     return observed
 
 
+def require_uncreated_app(cloud, manifest):
+    revision = drawing.revision_name(manifest, 'app')
+    url = (f"https://run.googleapis.com/v2/projects/{manifest['projectId']}/locations/{manifest['region']}"
+           f"/services/{service('app')}/revisions/{revision}?fields=name")
+    try:
+        access.Cloud.iam_request(cloud, url, 'GET')
+    except planner.PlanCommandFailure as error:
+        if str(error) == 'DEV_IAM_HTTP_404':
+            return
+        raise
+    raise planner.DevError('DEV_FORWARD_APP_REVISION_ALREADY_EXISTS')
+
+
 def complete(cloud, request, manifest, previous, receipts, evidence, *, read_json):
     require(request['operation'] == 'stage' and request['source'] not in (CANDIDATE, ORIGINAL_CONTROLLER, RECOVERY_CONTROLLER)
             and request['run'] not in {rid for rid, _ in (*RUNS.values(), *RECOVERY_RUNS.values())}
@@ -147,10 +161,12 @@ def complete(cloud, request, manifest, previous, receipts, evidence, *, read_jso
                    'versions': {c: state['resourceVersion'] for c, state in initial.items()}}
     images.verify_update_candidate(request)
     latch(cloud, None)
+    require_uncreated_app(cloud, manifest)
     generation = cloud.append(key(APP_INTENT), reservation)
     require(isinstance(generation, str) and re.fullmatch(r'[1-9][0-9]{0,19}', generation), 'DEV_FORWARD_INTENT_REQUIRED')
     latch(cloud, generation)
     observe(cloud, manifest, previous, before, staged)
+    require_uncreated_app(cloud, manifest)
     cloud.run('run', 'services', 'update', service('app'), '--region', manifest['region'],
               '--image', manifest['images']['app'], '--no-traffic', '--revision-suffix', intent['revisionSuffix'])
     current = drawing.observed_target(cloud, manifest, previous, 'app', before['app'])
@@ -186,7 +202,9 @@ def bind(cloud, request, manifest, record, *, read_json):
             and re.fullmatch(r'[1-9][0-9]{0,19}', generation)
             and cloud.receipt_generation(key('stage-verified')) == request['stageGeneration'],
             'DEV_FORWARD_RECOVERY_LINK_REQUIRED')
-    reserved = read_json(cloud, 'runtime-updates/' + key(APP_INTENT), generation)
+    digest = marker.get('appIntentSha256')
+    require(isinstance(digest, str) and re.fullmatch(r'[0-9a-f]{64}', digest), 'DEV_FORWARD_RECEIPT_LINK_CHANGED')
+    reserved = read_json(cloud, 'runtime-updates/' + key(APP_INTENT), generation, digest)
     require(marker == {**app_incident(), 'appIntentGeneration': generation, 'appIntentSha256': planner.digest(reserved)}
             and record['receipt'].get('stageIntentGeneration') == OBJECTS['stage-intent'][0]
             and intent['before'] == record['receipt']['before'], 'DEV_FORWARD_RECEIPT_LINK_CHANGED')
