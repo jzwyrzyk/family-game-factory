@@ -1686,6 +1686,8 @@ export function installCreationStudio(host: Host) {
   page.addEventListener('keydown', event => {
     event.stopPropagation();
     if (event.key === 'Escape' && !FG.learning.active) {
+      // A dialog handles its own Escape and restores focus to the control that opened it.
+      if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('dialog[open]'))) return;
       if (expandedView) { setExpandedView(false); $('creationFullscreen').focus({ preventScroll: true }); }
       if (targetMode) { stop(); freshEngine(); }
       if (!$('creationFeedback').hidden) { $('creationFeedback').hidden = true; $('creationCheck')?.focus({ preventScroll: true }); }

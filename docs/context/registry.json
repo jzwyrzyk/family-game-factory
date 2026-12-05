@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "c6923e0e087175da9d87307c9f457f3e109bd135a7cc72b489fba093b917c311",
-      "reviewedAt": "2026-12-04T03:03:47.260Z",
+      "sourceDigest": "6826c12b17d9315bc40fd513cb116f599b7ac9a2501c93d6ed93b08d1b3114b3",
+      "reviewedAt": "2026-12-05T17:37:24.939Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Corrected saved-copy reconciliation to require a distinct persisted revision containing the exact scene; Undo matching an unchanged older revision now retains the existing explicit draft choice after quota rejection. Focused motion and prepared timeout/reentry journeys passed.",
+      "reviewReason": "The scene contract describes closing the World dialog before leaving the expanded stage and returning focus to the World control.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-04T03:03:47.668Z",
-      "sourceDigest": "f2304792e84f25c62b70b94eaae78d450e6c227273a974ffbea95bcbb68894cd",
+      "reviewedAt": "2026-12-05T17:37:25.582Z",
+      "sourceDigest": "93f13132d913cf413679c3a0ee9f4dc63ddda7e64e41cb736938330474c95284",
       "reviewOutcome": "updated",
-      "reviewReason": "Preserved the original quota-failure dialog, resume and concurrent-flush assertions in creation-motion-browser; added the unchanged old-revision precondition plus unchanged head and kept-pointer checks. Published dea9547 reproduced red; corrected production motion and prepared desktop/phone recovery passed.",
+      "reviewReason": "The first learner browser journey exercises both Escape presses and focus return on the actual scene and World controls.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2166,10 +2166,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "1a364360978d8cad1ea8c47cc5f487276c8decf4bd31628ad76116813562f4f5",
-      "reviewedAt": "2026-12-04T03:03:48.189Z",
+      "sourceDigest": "437d754822c749a3533ce06e0c21bc24bd54dfc1e492268e65ac0b85a61be448",
+      "reviewedAt": "2026-12-05T17:37:25.323Z",
       "reviewOutcome": "updated",
-      "reviewReason": "Clarified that a distinct persisted revision with exact work can resolve an uncertain acknowledgment, while matching old saved content cannot bypass the explicit draft decision. Updated the same three scene records without expanding local coverage into live acceptance.",
+      "reviewReason": "The navigation standard covers the order of Escape handling when a child opens a dialog over an expanded stage.",
       "reviewHistory": [
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",

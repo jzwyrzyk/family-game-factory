@@ -63,6 +63,8 @@ Do not use `window.close()` as the only exit from an ordinary tab or embedded do
 
 ## 5. Make dialogs and fullscreen escapable
 
+When a dialog opens over an expanded stage, Escape closes the dialog and returns focus to its opener. A second Escape exits the expanded stage. Exercise both key presses in the same journey.
+
 Use the existing shared components and feature controllers. A modal dialog must have an accessible name, a visible dismissal control, logical initial focus and contained keyboard traversal. Escape dismisses the top applicable layer, applying any unsaved-work decision without silently discarding work. On dismissal, restore focus to the opener or a logical surviving control; restore scrolling and remove stale overlays/inert states. A dialog is allowed to contain focus only while its exit remains usable.
 
 Menus and disclosures must be operable with keyboard and touch, expose their expanded state, and close predictably. Focus after a page transition should identify the new task according to the existing heading/learning announcement contract. Visible focus must remain discernible and usable; sticky bars and overlays must not hide critical controls.
