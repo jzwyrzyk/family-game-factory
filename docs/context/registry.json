@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T14:16:41.106Z",
-      "sourceDigest": "62708410d085b4c2219ac865c2c7e25fb9dc7012d1f863252b3b8dbd6a0a9e53",
+      "reviewedAt": "2026-12-05T14:34:38.159Z",
+      "sourceDigest": "0fd9c73085948f8f18538f85038d1c8151157f3d6b4b0b57769831b695eca350",
       "reviewOutcome": "updated",
-      "reviewReason": "Verify the original protected #318 archive and TEST hold and record the distinct zero-traffic forward-stage request.",
+      "reviewReason": "Record the named-owner stage approval, its native GitHub read failure and the separate inspection required to recover original write state.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
