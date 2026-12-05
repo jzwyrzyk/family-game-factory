@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-04T23:59:04.077Z",
-      "sourceDigest": "3b2d9463f01eb6c6716b0c3a4b2e01c489522cb0bde793c223f782f0d0225b52",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The controller tests authenticate the original prospective merge CI archive and hold altered graph, PR, source, artifact and job evidence. Existing test policy still requires the same full fixture suites.",
+      "reviewedAt": "2026-12-05T02:51:06.513Z",
+      "sourceDigest": "e04dce386242e1b2c3b11711f5ebef18edb82e440fc594f15e365728750f20af",
+      "reviewOutcome": "updated",
+      "reviewReason": "The runtime guide covers the authenticated #300 historical PR association. CI still verifies original jobs, checks the actual and prospective ordered Git parents and trees, and rejects a substituted base.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T23:59:30.394Z",
-      "sourceDigest": "96ad2eca1fdddd3047e27361dab37b75ce27dbf72047f3fda589a01ae370cb20",
+      "reviewedAt": "2026-12-05T02:50:45.174Z",
+      "sourceDigest": "d7a7a9aa815c782495775c85600c5ff2d0c3b2f27c6aec91c02f4d7018a0c795",
       "reviewOutcome": "updated",
-      "reviewReason": "The operator seal records the exact prior implementation of the #300 controller. The operational contract describes its #317 base, reviewed #311 phase restrictions and original PR CI evidence.",
+      "reviewReason": "Bound partial-stage recovery to the December 4 inspection. The delivery guide explains GitHub’s recorded review base and the actual prospective and protected Git parents.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

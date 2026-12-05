@@ -709,7 +709,23 @@ READBACK_BLOBS = {
 READBACK_IMPLEMENTATION = {MODULE, "docs/operations/DEV-RUNTIME-UPDATES.md", *READBACK_BLOBS}
 
 
-def original_readback_ci(g, api, pr, head, tested_tree, trusted, current):
+# The partial stage was observed after this immutable, already sealed #300 tree.
+# Keep that implementation and review history as the parent of the recovery change.
+READBACK_BEFORE_RECOVERY = "6bf56b4299b4175cafa1758d32bce1673c35ee7a"
+# Original PR #300 and its Actions association record this earlier main SHA.
+READBACK_RECORDED_BASE = "6cb2fae81844001054134e660293149df19aa68d"
+READBACK_RECOVERY_BLOBS = {
+    "scripts/environments/ci_evidence.py": "fc106293025b948e72739c716567af70fc82dadb",
+    "scripts/ops/dev_runtime_update.py": "5fa2e2d0af8cf8d0d92271d6f35febe91ed36140",
+    "scripts/ops/dev_stage_recovery.py": "73b27bab0cd4df53a8643b7ed2898d7acc8861d6",
+    "scripts/ops/dev_approved_stage_recovery.py": "ffe0437fcd305d6a187bb999d2ef7a44c7882558",
+    "scripts/ops/test_dev_approved_stage_recovery.py": "243a90c84ac849ffa95fe076a8a6e073801df8cf",
+    "scripts/ops/test_dev_readback_recovery_source.py": "45216401a74ceeaa65479a73ff5a2af46453fbd8",
+}
+READBACK_RECOVERY_PATHS = {MODULE, "docs/operations/DEV-RUNTIME-UPDATES.md", *READBACK_RECOVERY_BLOBS}
+
+
+def original_readback_ci(g, api, pr, head, tested_tree, trusted, current, reviewed_bases):
     ci = g.ci_evidence
     path = f"{g.PREFIX}/actions/workflows/test.yml/runs?event=pull_request&head_sha={head}"
     def original_run():
@@ -728,8 +744,10 @@ def original_readback_ci(g, api, pr, head, tested_tree, trusted, current):
     require(g, [p.get("sha") for p in tested.get("parents", [])] == [READBACK_BASE, head]
             and tested["tree"]["sha"] == tested_tree, "READBACK_TESTED_MERGE_CHANGED")
     suites, manifest = ci.required_suites(api, trusted, current)
-    ci.verify_run(api, run, head, tested, pr, suites, manifest, datetime.now(timezone.utc).timestamp(),
-                  closed_merge=True)
+    options = {"closed_merge": True}
+    if len(reviewed_bases) > 1:
+        options["reviewed_bases"] = reviewed_bases
+    ci.verify_run(api, run, head, tested, pr, suites, manifest, datetime.now(timezone.utc).timestamp(), **options)
     fresh = original_run()
     fields = ("id", "event", "run_attempt", "head_sha", "head_branch", "status", "conclusion", "path",
               "run_started_at", "updated_at", "pull_requests")
@@ -741,9 +759,16 @@ def original_readback_ci(g, api, pr, head, tested_tree, trusted, current):
 def readback_controller(g, api, source, head, current, operation):
     if operation not in (None, "stage", "promote"):
         return False
+    parents = g._commit_parents(api, head)
+    require(g, len(parents) == 1, "READBACK_CONTROLLER_PARENTS_CHANGED")
+    checkpoint = parents[0]
+    lineage = g._commit_parents(api, checkpoint)
+    recovery = lineage == [READBACK_BEFORE_RECOVERY]
+    reviewed_bases = (READBACK_BASE, READBACK_RECORDED_BASE) if recovery else (READBACK_BASE,)
+
     def closed_review():
         pr = g._repair_pr(api, 300, READBACK_BRANCH)
-        require(g, pr["merge_commit_sha"] == source and pr["base"]["sha"] == READBACK_BASE
+        require(g, pr["merge_commit_sha"] == source and pr["base"]["sha"] in reviewed_bases
                 and pr["head"]["sha"] == head, "READBACK_PR_CHANGED")
         for revision in (source, head):
             linked = api.pages(f"{g.PREFIX}/commits/{revision}/pulls")
@@ -753,30 +778,41 @@ def readback_controller(g, api, source, head, current, operation):
         return pr
 
     pr = closed_review()
-    parents = g._commit_parents(api, head)
-    require(g, len(parents) == 1 and g._commit_parents(api, parents[0]) == [READBACK_INTEGRATION]
-            and g._commit_parents(api, READBACK_INTEGRATION) == [READBACK_BASE, READBACK_ORIGINAL],
-            "READBACK_CONTROLLER_PARENTS_CHANGED")
     tree = g.ci_evidence.commit(api, head)["tree"]["sha"]
-    require(g, g.ci_evidence.commit(api, source)["tree"]["sha"] == tree, "READBACK_CONTROLLER_TREE_CHANGED")
-    baseline, integrated, implementation = (g._files(api, commit) for commit in
-                                            (READBACK_BASE, READBACK_INTEGRATION, parents[0]))
-    changes = g._file_delta(integrated, implementation)
-    require(g, changes.keys() - {REGISTRY} == READBACK_IMPLEMENTATION
+    merged = g.ci_evidence.commit(api, source)
+    require(g, [p.get("sha") for p in merged.get("parents", [])] == [READBACK_BASE, head]
+            and merged["tree"]["sha"] == tree, "READBACK_CONTROLLER_TREE_CHANGED")
+    baseline = g._files(api, READBACK_BASE)
+    if recovery:
+        # The prior seal and all its ancestors are identified by this immutable commit.
+        reference = g._files(api, READBACK_BEFORE_RECOVERY)
+        paths, blobs = READBACK_RECOVERY_PATHS, READBACK_RECOVERY_BLOBS
+    else:
+        require(g, lineage == [READBACK_INTEGRATION]
+                and g._commit_parents(api, READBACK_INTEGRATION) == [READBACK_BASE, READBACK_ORIGINAL],
+                "READBACK_CONTROLLER_PARENTS_CHANGED")
+        reference = g._files(api, READBACK_INTEGRATION)
+        if baseline.get(REGISTRY) != reference.get(REGISTRY):
+            registry_matches(g, api, baseline, reference)
+        paths, blobs = READBACK_IMPLEMENTATION, READBACK_BLOBS
+
+    implementation = g._files(api, checkpoint)
+    changes = g._file_delta(reference, implementation)
+    require(g, changes.keys() - {REGISTRY} == paths
             and all(new and new[:2] == ("100644", "blob") and (not old or old[:2] == new[:2])
                     for old, new in changes.values())
-            and all(implementation[path][2] == digest for path, digest in READBACK_BLOBS.items()),
+            and all(implementation[path][2] == digest for path, digest in blobs.items()),
             "READBACK_CONTROLLER_PATHS_CHANGED")
     seal = g._file_delta(implementation, current)
-    require(g, seal.keys() - {REGISTRY} == {READBACK_SEAL} and READBACK_SEAL not in implementation
-            and current[READBACK_SEAL][:2] == ("100644", "blob")
-            and g.ci_evidence.policy_json(api, current, READBACK_SEAL)[0] == {"checkpoint": parents[0]},
+    require(g, seal.keys() - {REGISTRY} == {READBACK_SEAL}
+            and current.get(READBACK_SEAL, ())[:2] == ("100644", "blob")
+            and g.ci_evidence.policy_json(api, current, READBACK_SEAL)[0] == {"checkpoint": checkpoint},
             "READBACK_CONTROLLER_SEAL_CHANGED")
-    for old, new in ((baseline, integrated), (integrated, implementation), (implementation, current)):
+    for old, new in ((reference, implementation), (implementation, current)):
         if old.get(REGISTRY) != new.get(REGISTRY):
             registry_matches(g, api, old, new)
     if operation is not None:
-        original_readback_ci(g, api, pr, head, tree, baseline, current)
+        original_readback_ci(g, api, pr, head, tree, baseline, current, reviewed_bases)
     require(g, closed_review() == pr, "READBACK_PR_CHANGED")
     return True
 
