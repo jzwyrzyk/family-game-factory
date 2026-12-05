@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T02:50:45.174Z",
-      "sourceDigest": "d7a7a9aa815c782495775c85600c5ff2d0c3b2f27c6aec91c02f4d7018a0c795",
+      "reviewedAt": "2026-12-05T02:51:45.472Z",
+      "sourceDigest": "f6d43398ac4b766d65323627310afb129ecdab3ea3308a1a63ffb18eda8cb0db",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound partial-stage recovery to the December 4 inspection. The delivery guide explains GitHub’s recorded review base and the actual prospective and protected Git parents.",
+      "reviewReason": "The final review record pins the tested implementation. The guide binds the two remaining zero-traffic updates, their recovery receipts and the preserved original GitHub review to the December 4 inspection.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
