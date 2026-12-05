@@ -908,9 +908,58 @@ def documentation_continuation(g, api, source, current, operation):
     raise g.GitHubError("DEV_FEEDBACK_DOCUMENTATION_LINEAGE_UNVERIFIED")
 
 
+SOURCE_READ_BASE = "a3dfd931fb3b79abd2c61c1b14c43050876635f0"
+SOURCE_READ_DRAFT = "bd5571b3eadb4df6462ac97a399e82d4c11590ed"
+SOURCE_READ_INTEGRATION = "2beb945c876dd362b77bc595e332f08b5f63cd74"
+SOURCE_READ_REVIEWED = "f2824099a777b09bec5430b7ebbd310e8e0c6f1d"
+SOURCE_READ_APP_IMPLEMENTATION = "33e892354aeaa7b44287ce02d5ea126f1d38b82b"
+SOURCE_READ_APP_REVIEWED = "349932f05e45c29faf33334d71fb3abbc9119601"
+SOURCE_READ_CHECKPOINT = "e115a50a5a42ede578b03373ab97ba16663b0dc6"
+SOURCE_READ_BRANCH = "repair/dev-source-object-reads"
+SOURCE_READ_TEST = "scripts/ops/test_dev_source_read_continuation.py"
+
+
+def source_read_continuation(g, api, source, current, operation):
+    """Qualify the exact reviewed app-only stage on the protected #318 base."""
+    if operation not in (None, "stage", "promote"):
+        return False
+    parents = g._commit_parents(api, source)
+    require(g, len(parents) == 2 and parents[0] == SOURCE_READ_BASE
+            and g._commit_parents(api, parents[1]) == [SOURCE_READ_CHECKPOINT]
+            and g._commit_parents(api, SOURCE_READ_CHECKPOINT) == [SOURCE_READ_APP_REVIEWED]
+            and g._commit_parents(api, SOURCE_READ_APP_REVIEWED) == [SOURCE_READ_APP_IMPLEMENTATION]
+            and g._commit_parents(api, SOURCE_READ_APP_IMPLEMENTATION) == [SOURCE_READ_REVIEWED]
+            and g._commit_parents(api, SOURCE_READ_REVIEWED) == [SOURCE_READ_INTEGRATION]
+            and g._commit_parents(api, SOURCE_READ_INTEGRATION) == [SOURCE_READ_DRAFT, SOURCE_READ_BASE],
+            "SOURCE_READ_MERGE_PARENTS_CHANGED")
+    head = parents[1]
+    checkpoint = g._files(api, SOURCE_READ_CHECKPOINT)
+    delta = g._file_delta(checkpoint, current)
+    require(g, set(delta) == {MODULE, SOURCE_READ_TEST, REGISTRY, "docs/operations/DEV-RUNTIME-UPDATES.md"}
+            and all(new and new[:2] == ("100644", "blob") and (old is None or old[:2] == new[:2])
+                    for old, new in delta.values()), "SOURCE_READ_CHECKPOINT_CHANGED")
+    registry_matches(g, api, checkpoint, current)
+    base = g._files(api, SOURCE_READ_BASE)
+    def reviewed():
+        pr = documentation_review(g, api, source, SOURCE_READ_BASE, head)
+        require(g, pr.get("number") == 308 and pr["head"]["ref"] == SOURCE_READ_BRANCH,
+                "SOURCE_READ_REVIEW_CHANGED")
+        return pr
+    pr = reviewed()
+    require(g, documentation_continuation(g, api, SOURCE_READ_BASE, base, operation), "SOURCE_READ_PREDECESSOR_CHANGED")
+    if operation is not None:
+        tree = g.ci_evidence.commit(api, head)["tree"]["sha"]
+        original_readback_ci(g, api, pr, head, tree, base, current, (SOURCE_READ_BASE,))
+        require(g, protected_documentation_passed(g, api, source), "SOURCE_READ_PROTECTED_CHECK_REQUIRED")
+    require(g, reviewed() == pr, "SOURCE_READ_REVIEW_CHANGED")
+    return True
+
+
 def runtime_history_controller(g, api, source, current, *, operation=None):
     """Verify the exact acquisition fix, its reviewed protected merge and the unmodified application."""
     application = RUNTIME_HISTORY_APPLICATION
+    if SOURCE_READ_TEST in current:
+        return source_read_continuation(g, api, source, current, operation)
     if DOCUMENTATION_TEST in current:
         return documentation_continuation(g, api, source, current, operation)
     parents = g._commit_parents(api, source)
@@ -958,7 +1007,7 @@ def runtime_history_controller(g, api, source, current, *, operation=None):
 # An operator checkpoint is enrolled by the protected review AFTER the genuine
 # application and normalized operator sync exist. Never initialize with a projected SHA.
 # Application, tree, operator sync, sync tree, and separately protected runtime bases.
-FORWARD_PROVIDER_CHECKPOINT = ('fea6ad52be801d78852a42770c817cfbd5dd9f00', '60664c04c7743bd569265924f2af7364e53d7563', '4744e6f3fc334ed08a563ae2180849ca35e75e49', 'd384169ea6c845a91af43c4cab687564bf940c88', 'e71c4e696a6a41a685cd94bc53ba4083348d0856', 'a3dfd931fb3b79abd2c61c1b14c43050876635f0')
+FORWARD_PROVIDER_CHECKPOINT = None
 FORWARD_PROVIDER_READ_BLOBS = {
     "scripts/ops/dev_runtime_images.py": "119bf547c90d19867bf829b6bba389d22fe65b77",
     "scripts/ops/dev_runtime_update.py": "5785251e5f55b8827db04ac06fbed40d22152618",
@@ -976,6 +1025,11 @@ FORWARD_PROVIDER_RECOVERY_READ_BLOBS = {
     "scripts/ops/dev_runtime_images.py": "86536c7e2808489d68b2da0ba552c2e485b484ac",
     "scripts/ops/dev_runtime_update.py": "58f01474cad95fc8853e75700704a247df37e3da",
 }
+FORWARD_PROVIDER_POST_RECOVERY_HEAD = "a6181710f5dcd07ff2829c61af7b5e5934b98486"
+FORWARD_PROVIDER_APP_STAGE_READ_BLOBS = {
+    "scripts/ops/dev_runtime_images.py": "d4e7970c5c04b58ea34f4e7c80bee22f78ffa1bb",
+    "scripts/ops/dev_runtime_update.py": "2e37d11c4745c87163bbd4c4c6e2657ef5a91942",
+}
 FORWARD_PROVIDER_PR = 305
 FORWARD_PROVIDER_BRANCH = "prepare/dev-provider-worker-handoff-controller"
 FORWARD_PROVIDER_HEAD = "f8e5834495593f3e8c1abf01c1a0a7fead5c612a"
@@ -986,7 +1040,7 @@ def forward_provider_controller(g, api, candidate, source):
     enrollment = FORWARD_PROVIDER_CHECKPOINT
     if enrollment is None:
         return False
-    require(g, isinstance(enrollment, tuple) and len(enrollment) in (4, 5, 6)
+    require(g, isinstance(enrollment, tuple) and len(enrollment) in (4, 5, 6, 7)
             and all(isinstance(item, str) and g.SHA.fullmatch(item) for item in enrollment),
             "FORWARD_OPERATOR_ENROLLMENT_INVALID")
     application, application_tree, prepared, prepared_tree = enrollment[:4]
@@ -1008,7 +1062,7 @@ def forward_provider_controller(g, api, candidate, source):
                 and runtime_history_controller(g, api, base, g._files(api, base)), "FORWARD_OPERATOR_RUNTIME_BASE_CHANGED")
         previous_head, read_blobs = FORWARD_PROVIDER_PRE_REPAIR_HEAD, FORWARD_PROVIDER_POST_REPAIR_READ_BLOBS
     recorded_bases = {base}
-    if len(enrollment) == 6:
+    if len(enrollment) >= 6:
         # GitHub can retain the PR's previous main SHA in its base metadata. Its
         # actual merge parent, synchronized parent and both complete trees are checked below.
         require(g, base == READBACK_BASE, "FORWARD_OPERATOR_RUNTIME_BASE_CHANGED")
@@ -1018,6 +1072,15 @@ def forward_provider_controller(g, api, candidate, source):
                 and protected_documentation_passed(g, api, base), "FORWARD_OPERATOR_RECOVERY_BASE_CHANGED")
         recorded_bases.add(base)
         previous_head, read_blobs = FORWARD_PROVIDER_POST_HISTORY_HEAD, FORWARD_PROVIDER_RECOVERY_READ_BLOBS
+    if len(enrollment) == 7:
+        require(g, base == SOURCE_READ_BASE, "FORWARD_OPERATOR_RECOVERY_BASE_CHANGED")
+        base = enrollment[6]
+        files = g._files(api, base)
+        # Verify the recovery controller’s original CI and protected push before accepting its code.
+        require(g, SOURCE_READ_TEST in files and source_read_continuation(g, api, base, files, "stage"),
+                "FORWARD_OPERATOR_APP_STAGE_BASE_CHANGED")
+        recorded_bases.add(base)
+        previous_head, read_blobs = FORWARD_PROVIDER_POST_RECOVERY_HEAD, FORWARD_PROVIDER_APP_STAGE_READ_BLOBS
     sealed = record["head"]["sha"]
     seal_parent = g._commit_parents(api, sealed)
     require(g, len(seal_parent) == 1 and initial["merge_commit_sha"] == application

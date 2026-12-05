@@ -196,13 +196,21 @@ class ForwardQualification(unittest.TestCase):
         history = next(row for row in recovery.api.prs.values() if row["head"]["ref"] == f.RUNTIME_HISTORY_BRANCH)
         self.verify_provider_reads(recovery.api, history, recovery)
 
-    def verify_provider_reads(self, api=None, history=None, recovery=None):
+    def test_provider_requires_original_app_stage_release_evidence(self):
+        from test_dev_source_read_continuation import SourceReadContinuation
+        stage = SourceReadContinuation()
+        stage.setUp()
+        self.addCleanup(stage.doCleanups)
+        history = next(row for row in stage.api.prs.values() if row["head"]["ref"] == f.RUNTIME_HISTORY_BRANCH)
+        self.verify_provider_reads(stage.api, history, stage.history, stage)
+
+    def verify_provider_reads(self, api=None, history=None, recovery=None, stage=None):
         api = api or self.api
         runtime_base = history["merge_commit_sha"] if history else self.merge
-        base = recovery.anchor if recovery else runtime_base
+        base = stage.source if stage else recovery.anchor if recovery else runtime_base
         read_blobs = f.FORWARD_PROVIDER_POST_REPAIR_READ_BLOBS if history else f.FORWARD_PROVIDER_READ_BLOBS
         if recovery:
-            read_blobs = f.FORWARD_PROVIDER_RECOVERY_READ_BLOBS
+            read_blobs = f.FORWARD_PROVIDER_APP_STAGE_READ_BLOBS if stage else f.FORWARD_PROVIDER_RECOVERY_READ_BLOBS
         original, prepared, qualified, sealed, installed = (ident("handoff " + name) for name in
             ("original", "sync", "registration", "seal", "installed"))
         self.enterContext(patch.object(f, "FORWARD_PROVIDER_HEAD", original))
@@ -211,6 +219,8 @@ class ForwardQualification(unittest.TestCase):
                                             FORWARD_PROVIDER_RUNTIME_HEAD=history["head"]["sha"], FORWARD_PROVIDER_PRE_REPAIR_HEAD=original))
         if recovery:
             self.enterContext(patch.object(f, "FORWARD_PROVIDER_POST_HISTORY_HEAD", original))
+        if stage:
+            self.enterContext(patch.object(f, "FORWARD_PROVIDER_POST_RECOVERY_HEAD", original))
         chain = {original: [REVIEWED], prepared: [original, base], qualified: [prepared],
                  sealed: [qualified], installed: [base, sealed]}
         for sha, parents in chain.items():
@@ -230,6 +240,8 @@ class ForwardQualification(unittest.TestCase):
         if history:
             enrollment += (runtime_base,)
         if recovery:
+            enrollment += (recovery.anchor,)
+        if stage:
             enrollment += (base,)
         def stored(source):
             content = source.encode()
@@ -277,10 +289,16 @@ class ForwardQualification(unittest.TestCase):
                     self.assertTrue(f.forward_provider_controller(g, api, self.merge, installed))
                     with patch.dict(api.parents, {installed: [runtime_base, sealed]}), self.assertRaises(g.GitHubError):
                         f.forward_provider_controller(g, api, self.merge, installed)
-                recovery.docs(base, False)
-                with self.assertRaisesRegex(g.GitHubError, "RECOVERY_BASE_CHANGED"):
-                    f.forward_provider_controller(g, api, self.merge, installed)
-                recovery.docs(base)
+                if stage:
+                    jobs = f"{g.PREFIX}/actions/runs/902/attempts/1/jobs"
+                    with patch.dict(recovery.pages, {jobs: []}), self.assertRaisesRegex(
+                            g.GitHubError, "SOURCE_READ_PROTECTED_CHECK_REQUIRED"):
+                        f.forward_provider_controller(g, api, self.merge, installed)
+                else:
+                    recovery.docs(base, False)
+                    with self.assertRaisesRegex(g.GitHubError, "RECOVERY_BASE_CHANGED"):
+                        f.forward_provider_controller(g, api, self.merge, installed)
+                    recovery.docs(base)
             if history:
                 for field, other in (("head", {**history["head"], "sha": self.merge}),
                                      ("base", {**history["base"], "sha": original})):
