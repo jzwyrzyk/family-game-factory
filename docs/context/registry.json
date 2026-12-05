@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T17:32:57.257Z",
-      "sourceDigest": "0642fd3493a22ccdf75f422182d50ee9216efb7fb4c91c083760df1bd844b910",
+      "reviewedAt": "2026-12-05T18:05:28.911Z",
+      "sourceDigest": "0104febcaa73ef5e75ba5ec2b5fb3ece6af23f13bf05bc7ce869aa8ab87abb22",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the owner-approved native inspection, the new gateway revision, the outstanding app stage and unchanged serving traffic.",
+      "reviewReason": "Record the reviewed app-only release controller, the two Studio navigation and early-grade narration repairs, and the independently qualified worker with live evidence pending.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
