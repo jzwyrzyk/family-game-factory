@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T21:13:35.165Z",
-      "sourceDigest": "80a31937085e5d836faea42fa16a9ad9092f4b46e01bd0b84e3d63e39291c7d8",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The existing validation guide continues to cover learner journeys and held storage writes. The tests now check both view targets and await the recovered draft.",
+      "reviewedAt": "2026-12-05T21:20:24.747Z",
+      "sourceDigest": "62ac2afc49a52a3435d2f865521a12ab7aeccb5535f52b7bd109558326d6593c",
+      "reviewOutcome": "updated",
+      "reviewReason": "Reviewed the Studio journey and recovery tests together with the fixed-build caller checks. The validation guide records the immutable source witness and the protected provider and TEST receipts.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T20:55:31.209Z",
-      "sourceDigest": "feff90e41352a1ef6367b0a1f917e7cd5f306f8c60305502823655b9c4d15479",
+      "reviewedAt": "2026-12-05T21:20:24.999Z",
+      "sourceDigest": "de3e728730246e4ffc7f90d9298664432dd97ae8007da6036de199c7c4bc77f8",
       "reviewOutcome": "updated",
-      "reviewReason": "The joined source retains the protected provider controller and exact serving-release handoff. The Studio repair needs its own CI and source admission before a subsequent DEV promotion.",
+      "reviewReason": "Reviewed the Studio delivery state alongside the fixed-build caller and its registered verifier. The DEV operations guide records the required signing and source checks for a later release.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

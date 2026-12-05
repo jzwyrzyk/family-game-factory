@@ -80,6 +80,10 @@ def verify_planner_run(approval, actor, actor_id):
 def verify_owner_review(run_id, *, environment=ENVIRONMENT):
     path = f'repos/{planner.REPOSITORY}/actions/runs/{run_id}/approvals'
     reviews = json.loads(planner.command(['gh', 'api', path]))
+    require_owner_review(reviews, environment)
+
+
+def require_owner_review(reviews, environment):
     planner.require(isinstance(reviews, list) and any(
         isinstance(review, dict) and review.get('state') == 'approved'
         and isinstance(review.get('user'), dict) and review['user'].get('id') == 356692244
