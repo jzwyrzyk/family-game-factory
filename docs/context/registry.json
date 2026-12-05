@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T18:04:04.369Z",
-      "sourceDigest": "b2f96240914ad52b46e7ef502993dcca28005ad8b9d520c0d59fad79a6124253",
-      "reviewOutcome": "updated",
-      "reviewReason": "Document the actual protected app recovery, original Arcade receipt, provider worker enrollment and private input digests.",
+      "reviewedAt": "2026-12-05T18:04:38.460Z",
+      "sourceDigest": "4be93a21474fede58430fabf16145e43ccc36396ba196c655e96f44097d5df08",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The existing provider guide already identifies the protected recovery and explains this exact source registration.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
