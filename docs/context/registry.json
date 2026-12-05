@@ -491,10 +491,10 @@
         "tests/creative-world-art.test.ts"
       ],
       "reviewAfterDays": 30,
-      "sourceDigest": "8a12c2e3506fc3b02cdf3b66002e595f811d2a6e17e3135a87419e32d34ac112",
-      "reviewedAt": "2026-12-04T12:34:13.622Z",
+      "sourceDigest": "859b5fbc0fdc9845070cd6114476b20439ddd407644778b84c0e12fbff8935e4",
+      "reviewedAt": "2026-12-05T17:53:14.329Z",
       "reviewOutcome": "updated",
-      "reviewReason": "The Studio contract identifies all normal creation entries, both presentations of the same program and compatibility with retained profiles.",
+      "reviewReason": "Both Creative Studio dialogs now follow the current learner’s device-only reading policy, with the existing device voice or grown-up reading fallback.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-04T12:37:31.437Z",
-      "sourceDigest": "620ce680c5a10c0e9bcf69fbd76fa2aa3cb00b5b258bc6de4ea9e975ab894e15",
+      "reviewedAt": "2026-12-05T17:53:14.580Z",
+      "sourceDigest": "7064a5943efff7fa1d7633fb8508b0057da85b5fae301320d79ae0ae6e3b442c",
       "reviewOutcome": "updated",
-      "reviewReason": "The review now opens the actual editable coding workspace across screen sizes and checks the selected advanced tools, saved movement and recorded entry directions.",
+      "reviewReason": "The browser journey exercises both local coding dialogs using a synthetic available narration service, approved older learner playback, and device-only early learner outcomes.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

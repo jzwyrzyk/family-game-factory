@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const {start}=require('./browser-server.cjs');
-const {exploreWelcome}=require('./studio-entry.cjs');
+const {exploreWelcome,navigate}=require('./studio-entry.cjs');
 const {parentSection}=require('./parent-mode-fixture.cjs');
 
 const views=[
@@ -277,6 +277,50 @@ async function localAudioAndCreationGate(page){
  console.log('PASS local speech event fixture, replay, silent decoding target, independent response and restricted creation requests.');
 }
 
+async function checkSceneDialogReading(page,mode){
+ const calls=[];
+ const route=/\/fixture\/v1\/coach\/narration(?:\/status)?$/;
+ const service=async request=>{
+  const method=request.request().method();
+  calls.push(method);
+  if(method==='GET')await request.fulfill({json:{available:true,mode:'natural'}});
+  else if(mode==='natural')await request.fulfill({contentType:'audio/mpeg',path:path.join(__dirname,'../src/creation/audio/choose-what-to-make.mp3')});
+  else await request.fulfill({status:503,json:{errorCode:'FIXTURE_ONLY'}});
+ };
+ await page.route(route,service);
+ if(mode==='device')await page.evaluate(()=>{
+  const synth=speechSynthesis, original=[synth.getVoices,synth.speak,synth.cancel,window.SpeechSynthesisUtterance];
+  synth.getVoices=()=>[{name:'Samantha',lang:'en-US',voiceURI:'Samantha',localService:true}];
+  window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+  synth.speak=utterance=>{utterance.onstart?.();queueMicrotask(()=>utterance.onend?.());};
+  synth.cancel=()=>{};
+  window.restoreSceneVoice=()=>{[synth.getVoices,synth.speak,synth.cancel,window.SpeechSynthesisUtterance]=original;};
+ });
+ const read=async dialog=>{
+  const control=dialog.getByRole('button',{name:'Read this to me'});
+  await control.click();
+  if(mode==='unavailable')await dialog.getByText('Voice is not ready here. Ask a grown-up to read with you.').waitFor();
+  else await dialog.locator(`button[data-voice-mode="${mode}"]`).waitFor();
+ };
+ try{
+  if(!await page.locator('#creationEditWorld').isVisible())await page.locator('#creationPlayView').click();
+  await page.locator('#creationEditWorld').click();
+  const world=page.getByRole('dialog',{name:'Make your world'});
+  await read(world);await world.getByRole('button',{name:'Done',exact:true}).click();
+  if(!await page.locator('#creationAddActor').isVisible()){
+   if(await page.locator('#creationCodeView').isVisible())await page.locator('#creationCodeView').click();
+   const tools=page.locator('#creationCharacterTools');
+   if(await tools.isVisible()&&await tools.getAttribute('aria-expanded')==='false')await tools.click();
+  }
+  await page.locator('#creationAddActor').click();
+  await read(page.locator('#creationActorDialog'));await page.locator('#creationCloseActor').click();
+  assert.deepEqual(calls,mode==='natural'?['GET','POST','GET','POST']:[],'each dialog must obey the current profile’s reading policy');
+ }finally{
+  if(mode==='device')await page.evaluate(()=>{window.restoreSceneVoice();delete window.restoreSceneVoice;});
+  await page.unroute(route,service);
+ }
+}
+
 async function run(){
  fs.mkdirSync(evidence,{recursive:true});
  const server=start(process.env.EARLY_BUILD_DIR||'test-results/early-build');
@@ -320,6 +364,11 @@ async function run(){
      assert.equal(await page.locator('[data-ps-task]').count(),3,'Grade 1 retains its three supported experiments');
      assert.equal(await page.locator('#psNoExperiments').count(),0);
      await page.click('#studioNavHome');
+     await navigate(page,'#studioNavScenes');
+     await page.locator('#creationFreeMode').click();
+     await page.locator('[data-creation-starter="blank"]').click();
+     await checkSceneDialogReading(page,'natural');
+     await page.locator('#creationHome').click();
     }
     if(name==='tablet-portrait'){
      let release;const admitted=new Promise(resolve=>{parentReached=resolve;});const prior=verified;waitForParent=new Promise(resolve=>{release=resolve;});
@@ -364,6 +413,7 @@ async function run(){
     await page.locator('[data-move-direction="right"]').click();
     assert.ok(await page.evaluate(()=>FG.creation.scene().programs.some(p=>p.actions.some(a=>a.type==='move'))));
     await capture(page,name+'-coding');
+    if(name==='tablet-portrait'||name==='tablet-landscape')await checkSceneDialogReading(page,grade===0?'device':'unavailable');
     if(name==='tablet-landscape')await checkEarlyScene(page);
     await page.click('#creationHome');
     for(const [index,subject] of ['math','language'].entries()){
