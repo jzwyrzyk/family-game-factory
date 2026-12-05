@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T20:35:58.221Z",
-      "sourceDigest": "f0c8062b8922079a8cf26dcfc019553036b666d0dc74176542762db066d8768b",
+      "reviewedAt": "2026-12-05T20:35:58.525Z",
+      "sourceDigest": "3b7921fd2a129e0077ddb16c15afebf5ecabf37c541354fd429c796835197419",
       "reviewOutcome": "updated",
-      "reviewReason": "The documented provider review is bound to the actual prepared checkpoint, the protected app-only controller and the preceding provider seal.",
+      "reviewReason": "The sealed provider controller names the independently registered source that checks the observed DEV release and keeps the private authorization boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
