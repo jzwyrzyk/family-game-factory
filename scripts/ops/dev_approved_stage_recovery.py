@@ -21,7 +21,13 @@ OBJECTS = {
     'prepared': ('1796424270616794', '528fd92834315d536c3a57afc933c6493eba17543d3bdbe889dd63c45f841e37'),
     'stage-intent': ('1796427813400955', '6d42a12a6efd3175d482f31f22ab086013221b2e19a45faa58087c5574210e17'),
 }
-STAGED_GENERATIONS = {'coach': '12', 'preview': '12'}
+RECOVERY_CONTROLLER = 'a3dfd931fb3b79abd2c61c1b14c43050876635f0'
+RECOVERY_RUNS = {'stage': ('47529349656', 'failure'), 'inspect': ('47531183490', 'success')}
+RECOVERY_JOBS = {'stage': 145702844022, 'inspect': 145708510654}
+RECOVERY_OBJECT = ('1796480857510566', 'a534b353ca4d533c23b21d71ad861b83a01146ea98e8f0f442ba749bdc0359ee')
+FIRST_STAGED = frozenset(('coach', 'preview'))
+STAGED_GENERATIONS = {'coach': '12', 'preview': '12', 'gateway': '12'}
+APP_INTENT = 'stage-app-completion-intent'
 INTENT = recovery.RECOVERY_INTENT
 require = planner.require
 
@@ -61,7 +67,7 @@ def original(cloud, manifest, evidence, read_json):
 
 
 def verify_origins(cloud, read_json, request):
-    # The two new zero-traffic revisions legitimately changed latestCreated. Verify
+    # The new zero-traffic revisions legitimately changed latestCreated. Verify
     # the exact historical #292 capture, then separately observe its serving state.
     import dev_promoted_design_baseline as baseline
     reviewed = approved.reviewed()
@@ -76,9 +82,32 @@ def verify_origins(cloud, read_json, request):
     recovery.historical_runs(request, candidate=CANDIDATE, source=ORIGINAL_CONTROLLER, runs=RUNS, jobs=JOBS)
 
 
-def latch(cloud, generation):
+def app_incident():
+    return {**incident(), 'failedRecoveryRun': RECOVERY_RUNS['stage'][0], 'recoveryInspectRun': RECOVERY_RUNS['inspect'][0],
+            'recoveryIntentGeneration': RECOVERY_OBJECT[0], 'recoveryIntentSha256': RECOVERY_OBJECT[1]}
+
+
+def original_recovery(cloud, evidence, before, read_json):
+    """Reopen #318's consumed reservation, which preceded its zero-traffic gateway update."""
+    generation, digest = RECOVERY_OBJECT
+    require(cloud.receipt_generation(key(INTENT)) == generation, 'DEV_FORWARD_CONSUMED_INTENT_CHANGED')
+    reserved = read_json(cloud, 'runtime-updates/' + key(INTENT), generation, digest)
+    versions = reserved.get('versions')
+    require(isinstance(versions, dict) and set(versions) == set(release.ORDER) and
+            reserved == {**evidence, 'source': RECOVERY_CONTROLLER, 'run': RECOVERY_RUNS['stage'][0],
+                         'status': 'DEV_UPDATE_STAGE_RECOVERY_STARTED', 'incident': incident(), 'versions': versions},
+            'DEV_FORWARD_CONSUMED_INTENT_CHANGED')
+    for component, version in versions.items():
+        prior = before[component]['resourceVersion']
+        expected = STAGED_GENERATIONS[component] if component in FIRST_STAGED else prior['generation']
+        require(isinstance(version, dict) and version.get('uid') == prior['uid'] and version.get('generation') == expected,
+                'DEV_FORWARD_CONSUMED_VERSION_CHANGED')
+
+
+def latch(cloud, app_generation):
     drawing.stage_latches(cloud, CANDIDATE, OBJECTS['stage-intent'][0])
-    require(cloud.receipt_generation(key(INTENT)) == generation, 'DEV_FORWARD_RECOVERY_ALREADY_STARTED')
+    require(cloud.receipt_generation(key(INTENT)) == RECOVERY_OBJECT[0], 'DEV_FORWARD_CONSUMED_INTENT_CHANGED')
+    require(cloud.receipt_generation(key(APP_INTENT)) == app_generation, 'DEV_FORWARD_APP_ALREADY_STARTED')
 
 
 def observe(cloud, manifest, previous, before, staged):
@@ -97,8 +126,8 @@ def observe(cloud, manifest, previous, before, staged):
 
 
 def complete(cloud, request, manifest, previous, receipts, evidence, *, read_json):
-    require(request['operation'] == 'stage' and request['source'] not in (CANDIDATE, ORIGINAL_CONTROLLER)
-            and request['run'] not in {rid for rid, _ in RUNS.values()}
+    require(request['operation'] == 'stage' and request['source'] not in (CANDIDATE, ORIGINAL_CONTROLLER, RECOVERY_CONTROLLER)
+            and request['run'] not in {rid for rid, _ in (*RUNS.values(), *RECOVERY_RUNS.values())}
             and drawing.qualified(evidence['ciEvidence'], CANDIDATE) == drawing.APPROVED_PROOF,
             'DEV_FORWARD_SEPARATE_QUALIFIED_STAGE_REQUIRED')
     require(not release.transition(manifest, previous)
@@ -108,26 +137,24 @@ def complete(cloud, request, manifest, previous, receipts, evidence, *, read_jso
     require(all(service(c) in existing for c in release.ORDER), 'DEV_FORWARD_EXISTING_SERVICES_REQUIRED')
     intent = original(cloud, manifest, evidence, read_json)
     verify_origins(cloud, read_json, request)
+    recovery.historical_runs(request, candidate=CANDIDATE, source=RECOVERY_CONTROLLER, runs=RECOVERY_RUNS, jobs=RECOVERY_JOBS)
     before = intent['before']
+    original_recovery(cloud, evidence, before, read_json)
     staged = dict(STAGED_GENERATIONS)
     latch(cloud, None)
     initial = observe(cloud, manifest, previous, before, staged)
-    reservation = {**evidence, 'status': 'DEV_UPDATE_STAGE_RECOVERY_STARTED', 'incident': incident(),
+    reservation = {**evidence, 'status': 'DEV_UPDATE_APP_COMPLETION_STARTED', 'incident': app_incident(),
                    'versions': {c: state['resourceVersion'] for c, state in initial.items()}}
     images.verify_update_candidate(request)
     latch(cloud, None)
-    generation = cloud.append(key(INTENT), reservation)
+    generation = cloud.append(key(APP_INTENT), reservation)
     require(isinstance(generation, str) and re.fullmatch(r'[1-9][0-9]{0,19}', generation), 'DEV_FORWARD_INTENT_REQUIRED')
-    for component in release.ORDER:
-        if component in staged:
-            continue
-        latch(cloud, generation)
-        observe(cloud, manifest, previous, before, staged)
-        cloud.run('run', 'services', 'update', service(component), '--region', manifest['region'],
-                  '--image', manifest['images'][component], '--no-traffic', '--revision-suffix', intent['revisionSuffix'])
-        current = drawing.observed_target(cloud, manifest, previous, component, before[component])
-        staged[component] = current['resourceVersion']['generation']
-
+    latch(cloud, generation)
+    observe(cloud, manifest, previous, before, staged)
+    cloud.run('run', 'services', 'update', service('app'), '--region', manifest['region'],
+              '--image', manifest['images']['app'], '--no-traffic', '--revision-suffix', intent['revisionSuffix'])
+    current = drawing.observed_target(cloud, manifest, previous, 'app', before['app'])
+    staged['app'] = current['resourceVersion']['generation']
     final = observe(cloud, manifest, previous, before, staged)
     receipt = release.validate_receipt(manifest, {
         'version': 1, 'environment': 'development', 'projectId': manifest['projectId'], 'projectNumber': manifest['projectNumber'],
@@ -135,7 +162,7 @@ def complete(cloud, request, manifest, previous, receipts, evidence, *, read_jso
         'before': before, 'candidate': final, 'configChange': False, 'rollbackSupported': True,
         'status': 'staged-no-traffic', 'paidAIVerified': False, 'recovery': 'Exact prior serving revisions may be restored',
         drawing.APPROVED_PROOF: CANDIDATE, 'stageIntentGeneration': OBJECTS['stage-intent'][0]})
-    marker = {**incident(), 'recoveryIntentGeneration': generation, 'recoveryIntentSha256': planner.digest(reservation)}
+    marker = {**app_incident(), 'appIntentGeneration': generation, 'appIntentSha256': planner.digest(reservation)}
     record = {**evidence, 'status': 'DEV_UPDATE_STAGED', 'receipt': receipt, 'recovery': marker}
     images.verify_update_candidate(request)
     latch(cloud, generation)
@@ -146,25 +173,26 @@ def complete(cloud, request, manifest, previous, receipts, evidence, *, read_jso
 
 
 def bind(cloud, request, manifest, record, *, read_json):
-    """Link the successful protected stage to both the interrupted stage and the one-time completion."""
+    """Link the successful protected stage to both historical interruptions and the one-time app completion."""
     common = {k: v for k, v in record.items() if k not in ('status', 'receipt', 'recovery')}
-    require(common.get('source') not in (CANDIDATE, ORIGINAL_CONTROLLER) and common.get('run') == request['stageRunId']
+    require(common.get('source') not in (CANDIDATE, ORIGINAL_CONTROLLER, RECOVERY_CONTROLLER) and common.get('run') == request['stageRunId']
             and (request['operation'] == 'rollback' or common['source'] == request['source']),
             'DEV_FORWARD_STAGE_SOURCE_CHANGED')
     intent = original(cloud, manifest, common, read_json)
     marker = record.get('recovery')
-    generation = cloud.receipt_generation(key(INTENT))
+    original_recovery(cloud, common, intent['before'], read_json)
+    generation = cloud.receipt_generation(key(APP_INTENT))
     require(isinstance(marker, dict) and isinstance(generation, str)
             and re.fullmatch(r'[1-9][0-9]{0,19}', generation)
             and cloud.receipt_generation(key('stage-verified')) == request['stageGeneration'],
             'DEV_FORWARD_RECOVERY_LINK_REQUIRED')
-    reserved = read_json(cloud, 'runtime-updates/' + key(INTENT), generation)
-    require(marker == {**incident(), 'recoveryIntentGeneration': generation, 'recoveryIntentSha256': planner.digest(reserved)}
+    reserved = read_json(cloud, 'runtime-updates/' + key(APP_INTENT), generation)
+    require(marker == {**app_incident(), 'appIntentGeneration': generation, 'appIntentSha256': planner.digest(reserved)}
             and record['receipt'].get('stageIntentGeneration') == OBJECTS['stage-intent'][0]
             and intent['before'] == record['receipt']['before'], 'DEV_FORWARD_RECEIPT_LINK_CHANGED')
     versions = reserved.get('versions')
     require(isinstance(versions, dict) and set(versions) == set(release.ORDER)
-            and reserved == {**common, 'status': 'DEV_UPDATE_STAGE_RECOVERY_STARTED', 'incident': incident(), 'versions': versions},
+            and reserved == {**common, 'status': 'DEV_UPDATE_APP_COMPLETION_STARTED', 'incident': app_incident(), 'versions': versions},
             'DEV_FORWARD_RECOVERY_INTENT_CHANGED')
     for component in release.ORDER:
         before = intent['before'][component]['resourceVersion']

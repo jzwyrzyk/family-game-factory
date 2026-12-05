@@ -394,6 +394,8 @@ def execute(cloud, target, request, proof=None):
                  'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
         if request['candidate'] in (recovery.CANDIDATE, approved_recovery.CANDIDATE):
             names += (recovery.RECOVERY_INTENT,)
+        if request['candidate'] == approved_recovery.CANDIDATE:
+            names += (approved_recovery.APP_INTENT,)
         for name in names:
             generation = cloud.receipt_generation(key + name + '.json')
             if generation is not None:
