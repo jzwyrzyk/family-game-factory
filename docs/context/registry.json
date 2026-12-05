@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:32:55.256Z",
-      "sourceDigest": "dc2e7ed7edec5c14f56005433edf02dfdb5321f5c8bcb8e6dba6fef9f310f0d4",
+      "reviewedAt": "2026-12-05T02:51:06.513Z",
+      "sourceDigest": "e04dce386242e1b2c3b11711f5ebef18edb82e440fc594f15e365728750f20af",
       "reviewOutcome": "updated",
-      "reviewReason": "The tests exercise a funded family through the actual coordinator and three-stage callback, verify wrong jobs, withdrawal and receipt replay, and preserve transcript and game lineage through interruptions.",
+      "reviewReason": "The runtime guide covers the authenticated #300 historical PR association. CI still verifies original jobs, checks the actual and prospective ordered Git parents and trees, and rejects a substituted base.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-04T19:51:45.310Z",
-      "sourceDigest": "de8208f733fb9e7878c1f4ba3cc9609b464e94f5dcf595813e9d6e3182154439",
+      "reviewedAt": "2026-12-05T02:51:45.472Z",
+      "sourceDigest": "f6d43398ac4b766d65323627310afb129ecdab3ea3308a1a63ffb18eda8cb0db",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified that the single controller seal records the complete preceding source commit and that the only additional change is the delivery review fingerprint.",
+      "reviewReason": "The final review record pins the tested implementation. The guide binds the two remaining zero-traffic updates, their recovery receipts and the preserved original GitHub review to the December 4 inspection.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
