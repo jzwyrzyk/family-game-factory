@@ -15,13 +15,16 @@ class SourceReadContinuation(TestCase):
         g, f, api = docs.g, docs.f, history.api
         checkpoint, draft = docs.ident('app-only stage checkpoint'), docs.ident('original 308')
         integrated, reviewed = docs.ident('integrated original 308'), docs.ident('previously reviewed transport')
+        app, app_review = docs.ident('original app-only implementation'), docs.ident('reviewed app-only controller')
         self.enterContext(patch.multiple(f, SOURCE_READ_BASE=history.anchor, SOURCE_READ_CHECKPOINT=checkpoint,
-                                         SOURCE_READ_DRAFT=draft, SOURCE_READ_INTEGRATION=integrated, SOURCE_READ_REVIEWED=reviewed))
+                                         SOURCE_READ_DRAFT=draft, SOURCE_READ_INTEGRATION=integrated, SOURCE_READ_REVIEWED=reviewed,
+                                         SOURCE_READ_APP_IMPLEMENTATION=app, SOURCE_READ_APP_REVIEWED=app_review))
         tree = {**api.tree(history.anchor), 'scripts/ops/dev_runtime_images.py': docs.blob(docs.ident('reviewed transport'))}
         self.before = tree
-        api.parents[checkpoint], api.parents[reviewed] = [reviewed], [integrated]
+        api.parents.update({checkpoint: [app_review], app_review: [app], app: [reviewed], reviewed: [integrated]})
         api.parents[integrated] = [draft, history.anchor]
-        api.tree_ids[integrated] = api.tree_ids[reviewed] = api.tree_ids[history.anchor]
+        for sha in (integrated, reviewed, app, app_review):
+            api.tree_ids[sha] = api.tree_ids[history.anchor]
         api.tree_ids[checkpoint] = docs.ident('transport tree')
         api.trees[api.tree_ids[checkpoint]] = tree
         self.current = {**tree, **{path: docs.blob(docs.ident(path + ' reviewed change')) for path in
@@ -49,6 +52,18 @@ class SourceReadContinuation(TestCase):
             docs.g._current_target(self.api, self.source)
         with self.assertRaises(docs.original.history.images.planner.DevError):
             self.history.admit(self.source, 'provider-fund')
+
+    def test_superseded_app_checkpoint_and_missing_final_ci_are_held(self):
+        g, f = docs.g, docs.f
+        for commit in (self.head, f.SOURCE_READ_CHECKPOINT, f.SOURCE_READ_APP_REVIEWED):
+            with self.subTest(commit=commit), patch.dict(self.api.parents, {commit: [f.SOURCE_READ_REVIEWED]}), \
+                    self.assertRaisesRegex(g.GitHubError, 'MERGE_PARENTS_CHANGED'):
+                f.source_read_continuation(g, self.api, self.source, self.current, 'stage')
+        path = f'{g.PREFIX}/actions/workflows/test.yml/runs?event=pull_request&head_sha={self.head}'
+        for runs in ([], [dict(self.history.pages[path][0], run_attempt=2)]):
+            with self.subTest(runs=runs), patch.dict(self.history.pages, {path: runs}), \
+                    self.assertRaisesRegex(g.GitHubError, 'ORIGINAL_CI_REQUIRED'):
+                self.history.admit(self.source)
 
     def test_new_runtime_code_wrong_parent_or_missing_protected_evidence_is_held(self):
         with patch.dict(self.current, {'scripts/ops/dev_runtime_images.py': docs.blob(docs.ident('changed after review'))}), \

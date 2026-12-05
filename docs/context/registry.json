@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T17:40:40.275Z",
-      "sourceDigest": "dbde7c75062d489c1c82fbba2d4af99913b72c32ddc0efcccbc5eec1c07164d8",
+      "reviewedAt": "2026-12-05T17:46:21.074Z",
+      "sourceDigest": "3413d8d40d7258087ea9926c94a35c94251978e986faf0c49ca04afaec33cbb4",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the inspected three-service zero-traffic state, the original and consumed staging intents, and the single-use app completion with separate promotion checks.",
+      "reviewReason": "The DEV runtime contract records the named app revision checks, generation and raw archive digest required for promotion, and the final reviewed implementation on the native #308 branch.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
