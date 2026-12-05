@@ -8,6 +8,8 @@ The natural candidate is `en-US-Chirp3-HD-Aoede`, a documented female English vo
 
 ## Data and authorization
 
+The compact private-family workshop can read a saved Jems reply aloud using an eligible on-device voice. The child starts each reading. Starting dictation or leaving the workshop stops playback. When the device has no eligible voice, the written reply remains visible with a read-together prompt. This local control uses the device-only reader and sends no reply text to a provider. Hosted narration requires its own permission, review and activation.
+
 1. An explicit speaker tap calls the existing family-authenticated gateway's `GET /v1/coach/narration/status`. It contains no reading text and does not synthesize audio.
 2. Only an available response for the unchanged profile/session allows `POST /v1/coach/narration` with one fresh request ID and the selected plain text. There is no automatic POST replay. Long content above 2,000 characters or 4,000 UTF-8 bytes stays on the device voice, complete rather than truncated.
 3. The gateway checks the trusted device, session, separate narration permission, applicable parent/adult boundary and shared monthly allowance. It atomically reserves the configured upper-bound character cost. Microphone and conversation grants do not independently authorize narration.

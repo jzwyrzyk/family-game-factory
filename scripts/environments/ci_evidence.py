@@ -232,19 +232,38 @@ def latest_run(api, source, allowed):
     return max(eligible, key=lambda r: (r['id'], r.get('run_attempt', 0)))
 
 
-def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_digest, now):
+def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_digest, now, *,
+               closed_merge=False, reviewed_bases=None):
     tested = tested_commit['sha']
     require(run.get('head_sha') == source and run.get('path') == WORKFLOW and same_repo(run.get('repository'))
             and same_repo(run.get('head_repository')) and run.get('run_attempt') == 1
             and run.get('status') == 'completed' and run.get('conclusion') == 'success', 'CI_FULL_RUN_NOT_SUCCESSFUL')
+    require(reviewed_bases is None or closed_merge, 'CI_RUN_PR_MISMATCH')
+    allowed_bases = (current_pr['base']['sha'],) if current_pr and 'base' in current_pr else ()
+    if closed_merge:
+        # The first reviewed base is the actual protected merge parent. A caller
+        # can also pin one historical value retained in GitHub's PR metadata.
+        if reviewed_bases is not None:
+            allowed_bases = reviewed_bases
+        require(current_pr is not None and current_pr.get('state') == 'closed' and current_pr.get('merged') is True
+                and run.get('event') == 'pull_request' and isinstance(run.get('pull_requests'), list)
+                and len(run['pull_requests']) <= 1 and current_pr['head'].get('sha') == source
+                and current_pr['base']['sha'] in allowed_bases
+                and [p.get('sha') for p in tested_commit.get('parents', [])] == [allowed_bases[0], source],
+                'CI_RUN_PR_MISMATCH')
     if current_pr is None:
         require(run.get('head_branch') == 'main', 'CI_FULL_RUN_NOT_MAIN')
     elif run['event'] == 'workflow_dispatch':
         require(run.get('head_branch') == current_pr['head'].get('ref'), 'CI_RUN_PR_MISMATCH')
     else:
         matches = [p for p in run.get('pull_requests', []) if p.get('number') == current_pr['number']
-                   and p.get('head', {}).get('sha') == source and p.get('base', {}).get('sha') == current_pr['base']['sha']]
-        require(len(matches) == 1 and run.get('head_branch') == current_pr['head'].get('ref'), 'CI_RUN_PR_MISMATCH')
+                   and p.get('head', {}).get('sha') == source and p.get('base', {}).get('sha') in allowed_bases]
+        # GitHub may clear run.pull_requests after the PR merges. Only the closed
+        # controller path supplies an independently checked head association and
+        # prospective two-parent Git commit. Keep the open-PR check unchanged.
+        cleared = closed_merge and run['pull_requests'] == []
+        require((len(matches) == 1 or cleared) and run.get('head_branch') == current_pr['head'].get('ref'),
+                'CI_RUN_PR_MISMATCH')
     started, completed = timestamp(run.get('run_started_at')), timestamp(run.get('updated_at'))
     require(started <= completed <= now and now - started <= MAX_AGE_SECONDS, 'CI_RUN_EXPIRED')
     jobs = api.pages(f"{PREFIX}/actions/runs/{run['id']}/attempts/1/jobs", 'jobs')
@@ -258,9 +277,20 @@ def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_dig
                 and job.get('runner_group_name') == 'GitHub Actions' and 'ubuntu-24.04' in job.get('labels', [])
                 and 'self-hosted' not in job.get('labels', []), 'CI_JOB_NOT_SUCCESSFUL')
     receipt, artifact = read_receipt(api, run, source, tested, now)
+    verify_receipt_contents(receipt, tested_commit, suites, manifest_digest, run['id'], started, completed)
+    return {'scope': 'ci-fixtures-full-regression', 'sourceHeadSha': source, 'testedSha': tested,
+            'sourceTree': tested_commit['tree']['sha'], 'runId': run['id'], 'runAttempt': 1,
+            'receiptArtifactId': artifact['id'], 'receiptArchiveSha256': artifact['digest'],
+            'buildSha256': receipt['buildSha256'], 'manifestSha256': manifest_digest,
+            'derivedBundleValidated': False, 'productionAuthorized': False}
+
+
+def verify_receipt_contents(receipt, tested_commit, suites, manifest_digest, run_id, started, completed):
+    """Validate the complete original receipt bytes separately from their native run provenance."""
+    tested = tested_commit['sha']
     require(isinstance(receipt, dict) and type(receipt.get('schemaVersion')) is int and receipt['schemaVersion'] == 1 and receipt.get('scope') == 'ci-fixtures-full-regression'
             and receipt.get('repository') == REPOSITORY and receipt.get('workflow') == WORKFLOW
-            and receipt.get('sourceSha') == tested and receipt.get('runId') == run['id'] and receipt.get('runAttempt') == 1
+            and receipt.get('sourceSha') == tested and receipt.get('runId') == run_id and receipt.get('runAttempt') == 1
             and isinstance(receipt.get('identity'), dict) and receipt['identity'].get('sourceSha') == tested
             and receipt['identity'].get('sourceTree') == tested_commit['tree']['sha']
             and receipt.get('manifestSha256') == manifest_digest and receipt.get('configurationSha256') == CONFIGURATION
@@ -273,11 +303,6 @@ def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_dig
         require(row.get('status') == 'success' and row.get('sourceSha') == tested and row.get('buildSha256') == receipt['buildSha256']
                 and isinstance(row.get('commands'), list) and all(isinstance(c, dict) for c in row['commands']) and [c.get('command') for c in row['commands']] == suites[row['id']]
                 and all(type(c.get('exitCode')) is int and c['exitCode'] == 0 for c in row['commands']), 'CI_RECEIPT_COMMAND_FAILURE')
-    return {'scope': 'ci-fixtures-full-regression', 'sourceHeadSha': source, 'testedSha': tested,
-            'sourceTree': tested_commit['tree']['sha'], 'runId': run['id'], 'runAttempt': 1,
-            'receiptArtifactId': artifact['id'], 'receiptArchiveSha256': artifact['digest'],
-            'buildSha256': receipt['buildSha256'], 'manifestSha256': manifest_digest,
-            'derivedBundleValidated': False, 'productionAuthorized': False}
 
 
 def registry_policy(document):

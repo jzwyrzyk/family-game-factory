@@ -1,3 +1,5 @@
+import {approvedFamilyWorkerBinding} from './dev-worker';
+import {activeFamilyJob,checkFamilyJobLineage,currentFamilyJob,requireFamilyWorkerJob} from './dev-job';
 import {activeAllocation,allocationPath,sameAllocation,type AllocationRecord} from './dev-allocation';
 import {privacyStatus} from '../privacy/parent-consent';
 import {pendingReservations} from './portability';
@@ -31,7 +33,7 @@ export class FamilyDirectory {
     !Number.isSafeInteger(p.monthlyLimit)||p.monthlyLimit<0)throw Error('INVALID_PLATFORM_POLICY');
   if(this.config.devSyntheticFamilyId){
    const a=this.config.devCoachAllocation;
-   if(!a||!await activeAllocation(tx,a))return {...p,stop:true,monthlyLimit:0};
+   if(!a||!await activeAllocation(tx,a,Date.now(),approvedFamilyWorkerBinding(this.config.devGeneration)))return {...p,stop:true,monthlyLimit:0};
    return {...p,monthlyLimit:Math.min(p.monthlyLimit,a.maxMicroUsd)};
   }
   return p;
@@ -65,17 +67,35 @@ export class FamilyDirectory {
   const priorConsent=consentChoices();
   const devAllocation=this.config.devCoachAllocation;
   const priorCoach=devAllocation?new Set(s.coachReceipts?.filter(r=>r.state==='running').map(r=>r.id+'/'+r.reservationId)):undefined;
-  const count=s.jobs.length;if(write){assertLearnerWrite(f,s,this.config);reconcileGuidedJobs(f,s,this.config);}const result=update(s);if(write)attributeLearnerJobs(f,s,count);
+  const priorJobs=this.config.devGeneration?new Map(s.jobs.map(job=>[job.id,job.maxUnits])):undefined;
+  const count=s.jobs.length;
+  if(write)assertLearnerWrite(f,s,this.config);
+  if(write||this.config.devGeneration)reconcileGuidedJobs(f,s,this.config);
+  if(this.config.devGeneration){
+   requireFamilyWorkerJob(f,s,this.config,now);
+   for(const job of s.jobs)if(activeFamilyJob(job)&&!currentFamilyJob(f,s,this.config,job,now))stopJobs(s,row=>row.id===job.id);
+  }
+  const result=update(s);
+  if(write)attributeLearnerJobs(f,s,count,this.config);
   if(write){
    let commitAdmission:(()=>void)|undefined;
    assertOwnership();
    if(priorConsent!==consentChoices())stopJobs(s);
    if(devAllocation&&priorCoach){
     const running=(s.coachReceipts??[]).filter(r=>r.state==='running'),added=running.filter(r=>!priorCoach.has(r.id+'/'+r.reservationId));
-    if(added.length){
+    const increases=priorJobs?s.jobs.filter(job=>job.maxUnits>(priorJobs.get(job.id)??0)):[];
+    if(added.length||increases.length){
      const record=await tx.get<AllocationRecord>(allocationPath(devAllocation));
-     const amount=added[0].reserved,admitted=record?.admitted??0;
-     if(running.length!==1||!uuid(added[0].reservationId)||record?.state!=='reserved'||!sameAllocation(record.allocation,devAllocation)||now>=devAllocation.expiresAt||
+     const admitted=record?.admitted??0;
+     if(added.length+increases.length!==1||running.length+s.jobs.filter(activeFamilyJob).length!==1||
+      s.audioReceipts?.some(r=>r.state==='running')||s.narrationReceipts?.some(r=>r.state==='running'))throw Error('DEV_PROVIDER_BUSY');
+     const job=increases[0];
+     if(job){
+      if(!activeFamilyJob(job)||!currentFamilyJob(f,s,this.config,job,now)||record?.generationPolicySha256!==devAllocation.policySha256)throw Error('DEV_FAMILY_JOB_AUTHORITY_REQUIRED');
+      checkFamilyJobLineage(s,job);
+     }
+     const amount=job?job.maxUnits-(priorJobs!.get(job.id)??0):added[0].reserved;
+     if(!job&&!uuid(added[0].reservationId)||record?.state!=='reserved'||!sameAllocation(record.allocation,devAllocation)||now>=devAllocation.expiresAt||
       !Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(admitted)||admitted<0||admitted+amount>devAllocation.maxMicroUsd)throw Error('SPENDING_CUTOFF');
      // Count admitted maxima permanently, including failed or uncertain calls.
      // Defer the write until after the global usage document has been read.

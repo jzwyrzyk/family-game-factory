@@ -15,7 +15,7 @@ export interface DevAccessScope {
  iapService:'jems-dev-app'|'jems-dev-preview';
 }
 export interface DevAccessPolicy extends DevAccessConfig {
- projectId:string;policyId:string;adultIdentityHashes:readonly string[];
+ projectId:string;policyId:string;adultIdentityHashes:readonly string[];fullProviderWindowRequired:boolean;
 }
 export interface DevAdultIdentity {readonly subjectHash:string;readonly expiresAt:number}
 export interface DevCloudTarget {projectId:string;projectNumber:string;region:string}
@@ -61,7 +61,9 @@ export function validateDevAccess(config:DevAccessConfig,scope:DevAccessScope,
  // An allowlist or scope change invalidates existing test grants. The budget
  // counter deliberately survives policy changes and month boundaries.
  const policyId=hash(JSON.stringify([scope.projectId,config.projectNumber,config.syntheticFamilyId,config.syntheticWorkspace,adultIdentityHashes]));
- const policy={...config,allowedAdults,projectId:scope.projectId,adultIdentityHashes,policyId};
+ const fullProviderWindowRequired=['FACTORY_ACTIONS_APPROVED','FACTORY_COACH_APPROVED','FACTORY_COACH_AUDIO_APPROVED','FACTORY_NARRATION_APPROVED']
+  .every(key=>env[key]==='true');
+ const policy={...config,allowedAdults,projectId:scope.projectId,adultIdentityHashes,policyId,fullProviderWindowRequired};
  Object.freeze(allowedAdults);Object.freeze(policy);policies.add(policy);return policy;
 }
 export function requireDevPolicy(policy:DevAccessPolicy){if(!policies.has(policy))throw Error('DEV_ACCESS_CONFIG_REQUIRED');}

@@ -2,7 +2,7 @@ import {safeProviderFailure} from './provider-failure';
 import {createHash,randomUUID} from 'node:crypto';
 import {verifiedParentScope} from '../privacy/parent-consent';
 import {adultPilotJobAllowed} from '../adult-pilot';
-import {devTestJobAllowed,hasAdultJob,hasDevJob,reserveDevRepair} from '../dev-test-policy';
+import {devTestJobAllowed,devWindowOpen,hasAdultJob,hasDevJob,reserveDevRepair} from '../dev-test-policy';
 import type {DevAccessPolicy} from '../dev-access';
 import {draftChildIntentContract} from '../quality/child-intent';
 import {chooseGameForm} from '../quality/game-form';
@@ -86,7 +86,7 @@ export class ActionCoordinator {
     pin.workerSha!==policy.workerSha||pin.expiresAt!==policy.expiresAt||pin.authorizationSha256!==policy.authorizationSha256||
     Date.now()>=pin.expiresAt||pin.providerMode==='funded'&&!j.premiumPolicy||pin.providerMode==='fixture'&&(j.adapter!=='mock'||j.premiumPolicy))return 'TEST_EXECUTION_POLICY_REQUIRED';
   }
-  if(s.platformSpendingStopped||this.devTestPolicy&&Date.now()>=this.devTestPolicy.allowanceExpiresAt)return 'SPENDING_CUTOFF';
+  if(s.platformSpendingStopped||this.devTestPolicy&&!devWindowOpen(s,this.devTestPolicy))return 'SPENDING_CUTOFF';
   if(hasDevJob(j)){if(j.premiumPolicy||this.testExecution)return 'DEV_TEST_ACCESS_REQUIRED';return devTestJobAllowed(s,j,this.devTestPolicy)?undefined:'DEV_TEST_ACCESS_REQUIRED';}
   if(this.devTestPolicy&&!hasAdultJob(j))return 'DEV_TEST_ACCESS_REQUIRED';
   if(j.premiumPolicy){

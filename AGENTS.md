@@ -47,6 +47,8 @@ Read [the environment contract](docs/development/DEV-TEST-PROD.md) for developme
 
 Use GitHub Actions and scoped identities for routine operations. Never make Cloud Shell an ordinary owner prerequisite for previews, release, diagnostics, recovery or cleanup. Preserve the active production cutover and existing release-intent controller. Additional privilege or spending needs a concrete reviewed setup decision; routine implementation within existing authorization does not need repeated confirmation. Missing deployed TEST, live-provider, device or owner acceptance must remain explicit.
 
+For a funded DEV change, test the approved window across UTC month boundaries, repeated installation, concurrent family and household requests, and edit or retry of an existing game. Check the remaining lifetime and game-lineage limits after each operation. Keep the approval record and provider evidence in the private operational repository. A worker callback must prove its assigned job and attempt before receiving information about a family job. Exercise a wrong audience, another job and a closed grant through the actual callback handler.
+
 Before calling DEV fully functioning or the intended experience complete, review
 the [cross-feature experience inventory](docs/development/DEV-EXPERIENCE-ACCEPTANCE.md)
 and run `python3 scripts/environments/dev_experience.py --markdown`. Carry every

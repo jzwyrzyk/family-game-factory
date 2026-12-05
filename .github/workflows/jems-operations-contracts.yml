@@ -17,6 +17,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Observe the hosted repository token's REST read budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --hostname github.com rate_limit --jq '.resources.core | {limit,remaining,used,reset}' 2>/dev/null || echo 'GitHub quota readback unavailable'
       - run: python3 -m unittest discover -s scripts/ops -p 'test_*.py' -v
         env:
           JEMS_OFFLINE_FIXTURE_DIR: ${{ runner.temp }}/jems-offline-fixture

@@ -23,7 +23,9 @@ WORKFLOW = f'.github/workflows/{ENVIRONMENT}.yml'
 PHASES = ('plan', 'stage', 'promote', 'fund', 'readback')
 PERMISSIONS = {'contents': 'read', 'variables': 'read', 'metadata': 'read'}
 PRIVATE_FILES = {
-    'scripts/provider_activation.py': 'c2298d7b7d889a50f8b305eed23bc2f557ddba450012d7a7ff78e52550cbfba4',
+    'scripts/provider_activation.py': '874d14c2777d066d6c65b133808b74efde48f8a308a08a1ce6bf9856f57281a8',
+    'scripts/provider_finance.py': 'fcc1922f0bf6312ac8741ac01607748f5d5056329473722e83835254ad56cafe',
+    'scripts/provider_finance_job.cjs': '0314cfd255d79edc2a0caf401da6a90c51cd48d0d6e6673443e3d03478be6bf7',
     'approvals/2026-12-03-adult-synthetic-dev.json': '129c2971e3c1fac49a5c142f8e257e2647af2af332c47ae935f9eac5c7222af6',
 }
 
@@ -161,7 +163,11 @@ def execute(env, data, app, operator):
     if data['previous']:
         args += ['--previous-generation', data['previous']['generation'], '--previous-sha256', data['previous']['sha256']]
     # Public logs carry no private configuration, operation stdout or traceback.
-    child_env = dict(os.environ, JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN=env['JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN'])
+    child_env = dict(os.environ, JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN=env['JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN'],
+                     JEMS_DEV_PROVIDER_FINANCE_TOKEN=env['JEMS_DEV_PROVIDER_FINANCE_TOKEN'])
+    if data['phase'] == 'fund':
+        for key in ('ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN'):
+            child_env[key] = env[key]
     result = subprocess.run(args, env=child_env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=1800)
     need(result.returncode == 0 and len(result.stdout) <= 4096, 'PRIVATE_PROVIDER_PHASE_UNCONFIRMED')
     receipt = json.loads(result.stdout)
@@ -177,7 +183,9 @@ def main():
     # The public status checks and local git/openssl subprocesses have no use
     # for the private GitHub credentials. Pass only the scoped token to the operator.
     os.environ.pop('DEV_PROVIDER_READER_PRIVATE_KEY', None)
-    os.environ.pop('JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN', None)
+    for key in ('JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN', 'JEMS_DEV_PROVIDER_FINANCE_TOKEN',
+                'ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN'):
+        os.environ.pop(key, None)
     if action == 'revoke':
         api.request('/installation/token', env['JEMS_DEV_PROVIDER_PRIVATE_READ_TOKEN'], 'DELETE')
         return
