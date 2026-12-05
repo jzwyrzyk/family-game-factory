@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T20:39:00.711Z",
-      "sourceDigest": "06c2629483a8189f1c631eb8c46589c24383b1f66a88738d9e209aa6534e46ae",
+      "reviewedAt": "2026-12-05T20:40:19.585Z",
+      "sourceDigest": "feb2f158d35c74dbd4c1842bfb103ea8a0cd2fdb437e33124a4daef26b786194",
       "reviewOutcome": "updated",
-      "reviewReason": "The fixed caller preserves provider and runtime admission, requires the observed-serving provider successor, and packages its verified Git reader.",
+      "reviewReason": "Register the exact reviewed #306 integration tree with the published #305 serving-source dependency for both original and ordinary DEV image admission.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

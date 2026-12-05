@@ -1162,7 +1162,7 @@ def forward_provider_controller(g, api, candidate, source):
 
 # Register only the reviewed #306 synchronization after it exists. The next commit
 # makes the immutable reusable workflow, then its child binds the two caller pins.
-FIXED_CHECKPOINT = None
+FIXED_CHECKPOINT = ('3cec19369a9958872fca24899da0ea3c2f68882d', 'f43c7f1393903e650c72069cacc0dc13fbbf43b8')
 FIXED_PREVIOUS = "2dc16cfd6b43dfcbeb1b21e6b377bf25433ad387"
 FIXED_PROVIDER_HEAD = "a3a662f3cd28288fd538eb1f09e3186c31e6f8f6"
 FIXED_OLD_SIGNER = "4ff08a6ddaf2039b91b8aeafd0866d13ae0ed85c"
