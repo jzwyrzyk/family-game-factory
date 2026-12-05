@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T14:34:38.159Z",
-      "sourceDigest": "0fd9c73085948f8f18538f85038d1c8151157f3d6b4b0b57769831b695eca350",
+      "reviewedAt": "2026-12-05T17:32:57.257Z",
+      "sourceDigest": "0642fd3493a22ccdf75f422182d50ee9216efb7fb4c91c083760df1bd844b910",
       "reviewOutcome": "updated",
-      "reviewReason": "Record the named-owner stage approval, its native GitHub read failure and the separate inspection required to recover original write state.",
+      "reviewReason": "Record the owner-approved native inspection, the new gateway revision, the outstanding app stage and unchanged serving traffic.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 5 UTC · Inspection found only app still needs staging
+
+At 16:04:30 UTC the owner-approved #318 inspection verified the configuration and access of all four DEV services. Gateway had advanced from generation 11 to the #311 candidate at generation 12. Coach and preview remained on their staged #311 revisions at generation 12. App remained on its #292 revision at generation 11. All four still routed 100% of traffic to their original #292 revisions. [Original inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47531183490/job/145708510654)
+
+The inspection found the original four release records plus the reservation for the first recovery. It found no verified stage receipt or promotion intent. The installed controller blocks replay of that reservation. The next recovery must preserve the staged gateway, coach and preview revisions, verify the original reservation and update only app at zero traffic. Promotion, independent serving inspection and the 41 live proofs across 22 journeys remain open. TEST and PROD remain held. [Earlier recovery job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47529349656/job/145702844022) · [DEV experience audit](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47518195779)
+
 ## December 5 UTC · Protected #318 qualified and its recovery stage stopped
 
 All eight original protected-main workflows passed on #318 at `a3dfd931fb3b79abd2c61c1b14c43050876635f0`. The release operator verified the original Arcade archive against its published digest, the merge tree and all 155 assigned commands across 14 suites. The TEST selector recorded `STATIC_TEST_HELD_FOR_DEV_ONLY_MERGE` and skipped deployment. [Protected Arcade job](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47518195721/job/145671559686) · [TEST hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47519275326/job/145671736137)
