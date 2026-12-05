@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T20:40:19.585Z",
-      "sourceDigest": "feb2f158d35c74dbd4c1842bfb103ea8a0cd2fdb437e33124a4daef26b786194",
+      "reviewedAt": "2026-12-05T20:40:28.332Z",
+      "sourceDigest": "50f3d31e7a6922b52b4f6e0efed3fcca4ab248a0a012ca44960c3f8f2324ea6f",
       "reviewOutcome": "updated",
-      "reviewReason": "Register the exact reviewed #306 integration tree with the published #305 serving-source dependency for both original and ordinary DEV image admission.",
+      "reviewReason": "The protected DEV image caller and deterministic OCI package reference the same fixed verifier commit on the serving-source successor.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

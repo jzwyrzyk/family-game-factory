@@ -45,7 +45,7 @@ env:
 jobs:
   verify-fixed-request:
     if: inputs.operation == 'build' && github.repository == 'jzwyrzyk/family-game-factory' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor_id == '362406375' && inputs.source == github.sha && vars.DEV_FIXED_BUILD_CONTROLLER_SOURCE != '' && vars.DEV_FIXED_BUILD_CONTROLLER_SOURCE != 'HOLD'
-    uses: jzwyrzyk/family-game-factory/.github/workflows/jems-dev-fixed-build-witness.yml@4ff08a6ddaf2039b91b8aeafd0866d13ae0ed85c
+    uses: jzwyrzyk/family-game-factory/.github/workflows/jems-dev-fixed-build-witness.yml@2cd5a3a37d58eb5e704c2834915b5cb2ecf4faa9
     permissions:
       contents: read
       actions: read
