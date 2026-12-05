@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T18:04:38.460Z",
-      "sourceDigest": "4be93a21474fede58430fabf16145e43ccc36396ba196c655e96f44097d5df08",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The existing provider guide already identifies the protected recovery and explains this exact source registration.",
+      "reviewedAt": "2026-12-05T18:05:01.869Z",
+      "sourceDigest": "dd5a08877529b25f54bb58f17d50599ea59d93cf1be171742e41a4c574343d73",
+      "reviewOutcome": "updated",
+      "reviewReason": "The provider guide records the protected app-only continuation and explains the corresponding registration and seal.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
