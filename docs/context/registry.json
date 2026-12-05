@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T18:49:14.628Z",
-      "sourceDigest": "1996c866ac7dd47f1ed404935fcd89bdc1fc7d51ce5c4f0284b8cfc4be96bfbe",
+      "reviewedAt": "2026-12-05T18:50:24.259Z",
+      "sourceDigest": "ee29437e689cd11689b6183286c7218f28710dd26e58cb2a71a280f7ed9c2d96",
       "reviewOutcome": "updated",
-      "reviewReason": "The local Android acceptance fixture now reopens the exact visible title and rejects a re-encoded unturned or counterclockwise copy. The observer compares decoded saved pixels and dimensions against an independent clockwise rotation of the original and binds the derivative to the original byte digest. Receipt fields and physical acceptance gates are preserved.",
+      "reviewReason": "The combined acceptance contract requires the existing permanent operations receipt, exact authors, words, paragraphs and reading order on Studio reopen, and the recovered drawing’s exact source and turned pixels. The touchscreen rehearsal selects the matching title and rejects both re-encoding and rotation in the wrong direction. Enrolled physical observation and current serving readback remain necessary.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

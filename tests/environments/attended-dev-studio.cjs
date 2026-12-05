@@ -72,8 +72,24 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
     const box = document.querySelector('#studioMessages');
     const indexed = new Map(JSON.parse(box?.dataset.signature || '[]'));
     if (!ids.length || !ids.every(id => typeof indexed.get(id) === 'string')) return null;
+    // Build and Keep can append status messages. Compare the original exchange
+    // in the order the child can read it, including paragraphs under More.
+    const expected = new Set(ids);
+    const rendered = [...box.querySelectorAll('.studio-message[data-message]')]
+      .filter(message => expected.has(message.dataset.message));
+    if (rendered.length !== expected.size || expected.size !== ids.length) return null;
+    const turns = [];
+    for (const message of rendered) {
+      const id = message.dataset.message;
+      const author = message.getAttribute('aria-label');
+      const role = ['child', 'helper'].find(value => message.classList.contains(value));
+      const paragraphs = [...message.querySelectorAll(':scope > p, :scope > .studio-message-more > p')]
+        .map(paragraph => paragraph.textContent);
+      if (!role || !author?.trim() || !paragraphs.some(words => words.trim())) return null;
+      turns.push([id, role, author, indexed.get(id), paragraphs]);
+    }
     const signer = await crypto.subtle.importKey('raw', new Uint8Array(key), {name:'HMAC',hash:'SHA-256'}, false, ['sign']);
-    const content = new TextEncoder().encode(JSON.stringify(ids.map(id => indexed.get(id))));
+    const content = new TextEncoder().encode(JSON.stringify(turns));
     return [...new Uint8Array(await crypto.subtle.sign('HMAC', signer, content))].join(',');
   }, {ids, key:witnessKey});
   const wait = async (test, code) => {
