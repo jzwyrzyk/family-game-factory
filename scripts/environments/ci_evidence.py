@@ -277,9 +277,20 @@ def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_dig
                 and job.get('runner_group_name') == 'GitHub Actions' and 'ubuntu-24.04' in job.get('labels', [])
                 and 'self-hosted' not in job.get('labels', []), 'CI_JOB_NOT_SUCCESSFUL')
     receipt, artifact = read_receipt(api, run, source, tested, now)
+    verify_receipt_contents(receipt, tested_commit, suites, manifest_digest, run['id'], started, completed)
+    return {'scope': 'ci-fixtures-full-regression', 'sourceHeadSha': source, 'testedSha': tested,
+            'sourceTree': tested_commit['tree']['sha'], 'runId': run['id'], 'runAttempt': 1,
+            'receiptArtifactId': artifact['id'], 'receiptArchiveSha256': artifact['digest'],
+            'buildSha256': receipt['buildSha256'], 'manifestSha256': manifest_digest,
+            'derivedBundleValidated': False, 'productionAuthorized': False}
+
+
+def verify_receipt_contents(receipt, tested_commit, suites, manifest_digest, run_id, started, completed):
+    """Validate the complete original receipt bytes separately from their native run provenance."""
+    tested = tested_commit['sha']
     require(isinstance(receipt, dict) and type(receipt.get('schemaVersion')) is int and receipt['schemaVersion'] == 1 and receipt.get('scope') == 'ci-fixtures-full-regression'
             and receipt.get('repository') == REPOSITORY and receipt.get('workflow') == WORKFLOW
-            and receipt.get('sourceSha') == tested and receipt.get('runId') == run['id'] and receipt.get('runAttempt') == 1
+            and receipt.get('sourceSha') == tested and receipt.get('runId') == run_id and receipt.get('runAttempt') == 1
             and isinstance(receipt.get('identity'), dict) and receipt['identity'].get('sourceSha') == tested
             and receipt['identity'].get('sourceTree') == tested_commit['tree']['sha']
             and receipt.get('manifestSha256') == manifest_digest and receipt.get('configurationSha256') == CONFIGURATION
@@ -292,11 +303,6 @@ def verify_run(api, run, source, tested_commit, current_pr, suites, manifest_dig
         require(row.get('status') == 'success' and row.get('sourceSha') == tested and row.get('buildSha256') == receipt['buildSha256']
                 and isinstance(row.get('commands'), list) and all(isinstance(c, dict) for c in row['commands']) and [c.get('command') for c in row['commands']] == suites[row['id']]
                 and all(type(c.get('exitCode')) is int and c['exitCode'] == 0 for c in row['commands']), 'CI_RECEIPT_COMMAND_FAILURE')
-    return {'scope': 'ci-fixtures-full-regression', 'sourceHeadSha': source, 'testedSha': tested,
-            'sourceTree': tested_commit['tree']['sha'], 'runId': run['id'], 'runAttempt': 1,
-            'receiptArtifactId': artifact['id'], 'receiptArchiveSha256': artifact['digest'],
-            'buildSha256': receipt['buildSha256'], 'manifestSha256': manifest_digest,
-            'derivedBundleValidated': False, 'productionAuthorized': False}
 
 
 def registry_policy(document):

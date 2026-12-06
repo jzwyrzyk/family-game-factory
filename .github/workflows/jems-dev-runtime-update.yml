@@ -50,6 +50,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 32
+          filter: 'blob:limit=262144'
       - name: Verify protected source, owner approval and full candidate CI before authentication
         run: python3 scripts/ops/dev_runtime_update.py --preflight
       - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed

@@ -42,19 +42,20 @@ def generations(cloud):
     return result
 
 
-def verify_run(phase, run_id, fetch):
+def verify_run(phase, run_id, fetch, *, release_source=None):
+    application, controller = release_source or (APPLICATION, CONTROLLER)
     require(isinstance(run_id, str) and re.fullmatch(update.GENERATION, run_id), 'DEV_BASELINE_RUN_REQUIRED')
     run = fetch('actions/runs/' + run_id)
     require(run.get('id') == int(run_id) and run.get('path') == update.WORKFLOW_PATH
             and run.get('workflow_id') == WORKFLOW_ID and run.get('event') == 'workflow_dispatch'
             and type(run.get('run_attempt')) is int and run['run_attempt'] == 1
-            and run.get('head_branch') == 'main' and run.get('head_sha') == CONTROLLER
+            and run.get('head_branch') == 'main' and run.get('head_sha') == controller
             and run.get('status') == 'completed' and run.get('conclusion') == 'success'
             and all(run.get(key, {}).get('id') == g.REPOSITORY_ID and
                     run[key].get('full_name') == g.REPOSITORY for key in ('repository', 'head_repository'))
             and all(run.get(key, {}).get('id') == int(ACTOR_ID) and run[key].get('login') == ACTOR
                     for key in ('actor', 'triggering_actor'))
-            and run.get('display_title') == f'DEV update {phase} {APPLICATION} on {CONTROLLER}',
+            and run.get('display_title') == f'DEV update {phase} {application} on {controller}',
             'DEV_BASELINE_ORIGINAL_RUN_CHANGED')
     update.protected.verify_owner_review(run_id, environment=update.ENVIRONMENT)
 
@@ -144,8 +145,9 @@ def capture(cloud, target, api, *, fetch=None):
 EXEC_STEP = 'Execute one reviewed phase and preserve private write-ahead evidence'
 
 
-def reviewed_job(phase, run, fetch):
-    verify_run(phase, run, fetch)
+def reviewed_job(phase, run, fetch, *, release_source=None):
+    controller = release_source[1] if release_source else CONTROLLER
+    verify_run(phase, run, fetch, release_source=release_source)
     page = fetch(f'actions/runs/{run}/attempts/1/jobs?per_page=100')
     jobs = page['jobs']
     require(isinstance(jobs, list) and len(jobs) == page['total_count'] <= 2, 'DEV_BASELINE_JOB_CHANGED')
@@ -153,7 +155,7 @@ def reviewed_job(phase, run, fetch):
     require(len(matches) == 1, 'DEV_BASELINE_JOB_CHANGED')
     job = matches[0]
     require(type(job.get('id')) is int and job['id'] > 0 and job.get('run_id') == int(run)
-            and job.get('run_attempt') == 1 and job.get('head_sha') == CONTROLLER
+            and job.get('run_attempt') == 1 and job.get('head_sha') == controller
             and job.get('status') == 'completed' and job.get('conclusion') == 'success'
             and job.get('html_url') == f'https://github.com/{g.REPOSITORY}/actions/runs/{run}/job/{job["id"]}',
             'DEV_BASELINE_JOB_CHANGED')
@@ -163,8 +165,9 @@ def reviewed_job(phase, run, fetch):
     return job, steps[0]
 
 
-def github_report(phase, run, fetch, log_reader):
-    job, step = reviewed_job(phase, run, fetch)
+def github_report(phase, run, fetch, log_reader, *, release_source=None):
+    application = release_source[0] if release_source else APPLICATION
+    job, step = reviewed_job(phase, run, fetch, release_source=release_source)
     raw = log_reader(job['id'])
     require(len(raw) <= 2_000_000, 'DEV_BASELINE_JOB_LOG_TOO_LARGE')
     start, end = (datetime.fromisoformat(step[key]) for key in ('started_at', 'completed_at'))
@@ -182,7 +185,7 @@ def github_report(phase, run, fetch, log_reader):
             commands += 1
         if commands == 1 and content.startswith('{'):
             reports.append(json.loads(content))
-    require(commands == 1 and len(reports) == 1 and reports[0].get('candidate') == APPLICATION, 'DEV_BASELINE_EXECUTION_REPORT_CHANGED')
+    require(commands == 1 and len(reports) == 1 and reports[0].get('candidate') == application, 'DEV_BASELINE_EXECUTION_REPORT_CHANGED')
     return reports[0], {'run': run, 'job': str(job['id'])}, job
 
 

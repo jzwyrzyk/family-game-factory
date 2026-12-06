@@ -1,5 +1,7 @@
 # Jems current architecture
 
+**December 6 evidence boundary:** #311 was independently observed serving all four persistent DEV services on December 5. Protected main #305/#306 contains the provider handoff and fixed keyless build controls, but source integration is not installed operation or paid activation. The combined Studio successor #316 is a separate private preview. See [delivery evidence](DELIVERY-STATE.md).
+
 The browser owns play, local creation and the learning host. The family gateway owns authorization and durable job admission. A separate preview origin runs generated content. The private worker and private coach have independent credentials, consent and spending boundaries. The family beta adds per-family workspaces and isolated origins. [Family architecture](docs/family-beta/ARCHITECTURE.md) · [Deployment and acceptance](DELIVERY-STATE.md)
 
 ## Merged DEV design and bounded provider source
