@@ -444,8 +444,8 @@ class InitialProviderEnrollmentTests(unittest.TestCase):
              patch.object(f, "fixed_build_controller", return_value=f.INITIAL_PROVIDER_FIXED_SOURCE), \
              patch.object(f, "registry_matches"), patch.object(f, "fixed_pin_change") as pin, \
              patch.object(f, "original_readback_ci") as ci, patch.object(f, "protected_documentation_passed", return_value=True) as docs, \
-             patch.object(g, "_commit_parents", side_effect=parent_rows.__getitem__), \
-             patch.object(g, "_files", side_effect=files.__getitem__), patch.object(g, "_descends_from", return_value=True), \
+             patch.object(g, "_commit_parents", side_effect=lambda api, source: parent_rows[source]), \
+             patch.object(g, "_files", side_effect=lambda api, source: files[source]), patch.object(g, "_descends_from", return_value=True), \
              patch.object(g, "_repair_pr", return_value=record), \
              patch.object(g.ci_evidence, "commit", side_effect=lambda api, source: {"tree": {"sha": tree if source == checkpoint else merge}}):
             self.assertTrue(f.initial_provider_controller(g, api, application, merge, sealed, provider_read=True))
