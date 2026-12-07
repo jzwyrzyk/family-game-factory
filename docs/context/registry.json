@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-07T21:24:02.036Z",
-      "sourceDigest": "8ecb70e12e78ada2c356c82b631b83e705cfd4965afd29369dfce70a5e851bad",
+      "reviewedAt": "2026-12-07T21:32:12.004Z",
+      "sourceDigest": "d2d03342e7a85f428f1363ec6562e02b01d2bc091fcac87c03ac96c79b25fa82",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed premium-only Sol/Astra commissioning, retained the legacy one-micro-dollar cap, exact renderer and worker pins, $5 lineage reservation and the registered provider controller. Updated documentation; live privacy and activation remain held.",
+      "reviewReason": "Reviewed exact GitHub reader permission metadata, repository-scoped issuance and token readback; retained premium-only commissioning, worker pins, original CI and finite allowance boundaries. No live activation is claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
