@@ -4,10 +4,13 @@ import assert from 'node:assert/strict';
 import {OpenAIResponsesAgent} from '../server/agent/openai';
 import {
  INITIAL_PREMIUM_MODELS,PREMIUM_POLICY_VERSION,PremiumGenerationError,
- premiumJobReserve,validateApproval,validatePremiumApproval,validateStageUsage,
+ premiumJobReserve,premiumPlanReserve,validateApproval,validatePremiumApproval,validateStageUsage,
  type ModelStage,type PremiumApproval,type PremiumStagePolicy,type StageUsage
 } from '../server/agent/model-policy';
 import type {GeneratedGame} from '../server/agent/generated';
+import {SYNTHETIC_PREMIUM_MODE,syntheticPremiumGatewayAuthorization,syntheticPremiumWorkerAuthorization,syntheticPremiumWindowOpen,type SyntheticPremiumPrivacy} from '../server/agent/premium-privacy';
+import {validateDevAccess} from '../server/dev-access';
+import type {PipelineState} from '../server/pipeline/types';
 import type {SuggestedPlaythrough} from '../server/quality/presentation-plan';
 import {captureHorizon} from '../server/quality/game-quality-evidence.cjs';
 import type {AgentInput} from '../server/pipeline/types';
@@ -317,4 +320,61 @@ test('a plan requiring more distinct proof than the eight captures can provide s
   assert.equal(error.usageUnits,7200);assert.deepEqual(error.stageUsage.map(row=>row.stage),['planning']);return true;
  });
  assert.equal(h.sent.length,1);assert.equal(h.keys,1);
+});
+
+
+test('synthetic DEV standard retention is not ZDR and requires actual runtime boundary authorization',async()=>{
+ const approval=policy(),now=Date.now(),startsAtUtcMs=now-1000,expiresAtUtcMs=startsAtUtcMs+30*86400000;
+ approval.maxRepairAttempts=1;
+ const privacy:SyntheticPremiumPrivacy={mode:SYNTHETIC_PREMIUM_MODE,projectId:'jems-jzw-dev',projectNumber:'300049441641',familyId:'dev-synthetic',workspace:'dev-synthetic',
+  applicationSha:'a'.repeat(40),workerSha:'b'.repeat(40),startsAtUtcMs,expiresAtUtcMs,adultOnly:true,syntheticDataOnly:true,standardRetentionAcknowledged:true};
+ approval.syntheticDevPrivacy=privacy;
+ for(const stage of Object.values(approval.stages))stage.zdrApproved=false;
+ assert.equal(premiumPlanReserve(approval),3696000);
+ assert.throws(()=>validatePremiumApproval(approval),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ assert.throws(()=>validatePremiumApproval(approval,{...privacy}),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ assert.throws(()=>premiumJobReserve(approval),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ const unscoped=structuredClone(approval);delete unscoped.syntheticDevPrivacy;
+ assert.throws(()=>validatePremiumApproval(unscoped),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ const falsified=structuredClone(approval);falsified.stages.repair.zdrApproved=true;
+ assert.throws(()=>premiumPlanReserve(falsified),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ const mini=structuredClone(approval);mini.stages.repair.model='gpt-5.4-mini' as PremiumStagePolicy['model'];
+ assert.throws(()=>premiumPlanReserve(mini),/PREMIUM_MODEL_POLICY_INVALID/);
+ const scope={projectId:'jems-jzw-dev',familyId:'dev-synthetic',workspace:'dev-synthetic',artifactBucket:'jems-jzw-dev-artifacts',iapService:'jems-dev-app' as const};
+ const env={FACTORY_ENVIRONMENT:'development',K_SERVICE:'jems-dev-gateway',FACTORY_ACTIONS_APPROVED:'true',FACTORY_COACH_APPROVED:'true',FACTORY_COACH_AUDIO_APPROVED:'true',FACTORY_NARRATION_APPROVED:'true'};
+ const dev=validateDevAccess({environment:'development',projectNumber:privacy.projectNumber,iapAudience:'/projects/300049441641/locations/us-east5/services/jems-dev-app',
+  allowedAdults:[{subject:'accounts.google.com:123456789',email:'synthetic@example.invalid',operatorConfirmedAdult:true}],
+  syntheticDataOnly:true,syntheticFamilyId:scope.familyId,syntheticWorkspace:scope.workspace,workerOwner:'family-game-factory-lab',workerOwnerId:'357047835',
+  maxTotalMicroUsd:25000000,allowanceExpiresAt:expiresAtUtcMs},scope,env);
+ const binding={applicationSha:privacy.applicationSha,workerSha:privacy.workerSha,workerRepository:'family-game-factory-lab/family-game-factory-worker-dev',
+  workerRepositoryId:'1476797549',workerWorkflow:'factory-private-dev.yml',gatewayOrigin:'https://jems-dev-gateway-300049441641.us-east5.run.app'};
+ const auth=syntheticPremiumGatewayAuthorization(privacy,dev,binding,env);
+ assert.equal(premiumJobReserve(approval,auth),3696000);
+ assert.throws(()=>syntheticPremiumGatewayAuthorization(privacy,undefined,binding,env),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ assert.throws(()=>syntheticPremiumGatewayAuthorization(privacy,{...dev},binding,env),/DEV_ACCESS_CONFIG_REQUIRED/);
+ for(const changed of [{FACTORY_ENVIRONMENT:'production'},{FACTORY_ENVIRONMENT:'test'},{K_SERVICE:'factory-gateway'}])
+  assert.throws(()=>syntheticPremiumGatewayAuthorization(privacy,dev,binding,{...env,...changed}),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ for(const changed of [{workerSha:'c'.repeat(40)},{workerRepositoryId:'1458899834'},{applicationSha:'d'.repeat(40)},{localFile:'/tmp/fixture'}])
+  assert.throws(()=>syntheticPremiumGatewayAuthorization(privacy,dev,{...binding,...changed},env),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ const state={devSpend:{admittedMicroUsd:0,approvedWindow:{startsAt:startsAtUtcMs,expiresAt:expiresAtUtcMs,totalMicroUsd:25000000}}} as PipelineState;
+ assert.equal(syntheticPremiumWindowOpen(state,auth),true);
+ assert.equal(syntheticPremiumWindowOpen({} as PipelineState,auth),false);
+ assert.equal(syntheticPremiumWindowOpen(state,auth,expiresAtUtcMs),false);
+ const changed=structuredClone(state);changed.devSpend!.approvedWindow!.startsAt--;
+ assert.equal(syntheticPremiumWindowOpen(changed,auth),false);
+ const workerEnv={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'1234',
+  GITHUB_REPOSITORY:binding.workerRepository,GITHUB_REPOSITORY_ID:binding.workerRepositoryId,GITHUB_REPOSITORY_OWNER_ID:'357047835',GITHUB_REF:'refs/heads/main',
+  GITHUB_SHA:privacy.workerSha,GITHUB_WORKFLOW_SHA:privacy.workerSha,GITHUB_WORKFLOW_REF:binding.workerRepository+'/.github/workflows/factory-private-dev.yml@refs/heads/main',
+  FACTORY_REVIEWED_SOURCE_SHA:privacy.applicationSha,FACTORY_GATEWAY_URL:binding.gatewayOrigin};
+ const workerAuth=syntheticPremiumWorkerAuthorization(privacy,'generate',workerEnv);
+ assert.throws(()=>syntheticPremiumWorkerAuthorization(privacy,'test',workerEnv),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ for(const patch of [{GITHUB_REPOSITORY_ID:'1458899834'},{GITHUB_SHA:'c'.repeat(40)},{RUNNER_ENVIRONMENT:'self-hosted'},{GITHUB_RUN_ATTEMPT:'2'},{FACTORY_GATEWAY_URL:'https://prod.example.invalid'}])
+  assert.throws(()=>syntheticPremiumWorkerAuthorization(privacy,'generate',{...workerEnv,...patch}),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ let keys=0;const requests:Wire[]=[];
+ const transport:typeof fetch=async(_url,options)=>{const wire=JSON.parse(String(options?.body));requests.push(wire);return reply(wire);};
+ assert.throws(()=>new OpenAIResponsesAgent(approval,()=>{keys++;return 'locally-mocked-explicit-key';},transport),/PREMIUM_PROVIDER_APPROVAL_REQUIRED/);
+ assert.equal(keys,0);assert.equal(requests.length,0);
+ const agent=new OpenAIResponsesAgent(approval,()=>{keys++;return 'locally-mocked-explicit-key';},transport,workerAuth);
+ await agent.generate(input);
+ assert.deepEqual(requests.map(w=>[w.model,w.reasoning.effort,w.store]),[['gpt-6.2-sol','high',false],['gpt-6.2-astra','high',false]]);
 });

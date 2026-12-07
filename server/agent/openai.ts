@@ -8,6 +8,7 @@ import {validateAssetPack,type GameAssetPack} from './game-assets';
 import {produceGameArt,validateImageApproval} from './illustrations';
 import {presentationBrief,permitsNewArt,bindGameProductionPlan,assertProductionPlanBinding,productionPlanSchema,premiumProductionPlanSchema,type GameProductionPlan} from '../quality/presentation-plan';
 import {bindProviderQualityReview,validateQualityEvidence,qualityReviewInstructions,qualityReviewSchema,premiumQualityReviewSchema,QUALITY_FINDINGS,type QualityFinding,type GameQualityEvidence} from '../quality/game-quality';
+import type {SyntheticPremiumAuthorization} from './premium-privacy';
 import {isPremiumApproval,stagePolicy,stageReserve,validateApproval,PremiumGenerationError,
  type GenerationApproval,type ModelStage,type PremiumStagePolicy,type StageUsage} from './model-policy';
 export {validateApproval,type AgentApproval} from './model-policy';
@@ -52,10 +53,10 @@ const slotInstructions=' Draw every originalArtworkSlots assetId as a visible im
 /** Real Responses API transport. Constructed only on the server after explicit owner approval. No subscription claims. */
 export class OpenAIResponsesAgent implements AgentAdapter {
  readonly kind='metered-api' as const;readonly available:boolean;
- constructor(private approval:GenerationApproval,private key:()=>string,private transport:typeof fetch=fetch){
+ constructor(private approval:GenerationApproval,private key:()=>string,private transport:typeof fetch=fetch,private privacyAuthorization?:SyntheticPremiumAuthorization){
   this.approval=structuredClone(approval);
   this.available=approval.enabled===true;
-  if(this.available)validateApproval(this.approval);
+  if(this.available)validateApproval(this.approval,this.privacyAuthorization);
  }
  private checkRevisionPolicy(input:AgentInput,previous?:GeneratedGame){
   if(input.artRoles)validateArtRoles(input.artRoles);
@@ -92,7 +93,7 @@ export class OpenAIResponsesAgent implements AgentAdapter {
   return {policy,user,instructions,images,inputBound,perImage,outputTokens,worst};
  }
  private async structured(input:AgentInput,options:StructuredRequest,meter:RequestMeter){
-  validateApproval(this.approval);if(input.signal.aborted)throw Error('CANCELLED');
+  validateApproval(this.approval,this.privacyAuthorization);if(input.signal.aborted)throw Error('CANCELLED');
   const {policy,user,instructions,images,inputBound,outputTokens,worst}=this.admission(options);
   if(inputBound>policy.maxInputTokens)throw Error('INPUT_TOKEN_LIMIT');
   if(!Number.isSafeInteger(input.budget.maxUnits)||worst>input.budget.maxUnits)throw Error('SPENDING_CUTOFF');
@@ -162,7 +163,7 @@ export class OpenAIResponsesAgent implements AgentAdapter {
   return {plan,usageUnits:result.usageUnits};
  }
  private async request(input:AgentInput,meter:RequestMeter,previous?:GeneratedGame,diagnostics?:string,context:GenerationContext={}){
-  validateApproval(this.approval);const preflight=privateGenerationPreflight(input);
+  validateApproval(this.approval,this.privacyAuthorization);const preflight=privateGenerationPreflight(input);
   const premium=isPremiumApproval(this.approval),stage=previous?'repair':'construction',policy=stagePolicy(this.approval,stage);
   if(input.signal.aborted)throw Error('CANCELLED');
   if(!Number.isInteger(input.budget.timeoutMs)||input.budget.timeoutMs<1000||input.budget.timeoutMs>900000)throw Error('REQUEST_TIMEOUT_REQUIRED');
@@ -194,6 +195,7 @@ export class OpenAIResponsesAgent implements AgentAdapter {
     const sourceReserve=stageReserve(policy),reviewPolicy=stagePolicy(this.approval,'review');
     const reviewReserve=stageReserve(reviewPolicy,premium?reviewPolicy.maxOutputTokens:Math.min(2000,reviewPolicy.maxOutputTokens));
     const imageBudget=plan.artRequests.length?Math.max(0,input.budget.maxUnits-used-sourceReserve-reviewReserve):input.budget.maxUnits-used;
+    validateApproval(this.approval,this.privacyAuthorization);
     const produced=await produceGameArt({plan,baseAssets:isGeneratedGame(original)?original.assets:undefined,approval:this.approval.images,budgetMicroUsd:imageBudget,signal,key:this.key,
      transport:async(url,init)=>{meter.unsettled=true;return this.transport(url,init);},
      onImageCharge:charge=>{meter.imageUsageUnits+=charge;meter.unsettled=false;}});

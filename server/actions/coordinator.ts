@@ -4,6 +4,7 @@ import {verifiedParentScope} from '../privacy/parent-consent';
 import {adultPilotJobAllowed} from '../adult-pilot';
 import {devTestJobAllowed,devWindowOpen,hasAdultJob,hasDevJob,reserveDevRepair} from '../dev-test-policy';
 import type {DevAccessPolicy} from '../dev-access';
+import {syntheticPremiumWindowOpen} from '../agent/premium-privacy';
 import {draftChildIntentContract} from '../quality/child-intent';
 import {chooseGameForm} from '../quality/game-form';
 import {validateFunctionalGameContract} from '../quality/functional-game-contract';
@@ -80,6 +81,10 @@ export class ActionCoordinator {
  }
  async enqueue(id:string){await this.repo.transaction(s=>{const j=s.jobs.find(x=>x.id===id);if(j?.status==='queued'&&!j.execution){j.execution={attempt:0,dispatchPending:true,queuedAt:Date.now()};this.initializeLease(s,j);}return true;});}
  private permissionError(s:PipelineState,j:Job):string|undefined {
+  const privacy=this.premiumPilot?.privacyAuthorization;
+  if(privacy&&(!this.devTestPolicy||j.familyId!==privacy.familyId||!hasAdultJob(j)||hasDevJob(j)||
+    !j.premiumPolicy||!syntheticPremiumWindowOpen(s,privacy)))return 'PREMIUM_PROVIDER_APPROVAL_REQUIRED';
+  if(this.devTestPolicy?.projectId==='jems-jzw-dev'&&this.approval.enabled&&!j.premiumPolicy)return 'MODEL_POLICY_UNAVAILABLE';
   if(this.testExecution||j.testExecution){
    const policy=this.testExecution,pin=j.testExecution;
    if(!pin||!policy||pin.providerMode!==policy.providerMode||pin.publicSourceSha!==policy.publicSourceSha||

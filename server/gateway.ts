@@ -46,11 +46,12 @@ import {workerHandler} from './actions/http';
 import {installationTokenProvider} from './actions/app-token';
 import {validateApproval,type AgentApproval} from './agent/openai';
 import {isPremiumApproval,validatePremiumApproval,type PremiumApproval} from './agent/model-policy';
+import {syntheticPremiumGatewayAuthorization} from './agent/premium-privacy';
 import type {PremiumPilot} from './pipeline/premium-policy';
 import {sessionHandler} from './sessions';
 import {verifyBrowserSession,trustedDeviceHandler} from './trusted-devices';
 import {adultPilotConfigured,adultPilotFlags} from './adult-pilot';
-import {DEV_GATEWAY_IAP_HEADER,validateDevAccess,DevIapVerifier,runWithDevAccess,assertDevProjectBinding,devCloudTarget,devServiceOrigin,type DevAccessConfig} from './dev-access';
+import {DEV_GATEWAY_IAP_HEADER,validateDevAccess,DevIapVerifier,runWithDevAccess,assertDevProjectBinding,devCloudTarget,devServiceOrigin,type DevAccessConfig,type DevAccessPolicy} from './dev-access';
 import {familyWorker} from './beta/dev-worker';
 import {familyDevAccess,familyGatewayRole,guardFamilyDev} from './beta/dev-host';
 import {familyDevTarget} from './beta/dev-family-target.mjs';
@@ -83,13 +84,22 @@ export function approvedArtWorker(config:GatewayConfig){
 }
 export function paidExecutionAllowed(configActive:boolean,approvalFlag:string|undefined){return configActive&&approvalFlag==='true';}
 /** An explicitly requested but unavailable pilot must never select legacy code generation. */
-export function approvedPremiumPilot(config:GatewayConfig,requested:boolean,adultAuthorized:boolean,paidEnabled:boolean):PremiumPilot|undefined {
- if(!requested)return undefined;
+export function approvedPremiumPilot(config:GatewayConfig,requested:boolean,adultAuthorized:boolean,paidEnabled:boolean,dev?:DevAccessPolicy):PremiumPilot|undefined {
+ if(!requested){
+  if(config.premiumApproval?.syntheticDevPrivacy)throw Error('MODEL_POLICY_UNAVAILABLE');
+  return undefined;
+ }
  if(!adultAuthorized||!paidEnabled||!config.approval.enabled||!config.premiumApproval)throw Error('MODEL_POLICY_UNAVAILABLE');
  if(!config.workerApprovedSha||!config.premiumWorkerApprovedSha||!/^([0-9a-f]{40})$/.test(config.premiumWorkerApprovedSha)||
     config.premiumWorkerApprovedSha!==config.workerApprovedSha)throw Error('MODEL_POLICY_WORKER_MISMATCH');
- validatePremiumApproval(config.premiumApproval);
- return {approval:config.premiumApproval,workerSha:config.premiumWorkerApprovedSha};
+ const privacy=config.premiumApproval.syntheticDevPrivacy;
+ const privacyAuthorization=privacy?syntheticPremiumGatewayAuthorization(privacy,dev,{
+  applicationSha:config.approvedSha,workerSha:config.workerApprovedSha,workerRepository:config.workerRepository,
+  workerRepositoryId:config.workerRepositoryId,workerWorkflow:config.workerWorkflow,
+  gatewayOrigin:config.gatewayOrigin,localFile:config.localFile
+ }):undefined;
+ validatePremiumApproval(config.premiumApproval,privacyAuthorization);
+ return {approval:config.premiumApproval,workerSha:config.premiumWorkerApprovedSha,...(privacyAuthorization?{privacyAuthorization}:{})};
 }
 export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,fixtures?:{iapKeys?:JWTVerifyGetKey}){
  if(fixtures?.iapKeys&&(!config.localFile||process.env.K_SERVICE))throw Error('DEV_TEST_KEYS_FORBIDDEN_IN_CLOUD');
@@ -132,8 +142,10 @@ export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,
  if(!config.approval||isPremiumApproval(config.approval))throw Error('LEGACY_APPROVAL_REQUIRED');
  if(config.active)validateApproval(config.approval);if(!Number.isInteger(config.maxJobMicroUsd)||config.maxJobMicroUsd<1||config.maxJobMicroUsd>1000000)throw Error('JOB_BUDGET_REQUIRED');
  if(process.env.K_SERVICE&&config.localFile)throw Error('CLOUD_RUN_REQUIRES_DURABLE_FIRESTORE');
+ // Prove the actual Cloud Run project before a non-ZDR policy can be minted.
+ if(dev&&!config.localFile){if(process.env.K_SERVICE!=='jems-dev-gateway')throw Error('DEV_GATEWAY_SERVICE_REQUIRED');await assertDevProjectBinding(dev);}
  let premiumPilot:PremiumPilot|undefined,premiumUnavailable=false;
- try{premiumPilot=approvedPremiumPilot(config,environment.FACTORY_PREMIUM_BUILDER_APPROVED==='true',adultPilotConfigured(adult),paidEnabled);}
+ try{premiumPilot=approvedPremiumPilot(config,environment.FACTORY_PREMIUM_BUILDER_APPROVED==='true',adultPilotConfigured(adult),paidEnabled,dev);}
  catch{premiumUnavailable=true;} // Refuse new builds while keeping recovery and saved revisions online.
  let mapped:Repository|undefined;
  if(config.householdBudgetBinding){
@@ -143,12 +155,11 @@ export async function createGateway(config:GatewayConfig,tenantRepo?:Repository,
    config.artifactBucket?new GcsPrivateArtifacts(config.artifactBucket,b.workspace):undefined,encoding);
  }
  const iap=dev?new DevIapVerifier(dev,fixtures?.iapKeys):undefined;
- if(dev&&!config.localFile){if(process.env.K_SERVICE!=='jems-dev-gateway')throw Error('DEV_GATEWAY_SERVICE_REQUIRED');await assertDevProjectBinding(dev);}
  const repo=tenantRepo??mapped??(config.localFile?await FileRepository.open(config.localFile):new FirestoreRepository(databaseFor(config),config.workspace,config.artifactBucket?new GcsPrivateArtifacts(config.artifactBucket,config.workspace):undefined,encoding));
  await reconcilePaidReceipts(repo);
  const jobPolicy=policy?{...policy,workerSha:config.workerApprovedSha!}:undefined;
  const agent={kind:'metered-api' as const,testFixture:fixture,get available(){return (!policy||Date.now()<policy.expiresAt)&&(paidEnabled||fixture);},generate:async()=>{throw Error('ACTIONS_WORKER_REQUIRED');}};
- if(policy?.providerMode==='funded'&&!premiumPilot)premiumUnavailable=true;
+ if((policy?.providerMode==='funded'||dev?.projectId==='jems-jzw-dev'&&paidEnabled)&&!premiumPilot)premiumUnavailable=true;
  const service=new JobService(repo,agent,{test:async()=>{throw Error('ACTIONS_WORKER_REQUIRED');}},{allowMock:fixture,syntheticFixture:fixture,artWorker:paidEnabled&&!fixture?approvedArtWorker(config):undefined,testExecution:jobPolicy,maxUnits:config.maxJobMicroUsd,premiumMaxJobMicroUsd:config.premiumMaxJobMicroUsd,timeoutMs:900000,maxRetries:2,requireVerifiedParentPrivacy:!adult.enabled,adultPilotMode:adult.enabled,premiumPilot,premiumConfigured:!!config.premiumApproval,premiumUnavailable,devTestPolicy:dev});
  const privateWorker=Boolean(config.workerRepository||config.workerRepositoryId||config.workerWorkflow||config.workerApprovedSha);
  if(privateWorker&&!policy&&!dev&&!familyGeneration&&(!config.workerRepository||!config.workerRepositoryId||!config.workerWorkflow||!config.workerApprovedSha||config.workerRepository===config.repository||config.repository!=='jzwyrzyk/family-game-factory'||config.repositoryId!=='1458033181'||config.approvedSha!=='dcb887e6a51ba000fda1ccc42b9d198f8b9895f9'||config.workerRepositoryId!=='1458899834'||!Number.isSafeInteger(Number(config.workerRepositoryId))||Number(config.workerRepositoryId)<1||config.workerRepository!=='family-game-factory-lab/family-game-factory-worker'||config.workerWorkflow!=='factory-private.yml'||config.workerApprovedSha.length!==40||![...config.workerApprovedSha].every(c=>'0123456789abcdef'.includes(c))))throw Error('PRIVATE_WORKER_CONFIG_REQUIRED');

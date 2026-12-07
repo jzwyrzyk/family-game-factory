@@ -227,6 +227,15 @@ def verify_update_candidate(request, api=None, *, provider_preflight=False, fixe
             'DEV_IMAGE_CANDIDATE_AND_SOURCE_REQUIRED')
     if candidate == environment_github.DEV_ONLY_MERGED_SOURCE:
         return verify_current(request)
+    g = environment_github
+    if candidate == source and g.dev_feedback.SYNTHETIC_DEV_CHECKPOINT is not None:
+        reader = api or source_api(candidate)
+        if g.dev_feedback.synthetic_dev_release(g, reader, candidate, verify_ci=True):
+            require(not provider_preflight and request.get('operation') not in PROVIDER_READ_OPERATIONS
+                    and not request.get('servicesRetry') and fixed_controller is None,
+                    'DEV_SYNTHETIC_IMAGE_ONLY_ROUTE_REQUIRED')
+            protected.current_main(source)
+            return 'release'
     # The historical draft lane still verifies its original live PR and exact head.
     original = candidate_record(github(f'pulls/{PR}'))
     if original['state'] == 'open':
@@ -447,6 +456,12 @@ def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
         proof['drawingSaveRelease'] = candidate
         return proof
     require(ci_evidence.positive(proof.get('receiptArtifactId')), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
+    g = environment_github
+    if candidate == request['source'] and g.dev_feedback.SYNTHETIC_DEV_CHECKPOINT is not None and g.dev_feedback.synthetic_dev_release(g, api, candidate):
+        require(ordinary_decision is None, 'DEV_SYNTHETIC_RELEASE_ROUTE_CHANGED')
+        proof['syntheticPrivacyRelease'] = candidate
+        proof.update(synthetic_runtime_checks(api, candidate, proof, native))
+        return proof
     if ordinary_decision is not None:
         require(ordinary_decision['candidate'] == candidate == request['source']
                 and ordinary_decision['candidateTree'] == proof.get('sourceTree'), 'DEV_IMAGE_ORDINARY_SOURCE_CHANGED')
@@ -468,6 +483,37 @@ def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
     proof.update(drawing_regressions(api, workflow_runs[ci_evidence.WORKFLOW], proof, design))
     proof[name] = candidate
     return proof
+
+
+def synthetic_runtime_checks(api, candidate, proof, native):
+    """Require the original protected push for server-specific checks as well as Arcade."""
+    g = environment_github
+    results = {}
+    policies = {
+        'game-intelligence-contracts.yml': {'contract', 'sandbox-build'},
+        'service-image-contracts.yml': {'service-images'},
+    }
+    for workflow, names in policies.items():
+        runs = api.pages(f'{g.PREFIX}/actions/workflows/{workflow}/runs?event=push&head_sha={candidate}', 'workflow_runs')
+        require(len(runs) == 1, 'DEV_SYNTHETIC_ORIGINAL_RUNTIME_CI_REQUIRED')
+        run = runs[0]
+        require(run.get('event') == 'push' and run.get('head_branch') == 'main' and run.get('run_attempt') == 1
+                and g._valid_run(run, candidate, '.github/workflows/' + workflow)
+                and ci_evidence.positive(run.get('id')), 'DEV_SYNTHETIC_ORIGINAL_RUNTIME_CI_REQUIRED')
+        jobs = api.pages(f"{g.PREFIX}/actions/runs/{run['id']}/attempts/1/jobs", 'jobs')
+        require(len(jobs) == len(names) and {j.get('name') for j in jobs} == names
+                and all(j.get('status') == 'completed' and j.get('conclusion') == 'success'
+                        and j.get('run_attempt') == 1 and j.get('head_sha') == candidate
+                        and j.get('run_id') == run['id'] and ci_evidence.positive(j.get('id'))
+                        for j in jobs), 'DEV_SYNTHETIC_RUNTIME_JOBS_REQUIRED')
+        results[workflow] = {'runId': run['id'], 'jobs': {j['name']: j['id'] for j in jobs}}
+    files = g._files(api, candidate)
+    inputs = design_storage_inputs(APPROVED_PROOF, candidate)
+    require(all(files.get(path) == ('100644', 'blob', sha) for path, sha in inputs.items()),
+            'DEV_IMAGE_DESIGN_STORAGE_SELECTION_CHANGED')
+    return {'syntheticRuntimeChecks': results, 'designOriginalArtworkWebKit': repaired_webkit_step(*native, DESIGN_ARTWORK_STEP),
+            'designTwoDeviceWebKit': {**proof['nativeWebKitStorage'], 'selectedInputs': dict(inputs)},
+            **drawing_regressions(api, api.request(f"{g.PREFIX}/actions/runs/{proof['runId']}"), proof, True)}
 
 
 def ordinary_source_decision(request, api, controller):

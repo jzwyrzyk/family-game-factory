@@ -814,10 +814,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:39:20.982Z",
-      "sourceDigest": "526e81cf798a3cc8be9837ece8df6c7e9ebd4a465fb903c0f6274bf33a584ebf",
+      "reviewedAt": "2026-12-07T21:48:14.380Z",
+      "sourceDigest": "18f13ae26e83ada2aaa6c4af0b69100c57915d9bb0b1b51617947920d0a6057e",
       "reviewOutcome": "updated",
-      "reviewReason": "The private Coach build includes only the shared game-lineage module with its spending policy. The isolated build and source archive tests verify the actual build inputs.",
+      "reviewReason": "Reviewed gateway and private-worker standard-retention isolation, verified existing production privacy requirements remain fail-closed, and documented the separate DEV-only deployment requirement.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -888,10 +888,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:39:21.286Z",
-      "sourceDigest": "933f81801ef3fc2f75993f6ef792a716e21d93c0fd6d0ec99e79cc21a39edd31",
+      "reviewedAt": "2026-12-07T21:48:14.380Z",
+      "sourceDigest": "886d8b6f7be0f677a28ad0ce55a6857014845c0b7980a3539ee57888f6a7d218",
       "reviewOutcome": "updated",
-      "reviewReason": "The same lineage function follows saved projects, original revisions, forks and retries for new family and existing premium accounting without importing the generation executor into the Coach build.",
+      "reviewReason": "Reviewed synthetic-only premium authorization at planning, admission, hosted generation and quality review; preserved Sol/Astra high reasoning, explicit non-ZDR status, and existing financial limits.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T21:01:49.828Z",
-      "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
+      "reviewedAt": "2026-12-07T21:48:14.380Z",
+      "sourceDigest": "029c75f1b6f719916fcb962fb6b6e2bb23bb573b3596123e057aef5e603947f7",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the caller and source witness both reference the immutable signer for the retained provider and TEST checks.",
+      "reviewReason": "Reviewed new mocked premium model-policy regression, including rejection outside isolated DEV, mismatched source, fake authorization and expired financial window. No paid or live acceptance proof is claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-07T21:32:12.004Z",
-      "sourceDigest": "d2d03342e7a85f428f1363ec6562e02b01d2bc091fcac87c03ac96c79b25fa82",
+      "reviewedAt": "2026-12-07T22:06:33.303Z",
+      "sourceDigest": "5428daa230ac359f7c92b14908cd7671207ea7056b626cd65ee9c66d665a8fcf",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed exact GitHub reader permission metadata, repository-scoped issuance and token readback; retained premium-only commissioning, worker pins, original CI and finite allowance boundaries. No live activation is claimed.",
+      "reviewReason": "Reviewed the exact dormant synthetic DEV successor enrollment, original native CI proof, unchanged bootstrap baseline and TEST hold. Updated historical repair fixture for commit ancestry reads; no provider or deployment authority claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

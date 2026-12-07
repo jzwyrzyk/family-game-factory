@@ -1312,6 +1312,83 @@ def initial_provider_controller(g, api, candidate, source, current, *, provider_
     return True
 
 
+# One exact dormant image successor. Its paid provider configuration is a
+# separate, later installation; this enrollment cannot fund or enable AI.
+SYNTHETIC_DEV_CHECKPOINT = ('481920c5cb674528aa51dc293e4cec49f0ef5e89', '1f5e866787026e7360aed617728db87ca7b5bd61')
+SYNTHETIC_DEV_BASE = "c920ace17cbaeae70d358fd21d3c3db95604e692"
+SYNTHETIC_DEV_PR = 321
+SYNTHETIC_DEV_BRANCH = "repair/dev-synthetic-premium-privacy"
+SYNTHETIC_DEV_REVIEWS = ("delivery", "services", "generation", "validation")
+SYNTHETIC_DEV_PATHS = frozenset({
+    MODULE, REGISTRY, "ARCHITECTURE-CURRENT.md", "docs/operations/DEV-RUNTIME-UPDATES.md",
+    "server/actions/coordinator.ts", "server/actions/worker-cli.ts", "server/agent/model-policy.ts",
+    "server/agent/openai.ts", "server/agent/premium-privacy.ts", "server/gateway.ts",
+    "server/pipeline/premium-policy.ts", "server/pipeline/service.ts", "tests/premium-model-policy.test.ts",
+    "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_runtime_update.py",
+    "scripts/ops/test_dev_synthetic_release.py", "scripts/ops/test_dev_repair_qualification.py",
+})
+
+
+def synthetic_dev_release(g, api, source, current=None, *, verify_ci=False):
+    enrollment = SYNTHETIC_DEV_CHECKPOINT
+    if enrollment is None or source == SYNTHETIC_DEV_BASE:
+        return False
+    parents = g._commit_parents(api, source)
+    if len(parents) != 2 or parents[0] != SYNTHETIC_DEV_BASE:
+        return False
+    require(g, isinstance(enrollment, tuple) and len(enrollment) == 2
+            and all(g.SHA.fullmatch(v) for v in enrollment), "SYNTHETIC_DEV_ENROLLMENT_INVALID")
+    checkpoint, checkpoint_tree = enrollment
+    record = g._repair_pr(api, SYNTHETIC_DEV_PR, SYNTHETIC_DEV_BRANCH)
+    head = record["head"]["sha"]
+    require(g, record["merge_commit_sha"] == source and record["base"]["sha"] == SYNTHETIC_DEV_BASE
+            and parents == [SYNTHETIC_DEV_BASE, head]
+            and record.get("merged_by", {}).get("id") == 356692244,
+            "SYNTHETIC_DEV_OWNER_MERGE_REQUIRED")
+    linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")
+    require(g, len(linked) == 1 and linked[0].get("number") == SYNTHETIC_DEV_PR
+            and linked[0].get("merge_commit_sha") == source, "SYNTHETIC_DEV_UNIQUE_PR_REQUIRED")
+    before = g._files(api, SYNTHETIC_DEV_BASE)
+    require(g, initial_provider_controller(g, api, RUNTIME_HISTORY_APPLICATION, SYNTHETIC_DEV_BASE, before)
+            and g._descends_from(api, checkpoint, SYNTHETIC_DEV_BASE)
+            and g.ci_evidence.commit(api, checkpoint)["tree"]["sha"] == checkpoint_tree,
+            "SYNTHETIC_DEV_CHECKPOINT_REQUIRED")
+    parent = g._commit_parents(api, head)
+    require(g, len(parent) == 1, "SYNTHETIC_DEV_REGISTRATION_REQUIRED")
+    registered = head
+    if parent != [checkpoint]:
+        registered = parent[0]
+        require(g, g._commit_parents(api, registered) == [checkpoint],
+                "SYNTHETIC_DEV_REGISTRATION_REQUIRED")
+        require(g, set(g._file_delta(g._files(api, registered), g._files(api, head))) == {REGISTRY},
+                "SYNTHETIC_DEV_FINAL_REVIEW_FILES_CHANGED")
+    prepared, qualified, sealed = (g._files(api, v) for v in (checkpoint, registered, head))
+    delta = g._file_delta(before, prepared)
+    require(g, set(delta) == SYNTHETIC_DEV_PATHS and all(
+            new and new[:2] == ("100644", "blob") and
+            (old is None and path in ("server/agent/premium-privacy.ts", "scripts/ops/test_dev_synthetic_release.py")
+             or old is not None and old[:2] == new[:2])
+            for path, (old, new) in delta.items()), "SYNTHETIC_DEV_PREPARED_FILES_CHANGED")
+    for left, right in ((before, prepared), (prepared, qualified), (qualified, sealed)):
+        if left[REGISTRY] != right[REGISTRY]:
+            registry_matches(g, api, left, right, areas=SYNTHETIC_DEV_REVIEWS)
+    require(g, set(g._file_delta(prepared, qualified)) - {REGISTRY} == {MODULE},
+            "SYNTHETIC_DEV_REGISTRATION_FILES_CHANGED")
+    fixed_pin_change(g, api, prepared, qualified, MODULE, b"\nSYNTHETIC_DEV_CHECKPOINT = None\n",
+                     ("\nSYNTHETIC_DEV_CHECKPOINT = " + repr(enrollment) + "\n").encode())
+    merged = g._files(api, source)
+    require(g, sealed == merged and (current is None or current == merged)
+            and g.ci_evidence.commit(api, head)["tree"]["sha"] == g.ci_evidence.commit(api, source)["tree"]["sha"],
+            "SYNTHETIC_DEV_REVIEWED_TREE_REQUIRED")
+    if verify_ci:
+        original_readback_ci(g, api, record, head, g.ci_evidence.commit(api, head)["tree"]["sha"],
+                             before, sealed, (SYNTHETIC_DEV_BASE,))
+        require(g, protected_documentation_passed(g, api, source),
+                "SYNTHETIC_DEV_PROTECTED_CHECK_REQUIRED")
+    require(g, g._repair_pr(api, SYNTHETIC_DEV_PR, SYNTHETIC_DEV_BRANCH) == record, "SYNTHETIC_DEV_PR_CHANGED")
+    return True
+
+
 def release_operator_matches(g, api, release, candidate, source, candidate_files=None, current=None, checkpoint=None):
     if release.head == FORWARD_HEAD:
         return source == candidate
@@ -1418,6 +1495,9 @@ def operator_matches(g, api, candidate, source, candidate_files=None, current=No
 
 
 def static_hold(g, api, source, parents, current):
+    if SYNTHETIC_DEV_CHECKPOINT is not None and parents and parents[0] == SYNTHETIC_DEV_BASE:
+        require(g, synthetic_dev_release(g, api, source, current), "SYNTHETIC_DEV_STATIC_HOLD_UNVERIFIED")
+        return True
     if current.get(FORWARD_NATIVE) == ("100644", "blob", FORWARD_NATIVE_BLOB):
         release = matching_release(g, api, source)
         provider_seal_changed = (release is None and len(parents) == 2 and PROMOTED_OPERATOR_SEAL in current
