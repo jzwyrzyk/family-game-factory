@@ -23,7 +23,7 @@ WORKFLOW = f'.github/workflows/{ENVIRONMENT}.yml'
 PHASES = ('plan', 'stage', 'promote', 'fund', 'readback')
 PERMISSIONS = {'contents': 'read', 'variables': 'read', 'metadata': 'read'}
 PRIVATE_FILES = {
-    'scripts/provider_activation.py': '874d14c2777d066d6c65b133808b74efde48f8a308a08a1ce6bf9856f57281a8',
+    'scripts/provider_activation.py': '47171dcc0b7131986b6cc5df8c2e218eef293d06a9cb35902355be0edb8c1933',
     'scripts/provider_finance.py': 'fcc1922f0bf6312ac8741ac01607748f5d5056329473722e83835254ad56cafe',
     'scripts/provider_finance_job.cjs': '0314cfd255d79edc2a0caf401da6a90c51cd48d0d6e6673443e3d03478be6bf7',
     'approvals/2026-12-03-adult-synthetic-dev.json': '129c2971e3c1fac49a5c142f8e257e2647af2af332c47ae935f9eac5c7222af6',
@@ -158,7 +158,9 @@ def verify_checkouts(env, data, install, api):
 
 def execute(env, data, app, operator):
     args = [sys.executable, '-I', '-B', str(operator), data['phase'], '--application', str(app),
-            '--controller-source', data['controller'], '--packet-generation', data['packet']['generation'],
+            '--controller-source', data['controller'],
+            '--protected-controller', str(Path(__file__).resolve().parents[2]),
+            '--packet-generation', data['packet']['generation'],
             '--packet-sha256', data['packet']['sha256']]
     if data['previous']:
         args += ['--previous-generation', data['previous']['generation'], '--previous-sha256', data['previous']['sha256']]
