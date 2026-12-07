@@ -26,6 +26,13 @@ from dev_contract import (COMPONENTS, SECRETS, DevError, account, fingerprint, n
                           read_manifest, require, required_secrets, resource_summary, service, valid_image)
 
 ORDER = ("coach", "preview", "gateway", "app")
+# A single owner-approved first paid DEV configuration, not a renewal API.
+# The immutable baseline is the original disabled #311 manifest receipt.
+INITIAL_PROVIDER_DECISION = "129c2971e3c1fac49a5c142f8e257e2647af2af332c47ae935f9eac5c7222af6"
+INITIAL_PROVIDER_BASELINE = "89feee8f1dbb92d8287916ff13d373a2d2b52f2523c53988a424a291c6187432"
+INITIAL_PROVIDER_SOURCE = "fea6ad52be801d78852a42770c817cfbd5dd9f00"
+INITIAL_PROVIDER_BUDGET = {"expiresAt": 1, "totalMicroUsd": 1,
+                           "maxJobMicroUsd": 1, "maxCoachTurnMicroUsd": 1}
 
 
 def environment(m: dict, component: str) -> dict[str, str]:
@@ -318,14 +325,51 @@ def verify_installed(m: dict, cloud: Cloud, receipts: list[dict] | None, *,
     return states
 
 
-def transition(m: dict, previous: dict | None) -> bool:
+def initial_provider_budget(m: dict, previous: dict, decision: str) -> None:
+    """Admit only the exact inactive bootstrap and the reviewed first ceiling.
+
+    The protected provider operator must also verify the packet, independent
+    custody, unchanged/unfunded ledger, native approval and live revisions.
+    Ordinary deployment and the CLI have no path to opt in.
+    """
+    b = m["budget"]
+    require(decision == INITIAL_PROVIDER_DECISION and fingerprint(previous) == INITIAL_PROVIDER_BASELINE
+            and all((row.get("projectId"), row.get("projectNumber"), row.get("region"), row.get("environment")) ==
+                    ("jems-jzw-dev", "300049441641", "us-east5", "development") for row in (previous, m))
+            and previous.get("sourceSha") == m.get("sourceSha") == INITIAL_PROVIDER_SOURCE
+            and previous["generationEnabled"] is False and m["generationEnabled"] is True
+            and previous["budget"] == INITIAL_PROVIDER_BUDGET
+            and all(previous["coachEnvironment"].get(k, "false") == "false" for k in
+                    ("FACTORY_COACH_APPROVED", "FACTORY_COACH_AUDIO_APPROVED", "FACTORY_NARRATION_APPROVED"))
+            and all(previous.get(k) == m.get(k) for k in set(previous) | set(m)
+                    if k not in ("generationEnabled", "secretVersions", "coachEnvironment", "worker", "budget"))
+            and set(b) == set(INITIAL_PROVIDER_BUDGET) and all(type(v) is int for v in b.values())
+            and 1 < b["totalMicroUsd"] <= 25_000_000
+            and b["maxJobMicroUsd"] == 1
+            and m["coachEnvironment"].get("FACTORY_PREMIUM_BUILDER_APPROVED") == "true"
+            and m["coachEnvironment"].get("FACTORY_COACH_MODEL") == "gpt-5.4-mini"
+            and 1 <= b["maxCoachTurnMicroUsd"] <= min(100_000, b["totalMicroUsd"])
+            and b["expiresAt"] > 1
+            and all(previous["secretVersions"][k] != m["secretVersions"][k]
+                    for k in ("app-config", "gateway-config", "preview-config"))
+            and previous["secretVersions"]["github-app-key"] == m["secretVersions"]["github-app-key"]
+            and (previous["secretVersions"]["coach-key"] is None
+                 or previous["secretVersions"]["coach-key"] == m["secretVersions"]["coach-key"]),
+            "DEV_INITIAL_PROVIDER_BUDGET_TRANSITION_REFUSED")
+
+
+def transition(m: dict, previous: dict | None, *, initial_provider_decision: str | None = None) -> bool:
     if previous is None:
+        require(initial_provider_decision is None, "DEV_INITIAL_PROVIDER_BASELINE_REQUIRED")
         return False
     # Identity, adult access and the lifetime ceiling do not change during an
     # application/config release. They require an explicit infrastructure review.
     for key in ("version", "environment", "projectId", "projectNumber", "region", "allowedAdults", "iap"):
         require(previous[key] == m[key], "DEV config stage cannot change isolation or adult-access scope")
-    require(previous["budget"]["totalMicroUsd"] == m["budget"]["totalMicroUsd"], "DEV lifetime budget cannot be topped up by deployment")
+    if initial_provider_decision is None:
+        require(previous["budget"]["totalMicroUsd"] == m["budget"]["totalMicroUsd"], "DEV lifetime budget cannot be topped up by deployment")
+    else:
+        initial_provider_budget(m, previous, initial_provider_decision)
     require({k: v for k, v in previous["worker"].items() if k != "sha"} ==
             {k: v for k, v in m["worker"].items() if k != "sha"}, "DEV worker identity migration needs a separate bootstrap review")
     if previous["worker"]["sha"] != m["worker"]["sha"] or previous["budget"]["maxJobMicroUsd"] != m["budget"]["maxJobMicroUsd"]:
@@ -335,8 +379,9 @@ def transition(m: dict, previous: dict | None) -> bool:
 
 
 def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[dict] | None = None,
-          *, reserve: Callable[[dict], None] | None = None) -> dict:
-    config_change = transition(m, previous)
+          *, reserve: Callable[[dict], None] | None = None,
+          initial_provider_decision: str | None = None) -> dict:
+    config_change = transition(m, previous, initial_provider_decision=initial_provider_decision)
     old_manifest = previous or m
     existing = preflight(m, cloud, receipts)
     require(all(service(c) in existing for c in COMPONENTS), "Use first-deployment before image staging")
@@ -419,11 +464,14 @@ def validate_receipt(m: dict, receipt: object) -> dict:
     return receipt
 
 
-def traffic(m: dict, cloud: Cloud, receipt: dict, rollback: bool, previous: dict | None = None, receipts: list[dict] | None = None) -> dict:
+def traffic(m: dict, cloud: Cloud, receipt: dict, rollback: bool, previous: dict | None = None, receipts: list[dict] | None = None,
+            *, initial_provider_decision: str | None = None) -> dict:
     validate_receipt(m, receipt)
+    require(initial_provider_decision is None or (receipt["configChange"] and not rollback),
+            "DEV_INITIAL_PROVIDER_FORWARD_CONFIG_REQUIRED")
     if receipt["configChange"]:
         require(not rollback, "DEV_CONFIG_ROLLBACK_REJECTED: review a forward config stage so revoked approvals cannot return")
-        require(previous is not None and transition(m, previous) and fingerprint(previous) == receipt["previousManifestSha256"],
+        require(previous is not None and transition(m, previous, initial_provider_decision=initial_provider_decision) and fingerprint(previous) == receipt["previousManifestSha256"],
                 "Exact previous DEV manifest required for config promotion")
     old_manifest = previous or m
     preflight(m, cloud, receipts, verify_source=not rollback)

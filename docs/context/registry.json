@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T21:01:50.031Z",
-      "sourceDigest": "39b39e6934f7781bda593ed052fc144cdbcc773c198531143969cc481d7f3ea3",
+      "reviewedAt": "2026-12-07T21:32:12.004Z",
+      "sourceDigest": "d2d03342e7a85f428f1363ec6562e02b01d2bc091fcac87c03ac96c79b25fa82",
       "reviewOutcome": "updated",
-      "reviewReason": "Pinned the protected fixed build caller and its witness to the registered provider-compatible verifier.",
+      "reviewReason": "Reviewed exact GitHub reader permission metadata, repository-scoped issuance and token readback; retained premium-only commissioning, worker pins, original CI and finite allowance boundaries. No live activation is claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

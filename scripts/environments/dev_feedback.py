@@ -1232,6 +1232,86 @@ def fixed_build_controller(g, api, candidate, source):
     return controller
 
 
+# One specifically reviewed successor of #306 for initial paid commissioning.
+# The registration commit changes only this marker and documentation review.
+INITIAL_PROVIDER_CHECKPOINT = ('df6e66c57285c3d612604ee2814b29523d95745d', '72da4d0b04b57737620512b51773a599706c2676')
+INITIAL_PROVIDER_BASE = "4f0d14a87a12a1c3e2611f37f43995345137848a"
+INITIAL_PROVIDER_FIXED_SOURCE = "8c1c94177a44394348f83e0af376764dc90a2619"
+INITIAL_PROVIDER_PR = 320
+INITIAL_PROVIDER_BRANCH = "repair/dev-initial-provider-budget"
+INITIAL_PROVIDER_PATHS = frozenset({
+    MODULE, REGISTRY, "docs/operations/DEV-RUNTIME-UPDATES.md",
+    "scripts/deployment/dev_release.py", "scripts/deployment/dev_contract.py", "scripts/deployment/dev_config.py",
+    "scripts/ops/dev_provider_controller.py",
+    "scripts/ops/test_dev_provider_controller.py", "scripts/ops/dev_runtime_images.py",
+    "scripts/ops/test_dev_promoted_operator.py",
+})
+
+
+def initial_provider_controller(g, api, candidate, source, current, *, provider_read=False):
+    """Admit the exact reviewed #320 merge, never an ordinary application update."""
+    enrollment = INITIAL_PROVIDER_CHECKPOINT
+    if enrollment is None or candidate != RUNTIME_HISTORY_APPLICATION or source == INITIAL_PROVIDER_BASE:
+        return False
+    parents = g._commit_parents(api, source)
+    if len(parents) != 2 or parents[0] != INITIAL_PROVIDER_BASE:
+        return False
+    require(g, isinstance(enrollment, tuple) and len(enrollment) == 2
+            and all(g.SHA.fullmatch(v) for v in enrollment), "INITIAL_PROVIDER_ENROLLMENT_INVALID")
+    checkpoint, checkpoint_tree = enrollment
+    record = g._repair_pr(api, INITIAL_PROVIDER_PR, INITIAL_PROVIDER_BRANCH)
+    head = record["head"]["sha"]
+    require(g, record.get("merge_commit_sha") == source and record["base"]["sha"] == INITIAL_PROVIDER_BASE
+            and parents == [INITIAL_PROVIDER_BASE, head]
+            and record.get("merged_by", {}).get("id") == 356692244,
+            "INITIAL_PROVIDER_PROTECTED_MERGE_REQUIRED")
+    linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")
+    require(g, len(linked) == 1 and linked[0].get("number") == INITIAL_PROVIDER_PR
+            and linked[0].get("merge_commit_sha") == source, "INITIAL_PROVIDER_UNIQUE_PR_REQUIRED")
+    require(g, fixed_build_controller(g, api, candidate, INITIAL_PROVIDER_BASE) == INITIAL_PROVIDER_FIXED_SOURCE
+            and g._descends_from(api, checkpoint, INITIAL_PROVIDER_BASE)
+            and g.ci_evidence.commit(api, checkpoint)["tree"]["sha"] == checkpoint_tree,
+            "INITIAL_PROVIDER_CHECKPOINT_REQUIRED")
+    # The final review stamp may be a separate, registry-only commit. The
+    # registration itself must be a single child of the immutable checkpoint.
+    registered = head
+    ancestry = g._commit_parents(api, head)
+    require(g, len(ancestry) == 1, "INITIAL_PROVIDER_REGISTRATION_REQUIRED")
+    if ancestry[0] != checkpoint:
+        registered = ancestry[0]
+        require(g, g._commit_parents(api, registered) == [checkpoint],
+                "INITIAL_PROVIDER_REGISTRATION_REQUIRED")
+        review_delta = g._file_delta(g._files(api, registered), g._files(api, head))
+        require(g, set(review_delta) == {REGISTRY}, "INITIAL_PROVIDER_FINAL_REVIEW_FILES_CHANGED")
+        registry_matches(g, api, g._files(api, registered), g._files(api, head), areas=("delivery",))
+    base, prepared, sealed = (g._files(api, v) for v in (INITIAL_PROVIDER_BASE, checkpoint, head))
+    delta = g._file_delta(base, prepared)
+    require(g, set(delta) == INITIAL_PROVIDER_PATHS and
+            all(old and new and old[:2] == new[:2] == ("100644", "blob")
+                for old, new in delta.values()), "INITIAL_PROVIDER_PREPARED_FILES_CHANGED")
+    registry_matches(g, api, base, prepared, areas=("delivery",))
+    qualified = g._files(api, registered)
+    require(g, set(g._file_delta(prepared, qualified)) - {REGISTRY} == {MODULE},
+            "INITIAL_PROVIDER_REGISTRATION_FILES_CHANGED")
+    if prepared[REGISTRY] != qualified[REGISTRY]:
+        registry_matches(g, api, prepared, qualified, areas=("delivery",))
+    fixed_pin_change(g, api, prepared, qualified, MODULE, b"\nINITIAL_PROVIDER_CHECKPOINT = None\n",
+                     ("\nINITIAL_PROVIDER_CHECKPOINT = " + repr(enrollment) + "\n").encode())
+    require(g, sealed == current == g._files(api, source)
+            and g.ci_evidence.commit(api, head)["tree"]["sha"] == g.ci_evidence.commit(api, source)["tree"]["sha"],
+            "INITIAL_PROVIDER_REVIEWED_TREE_REQUIRED")
+    if provider_read:
+        # The controller cannot authorize itself merely by appearing on main.
+        # Verify its original PR receipt and a native protected documentation push.
+        original_readback_ci(g, api, record, head, g.ci_evidence.commit(api, head)["tree"]["sha"],
+                             base, sealed, (INITIAL_PROVIDER_BASE,))
+        require(g, protected_documentation_passed(g, api, source),
+                "INITIAL_PROVIDER_PROTECTED_CHECK_REQUIRED")
+    require(g, g._repair_pr(api, INITIAL_PROVIDER_PR, INITIAL_PROVIDER_BRANCH) == record,
+            "INITIAL_PROVIDER_PR_CHANGED")
+    return True
+
+
 def release_operator_matches(g, api, release, candidate, source, candidate_files=None, current=None, checkpoint=None):
     if release.head == FORWARD_HEAD:
         return source == candidate
@@ -1354,7 +1434,8 @@ def static_hold(g, api, source, parents, current):
             return release_verify_merge(g, api, release, source)
         record = g._repair_pr(api, FORWARD_PR, FORWARD_BRANCH)
         require(g, forward_provider_controller(g, api, record["merge_commit_sha"], source)
-                or fixed_build_controller(g, api, record["merge_commit_sha"], source),
+                or fixed_build_controller(g, api, record["merge_commit_sha"], source)
+                or initial_provider_controller(g, api, record["merge_commit_sha"], source, current),
                 "CI_CONTINUATION_STATIC_HOLD_UNVERIFIED")
         return True
     if source != SUCCESSOR_BASE and g._descends_from(api, source, SUCCESSOR_BASE):

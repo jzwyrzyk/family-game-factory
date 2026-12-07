@@ -43,6 +43,106 @@ def fixture(phase='plan'):
     return set_request(env, data), data, install
 
 
+class InitialProviderBudgetTests(unittest.TestCase):
+    def test_only_the_exact_disabled_bootstrap_gets_a_first_budget(self):
+        import copy
+        import dev_release as release
+        from dev_contract import DevError, fingerprint
+        old = {"version": 1, "environment": "development", "projectId": "jems-jzw-dev",
+               "projectNumber": "300049441641", "region": "us-east5",
+               "sourceSha": release.INITIAL_PROVIDER_SOURCE, "allowedAdults": [],
+               "iap": {}, "images": {"sandbox": "fixture"}, "generationEnabled": False,
+               "coachEnvironment": {}, "budget": dict(release.INITIAL_PROVIDER_BUDGET),
+               "worker": {"sha": "a" * 40}, "secretVersions": {
+                   "app-config": "1", "gateway-config": "1", "preview-config": "1",
+                   "github-app-key": "1", "coach-key": None}}
+        target = copy.deepcopy(old)
+        target["generationEnabled"] = True
+        target["budget"] = {"expiresAt": 1799000000000, "totalMicroUsd": 25_000_000,
+                            "maxJobMicroUsd": 1, "maxCoachTurnMicroUsd": 100_000}
+        target["coachEnvironment"] = {"FACTORY_PREMIUM_BUILDER_APPROVED": "true", "FACTORY_COACH_MODEL": "gpt-5.4-mini"}
+        for key in ("app-config", "gateway-config", "preview-config"):
+            target["secretVersions"][key] = "2"
+        target["secretVersions"]["coach-key"] = "1"
+        with patch.object(release, "INITIAL_PROVIDER_BASELINE", fingerprint(old)):
+            release.initial_provider_budget(target, old, release.INITIAL_PROVIDER_DECISION)
+            with self.assertRaisesRegex(DevError, "cannot be topped up"):
+                release.transition(target, old)
+            with patch.object(release, "environment", side_effect=lambda m, c: m["generationEnabled"]), \
+                 patch.object(release, "mounts", return_value={}):
+                self.assertTrue(release.transition(target, old, initial_provider_decision=release.INITIAL_PROVIDER_DECISION))
+            for field, value in (("totalMicroUsd", 25_000_001), ("maxJobMicroUsd", 1_000_001),
+                                 ("maxCoachTurnMicroUsd", 100_001), ("totalMicroUsd", True)):
+                bad = copy.deepcopy(target)
+                bad["budget"][field] = value
+                with self.subTest(field=field), self.assertRaises(DevError):
+                    release.initial_provider_budget(bad, old, release.INITIAL_PROVIDER_DECISION)
+            for bad in ({**target, "images": {"sandbox": "other"}},
+                        {**target, "sourceSha": "a" * 40},
+                        {**target, "generationEnabled": False},
+                        {**target, "coachEnvironment": {}},
+                        {**target, "secretVersions": {**target["secretVersions"], "gateway-config": "1"}}):
+                with self.assertRaises(DevError):
+                    release.initial_provider_budget(bad, old, release.INITIAL_PROVIDER_DECISION)
+            with self.assertRaises(DevError):
+                release.initial_provider_budget(target, old, "f" * 64)
+            with self.assertRaises(DevError):
+                release.initial_provider_budget(target, {**old, "generationEnabled": True}, release.INITIAL_PROVIDER_DECISION)
+        with self.assertRaises(DevError):
+            release.initial_provider_budget(target, old, release.INITIAL_PROVIDER_DECISION)
+
+
+class PremiumDevConfigTests(unittest.TestCase):
+    def test_reviewed_high_reasoning_policy_has_separate_cap_and_no_legacy_funding(self):
+        import copy
+        from datetime import date
+        import dev_config as config
+        import dev_contract as contract
+        from test_dev_stack import fixture_manifest
+        today = date.today().isoformat()
+        approval = {"version": config.PREMIUM_VERSION, "enabled": True,
+                    "approvalId": "synthetic-test", "maxRepairAttempts": 1, "stages": {}}
+        for stage, model in config.PREMIUM_MODELS.items():
+            rate = config.PREMIUM_RATES[model]
+            approval["stages"][stage] = {"model": model, "reasoningEffort": "high",
+                "inputUsdPerMillion": rate[0], "outputUsdPerMillion": rate[1],
+                "maxInputTokens": 64000, "maxOutputTokens": 24000 if "astra" in model else 6000,
+                "priceReviewedOn": today, "providerAccessReviewedOn": today,
+                "lowDetailImageTokens": 4096, "zdrApproved": True}
+        m = fixture_manifest()
+        m.update(projectId="jems-jzw-dev", projectNumber="300049441641", region="us-east5")
+        m["budget"].update(totalMicroUsd=25_000_000, maxJobMicroUsd=1)
+        m["generationEnabled"] = True
+        m["coachEnvironment"] = {"FACTORY_PREMIUM_BUILDER_APPROVED": "true", "FACTORY_COACH_MODEL": "gpt-5.4-mini"}
+        m["images"] = {name: value.replace("us-east4-docker.pkg.dev/fixture-jems-dev/", "us-east5-docker.pkg.dev/jems-jzw-dev/")
+                       for name, value in m["images"].items()}
+        for component in ("app", "preview"):
+            m["iap"][component + "Audience"] = "/projects/300049441641/locations/us-east5/services/jems-dev-" + component
+        contract.validate(m, release=True)
+        self.assertEqual(config.premium_reservation(approval), 3_696_000)
+        gateway = config.render(m, approval=approval)["gateway-config"]
+        self.assertEqual(gateway["premiumApproval"], approval)
+        self.assertEqual(gateway["premiumWorkerApprovedSha"], m["worker"]["sha"])
+        self.assertEqual(gateway["premiumMaxJobMicroUsd"], 5_000_000)
+        self.assertEqual(gateway["maxJobMicroUsd"], 1)
+        self.assertEqual(gateway["approval"]["model"], "gpt-6.2-sol")
+        for key, value in (("model", "gpt-5.4-mini"), ("reasoningEffort", "low"),
+                           ("zdrApproved", False), ("outputUsdPerMillion", 1)):
+            bad = copy.deepcopy(approval)
+            bad["stages"]["construction"][key] = value
+            with self.subTest(key=key), self.assertRaises(contract.DevError):
+                config.render(m, approval=bad)
+        bad = {**approval, "maxRepairAttempts": 2}
+        with self.assertRaises(contract.DevError):
+            config.render(m, approval=bad)
+        with self.assertRaises(contract.DevError):
+            config.render({**m, "coachEnvironment": {}}, approval=approval)
+        with self.assertRaises(contract.DevError):
+            config.render(m, approval=gateway["approval"])
+        with self.assertRaises(contract.DevError):
+            contract.validate({**m, "budget": {**m["budget"], "maxJobMicroUsd": 1000000}}, release=True)
+
+
 class ProviderControllerTests(unittest.TestCase):
     def test_phase_identity_agrees_with_fixed_initiator(self):
         for phase in c.PHASES:
@@ -118,7 +218,9 @@ class ProviderControllerTests(unittest.TestCase):
 
     def test_issue_only_selected_read_authority_and_revoke_bad_token(self):
         env, _, install = fixture()
-        app = dict(id=15, owner={'id': c.OWNER_ID}, permissions=c.PERMISSIONS, events=[])
+        observed = {'actions_variables': 'read', 'contents': 'read', 'metadata': 'read'}
+        self.assertEqual(c.PERMISSIONS, observed)
+        app = dict(id=15, owner={'id': c.OWNER_ID}, permissions=observed, events=[])
         row = dict(id=16, app_id=15, account={'id': c.OWNER_ID}, permissions=c.PERMISSIONS, repository_selection='selected', suspended_at=None)
         result = {'token': 'fake-local-token', 'permissions': c.PERMISSIONS}
         repos = {'total_count': 2, 'repositories': [dict(private=True, owner={'id': c.OWNER_ID}, full_name=repo, id=id_)
@@ -138,10 +240,15 @@ class ProviderControllerTests(unittest.TestCase):
                 c.issue_reader(env, api, install)
             api.request.assert_called_with('/installation/token', 'fake-local-token', 'DELETE')
             self.assertFalse(Path(tmp, 'out').exists())
+            api.request.side_effect = [app, [row], {**result, 'permissions': {**observed, 'contents': 'write'}}, repos, {}]
+            with self.assertRaises(ValueError):
+                c.issue_reader(env, api, install)
+            api.request.assert_called_with('/installation/token', 'fake-local-token', 'DELETE')
+            self.assertFalse(Path(tmp, 'out').exists())
             api.request.side_effect = [app, [row], result, repos]
             c.issue_reader(env, api, install)
             self.assertEqual(api.request.call_args_list[-2].args, ('/app/installations/16/access_tokens', 'fake-jwt', 'POST',
-                                 {'repository_ids': sorted(c.REPOSITORIES.values()), 'permissions': {'contents': 'read', 'variables': 'read'}}))
+                                 {'repository_ids': sorted(c.REPOSITORIES.values())}))
             self.assertEqual(Path(tmp, 'out').read_text(), 'token=fake-local-token\n')
 
     def test_clean_checkouts_pinned_bytes_and_private_readback(self):
@@ -190,6 +297,8 @@ class ProviderControllerTests(unittest.TestCase):
             run.return_value = Mock(returncode=0, stdout=canonical(PREVIOUS).encode())
             c.execute(env, data, Path('/app'), Path('/private/scripts/provider_activation.py'))
             self.assertEqual(json.loads(log.getvalue()), PREVIOUS)
+            args = run.call_args.args[0]
+            self.assertEqual(args[args.index('--protected-controller') + 1], str(ROOT))
             self.assertEqual(run.call_args.args[0][-4:], ['--previous-generation', '20', '--previous-sha256', 'f'*64])
             for rc, output in [(0, dict(PREVIOUS, account='PRIVATE')), (2, 'PRIVATE')]:
                 run.return_value = Mock(returncode=rc, stdout=json.dumps(output).encode())
