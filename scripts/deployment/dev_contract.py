@@ -34,7 +34,7 @@ COACH_FIELDS = {"FACTORY_COACH_" + key for key in (
     "AUDIO_APPROVED", "AUDIO_PRIVACY_APPROVED", "AUDIO_PROVIDER_VERIFIED", "AUDIO_PARENT_CONSENT_APPROVED",
     "AUDIO_PROJECT", "AUDIO_MAX_MICRO_USD", "AUDIO_PRICES_REVIEWED")} | {"FACTORY_NARRATION_" + key for key in (
     "APPROVED", "PRIVACY_APPROVED", "PROVIDER_VERIFIED", "PARENT_CONSENT_APPROVED",
-    "PROJECT", "VOICE", "MAX_MICRO_USD", "PRICE_PER_MILLION_CHARS", "PRICES_REVIEWED")}
+    "PROJECT", "VOICE", "MAX_MICRO_USD", "PRICE_PER_MILLION_CHARS", "PRICES_REVIEWED")} | {"FACTORY_PREMIUM_BUILDER_APPROVED"}
 
 
 class DevError(RuntimeError):
@@ -175,6 +175,11 @@ def validate(raw: object, *, release: bool = False) -> dict:
                 "Only documented non-secret coach provider/approval values are accepted")
         if key.endswith(("APPROVED", "VERIFIED")):
             require(value in ("true", "false"), "Explicit coach approval boolean required")
+        if key == "FACTORY_PREMIUM_BUILDER_APPROVED" and value == "true":
+            require(m["generationEnabled"] and m["projectId"] == "jems-jzw-dev" and
+                    m["projectNumber"] == "300049441641" and m["region"] == "us-east5" and
+                    "familyCoach" not in m and b["maxJobMicroUsd"] == 1,
+                    "Premium synthetic DEV requires a disabled legacy spending route")
         if key in ("FACTORY_COACH_AUDIO_PROJECT", "FACTORY_NARRATION_PROJECT"):
             require(value == m["projectId"], "Speech must use the separate DEV project")
         if key in ("FACTORY_COACH_AUDIO_MAX_MICRO_USD", "FACTORY_NARRATION_MAX_MICRO_USD"):
