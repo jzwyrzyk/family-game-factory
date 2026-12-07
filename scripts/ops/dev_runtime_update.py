@@ -350,6 +350,11 @@ def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=
     if request['candidate'] == recovery.CANDIDATE:
         recovery.bind_recovery(cloud, request, record, read_json=read_json)
     receipt = release.validate_receipt(manifest, record.get('receipt'))
+    synthetic = isinstance(record.get('ciEvidence'), dict) and record['ciEvidence'].get('syntheticPrivacyRelease') == request['candidate']
+    if synthetic:
+        require(request['operation'] == 'promote' and current_proof == record['ciEvidence']
+                and run.get('head_sha') == request['candidate'], 'DEV_SYNTHETIC_STAGE_PROOF_CHANGED')
+        bind_reopen_prepare(cloud, request, manifest, current_proof)
     drawing_stage = drawing.qualified(record.get('ciEvidence'), request['candidate'])
     require(drawing.marker(receipt, request['candidate']) == drawing_stage,
             'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
@@ -476,6 +481,21 @@ def execute(cloud, target, request, proof=None):
                 'recovery': RECOVERY_POLICY}
     previous, manifest, receipts = load_inputs(cloud, target, request)
     drawing_release = drawing.qualified(proof, request['candidate'])
+    synthetic = isinstance(proof, dict) and proof.get('syntheticPrivacyRelease') == request['candidate']
+    if synthetic:
+        require(request['operation'] in ('prepare', 'stage', 'promote') and request['source'] == request['candidate']
+                and request['previousCandidate'] == 'fea6ad52be801d78852a42770c817cfbd5dd9f00'
+                and request['previousManifestKind'] == 'update'
+                and request['previousManifestGeneration'] == '1796424270155484'
+                and request['previousManifestSha256'] == fingerprint(previous) ==
+                    '89feee8f1dbb92d8287916ff13d373a2d2b52f2523c53988a424a291c6187432'
+                and previous['budget'] == {'expiresAt': 1, 'totalMicroUsd': 1,
+                    'maxJobMicroUsd': 1, 'maxCoachTurnMicroUsd': 1}
+                and not manifest['generationEnabled']
+                and manifest['coachEnvironment'].get('FACTORY_PREMIUM_BUILDER_APPROVED') in (None, 'false'),
+                'DEV_SYNTHETIC_DORMANT_BASELINE_REQUIRED')
+        if phase == 'stage':
+            bind_reopen_prepare(cloud, request, manifest, proof)
     expected_proof = drawing.predecessor_marker(request['previousCandidate'])
     forward_stage = phase == 'stage' and request['candidate'] == approved_recovery.CANDIDATE
     if forward_stage:
@@ -573,7 +593,8 @@ def execute(cloud, target, request, proof=None):
             observer['verify_generations'] = True
         result = operation(cloud, manifest, previous, receipt, receipts, **observer)
     else:
-        result = release.traffic(manifest, cloud, receipt, phase == 'rollback', receipts=receipts)
+        result = release.traffic(manifest, cloud, receipt, phase == 'rollback',
+                                 previous=previous if synthetic else None, receipts=receipts)
     if drawing_release:
         if phase == 'promote':
             image_ops.verify_update_candidate(request)
