@@ -21,7 +21,7 @@ OWNER_ID = 357047835
 ENVIRONMENT = 'jems-dev-runtime-update'
 WORKFLOW = f'.github/workflows/{ENVIRONMENT}.yml'
 PHASES = ('plan', 'stage', 'promote', 'fund', 'readback')
-PERMISSIONS = {'contents': 'read', 'variables': 'read', 'metadata': 'read'}
+PERMISSIONS = {'contents': 'read', 'actions_variables': 'read', 'metadata': 'read'}
 PRIVATE_FILES = {
     'scripts/provider_activation.py': 'a540e7dc98eff83a68cff369cff43d85fe08790a327155797df6f22b018503f9',
     'scripts/provider_finance.py': 'fcc1922f0bf6312ac8741ac01607748f5d5056329473722e83835254ad56cafe',
@@ -113,9 +113,12 @@ def issue_reader(env, api, install):
          and selected.get('account', {}).get('id') == OWNER_ID and selected.get('repository_selection') == 'selected'
          and selected.get('suspended_at') is None and selected.get('permissions') == PERMISSIONS,
          'EXACT_PROVIDER_READ_INSTALLATION_REQUIRED')
-    # Specify both numeric IDs at issuance, even if the installation changes.
+    # The App and installation were just verified to have exactly the three
+    # read-only grants. Inherit those grants (REST's Variables key is
+    # actions_variables) and constrain the token to both numeric repository IDs.
+    # Recheck the returned token permissions before exposing it to the workflow.
     result = api.request('/app/installations/' + install['installationId'] + '/access_tokens', auth, 'POST',
-                         {'repository_ids': sorted(REPOSITORIES.values()), 'permissions': {'contents': 'read', 'variables': 'read'}})
+                         {'repository_ids': sorted(REPOSITORIES.values())})
     token = result.get('token')
     need(isinstance(token, str) and re.fullmatch(r'[A-Za-z0-9_.-]+', token), 'PROVIDER_READ_TOKEN_REQUIRED')
     try:

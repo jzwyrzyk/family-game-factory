@@ -218,7 +218,9 @@ class ProviderControllerTests(unittest.TestCase):
 
     def test_issue_only_selected_read_authority_and_revoke_bad_token(self):
         env, _, install = fixture()
-        app = dict(id=15, owner={'id': c.OWNER_ID}, permissions=c.PERMISSIONS, events=[])
+        observed = {'actions_variables': 'read', 'contents': 'read', 'metadata': 'read'}
+        self.assertEqual(c.PERMISSIONS, observed)
+        app = dict(id=15, owner={'id': c.OWNER_ID}, permissions=observed, events=[])
         row = dict(id=16, app_id=15, account={'id': c.OWNER_ID}, permissions=c.PERMISSIONS, repository_selection='selected', suspended_at=None)
         result = {'token': 'fake-local-token', 'permissions': c.PERMISSIONS}
         repos = {'total_count': 2, 'repositories': [dict(private=True, owner={'id': c.OWNER_ID}, full_name=repo, id=id_)
@@ -238,10 +240,15 @@ class ProviderControllerTests(unittest.TestCase):
                 c.issue_reader(env, api, install)
             api.request.assert_called_with('/installation/token', 'fake-local-token', 'DELETE')
             self.assertFalse(Path(tmp, 'out').exists())
+            api.request.side_effect = [app, [row], {**result, 'permissions': {**observed, 'contents': 'write'}}, repos, {}]
+            with self.assertRaises(ValueError):
+                c.issue_reader(env, api, install)
+            api.request.assert_called_with('/installation/token', 'fake-local-token', 'DELETE')
+            self.assertFalse(Path(tmp, 'out').exists())
             api.request.side_effect = [app, [row], result, repos]
             c.issue_reader(env, api, install)
             self.assertEqual(api.request.call_args_list[-2].args, ('/app/installations/16/access_tokens', 'fake-jwt', 'POST',
-                                 {'repository_ids': sorted(c.REPOSITORIES.values()), 'permissions': {'contents': 'read', 'variables': 'read'}}))
+                                 {'repository_ids': sorted(c.REPOSITORIES.values())}))
             self.assertEqual(Path(tmp, 'out').read_text(), 'token=fake-local-token\n')
 
     def test_clean_checkouts_pinned_bytes_and_private_readback(self):
