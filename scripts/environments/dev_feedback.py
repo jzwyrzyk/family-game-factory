@@ -1314,7 +1314,7 @@ def initial_provider_controller(g, api, candidate, source, current, *, provider_
 
 # One exact dormant image successor. Its paid provider configuration is a
 # separate, later installation; this enrollment cannot fund or enable AI.
-SYNTHETIC_DEV_CHECKPOINT = ('042da1012a65404092a06c8c38dfc3959c202f15', '895871deff0a0302fb370c53c8643db9f0e60f43')
+SYNTHETIC_DEV_CHECKPOINT = None
 SYNTHETIC_DEV_BASE = "c920ace17cbaeae70d358fd21d3c3db95604e692"
 SYNTHETIC_DEV_PR = 321
 SYNTHETIC_DEV_BRANCH = "repair/dev-synthetic-premium-privacy"
@@ -1325,7 +1325,7 @@ SYNTHETIC_DEV_PATHS = frozenset({
     "server/agent/openai.ts", "server/agent/premium-privacy.ts", "server/gateway.ts",
     "server/pipeline/premium-policy.ts", "server/pipeline/service.ts", "tests/premium-model-policy.test.ts",
     "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_runtime_update.py",
-    "scripts/ops/test_dev_synthetic_release.py",
+    "scripts/ops/test_dev_synthetic_release.py", "scripts/ops/test_dev_repair_qualification.py",
 })
 
 
