@@ -1495,10 +1495,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-05T21:01:50.031Z",
-      "sourceDigest": "39b39e6934f7781bda593ed052fc144cdbcc773c198531143969cc481d7f3ea3",
+      "reviewedAt": "2026-12-07T13:46:08.000Z",
+      "sourceDigest": "15d9fa4cdc249245d16485cc5a1b0007beb6fca145aec24c7aebb7fe8289e08a",
       "reviewOutcome": "updated",
-      "reviewReason": "Pinned the protected fixed build caller and its witness to the registered provider-compatible verifier.",
+      "reviewReason": "Re-inspected protected main, open Studio and controller heads, #306 fixed-builder source, exact #311 serving and skipped provider receipts, December 7 environment skip jobs, both private production worker source pins and private DEV #5 diagnostic diff. Recorded failed fixed-isolation prepare, verified scoped cleanup, protected worker main/tag and passed offline contracts; distinguished owner-reported setup/rotation from effective configuration, activation and acceptance. Corrected stale architecture serving statement and linked workbench. Documentation job 146680192584 passed all 19 checker tests and printed this exact integrated delivery fingerprint as its only error. Other areas and historical reviews unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1891,6 +1891,20 @@
           "sourceDigest": "c85412dcdffa45facbe42bbd6c76af96e8d54db6f92aaae9235fd7ae880a6390",
           "reviewOutcome": "updated",
           "reviewReason": "Inspected #317, #300, #318 controller and docs comparison changes, protected main checks, exact #311 image build, prepare manifest, failed stage and original four-service inspection; latest recovery stage stopped with GITHUB_API_FAILED and retry unauthorized; precise failing API and intervening writes remain unknown. Reviewed private worker main workflow pins and current Studio/worker draft states. Updated delivery, architecture and environment evidence; preserved both review histories and source/activation/acceptance boundaries. Exact delivery digest from documentation run 47531214584; all 19 checker tests passed, only the delivery fingerprint required reconciliation."
+        },
+        {
+          "sourceCommit": "4f0d14a87a12a1c3e2611f37f43995345137848a",
+          "reviewedAt": "2026-12-05T21:01:50.031Z",
+          "sourceDigest": "39b39e6934f7781bda593ed052fc144cdbcc773c198531143969cc481d7f3ea3",
+          "reviewOutcome": "updated",
+          "reviewReason": "Pinned the protected fixed build caller and its witness to the registered provider-compatible verifier."
+        },
+        {
+          "sourceCommit": "6e0c2a8dcd32e02cdaccc562ee28ad479178b96c",
+          "reviewedAt": "2026-12-07T13:46:08.000Z",
+          "sourceDigest": "15d9fa4cdc249245d16485cc5a1b0007beb6fca145aec24c7aebb7fe8289e08a",
+          "reviewOutcome": "updated",
+          "reviewReason": "Re-inspected protected main, open Studio and controller heads, #306 fixed-builder source, exact #311 serving and skipped provider receipts, December 7 environment skip jobs, both private production worker source pins and private DEV #5 diagnostic diff. Recorded failed fixed-isolation prepare, verified scoped cleanup, protected worker main/tag and passed offline contracts; distinguished owner-reported setup/rotation from effective configuration, activation and acceptance. Corrected stale architecture serving statement and linked workbench. Documentation job 146680192584 passed all 19 checker tests and printed this exact integrated delivery fingerprint as its only error. Other areas and historical reviews unchanged."
         }
       ]
     },
