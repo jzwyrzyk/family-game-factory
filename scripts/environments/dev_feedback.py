@@ -1314,7 +1314,7 @@ def initial_provider_controller(g, api, candidate, source, current, *, provider_
 
 # One exact dormant image successor. Its paid provider configuration is a
 # separate, later installation; this enrollment cannot fund or enable AI.
-SYNTHETIC_DEV_CHECKPOINT = None
+SYNTHETIC_DEV_CHECKPOINT = ('481920c5cb674528aa51dc293e4cec49f0ef5e89', '1f5e866787026e7360aed617728db87ca7b5bd61')
 SYNTHETIC_DEV_BASE = "c920ace17cbaeae70d358fd21d3c3db95604e692"
 SYNTHETIC_DEV_PR = 321
 SYNTHETIC_DEV_BRANCH = "repair/dev-synthetic-premium-privacy"
