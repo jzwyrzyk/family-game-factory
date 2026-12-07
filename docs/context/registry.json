@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-07T18:42:12.635Z",
-      "sourceDigest": "357b0dc8e2b349e4e5ca6cc2a9e3048b114dfadb1809599f81fce22657231a83",
+      "reviewedAt": "2026-12-07T18:57:04.503Z",
+      "sourceDigest": "a2db2444da9ee1292fb80b6d636c22f3793428feeea1491b12c84ca8f78ca110",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact inactive bootstrap allowance transition, unchanged ordinary no-top-up guard, private executable pin and protected controller path. Documented pending paired qualification, financial installation and post-activation release hold; no live activation or deployment is claimed.",
+      "reviewReason": "Reviewed first inactive bootstrap allowance, exact #320 source registration and preserved ordinary no-top-up and static TEST holds; recorded new paired controller qualification, outstanding live financial installation and provider evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
