@@ -2,7 +2,7 @@
 
 [Workstream E game bindings and review evidence](game-art/README.md)
 
-For current release status and the evidence for each gate, start with [delivery state](../DELIVERY-STATE.md). The [November 24 cutover](operations/PRODUCTION_ACTIVATION.md) records the prior household release. Private preview, integrated TEST and production follow the [environment contract](development/DEV-TEST-PROD.md).
+For current release status and the evidence for each gate, start with [delivery state](../DELIVERY-STATE.md). The [persistent DEV workbench](development/DEV-WORKBENCH.md#december-7--isolated-worker-rehearsal) records the separate isolated-worker rehearsal and diagnostic successor. The [November 24 cutover](operations/PRODUCTION_ACTIVATION.md) records the prior household release. Private preview, integrated TEST and production follow the [environment contract](development/DEV-TEST-PROD.md).
 
 Before claiming the full DEV experience is complete, use the
 [cross-feature acceptance inventory and executable gap audit](development/DEV-EXPERIENCE-ACCEPTANCE.md). The persistent synthetic family workshop has its own [hosting and acceptance requirements](../infra/nonproduction/family-beta/DEV.md).
