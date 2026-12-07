@@ -43,6 +43,53 @@ def fixture(phase='plan'):
     return set_request(env, data), data, install
 
 
+class InitialProviderBudgetTests(unittest.TestCase):
+    def test_only_the_exact_disabled_bootstrap_gets_a_first_budget(self):
+        import copy
+        import dev_release as release
+        from dev_contract import DevError, fingerprint
+        old = {"version": 1, "environment": "development", "projectId": "jems-jzw-dev",
+               "projectNumber": "300049441641", "region": "us-east5",
+               "sourceSha": release.INITIAL_PROVIDER_SOURCE, "allowedAdults": [],
+               "iap": {}, "images": {"sandbox": "fixture"}, "generationEnabled": False,
+               "coachEnvironment": {}, "budget": dict(release.INITIAL_PROVIDER_BUDGET),
+               "worker": {"sha": "a" * 40}, "secretVersions": {
+                   "app-config": "1", "gateway-config": "1", "preview-config": "1",
+                   "github-app-key": "1", "coach-key": None}}
+        target = copy.deepcopy(old)
+        target["generationEnabled"] = True
+        target["budget"] = {"expiresAt": 1799000000000, "totalMicroUsd": 25_000_000,
+                            "maxJobMicroUsd": 1_000_000, "maxCoachTurnMicroUsd": 100_000}
+        for key in ("app-config", "gateway-config", "preview-config"):
+            target["secretVersions"][key] = "2"
+        target["secretVersions"]["coach-key"] = "1"
+        with patch.object(release, "INITIAL_PROVIDER_BASELINE", fingerprint(old)):
+            release.initial_provider_budget(target, old, release.INITIAL_PROVIDER_DECISION)
+            with self.assertRaisesRegex(DevError, "cannot be topped up"):
+                release.transition(target, old)
+            with patch.object(release, "environment", side_effect=lambda m, c: m["generationEnabled"]), \
+                 patch.object(release, "mounts", return_value={}):
+                self.assertTrue(release.transition(target, old, initial_provider_decision=release.INITIAL_PROVIDER_DECISION))
+            for field, value in (("totalMicroUsd", 25_000_001), ("maxJobMicroUsd", 1_000_001),
+                                 ("maxCoachTurnMicroUsd", 100_001), ("totalMicroUsd", True)):
+                bad = copy.deepcopy(target)
+                bad["budget"][field] = value
+                with self.subTest(field=field), self.assertRaises(DevError):
+                    release.initial_provider_budget(bad, old, release.INITIAL_PROVIDER_DECISION)
+            for bad in ({**target, "images": {"sandbox": "other"}},
+                        {**target, "sourceSha": "a" * 40},
+                        {**target, "generationEnabled": False},
+                        {**target, "secretVersions": {**target["secretVersions"], "gateway-config": "1"}}):
+                with self.assertRaises(DevError):
+                    release.initial_provider_budget(bad, old, release.INITIAL_PROVIDER_DECISION)
+            with self.assertRaises(DevError):
+                release.initial_provider_budget(target, old, "f" * 64)
+            with self.assertRaises(DevError):
+                release.initial_provider_budget(target, {**old, "generationEnabled": True}, release.INITIAL_PROVIDER_DECISION)
+        with self.assertRaises(DevError):
+            release.initial_provider_budget(target, old, release.INITIAL_PROVIDER_DECISION)
+
+
 class ProviderControllerTests(unittest.TestCase):
     def test_phase_identity_agrees_with_fixed_initiator(self):
         for phase in c.PHASES:
@@ -190,6 +237,8 @@ class ProviderControllerTests(unittest.TestCase):
             run.return_value = Mock(returncode=0, stdout=canonical(PREVIOUS).encode())
             c.execute(env, data, Path('/app'), Path('/private/scripts/provider_activation.py'))
             self.assertEqual(json.loads(log.getvalue()), PREVIOUS)
+            args = run.call_args.args[0]
+            self.assertEqual(args[args.index('--protected-controller') + 1], str(ROOT))
             self.assertEqual(run.call_args.args[0][-4:], ['--previous-generation', '20', '--previous-sha256', 'f'*64])
             for rc, output in [(0, dict(PREVIOUS, account='PRIVATE')), (2, 'PRIVATE')]:
                 run.return_value = Mock(returncode=rc, stdout=json.dumps(output).encode())
