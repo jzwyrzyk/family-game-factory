@@ -59,7 +59,8 @@ class InitialProviderBudgetTests(unittest.TestCase):
         target = copy.deepcopy(old)
         target["generationEnabled"] = True
         target["budget"] = {"expiresAt": 1799000000000, "totalMicroUsd": 25_000_000,
-                            "maxJobMicroUsd": 1_000_000, "maxCoachTurnMicroUsd": 100_000}
+                            "maxJobMicroUsd": 1, "maxCoachTurnMicroUsd": 100_000}
+        target["coachEnvironment"] = {"FACTORY_PREMIUM_BUILDER_APPROVED": "true", "FACTORY_COACH_MODEL": "gpt-5.4-mini"}
         for key in ("app-config", "gateway-config", "preview-config"):
             target["secretVersions"][key] = "2"
         target["secretVersions"]["coach-key"] = "1"
@@ -79,6 +80,7 @@ class InitialProviderBudgetTests(unittest.TestCase):
             for bad in ({**target, "images": {"sandbox": "other"}},
                         {**target, "sourceSha": "a" * 40},
                         {**target, "generationEnabled": False},
+                        {**target, "coachEnvironment": {}},
                         {**target, "secretVersions": {**target["secretVersions"], "gateway-config": "1"}}):
                 with self.assertRaises(DevError):
                     release.initial_provider_budget(bad, old, release.INITIAL_PROVIDER_DECISION)
@@ -88,6 +90,57 @@ class InitialProviderBudgetTests(unittest.TestCase):
                 release.initial_provider_budget(target, {**old, "generationEnabled": True}, release.INITIAL_PROVIDER_DECISION)
         with self.assertRaises(DevError):
             release.initial_provider_budget(target, old, release.INITIAL_PROVIDER_DECISION)
+
+
+class PremiumDevConfigTests(unittest.TestCase):
+    def test_reviewed_high_reasoning_policy_has_separate_cap_and_no_legacy_funding(self):
+        import copy
+        from datetime import date
+        import dev_config as config
+        import dev_contract as contract
+        from test_dev_stack import fixture_manifest
+        today = date.today().isoformat()
+        approval = {"version": config.PREMIUM_VERSION, "enabled": True,
+                    "approvalId": "synthetic-test", "maxRepairAttempts": 1, "stages": {}}
+        for stage, model in config.PREMIUM_MODELS.items():
+            rate = config.PREMIUM_RATES[model]
+            approval["stages"][stage] = {"model": model, "reasoningEffort": "high",
+                "inputUsdPerMillion": rate[0], "outputUsdPerMillion": rate[1],
+                "maxInputTokens": 64000, "maxOutputTokens": 24000 if "astra" in model else 6000,
+                "priceReviewedOn": today, "providerAccessReviewedOn": today,
+                "lowDetailImageTokens": 4096, "zdrApproved": True}
+        m = fixture_manifest()
+        m.update(projectId="jems-jzw-dev", projectNumber="300049441641", region="us-east5")
+        m["budget"].update(totalMicroUsd=25_000_000, maxJobMicroUsd=1)
+        m["generationEnabled"] = True
+        m["coachEnvironment"] = {"FACTORY_PREMIUM_BUILDER_APPROVED": "true", "FACTORY_COACH_MODEL": "gpt-5.4-mini"}
+        m["images"] = {name: value.replace("us-east4-docker.pkg.dev/fixture-jems-dev/", "us-east5-docker.pkg.dev/jems-jzw-dev/")
+                       for name, value in m["images"].items()}
+        for component in ("app", "preview"):
+            m["iap"][component + "Audience"] = "/projects/300049441641/locations/us-east5/services/jems-dev-" + component
+        contract.validate(m, release=True)
+        self.assertEqual(config.premium_reservation(approval), 3_696_000)
+        gateway = config.render(m, approval=approval)["gateway-config"]
+        self.assertEqual(gateway["premiumApproval"], approval)
+        self.assertEqual(gateway["premiumWorkerApprovedSha"], m["worker"]["sha"])
+        self.assertEqual(gateway["premiumMaxJobMicroUsd"], 5_000_000)
+        self.assertEqual(gateway["maxJobMicroUsd"], 1)
+        self.assertEqual(gateway["approval"]["model"], "gpt-6.2-sol")
+        for key, value in (("model", "gpt-5.4-mini"), ("reasoningEffort", "low"),
+                           ("zdrApproved", False), ("outputUsdPerMillion", 1)):
+            bad = copy.deepcopy(approval)
+            bad["stages"]["construction"][key] = value
+            with self.subTest(key=key), self.assertRaises(contract.DevError):
+                config.render(m, approval=bad)
+        bad = {**approval, "maxRepairAttempts": 2}
+        with self.assertRaises(contract.DevError):
+            config.render(m, approval=bad)
+        with self.assertRaises(contract.DevError):
+            config.render({**m, "coachEnvironment": {}}, approval=approval)
+        with self.assertRaises(contract.DevError):
+            config.render(m, approval=gateway["approval"])
+        with self.assertRaises(contract.DevError):
+            contract.validate({**m, "budget": {**m["budget"], "maxJobMicroUsd": 1000000}}, release=True)
 
 
 class ProviderControllerTests(unittest.TestCase):

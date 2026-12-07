@@ -345,7 +345,9 @@ def initial_provider_budget(m: dict, previous: dict, decision: str) -> None:
                     if k not in ("generationEnabled", "secretVersions", "coachEnvironment", "worker", "budget"))
             and set(b) == set(INITIAL_PROVIDER_BUDGET) and all(type(v) is int for v in b.values())
             and 1 < b["totalMicroUsd"] <= 25_000_000
-            and 1 <= b["maxJobMicroUsd"] <= min(1_000_000, b["totalMicroUsd"])
+            and b["maxJobMicroUsd"] == 1
+            and m["coachEnvironment"].get("FACTORY_PREMIUM_BUILDER_APPROVED") == "true"
+            and m["coachEnvironment"].get("FACTORY_COACH_MODEL") == "gpt-5.4-mini"
             and 1 <= b["maxCoachTurnMicroUsd"] <= min(100_000, b["totalMicroUsd"])
             and b["expiresAt"] > 1
             and all(previous["secretVersions"][k] != m["secretVersions"][k]
