@@ -423,5 +423,51 @@ class ProviderServingReceiptTests(unittest.TestCase):
             update.verify_provider_release({**self.request, 'operation': 'stage'})
 
 
+class InitialProviderEnrollmentTests(unittest.TestCase):
+    def test_pinned_checkpoint_registration_owner_merge_and_original_checks(self):
+        from unittest.mock import Mock
+        base, checkpoint, registered, head, merge, application, tree = (
+            ident("initial provider " + name) for name in ("base", "checkpoint", "registered", "head", "merge", "app", "tree"))
+        api = Mock()
+        parent_rows = {merge: [base, head], head: [registered], registered: [checkpoint]}
+        old = {path: file(ident("before " + path)) for path in f.INITIAL_PROVIDER_PATHS}
+        old[app.APP] = file(ident("original application"))
+        prepared = {**old, **{path: file(ident("after " + path)) for path in f.INITIAL_PROVIDER_PATHS}}
+        qualified = {**prepared, f.MODULE: file(ident("registered verifier"))}
+        sealed = {**qualified, f.REGISTRY: file(ident("final registry stamp"))}
+        files = {base: old, checkpoint: prepared, registered: qualified, head: sealed, merge: dict(sealed)}
+        record = {"merge_commit_sha": merge, "base": {"sha": base}, "head": {"sha": head},
+                  "merged_by": {"id": 356692244}}
+        api.pages.return_value = [{"number": f.INITIAL_PROVIDER_PR, "merge_commit_sha": merge}]
+        with patch.multiple(f, INITIAL_PROVIDER_BASE=base, INITIAL_PROVIDER_CHECKPOINT=(checkpoint, tree),
+                            RUNTIME_HISTORY_APPLICATION=application), \
+             patch.object(f, "fixed_build_controller", return_value=f.INITIAL_PROVIDER_FIXED_SOURCE), \
+             patch.object(f, "registry_matches"), patch.object(f, "fixed_pin_change") as pin, \
+             patch.object(f, "original_readback_ci") as ci, patch.object(f, "protected_documentation_passed", return_value=True) as docs, \
+             patch.object(g, "_commit_parents", side_effect=parent_rows.__getitem__), \
+             patch.object(g, "_files", side_effect=files.__getitem__), patch.object(g, "_descends_from", return_value=True), \
+             patch.object(g, "_repair_pr", return_value=record), \
+             patch.object(g.ci_evidence, "commit", side_effect=lambda api, source: {"tree": {"sha": tree if source == checkpoint else merge}}):
+            self.assertTrue(f.initial_provider_controller(g, api, application, merge, sealed, provider_read=True))
+            pin.assert_called_once()
+            ci.assert_called_once()
+            docs.assert_called_once()
+            ci.reset_mock()
+            self.assertTrue(f.initial_provider_controller(g, api, application, merge, sealed))
+            ci.assert_not_called()
+            self.assertFalse(f.initial_provider_controller(g, api, base, merge, sealed))
+            for row, change in ((record, {"merged_by": {"id": 42}}),
+                                (parent_rows, {registered: [base]}),
+                                (prepared, {app.APP: file(ident("new app"))}),
+                                (qualified, {"scripts/ops/dev_provider_controller.py": file(ident("changed operator"))}),
+                                (files[merge], {app.APP: file(ident("different merge tree"))})):
+                with self.subTest(change=change), patch.dict(row, change), self.assertRaises(g.GitHubError):
+                    f.initial_provider_controller(g, api, application, merge, sealed, provider_read=True)
+            docs.return_value = False
+            with self.assertRaisesRegex(g.GitHubError, "PROTECTED_CHECK_REQUIRED"):
+                f.initial_provider_controller(g, api, application, merge, sealed, provider_read=True)
+
+
+
 if __name__ == "__main__":
     unittest.main()

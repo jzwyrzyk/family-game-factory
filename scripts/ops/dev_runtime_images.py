@@ -242,6 +242,8 @@ def provider_controller_matches(api, candidate, source, current):
     feedback = g.dev_feedback
     if feedback.forward_provider_controller(g, api, candidate, source):
         return True
+    if feedback.initial_provider_controller(g, api, candidate, source, current, provider_read=True):
+        return True
     if feedback.FIXED_PIN not in current or not feedback.fixed_build_controller(g, api, candidate, source):
         return False
     # fixed_build_controller verifies the genuine #305 merge and its entire
