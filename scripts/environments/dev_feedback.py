@@ -1234,7 +1234,7 @@ def fixed_build_controller(g, api, candidate, source):
 
 # One specifically reviewed successor of #306 for initial paid commissioning.
 # The registration commit changes only this marker and documentation review.
-INITIAL_PROVIDER_CHECKPOINT = None
+INITIAL_PROVIDER_CHECKPOINT = ('df6e66c57285c3d612604ee2814b29523d95745d', '72da4d0b04b57737620512b51773a599706c2676')
 INITIAL_PROVIDER_BASE = "4f0d14a87a12a1c3e2611f37f43995345137848a"
 INITIAL_PROVIDER_FIXED_SOURCE = "8c1c94177a44394348f83e0af376764dc90a2619"
 INITIAL_PROVIDER_PR = 320
