@@ -1,3 +1,4 @@
+import {validateSyntheticPremiumPrivacy,requireSyntheticPremiumAuthorization,type SyntheticPremiumPrivacy,type SyntheticPremiumAuthorization} from './premium-privacy';
 import {minimumPremiumTextInput} from './generation-contract';
 import {validateImageApproval,type ImageApproval} from './illustrations';
 
@@ -29,7 +30,7 @@ export interface PremiumStagePolicy extends TokenPolicy {
  providerAccessReviewedOn:string;
  /** Project-reviewed upper bound for one low-detail capture of the sandbox's supported dimensions. */
  lowDetailImageTokens:number;
- zdrApproved:true;
+ zdrApproved:boolean;
 }
 export interface PremiumApproval {
  version:typeof PREMIUM_POLICY_VERSION;
@@ -37,6 +38,7 @@ export interface PremiumApproval {
  approvalId:string;
  maxRepairAttempts:1|2;
  stages:Record<ModelStage,PremiumStagePolicy>;
+ syntheticDevPrivacy?:SyntheticPremiumPrivacy;
  images?:ImageApproval;
 }
 export type GenerationApproval=AgentApproval|PremiumApproval;
@@ -69,21 +71,24 @@ function hasOnlyKeys(value:unknown,keys:readonly string[]):boolean{
  return value!==null&&typeof value==='object'&&!Array.isArray(value)&&
   [Object.prototype,null].includes(Object.getPrototypeOf(value))&&Object.keys(value).every(key=>keys.includes(key));
 }
-export function validatePremiumApproval(approval:PremiumApproval):void {
- if(!hasOnlyKeys(approval,['version','enabled','approvalId','maxRepairAttempts','stages','images'])||
+/** Offline plan validation does not confer authority to invoke a provider. */
+export function validatePremiumApprovalPlan(approval:PremiumApproval):void {
+ if(!hasOnlyKeys(approval,['version','enabled','approvalId','maxRepairAttempts','stages','images','syntheticDevPrivacy'])||
     approval.version!==PREMIUM_POLICY_VERSION||approval.enabled!==true||
     typeof approval.approvalId!=='string'||!/^[-a-zA-Z0-9._:]{1,100}$/.test(approval.approvalId)||
     ![1,2].includes(approval.maxRepairAttempts)||
     !hasOnlyKeys(approval.stages,Object.keys(INITIAL_PREMIUM_MODELS))||Object.keys(approval.stages).length!==4)
   throw Error('PREMIUM_APPROVAL_REQUIRED');
+ const synthetic=Object.hasOwn(approval,'syntheticDevPrivacy');
+ if(synthetic)validateSyntheticPremiumPrivacy(approval.syntheticDevPrivacy);
  for(const stage of Object.keys(INITIAL_PREMIUM_MODELS) as ModelStage[]){
   const policy=approval.stages[stage],coding=stage==='construction'||stage==='repair';
   if(!hasOnlyKeys(policy,['model','reasoningEffort','maxInputTokens','maxOutputTokens','inputUsdPerMillion','outputUsdPerMillion',
      'priceReviewedOn','providerAccessReviewedOn','lowDetailImageTokens','zdrApproved'])||!Object.hasOwn(rates,policy.model)||policy.reasoningEffort!=='high'||
-     coding&&policy.model!==INITIAL_PREMIUM_MODELS[stage])throw Error('PREMIUM_MODEL_POLICY_INVALID');
+     (coding||synthetic)&&policy.model!==INITIAL_PREMIUM_MODELS[stage])throw Error('PREMIUM_MODEL_POLICY_INVALID');
   if(!validLimits(policy,coding?32000:16000)||policy.inputUsdPerMillion!==rates[policy.model].input||
      policy.outputUsdPerMillion!==rates[policy.model].output)throw Error('PREMIUM_PRICING_OR_LIMIT_INVALID');
-  if(policy.zdrApproved!==true||!currentReview(policy.providerAccessReviewedOn)||!Number.isSafeInteger(policy.lowDetailImageTokens)||
+  if(policy.zdrApproved!==(synthetic?false:true)||!currentReview(policy.providerAccessReviewedOn)||!Number.isSafeInteger(policy.lowDetailImageTokens)||
      policy.lowDetailImageTokens<4096||policy.lowDetailImageTokens>64000)throw Error('PREMIUM_PROVIDER_APPROVAL_REQUIRED');
   // Review always receives at least one initial and one later frame per device.
   const minimumInput=minimumPremiumTextInput[stage]+(stage==='review'?4*policy.lowDetailImageTokens:0);
@@ -96,9 +101,15 @@ export function validatePremiumApproval(approval:PremiumApproval):void {
   validateImageApproval({...approval.images,enabled:true});
  }
 }
-export function validateApproval(approval:GenerationApproval):void{
+export function validatePremiumApproval(approval:PremiumApproval,authorization?:SyntheticPremiumAuthorization):void {
+ validatePremiumApprovalPlan(approval);
+ if(approval.syntheticDevPrivacy)requireSyntheticPremiumAuthorization(approval.syntheticDevPrivacy,authorization);
+ else if(authorization!==undefined)throw Error('PREMIUM_PROVIDER_APPROVAL_REQUIRED');
+}
+export function validateApproval(approval:GenerationApproval,authorization?:SyntheticPremiumAuthorization):void{
  if(!approval)throw Error('OWNER_APPROVAL_REQUIRED');
- if(isPremiumApproval(approval)){validatePremiumApproval(approval);return;}
+ if(isPremiumApproval(approval)){validatePremiumApproval(approval,authorization);return;}
+ if(authorization!==undefined)throw Error('PREMIUM_PROVIDER_APPROVAL_REQUIRED');
  if(approval.enabled!==true||!approval.approvalId||!validLimits(approval,16000,true)||
     (approval.reasoningEffort!==undefined&&!['low','medium'].includes(approval.reasoningEffort)))throw Error('OWNER_APPROVAL_REQUIRED');
 }
@@ -113,9 +124,14 @@ export function premiumAttemptReserve(approval:PremiumApproval,stage:'constructi
  const imageAllowance=art&&approval.images?.enabled?approval.images.maxImages*approval.images.maxMicroUsdPerImage:0;
  return stageReserve(stages[stage])+stageReserve(stages.review)+(plan?stageReserve(stages.planning):0)+imageAllowance;
 }
-export function premiumJobReserve(approval:PremiumApproval):number {
- validatePremiumApproval(approval);
+/** Used by commissioning for offline sizing only. */
+export function premiumPlanReserve(approval:PremiumApproval):number {
+ validatePremiumApprovalPlan(approval);
  return premiumAttemptReserve(approval,'construction',true,true)+approval.maxRepairAttempts*premiumAttemptReserve(approval,'repair',true,true);
+}
+export function premiumJobReserve(approval:PremiumApproval,authorization?:SyntheticPremiumAuthorization):number {
+ validatePremiumApproval(approval,authorization);
+ return premiumPlanReserve(approval);
 }
 
 export interface StageUsage {

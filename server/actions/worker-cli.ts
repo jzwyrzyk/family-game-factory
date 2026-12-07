@@ -3,7 +3,8 @@ import {requireArtWorkerPin} from './art-worker-pin';
 import {safeProviderFailure} from './provider-failure';
 import {appendFile} from 'node:fs/promises';
 import {OpenAIResponsesAgent} from '../agent/openai';
-import {PremiumGenerationError} from '../agent/model-policy';
+import {PremiumGenerationError,isPremiumApproval} from '../agent/model-policy';
+import {syntheticPremiumWorkerAuthorization} from '../agent/premium-privacy';
 import {isGeneratedGame} from '../agent/generated';
 import {DockerArtifactGate} from '../sandbox/docker-gate';
 import type {AgentInput} from '../pipeline/types';
@@ -33,7 +34,9 @@ async function main(){
        return {errorCode:'ART_WORKER_PIN_REQUIRED',usageComplete:true,usageUnits:0,imageUsageUnits:0,stageUsage:[]};
       }
      }
-     const agent=new OpenAIResponsesAgent(task.approval,()=>process.env.FACTORY_OPENAI_API_KEY||'');
+     const privacy=isPremiumApproval(task.approval)&&task.approval.syntheticDevPrivacy?
+      syntheticPremiumWorkerAuthorization(task.approval.syntheticDevPrivacy,stage):undefined;
+     const agent=new OpenAIResponsesAgent(task.approval,()=>process.env.FACTORY_OPENAI_API_KEY||'',fetch,privacy);
      if(stage==='review'){
       // Hosted inference inspects bounded captured evidence without executing source.
       if(!task.game||!task.qualityEvidence)throw Error('WORKER_CLAIM_INVALID');
