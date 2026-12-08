@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T14:16:46.583Z",
-      "sourceDigest": "d6416c913cfcfe3b82b4b4b42f88622e5c023683c9cb1e771fedc182244fcb79",
+      "reviewedAt": "2026-12-08T20:46:54.998Z",
+      "sourceDigest": "3cb86ddb4f16c5a1b57f7ed038c84a14fe1804087d2fbf9056faa95c7a989b0d",
       "reviewOutcome": "updated",
-      "reviewReason": "The attended Studio contract now requires the reopened transcript to preserve authors, displayed paragraphs and original reading order as well as saved words.",
+      "reviewReason": "Validated the private post-settlement receipt extension, bounded nested fields and mismatched accounting and named traffic regression cases.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T16:01:28.338Z",
-      "sourceDigest": "a0c768b02f37e64131d9156da3ca1f7479e35f3c5f5882aa856e3bd8f58e6bca",
+      "reviewedAt": "2026-12-08T20:46:55.846Z",
+      "sourceDigest": "c8182c0630b8692db7ab6d674bc883749313f48138b80af4282c02b26dadb96c",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded that the attended Studio rehearsal runs after the candidate build and browser installation.",
+      "reviewReason": "Documented the read-only paid manifest path, observed named serving revision and protected private settlement evidence boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

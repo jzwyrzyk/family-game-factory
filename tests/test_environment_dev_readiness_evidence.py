@@ -157,8 +157,9 @@ class ReadinessTests(unittest.TestCase):
                       "--capture-readiness", "uses: ./controller/.github/actions/retain-workshop"):
             self.assertIn(value, template)
         dispatch = template.split("  workflow_dispatch:\n", 1)[1].split("permissions:", 1)[0]
-        self.assertEqual([line.strip() for line in dispatch.splitlines() if line.startswith("      ") and not line.startswith("        ")], ["attend_studio:"])
-        self.assertIn("        type: boolean\n        default: false", dispatch)
+        self.assertEqual([line.strip() for line in dispatch.splitlines() if line.startswith("      ") and not line.startswith("        ")], ["attend_studio:", "include_repair:"])
+        self.assertEqual(dispatch.count("        type: boolean\n        default: false"), 2)
+        self.assertIn('[[ "$REPAIR" == false || "$ATTEND" == true ]]', template)
         self.assertNotIn("id-token:", template)
         import re
         self.assertEqual(re.findall(r"(?m)^\s*uses: (\S+)",template), ["./controller/.github/actions/retain-workshop"] * 2)

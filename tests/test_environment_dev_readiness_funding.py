@@ -60,6 +60,38 @@ class FinanceReadbackTests(unittest.TestCase):
         self.assertEqual(observed["readbackRunId"],73)
         self.assertEqual(observed["allowanceMicroUsd"],50000)
 
+    def test_post_journey_readback_bounds_settlement_and_retains_only_allowance_identity(self):
+        window = {"startsAt":NOW-1_000_000,"expiresAt":NOW-1_000_000+30*86_400_000,"totalMicroUsd":25_000_000}
+        self.m["budget"].update(expiresAt=window["expiresAt"], totalMicroUsd=window["totalMicroUsd"])
+        self.digest = audit.digest(self.m)
+        self.record["manifestSha256"] = self.digest
+        self.proof.update(window=window,manifestSha256=self.digest,reserved=0,remainingMicroUsd=25_000_000-4000)
+        stages = [{"stage":name,"attempt":0,"model":"gpt-6.2-astra" if name=="construction" else "gpt-6.2-sol",
+                   "reasoningEffort":"high","inputTokens":10,"outputTokens":10,"reasoningTokens":5,"costMicroUsd":100}
+                  for name in ("planning","construction","review")]
+        build = {"jobSha256":"a"*64,"workerRunId":"82","workerAttempt":0,"queuedAt":NOW-90_000,"readyAt":NOW-80_000,
+                 "stages":stages,"imageAllowanceMicroUsd":0,"reservedAtAdmissionMicroUsd":5000,"settledMicroUsd":300}
+        edit = {**build,"jobSha256":"b"*64,"workerRunId":"83","queuedAt":NOW-70_000,"readyAt":NOW-60_000}
+        snap = {"version":1,"observedAt":NOW-30_000,"manifestSha256":self.digest,"workerSha":self.m["worker"]["sha"],
+                "policySha256":"c"*64,"window":window,"month":self.proof["month"],"allowanceMicroUsd":50000,
+                "usedMicroUsd":3000,"reservedMicroUsd":0,"admittedMicroUsd":4000,"lineageSettledMicroUsd":600,
+                "lineageAdmittedMicroUsd":600,"build":build,"edit":edit}
+        inspector = {"execution":"projects/jems-jzw-dev/locations/us-east5/jobs/jems-dev-provider-inspect/executions/jems-dev-provider-inspect-e41",
+                     "generation":"541","sha256":"6"*64}
+        self.proof["settledJourney"] = {"inspector":inspector,"snapshot":snap}
+        self.emit()
+        result = self.read()
+        self.assertEqual(result["sha256"], self.ref["sha256"])
+        self.assertNotIn("settledJourney", result)
+        from unittest.mock import patch
+        for target, change in ((inspector,{"execution":"foreign"}), (snap,{"usedMicroUsd":3001}),
+                               (snap,{"lineageAdmittedMicroUsd":599}), (edit,{"workerRunId":"82"}),
+                               (edit,{"prompt":"synthetic text"}), (stages[0],{"model":"other"}),
+                               (stages[0],{"costMicroUsd":0})):
+            with self.subTest(change=change), patch.dict(target,change), self.assertRaises(ValueError):
+                self.emit()
+                self.read()
+
     def test_other_approval_job_or_step_cannot_authenticate_the_sealed_bytes(self):
         for target, key, value in ((self.review,"state","pending"),(self.review,"user",{"id":7}),
                                    (self.run,"display_title","DEV provider fund "+audit.digest(self.request)),

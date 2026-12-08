@@ -36,10 +36,10 @@ class OperatorReadback(Cloud):
         return ["gcloud", *args, "--project", self.manifest["projectId"], "--format=json", "--quiet"]
 
 
-def verify_serving(manifest, cloud):
+def verify_serving(manifest, cloud, *, named_traffic=False):
     states = {}
     for component in ("app", "gateway", "coach", "preview"):
-        service = verify_service(manifest, component, describe(manifest, cloud, component))
+        service = verify_service(manifest, component, describe(manifest, cloud, component), named_traffic=named_traffic)
         require(service["generation"].isascii() and service["generation"].isdigit() and int(service["generation"]) > 0,
                 "Concrete reconciled DEV service generation required")
         require(service["traffic"] == {service["revision"]: 100},

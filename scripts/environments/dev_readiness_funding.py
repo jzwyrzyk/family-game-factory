@@ -25,6 +25,74 @@ def ref(value):
     return value
 
 
+def validate_settled_job(job):
+    audit.keys(job, {"jobSha256", "workerRunId", "workerAttempt", "queuedAt", "readyAt", "stages",
+                     "imageAllowanceMicroUsd", "reservedAtAdmissionMicroUsd", "settledMicroUsd"}, "settled job")
+    stages = job["stages"]
+    audit.require(audit.hexadecimal(job["jobSha256"], 64) and isinstance(job["workerRunId"], str)
+                  and re.fullmatch(r"[1-9][0-9]{0,15}", job["workerRunId"])
+                  and audit.integer(job["workerAttempt"], 0) and job["workerAttempt"] <= 2
+                  and all(audit.integer(job[k]) for k in ("queuedAt", "readyAt", "reservedAtAdmissionMicroUsd", "settledMicroUsd"))
+                  and job["queuedAt"] <= job["readyAt"] and audit.integer(job["imageAllowanceMicroUsd"], 0)
+                  and job["settledMicroUsd"] <= job["reservedAtAdmissionMicroUsd"] <= 5_000_000
+                  and isinstance(stages, list) and 3 <= len(stages) <= 12, "Invalid bounded settled job")
+    seen = set()
+    total = job["imageAllowanceMicroUsd"]
+    for row in stages:
+        audit.keys(row, {"stage", "attempt", "model", "reasoningEffort", "inputTokens", "outputTokens",
+                         "reasoningTokens", "costMicroUsd"}, "metered stage")
+        stage, attempt = row["stage"], row["attempt"]
+        audit.require(stage in ("planning", "construction", "repair", "review")
+                      and audit.integer(attempt, 0) and attempt <= job["workerAttempt"] and (attempt, stage) not in seen
+                      and row["model"] == ("gpt-6.2-astra" if stage in ("construction", "repair") else "gpt-6.2-sol")
+                      and row["reasoningEffort"] == "high" and audit.integer(row["costMicroUsd"])
+                      and all(audit.integer(row[k], 0) for k in ("inputTokens", "outputTokens", "reasoningTokens"))
+                      and row["inputTokens"] <= 64_000 and row["reasoningTokens"] <= row["outputTokens"] <= 32_000,
+                      "Invalid sanitized stage accounting")
+        seen.add((attempt, stage))
+        total += row["costMicroUsd"]
+    final = job["workerAttempt"]
+    audit.require({(0, "planning"), (0, "construction"), (final, "review")} <= seen
+                  and (final == 0 or (final, "repair") in seen) and total == job["settledMicroUsd"],
+                  "Incomplete stage settlement")
+
+
+def validate_settled_journey(proof, manifest, start, observed):
+    journey = proof["settledJourney"]
+    audit.keys(journey, {"inspector", "snapshot"}, "sanitized settlement")
+    inspector = journey["inspector"]
+    audit.keys(inspector, {"execution", "generation", "sha256"}, "read-only financial inspector")
+    ref({k:inspector[k] for k in ("generation", "sha256")})
+    audit.require(isinstance(inspector["execution"], str) and re.fullmatch(
+        r"projects/jems-jzw-dev/locations/us-east5/jobs/jems-dev-provider-inspect/executions/jems-dev-provider-inspect-[a-z0-9]{1,12}",
+        inspector["execution"]), "Unrecognized read-only inspector")
+    snapshot = journey["snapshot"]
+    audit.keys(snapshot, {"version", "observedAt", "manifestSha256", "workerSha", "policySha256", "window", "month",
+                          "allowanceMicroUsd", "usedMicroUsd", "reservedMicroUsd", "admittedMicroUsd",
+                          "lineageSettledMicroUsd", "lineageAdmittedMicroUsd", "build", "edit"}, "settled journey")
+    window = proof["window"]
+    audit.require(type(snapshot["version"]) is int and snapshot["version"] == 1 and audit.integer(snapshot["observedAt"])
+                  and start <= snapshot["observedAt"] <= observed + 1000 and snapshot["window"] == window
+                  and window["totalMicroUsd"] == 25_000_000 and window["expiresAt"] - window["startsAt"] == 30 * 86_400_000
+                  and proof["familyAllocationActive"] is False and snapshot["month"] == proof["month"]
+                  and snapshot["manifestSha256"] == proof["manifestSha256"] and snapshot["workerSha"] == manifest["worker"]["sha"]
+                  and audit.hexadecimal(snapshot["policySha256"], 64) and proof["reserved"] == 0
+                  and all(audit.integer(snapshot[k], 0) for k in ("lineageSettledMicroUsd", "lineageAdmittedMicroUsd",
+                          "allowanceMicroUsd", "reservedMicroUsd", "admittedMicroUsd", "usedMicroUsd"))
+                  and all(snapshot[k] == proof[p] for k,p in (("allowanceMicroUsd","allowance"),("usedMicroUsd","used"),
+                          ("reservedMicroUsd","reserved"),("admittedMicroUsd","admittedMicroUsd"))),
+                  "Settlement differs from the protected allowance")
+    build, edit = snapshot["build"], snapshot["edit"]
+    for job in (build, edit):
+        validate_settled_job(job)
+    settled = build["settledMicroUsd"] + edit["settledMicroUsd"]
+    audit.require(build["jobSha256"] != edit["jobSha256"] and build["workerRunId"] != edit["workerRunId"]
+                  and window["startsAt"] <= build["queuedAt"] <= build["readyAt"] <= edit["queuedAt"]
+                  and edit["readyAt"] <= snapshot["observedAt"] < window["expiresAt"] and settled <= proof["used"]
+                  and settled <= snapshot["lineageSettledMicroUsd"] <= snapshot["lineageAdmittedMicroUsd"] <= 5_000_000,
+                  "Invalid settled lineage")
+
+
 def load(manifest, digest, now, github_get):
     with Path(os.environ["JEMS_DEV_READINESS_FINANCE_RECEIPT"]).open("rb") as stream:
         journal = stream.read(16385)
@@ -94,7 +162,7 @@ def verify(manifest, digest, now, raw, pins, get):
     audit.require(observed <= now and start <= observed < end + 1000 and end <= millis(run["updated_at"]) <= now
                   and month_at(observed) == month_at(now), "Inspection outside the current allowance month")
     proof = record["proof"]
-    audit.keys(proof, {"status","month","allowance","window","manifestSha256","capabilities",
+    audit.keys(proof, ({"settledJourney"} if "settledJourney" in proof else set()) | {"status","month","allowance","window","manifestSha256","capabilities",
                        "admittedMicroUsd","remainingMicroUsd","used","reserved","familyAllocationActive"}, "financial readback")
     window = proof["window"]
     audit.keys(window, {"startsAt","expiresAt","totalMicroUsd"}, "dated allowance")
@@ -108,6 +176,8 @@ def verify(manifest, digest, now, raw, pins, get):
                   and proof["used"] + proof["reserved"] <= proof["allowance"]
                   and proof["admittedMicroUsd"] + proof["remainingMicroUsd"] == window["totalMicroUsd"],
                   "Invalid dated inspected allowance")
+    if "settledJourney" in proof:
+        validate_settled_journey(proof, manifest, start, observed)
     audit.require(read(run_path) == run, "Finance run changed during verification")
     return {"month": proof["month"], "allowanceMicroUsd": proof["allowance"], "inspectedAt": observed,
             "readbackRunId": int(run_id), "readbackJobId": job["id"], **receipt}
