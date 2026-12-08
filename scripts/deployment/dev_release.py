@@ -405,10 +405,15 @@ def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[di
     existing = preflight(m, cloud, receipts)
     require(all(service(c) in existing for c in COMPONENTS), "Use first-deployment before image staging")
     before = {}
+    created_before = {}
     staged = set()
     expected_revision = "d" + m["sourceSha"][:8] + fingerprint(m)[:8]
     for component in ORDER:
         raw = describe(m, cloud, component)
+        created_before[component] = raw["status"].get("latestCreatedRevisionName")
+        require(isinstance(created_before[component], str) and
+                re.fullmatch(re.escape(service(component)) + r"-[a-z0-9-]{1,45}", created_before[component]),
+                "Concrete latest-created DEV revision required")
         try:
             before[component] = verify_service(old_manifest, component, raw, exact_image=previous is not None)
         except DevError:
@@ -428,11 +433,16 @@ def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[di
     for component in ORDER:
         # Fail before changing another component if a concurrent writer changed
         # either its config, current revision or traffic since the snapshot.
-        current = verify_service(m if component in staged else old_manifest, component, describe(m, cloud, component), exact_image=previous is not None)
-        require(all(current[k] == before[component][k] for k in ("revision", "image", "runtimeSha256", "generation", "traffic")),
+        raw = describe(m, cloud, component)
+        current = verify_service(m if component in staged else old_manifest, component, raw, exact_image=previous is not None)
+        require(raw["status"].get("latestCreatedRevisionName") == created_before[component] and
+                all(current[k] == before[component][k] for k in ("revision", "image", "runtimeSha256", "generation", "traffic")),
                 "DEV service changed while staging")
         component_config_change = environment(old_manifest, component) != environment(m, component) or mounts(old_manifest, component) != mounts(m, component)
-        name = before[component]["revision"]
+        # An unchanged image may already serve on the named revision of a
+        # prior promotion while latestReady still points to its predecessor.
+        created = created_before[component]
+        name = created if created in before[component]["servingRevisions"] else before[component]["revision"]
         if component not in staged and (before[component]["image"] != m["images"][component] or component_config_change):
             name = service(component) + "-" + expected_revision
             args = ["run", "services", "update", service(component), "--region", m["region"],

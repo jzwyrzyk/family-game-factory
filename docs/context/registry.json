@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-08T20:17:00.295Z",
+      "reviewedAt": "2026-12-08T20:18:44.202Z",
       "sourceDigest": "823b6e94e9335589d826cf09f61e70fa93373197408b1acb603e5eb8dbee9ccb",
-      "reviewOutcome": "updated",
-      "reviewReason": "The DEV operations guide records the original stage interruption, directly named revision regressions, prospective source gates and their separation from independent deployed and paid evidence.",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the acceptance contracts against the new original-report and named-traffic regressions. Their existing distinctions between offline, deployment, financial and genuine attended provider evidence still apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T20:16:59.970Z",
-      "sourceDigest": "ae9e9e69676e02c261e14bbeb63816c3172d61ef3786185f683281abf954b27a",
+      "reviewedAt": "2026-12-08T20:18:43.873Z",
+      "sourceDigest": "12d6811f2af2b92ab78307d86d2c87e2a8dfe916f986a8d35851d097066115a7",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented protected #324 recovery ancestry, inactive #322 release registration, exact original approval and immutable receipts, and shared named-revision verification for premium configuration and traffic.",
+      "reviewReason": "Documented immutable #324 provenance and continued named traffic checks through provider stage, promotion, allowance and independent custody.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
