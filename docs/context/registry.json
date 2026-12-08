@@ -1524,9 +1524,9 @@
       ],
       "reviewAfterDays": 7,
       "reviewedAt": "2026-12-08T13:55:00.000Z",
-      "sourceDigest": "5428daa230ac359f7c92b14908cd7671207ea7056b626cd65ee9c66d665a8fcf",
+      "sourceDigest": "5cf964207b08d75554a6c657cd7f4b4d8f5c12518380ce99a1a377a813751723",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled exact #320/#321 protected qualification and dormant image publication, skipped fixed executor and TEST jobs, #322/#323 draft source/CI, unchanged production worker pins, failed IAP SSH followed by successful provider-free isolation fixture and cleanup; no serving or funding inferred.",
+      "reviewReason": "Reconciled exact #320/#321 protected qualification and dormant image publication, skipped fixed executor and TEST jobs, #322/#323 draft source/CI, unchanged production worker pins, failed IAP SSH followed by successful provider-free isolation fixture and cleanup; no serving or funding inferred. Targeted documentation job 147512329140 passed all 19 checker tests and emitted this exact delivery fingerprint; no other integrity errors or reminders.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
