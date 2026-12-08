@@ -191,3 +191,35 @@ def complete(cloud, request, manifest, previous, receipts, evidence, *, pin, rea
     return {'status': 'DEV_UPDATE_STAGED', 'candidate': CANDIDATE, 'stageRunId': request['run'],
             'stageGeneration': stage_gen, 'stageSha256': planner.digest(record),
             'rollbackAfterPromotionAllowed': False, 'recoveryPolicy': evidence['recoveryPolicy']}
+
+
+def bind(cloud, request, manifest, previous, record, proof, *, pin, read_json):
+    """Verify the recovered stage and its one-time reservation before traffic moves."""
+    require(request['operation'] == 'promote' and record.get('source') == request['source']
+            and record.get('run') == request['stageRunId'] and record.get('ciEvidence') == proof,
+            'DEV_SYNTHETIC_RECOVERY_PROMOTION_SOURCE_CHANGED')
+    intent = original(cloud, request, manifest, previous, proof, pin, read_json)
+    marker = record.get('syntheticRecovery')
+    require(isinstance(marker, dict) and set(marker) == {'originalStageIntent', 'generation', 'sha256'}
+            and marker['originalStageIntent'] == pin and isinstance(marker['generation'], str)
+            and re.fullmatch(r'[1-9][0-9]{0,19}', marker['generation'])
+            and isinstance(marker['sha256'], str) and re.fullmatch(r'[a-f0-9]{64}', marker['sha256'])
+            and cloud.receipt_generation(key(INTENT)) == marker['generation']
+            and cloud.receipt_generation(key('stage-verified')) == request['stageGeneration'],
+            'DEV_SYNTHETIC_RECOVERY_PROMOTION_RESERVATION_CHANGED')
+    saved = read_json(cloud, 'runtime-updates/' + key(INTENT), marker['generation'], marker['sha256'])
+    require(saved.get('status') == 'DEV_SYNTHETIC_RECOVERY_STARTED'
+            and saved.get('originalStageIntent') == pin and saved.get('originalFailedRun') == RUNS['stage'][0]
+            and all(saved.get(k) == record.get(k) for k in
+                    ('source', 'run', 'inputs', 'manifestGeneration', 'manifestSha256', 'ciEvidence',
+                     'rollbackAfterPromotionAllowed', 'paidAIVerified', 'recoveryPolicy'))
+            and record['receipt']['before'] == intent['before']
+            and isinstance(saved.get('versions'), dict) and set(saved['versions']) == set(release.ORDER),
+            'DEV_SYNTHETIC_RECOVERY_PROMOTION_EVIDENCE_CHANGED')
+    for c in release.ORDER:
+        version = saved['versions'][c]
+        current = record['receipt']['candidate'][c]['resourceVersion']
+        require(version['uid'] == current['uid'] and
+                (version['generation'] == current['generation'] if c == 'coach'
+                 else int(current['generation']) > int(version['generation'])),
+                'DEV_SYNTHETIC_RECOVERY_PROMOTION_VERSION_CHANGED')
