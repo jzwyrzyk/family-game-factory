@@ -23,7 +23,7 @@ WORKFLOW = f'.github/workflows/{ENVIRONMENT}.yml'
 PHASES = ('plan', 'stage', 'promote', 'fund', 'readback')
 PERMISSIONS = {'contents': 'read', 'actions_variables': 'read', 'metadata': 'read'}
 PRIVATE_FILES = {
-    'scripts/provider_activation.py': 'ee0b812ec55922a565d2bf925276ed6df361a4d395093ff8adeb314e9a7fc989',
+    'scripts/provider_activation.py': '7271e155ff1407d3fdb47b4194865629ad668c4f9f561858423e05c717c3cde6',
     'scripts/provider_finance.py': 'fcc1922f0bf6312ac8741ac01607748f5d5056329473722e83835254ad56cafe',
     'scripts/provider_finance_job.cjs': '0314cfd255d79edc2a0caf401da6a90c51cd48d0d6e6673443e3d03478be6bf7',
     'approvals/2026-12-03-adult-synthetic-dev.json': '129c2971e3c1fac49a5c142f8e257e2647af2af332c47ae935f9eac5c7222af6',
