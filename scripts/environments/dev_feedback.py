@@ -1391,7 +1391,7 @@ def synthetic_dev_release(g, api, source, current=None, *, verify_ci=False):
 
 # The exact #321 recovery operator is inert until a separately reviewed
 # registration pins the prepared checkpoint/tree and independent original intent.
-SYNTHETIC_STAGE_RECOVERY_CHECKPOINT = None
+SYNTHETIC_STAGE_RECOVERY_CHECKPOINT = ('fbeede109efb00c1b2eedc8b66c836cf2d513256', 'f4a5a269cf2ae2aed618d035a5864845263935ea', '1796755260395237', 'b896bdc3bf4669262305c3027e2306775404e2b5c64a81b8f7bd4dd078cf8290')
 SYNTHETIC_STAGE_RECOVERY_BASE = "ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f"
 SYNTHETIC_STAGE_RECOVERY_PR = 324
 SYNTHETIC_STAGE_RECOVERY_BRANCH = "repair/dev-stage-failure-diagnostics"

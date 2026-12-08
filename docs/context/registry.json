@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T19:57:47.212Z",
-      "sourceDigest": "609719caf355a0a6c63b8694fae110ef13e154015fbaa48901305eaed69ebc1c",
+      "reviewedAt": "2026-12-08T19:58:00.626Z",
+      "sourceDigest": "95ae50edbe6dae0ac10a4d27025b856ef69f3526eeeb457a781fe65d40357af8",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the interrupted #321 deployment, immutable receipts, exact recovery source, direct revision checks and protected stage/promotion evidence.",
+      "reviewReason": "Bound the reviewed recovery checkpoint and tree to the original #321 intent generation and raw digest, with separate evidence for promotion and live play.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
