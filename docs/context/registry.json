@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-08T20:30:50.145Z",
-      "sourceDigest": "034ce16702791d77e81a3d5e0c14ed52a5a6178c3725005b0c77e13140ed5bd9",
+      "reviewedAt": "2026-12-08T20:36:06.439Z",
+      "sourceDigest": "dfb97f52909463146bd6d59cf2d402ee0ee94a4dd412722ecf07690b675bbbbf",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the two-job browser fixtures, original receipt compatibility and separate private worker reauthentication cases.",
+      "reviewReason": "Verified the final gateway worker attempt against the native dispatch title on both builds and checked earlier dispatch and duplicate ambiguity cases.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T20:27:56.080Z",
-      "sourceDigest": "1ab7ca9324b23245e4c59268fd6022cba87f488ead5fe60a3efe4c694e0a090f",
+      "reviewedAt": "2026-12-08T20:36:07.889Z",
+      "sourceDigest": "e5199906a286883bbb00d2b3f75a3db67f5730a04b8bb08da4b390d70be92244",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the explicitly selected two-job Studio rehearsal, lineage readbacks, immutable worker association, and private settlement evidence still required.",
+      "reviewReason": "Documented how the installed receipt reader binds gateway attempt indexes on initial, internally repaired and explicitly changed source jobs.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

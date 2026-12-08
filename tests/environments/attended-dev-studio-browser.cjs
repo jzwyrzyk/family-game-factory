@@ -38,7 +38,7 @@ async function fixture(page, app, preview, variant) {
         adapter:variant==='mock'?'mock':'metered-api'};
     }
     if (path.startsWith('/v1/jobs/')) value = {jobId:path.split('/').at(-1),status:'ready',
-      revisionId:path.endsWith('-repair')?'synthetic-repair':'synthetic-revision',adapter:'metered-api'};
+      attempts:path.endsWith('-repair')?3:1,revisionId:path.endsWith('-repair')?'synthetic-repair':'synthetic-revision',adapter:'metered-api'};
     if (path.endsWith('/preview')) {
       const revision = path.split('/')[3];
       value = {artifactId:revision,url:preview+'/'+revision, revisionId:revision,projectId:'synthetic-project',
@@ -178,11 +178,12 @@ async function exercise(browser, server, variant) {
       assert.deepEqual(done.report.steps, REPAIR_STEPS);
       assert.equal(done.report.workerJob,'synthetic-job');
       assert.equal(done.report.repairJob,'synthetic-job-repair');
+      assert.equal(done.report.workerAttempt,0);assert.equal(done.report.repairWorkerAttempt,2);
       return;
     }
     const done=await result;if(done.error)throw done.error;
     assert.deepEqual(done.report.steps,STEPS);assert.equal(done.report.turns,2);
-    assert.deepEqual(Object.keys(done.report).sort(),['finishedAt','startedAt','steps','turns','workerJob']);
+    assert.deepEqual(Object.keys(done.report).sort(),['finishedAt','startedAt','steps','turns','workerAttempt','workerJob']);
   } finally { await context.close(); if(result) await result; }
 }
 async function main() {

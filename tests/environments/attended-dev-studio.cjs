@@ -202,9 +202,11 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, includeRep
         }
         requireThat(record.id === value.jobId, 'SUBSTITUTED_JOB');
         if (value.status === 'ready') {
-          requireThat(identifier(value.revisionId) && (!readyJobs.has(value.jobId) ||
-            readyJobs.get(value.jobId) === value.revisionId), 'SUBSTITUTED_REVISION');
-          readyJobs.set(value.jobId, value.revisionId);
+          const prior = readyJobs.get(value.jobId);
+          requireThat(identifier(value.revisionId) && Number.isInteger(value.attempts) && value.attempts >= 1 &&
+            value.attempts <= 3 && (!prior || (prior.revision === value.revisionId && prior.attempt === value.attempts - 1)),
+            'UNVERIFIED_FINAL_WORKER_ATTEMPT');
+          readyJobs.set(value.jobId, {revision:value.revisionId, attempt:value.attempts - 1});
         }
       }
       if (includeRepair && (record.type === 'preview' || record.type === 'revision')) {
@@ -286,7 +288,7 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, includeRep
         const build = builds[index];
         return build?.ok && build.at >= buildClick.at && readyJobs.has(build.id) && build;
       }, 'METERED_BUILD_NOT_READY');
-      const revision = readyJobs.get(currentJob.id);
+      const {revision} = readyJobs.get(currentJob.id);
       if (includeRepair) {
         requireThat(currentJob.baseRevision === (repair ? revisions[0] : null), 'REPAIR_BASE_CHANGED');
         if (repair) requireThat(currentJob.id !== first.id && currentJob.requestId !== first.requestId &&
@@ -360,8 +362,8 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, includeRep
     requireThat(!failure && readyJobs.size === admitted && builds.length === admitted && keeps.length === admitted &&
       coach.length === turns && previews.every(p => revisions.includes(p.id) && p.ok &&
       (!includeRepair || p.project === project)), 'JOURNEY_CHANGED');
-    return {steps:includeRepair ? [...REPAIR_STEPS] : [...STEPS], turns, workerJob:first.id,
-      ...(includeRepair ? {repairJob:builds[1].id, repairStartedAt:buildClick.at} : {}), startedAt:start, finishedAt:Date.now()};
+    return {steps:includeRepair ? [...REPAIR_STEPS] : [...STEPS], turns, workerJob:first.id, workerAttempt:readyJobs.get(first.id).attempt,
+      ...(includeRepair ? {repairJob:builds[1].id, repairWorkerAttempt:readyJobs.get(builds[1].id).attempt, repairStartedAt:buildClick.at} : {}), startedAt:start, finishedAt:Date.now()};
   } finally {
     active = false;
     page.off('request', request); page.off('response', response); page.off('requestfailed', failed);

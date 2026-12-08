@@ -45,13 +45,18 @@ class Producer(funded.Producer):
     probe_step = "Observe the attended household Studio journey"
 
 
-def worker_run(get, run_id, worker_sha, job_hash, started, finished, *, premium=False):
+def worker_attempt(value):
+    return audit.integer(value, 0) and value <= 2
+
+
+def worker_run(get, run_id, worker_sha, job_hash, started, finished, *, premium=False, attempt=None):
     audit.require(audit.integer(run_id), "Invalid original worker run")
     path = f"{WORKER}/runs/{run_id}"
     r = get(path)
-    title = re.fullmatch(r"Private DEV job ([\w-]{1,100}) / 1", r.get("display_title", ""))
+    title = re.fullmatch(r"Private DEV job ([\w-]{1,100}) / ([0-2])", r.get("display_title", ""))
     ms = lambda v: int(ci_evidence.timestamp(v) * 1000)
     audit.require(title and hashlib.sha256(title[1].encode()).hexdigest() == job_hash
+                  and (attempt is None or (worker_attempt(attempt) and int(title[2]) == attempt))
                   and all(r.get(k, {}).get("id") == 1476797549 and r[k].get("full_name") == identity.WORKER
                           and r[k].get("private") is True for k in ("repository", "head_repository"))
                   and r.get("id") == run_id and r.get("run_attempt") == 1 and r.get("head_sha") == worker_sha
@@ -87,18 +92,21 @@ def worker_run(get, run_id, worker_sha, job_hash, started, finished, *, premium=
                           "Completed original generation and quality review steps required")
 
 
-def find_worker(get, job, sha, start, end):
+def find_worker(get, job, attempt, sha, start, end):
     def stamp(t):
         return datetime.fromtimestamp(t / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     # The job ID stays inside this private process. Only its digest leaves it.
     audit.require(isinstance(job, str) and re.fullmatch(r"[\w-]{1,100}", job), "Invalid acknowledged job")
+    audit.require(worker_attempt(attempt), "Assigned worker attempt missing")
     digest = hashlib.sha256(job.encode()).hexdigest()
     url = (f"{WORKER}/workflows/{WORKFLOW}/runs?event=workflow_dispatch&branch=main&head_sha={sha}"
            f"&created={stamp(start-1000)}..{stamp(end+1000)}&per_page=100")
     page = get(url)
     rows = page["workflow_runs"]
     audit.require(len(rows) == page["total_count"] <= 100, "Ambiguous worker run inventory")
-    matches = [r for r in rows if r.get("display_title") == f"Private DEV job {job} / 1"]
+    # GitHub run_attempt is one-based. The application names each original
+    # dispatch with the zero-based attempt that the ready job actually used.
+    matches = [r for r in rows if r.get("display_title") == f"Private DEV job {job} / {attempt}"]
     audit.require(len(matches) == 1, "Assigned worker run missing or duplicated")
     run_id = matches[0]["id"]
     # The UI may finish before always-run worker cleanup. Read that same original
@@ -109,13 +117,13 @@ def find_worker(get, job, sha, start, end):
             break
         audit.require(status.get("status") in ("in_progress", "queued", "waiting"), "Unexpected worker status")
         time.sleep(5)
-    worker_run(get, run_id, sha, digest, start, end, premium=True)
+    worker_run(get, run_id, sha, digest, start, end, premium=True, attempt=attempt)
     return run_id, digest
 
 
 def validate_for_retention(report, probe_sha):
     repair = report.get("version") == 3
-    extra = {"repairStartedAt", "repairWorkerRunId", "repairJobSha256"} if repair else set()
+    extra = {"workerAttempt", "repairWorkerAttempt", "repairStartedAt", "repairWorkerRunId", "repairJobSha256"} if repair else set()
     audit.keys(report, {*extra, "version", "scope", *CELL, "probeSha", "sourceSha", "release", "releaseIdentitySha256",
                         "entrySha256", "workerSettingsSha256", "jobSha256", "workerRunId", "sandboxBuild",
                         "startedAt", "finishedAt", "steps", "turns", "authorizesMutation"}, "Studio receipt")
@@ -139,7 +147,8 @@ def validate_for_retention(report, probe_sha):
                   "Invalid attended Studio observation")
 
     if repair:
-        audit.require(audit.integer(report["repairStartedAt"]) and
+        audit.require(worker_attempt(report["workerAttempt"]) and worker_attempt(report["repairWorkerAttempt"])
+                      and audit.integer(report["repairStartedAt"]) and
                       report["startedAt"] < report["repairStartedAt"] < report["finishedAt"]
                       and audit.integer(report["repairWorkerRunId"]) and report["repairWorkerRunId"] != report["workerRunId"]
                       and audit.hexadecimal(report["repairJobSha256"], 64) and report["repairJobSha256"] != report["jobSha256"],
@@ -149,8 +158,8 @@ def validate_for_retention(report, probe_sha):
 def capture(before, after, browser, probe, get, *, include_repair=False):
     for evidence in (before, after):
         funded.validate_for_retention(evidence, probe)
-    extra = {"repairStartedAt", "repairJob"} if include_repair else set()
-    audit.keys(browser, {*extra, "steps", "turns", "workerJob", "startedAt", "finishedAt"}, "browser observation")
+    extra = {"repairStartedAt", "repairJob", "repairWorkerAttempt"} if include_repair else set()
+    audit.keys(browser, {*extra, "steps", "turns", "workerJob", "workerAttempt", "startedAt", "finishedAt"}, "browser observation")
     equal = ("sourceSha", "release", "releaseIdentitySha256", "entrySha256", "workerSettingsSha256", "sandboxBuild")
     audit.require(all(before[k] == after[k] for k in equal)
                   and before["finishedAt"] <= browser["startedAt"] < before["startedAt"] + 300_000
@@ -160,13 +169,14 @@ def capture(before, after, browser, probe, get, *, include_repair=False):
         audit.require(audit.integer(cutoff) and browser["startedAt"] < cutoff < browser["finishedAt"] and
                       browser["workerJob"] != browser["repairJob"], "Distinct repair after original play required")
     worker = before["release"]["workerSha"]
-    run, digest = find_worker(get, browser["workerJob"], worker, browser["startedAt"], cutoff)
+    run, digest = find_worker(get, browser["workerJob"], browser["workerAttempt"], worker, browser["startedAt"], cutoff)
     report = {"version":2, "scope":SCOPE, **CELL, "probeSha":probe, **{k:before[k] for k in equal},
               **{k:browser[k] for k in ("steps","turns","startedAt","finishedAt")},
               "workerRunId":run, "jobSha256":digest, "authorizesMutation":False}
     if include_repair:
-        second, second_digest = find_worker(get, browser["repairJob"], worker, cutoff, browser["finishedAt"])
-        report.update(version=3, repairWorkerRunId=second, repairJobSha256=second_digest, repairStartedAt=cutoff)
+        second, second_digest = find_worker(get, browser["repairJob"], browser["repairWorkerAttempt"], worker, cutoff, browser["finishedAt"])
+        report.update(version=3, workerAttempt=browser["workerAttempt"], repairWorkerAttempt=browser["repairWorkerAttempt"],
+                      repairWorkerRunId=second, repairJobSha256=second_digest, repairStartedAt=cutoff)
     validate_for_retention(report, probe)
     return report
 
@@ -180,18 +190,20 @@ def authenticate(api, producer, run_id, *, release, entry, settings, sandbox, ge
                       and report["workerSettingsSha256"] == settings and report["sandboxBuild"] == sandbox
                       and now < min(release["allowanceExpiresAt"], identity.month_expires(report["startedAt"])), "Foreign Studio release")
         worker_run(get, report["workerRunId"], release["workerSha"], report["jobSha256"],
-                   report["startedAt"], report.get("repairStartedAt", report["finishedAt"]), premium=report["version"] >= 2)
+                   report["startedAt"], report.get("repairStartedAt", report["finishedAt"]), premium=report["version"] >= 2,
+                   attempt=report.get("workerAttempt"))
         facts = {k:report[k] for k in ("startedAt","finishedAt","turns","workerRunId","jobSha256")}
         if report["version"] == 3:
             worker_run(get, report["repairWorkerRunId"], release["workerSha"], report["repairJobSha256"],
-                       report["repairStartedAt"], report["finishedAt"], premium=True)
-            facts["repair"] = {k:report[k] for k in ("repairWorkerRunId","repairJobSha256","repairStartedAt")}
+                       report["repairStartedAt"], report["finishedAt"], premium=True, attempt=report["repairWorkerAttempt"])
+            facts["workerAttempt"] = report["workerAttempt"]
+            facts["repair"] = {k:report[k] for k in ("repairWorkerRunId","repairWorkerAttempt","repairJobSha256","repairStartedAt")}
         return facts
     observed = workshop.read_workshop_run(api, producer, run_id, application_sha=release["sourceSha"], current_entry_sha256=entry,
         now=now, job_matches=funded.enrolled_job, verify_report=check, artifact_prefix="dev-household-studio",
         member="studio.json", max_duration_ms=REPAIR_MAX_MS)
     facts = observed["verifiedSteps"]
-    return {**CELL, **({"repair":facts["repair"]} if "repair" in facts else {}), "releaseIdentitySha256":audit.validate_identity(release), "observedAt":facts["finishedAt"],
+    return {**CELL, **({"workerAttempt":facts["workerAttempt"], "repair":facts["repair"]} if "repair" in facts else {}), "releaseIdentitySha256":audit.validate_identity(release), "observedAt":facts["finishedAt"],
             "expiresAt":min(release["allowanceExpiresAt"], identity.month_expires(facts["startedAt"])), "turns": facts["turns"], "workerRunId":facts["workerRunId"],
             "jobSha256":facts["jobSha256"], "receipt":{**observed["receipt"], "controllerSha":producer.controller_sha,
                                                      "probeSha":producer.probe_sha}}
