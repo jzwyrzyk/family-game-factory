@@ -28,6 +28,7 @@ import dev_release as release
 import dev_approved_stage_recovery as approved_recovery
 import dev_stage_recovery as recovery
 import dev_stage_revision
+import dev_synthetic_stage_recovery as synthetic_recovery
 import dev_drawing_stage as drawing
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
@@ -328,6 +329,18 @@ def verify_baseline(previous, cloud, *, drawing_release=False):
             release.inspect_revision(previous, cloud, component, revision, exact_image=True)
 
 
+def synthetic_recovery_pin():
+    enrollment = environment_github.dev_feedback.SYNTHETIC_STAGE_RECOVERY_CHECKPOINT
+    require(isinstance(enrollment, tuple) and len(enrollment) == 4,
+            'DEV_SYNTHETIC_RECOVERY_NOT_ENROLLED')
+    return {'generation': enrollment[2], 'sha256': enrollment[3]}
+
+
+def is_synthetic_recovery(request):
+    return (request['candidate'] == synthetic_recovery.CANDIDATE
+            and request['source'] != request['candidate'])
+
+
 def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=None):
     fetch = fetch or image_ops.github
     path = request['candidate'] + '/stage-verified.json'
@@ -353,8 +366,13 @@ def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=
     synthetic = isinstance(record.get('ciEvidence'), dict) and record['ciEvidence'].get('syntheticPrivacyRelease') == request['candidate']
     if synthetic:
         require(request['operation'] == 'promote' and current_proof == record['ciEvidence']
-                and run.get('head_sha') == request['candidate'], 'DEV_SYNTHETIC_STAGE_PROOF_CHANGED')
+                and run.get('head_sha') == request['source'], 'DEV_SYNTHETIC_STAGE_PROOF_CHANGED')
         bind_reopen_prepare(cloud, request, manifest, current_proof)
+        if is_synthetic_recovery(request):
+            synthetic_recovery.bind(cloud, request, manifest, previous, record, current_proof,
+                                    pin=synthetic_recovery_pin(), read_json=read_json)
+        else:
+            require('syntheticRecovery' not in record, 'DEV_SYNTHETIC_STAGE_PROOF_CHANGED')
     drawing_stage = drawing.qualified(record.get('ciEvidence'), request['candidate'])
     require(drawing.marker(receipt, request['candidate']) == drawing_stage,
             'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
@@ -483,7 +501,9 @@ def execute(cloud, target, request, proof=None):
     drawing_release = drawing.qualified(proof, request['candidate'])
     synthetic = isinstance(proof, dict) and proof.get('syntheticPrivacyRelease') == request['candidate']
     if synthetic:
-        require(request['operation'] in ('prepare', 'stage', 'promote') and request['source'] == request['candidate']
+        require(request['operation'] in ('prepare', 'stage', 'promote')
+                and (request['source'] == request['candidate'] or
+                     (request['operation'] in ('stage', 'promote') and is_synthetic_recovery(request)))
                 and request['previousCandidate'] == 'fea6ad52be801d78852a42770c817cfbd5dd9f00'
                 and request['previousManifestKind'] == 'update'
                 and request['previousManifestGeneration'] == '1796424270155484'
@@ -537,6 +557,9 @@ def execute(cloud, target, request, proof=None):
                 'runtimeMutations': 0}
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
     if phase == 'stage':
+        if synthetic and is_synthetic_recovery(request):
+            return synthetic_recovery.complete(cloud, request, manifest, previous, receipts, evidence,
+                                               pin=synthetic_recovery_pin(), read_json=read_json)
         if forward_stage:
             return approved_recovery.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         if request['candidate'] == recovery.CANDIDATE:
@@ -584,15 +607,21 @@ def execute(cloud, target, request, proof=None):
     def reserve_traffic():
         cloud.append(key + phase + '-intent.json', {**evidence, 'status': 'DEV_UPDATE_' + phase.upper() + '_STARTED',
                                                    'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']})
-    if not drawing_release:
-        reserve_traffic()
-    if drawing_release or request['candidate'] == recovery.CANDIDATE:
+    if synthetic and is_synthetic_recovery(request):
+        require(phase == 'promote', 'DEV_SYNTHETIC_RECOVERY_PROMOTION_ONLY')
+        result = dev_stage_revision.promote(cloud, manifest, previous, receipt, receipts,
+                                           observe=synthetic_recovery.candidate, reserve=reserve_traffic,
+                                           verify_generations=True)
+    elif drawing_release or request['candidate'] == recovery.CANDIDATE:
+        if not drawing_release:
+            reserve_traffic()
         operation = dev_stage_revision.promote if phase == 'promote' else dev_stage_revision.retire
         observer = {'observe': drawing.observed_target, 'reserve': reserve_traffic} if drawing_release else {}
         if drawing_release and phase == 'promote':
             observer['verify_generations'] = True
         result = operation(cloud, manifest, previous, receipt, receipts, **observer)
     else:
+        reserve_traffic()
         result = release.traffic(manifest, cloud, receipt, phase == 'rollback',
                                  previous=previous if synthetic else None, receipts=receipts)
     if drawing_release:
