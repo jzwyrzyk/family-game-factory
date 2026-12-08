@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T14:16:46.583Z",
-      "sourceDigest": "d6416c913cfcfe3b82b4b4b42f88622e5c023683c9cb1e771fedc182244fcb79",
+      "reviewedAt": "2026-12-08T01:26:45.557Z",
+      "sourceDigest": "66ab8c721b4dd9cd714bdf49102e2d51182d1718cee1c18c7438c597ab367c2e",
       "reviewOutcome": "updated",
-      "reviewReason": "The attended Studio contract now requires the reopened transcript to preserve authors, displayed paragraphs and original reading order as well as saved words.",
+      "reviewReason": "The attended Studio verifier checks the complete set of worker jobs and requires the isolation rehearsal to be skipped on generation runs.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T16:01:28.338Z",
-      "sourceDigest": "a0c768b02f37e64131d9156da3ca1f7479e35f3c5f5882aa856e3bd8f58e6bca",
+      "reviewedAt": "2026-12-08T01:26:45.980Z",
+      "sourceDigest": "362e29dc2f530cecccdd97d9a7db35b2a95a3ee7585f6fcb38ab98eaedbfbe01",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded that the attended Studio rehearsal runs after the candidate build and browser installation.",
+      "reviewReason": "The DEV experience guide describes both accepted generation workflow layouts and the evidence needed from isolated execution.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

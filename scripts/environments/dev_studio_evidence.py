@@ -55,10 +55,15 @@ def worker_run(get, run_id, worker_sha, job_hash, started, finished):
                   "Completed first-attempt assigned DEV worker run required")
     data = get(path + "/attempts/1/jobs?per_page=100")
     jobs = data["jobs"]
-    audit.require(data["total_count"] == len(jobs) == 5 and {j.get("name") for j in jobs} ==
-                  {"generate", "prepare", "test", "review", "cleanup"} and all(j.get("head_sha") == worker_sha
+    required_jobs = {"generate", "prepare", "test", "review", "cleanup"}
+    job_names = {j.get("name") for j in jobs}
+    audit.require(data["total_count"] == len(jobs) == len(job_names)
+                  and job_names in (required_jobs, required_jobs | {"rehearsal"}),
+                  "Expected complete generation job inventory")
+    allowed_conclusions = {"review": {"success", "skipped"}, "rehearsal": {"skipped"}}
+    audit.require(all(j.get("head_sha") == worker_sha
                   and j.get("run_id") == run_id and j.get("run_attempt") == 1 and j.get("status") == "completed"
-                  and (j.get("conclusion") == "success" or (j["name"] == "review" and j.get("conclusion") == "skipped"))
+                  and j.get("conclusion") in allowed_conclusions.get(j["name"], {"success"})
                   for j in jobs), "Original worker stages and cleanup required")
     test = next(j for j in jobs if j["name"] == "test")
     audit.require(test.get("runner_group_name") == "jems-dev-isolated" and audit.integer(test.get("runner_id"))

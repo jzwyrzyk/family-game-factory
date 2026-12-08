@@ -36,7 +36,7 @@ class StudioTests(unittest.TestCase):
         if "/workflows/" in path:
             return {"total_count":1,"workflow_runs":[self.run]}
         if path.endswith("/attempts/1/jobs?per_page=100"):
-            return {"total_count":5, "jobs":self.jobs}
+            return {"total_count":len(self.jobs), "jobs":self.jobs}
         self.assertEqual(path,studio.WORKER+"/runs/91")
         return self.run
 
@@ -81,6 +81,15 @@ class StudioTests(unittest.TestCase):
                 self.capture()
         for change in ({"runner_group_name":"other"},{"steps":[]},{"conclusion":"skipped"}):
             with self.subTest(change=change),patch.dict(self.jobs[2],change),self.assertRaises(ValueError):
+                self.capture()
+
+    def test_generation_can_skip_the_separate_worker_rehearsal(self):
+        rehearsal = dict(self.jobs[0], name="rehearsal", conclusion="skipped")
+        self.jobs.insert(0, rehearsal)
+        self.assertEqual(self.capture()["workerRunId"], self.run["id"])
+        for change in ({"conclusion": "success"}, {"conclusion": "failure"}, {"status": "queued"},
+                       {"run_attempt": 2}, {"head_sha": "f" * 40}, {"name": "unrelated"}, {"name": "test"}):
+            with self.subTest(change=change), patch.dict(rehearsal, change), self.assertRaises(ValueError):
                 self.capture()
 
 
