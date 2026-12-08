@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T20:38:34.269Z",
-      "sourceDigest": "e49ec731338aeeb581851315ba5169af40f31569cfb9991cfb66c491d5c19311",
+      "reviewedAt": "2026-12-08T22:10:27.719Z",
+      "sourceDigest": "977b37f7612ef5532b2478d6bea68f5820d63849578d0b84a91203defdc55f41",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the original interrupted stage inspection contract, immutable service identity and source evidence.",
+      "reviewReason": "Reviewed receipt inventory, read-only interrupted promotion observation, closed traffic ordering and the bounded GitHub error report. Updated the runtime contract and delivery evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

@@ -16,14 +16,17 @@ LATER_RECORDS = ('stage-verified', 'stage-recovery-intent', 'stage-app-completio
                  'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
 
 
-def original_inventory(cloud, candidate):
+PROMOTION_OBJECTS = (*OBJECTS, 'stage-verified', 'promote-intent')
+
+
+def original_inventory(cloud, candidate, expected=OBJECTS):
     # GET only the create-only keys used by the reviewed controllers. The private
     # verifier separately requires the exclusive claim and all-controller journal.
     def generation(name):
         return cloud.receipt_generation(candidate + '/' + name + '.json')
-    records = {name: generation(name) for name in OBJECTS}
+    records = {name: generation(name) for name in expected}
     require(all(isinstance(v, str) and re.fullmatch(r'[1-9][0-9]{0,19}', v) for v in records.values())
-            and all(generation(key) is None for key in LATER_RECORDS), 'DEV_INTERRUPTED_STAGE_OBJECT_INVENTORY_CHANGED')
+            and all(generation(key) is None for key in LATER_RECORDS if key not in records), 'DEV_INTERRUPTED_STAGE_OBJECT_INVENTORY_CHANGED')
     return records
 
 
@@ -82,8 +85,8 @@ def service_state(cloud, manifest, previous, component, before, suffix):
             'traffic': state['traffic'], 'servingRevision': old, 'namedRevision': direct}
 
 
-def reconcile(cloud, request, previous, manifest, descriptor, prefix):
-    generations = original_inventory(cloud, request['candidate'])
+def original_records(cloud, request, manifest, descriptor, prefix, expected):
+    generations = original_inventory(cloud, request['candidate'], expected)
     records, objects = {}, {}
     for key, generation in generations.items():
         raw = cloud.read(prefix + key + '.json', generation, 100000)
@@ -106,6 +109,12 @@ def reconcile(cloud, request, previous, manifest, descriptor, prefix):
             and intent == {**bound, 'status': 'DEV_UPDATE_STAGE_STARTED', 'run': intent['run'],
                            'manifestGeneration': generations['manifest'], 'revisionSuffix': suffix, 'before': intent['before']}
             and len({prepare['run'], intent['run'], request['run']}) == 3, 'DEV_INTERRUPTED_STAGE_ORIGINAL_PHASES_CHANGED')
+    return generations, records, objects, suffix
+
+
+def reconcile(cloud, request, previous, manifest, descriptor, prefix):
+    generations, records, objects, suffix = original_records(cloud, request, manifest, descriptor, prefix, OBJECTS)
+    prepare, intent = records['prepare-intent'], records['stage-intent']
     def snapshot():
         return {c: service_state(cloud, manifest, previous, c, intent['before'][c], suffix) for c in release.ORDER}
     services = snapshot()
