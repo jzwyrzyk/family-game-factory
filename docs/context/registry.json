@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T20:18:43.873Z",
-      "sourceDigest": "12d6811f2af2b92ab78307d86d2c87e2a8dfe916f986a8d35851d097066115a7",
+      "reviewedAt": "2026-12-08T20:43:09.580Z",
+      "sourceDigest": "4da0dbd3f25283c6728133dd549f8d44163cafcf1aab82467813bebc2ea9f39d",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented immutable #324 provenance and continued named traffic checks through provider stage, promotion, allowance and independent custody.",
+      "reviewReason": "Recorded original-TypeScript two-job reservation sizing and the independent read-only financial receipt required for both observed Studio jobs.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
