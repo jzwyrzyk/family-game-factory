@@ -236,6 +236,14 @@ def verify_update_candidate(request, api=None, *, provider_preflight=False, fixe
                     'DEV_SYNTHETIC_IMAGE_ONLY_ROUTE_REQUIRED')
             protected.current_main(source)
             return 'release'
+    if candidate == g.dev_feedback.SYNTHETIC_STAGE_RECOVERY_BASE and source != candidate:
+        require(not provider_preflight and request.get('operation') in ('stage', 'promote')
+                and not request.get('servicesRetry') and fixed_controller is None
+                and g.dev_feedback.synthetic_stage_recovery_controller(
+                    g, api or source_api(candidate), candidate, source, verify_ci=True),
+                'DEV_SYNTHETIC_STAGE_RECOVERY_CONTROLLER_REQUIRED')
+        protected.current_main(source)
+        return 'release'
     # The historical draft lane still verifies its original live PR and exact head.
     original = candidate_record(github(f'pulls/{PR}'))
     if original['state'] == 'open':
@@ -457,7 +465,11 @@ def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
         return proof
     require(ci_evidence.positive(proof.get('receiptArtifactId')), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
     g = environment_github
-    if candidate == request['source'] and g.dev_feedback.SYNTHETIC_DEV_CHECKPOINT is not None and g.dev_feedback.synthetic_dev_release(g, api, candidate):
+    if (g.dev_feedback.SYNTHETIC_DEV_CHECKPOINT is not None
+            and candidate == g.dev_feedback.SYNTHETIC_STAGE_RECOVERY_BASE
+            and g.dev_feedback.synthetic_dev_release(g, api, candidate)
+            and (candidate == request['source'] or
+                 g.dev_feedback.synthetic_stage_recovery_controller(g, api, candidate, request['source']))):
         require(ordinary_decision is None, 'DEV_SYNTHETIC_RELEASE_ROUTE_CHANGED')
         proof['syntheticPrivacyRelease'] = candidate
         proof.update(synthetic_runtime_checks(api, candidate, proof, native))
