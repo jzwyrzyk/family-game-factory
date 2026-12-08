@@ -14,6 +14,7 @@ from datetime import date, timedelta
 import json
 import math
 import os
+import re
 from pathlib import Path
 import secrets
 import sys
@@ -33,13 +34,77 @@ def read_private(path: str) -> dict:
         raise DevError("Cannot read private DEV input; contents suppressed") from exc
 
 
+PREMIUM_VERSION = "adult-astra-high-v1"
+PREMIUM_MODELS = {"planning": "gpt-6.2-sol", "construction": "gpt-6.2-astra",
+                  "review": "gpt-6.2-sol", "repair": "gpt-6.2-astra"}
+PREMIUM_RATES = {"gpt-6.2-sol": (2, 10), "gpt-6.2-astra": (8, 40)}
+
+
+def current_review(value) -> bool:
+    try:
+        at = date.fromisoformat(value)
+        return at.isoformat() == value and date.today() - timedelta(days=31) < at <= date.today()
+    except (ValueError, TypeError):
+        return False
+
+
+def premium_reservation(raw: dict) -> int:
+    """Strict offline projection of the runtime's reviewed premium policy.
+
+    Protected commissioning also invokes the exact serving application's TS
+    validator/reservation, including its minimum prompt and capture bounds.
+    """
+    keys = {"version", "enabled", "approvalId", "maxRepairAttempts", "stages"}
+    record(raw, keys | ({"images"} if "images" in raw else set()), "premium approval")
+    require(raw["version"] == PREMIUM_VERSION and raw["enabled"] is True and
+            isinstance(raw["approvalId"], str) and re.fullmatch(r"[-a-zA-Z0-9._:]{1,100}", raw["approvalId"]) and
+            type(raw["maxRepairAttempts"]) is int and raw["maxRepairAttempts"] in (1, 2),
+            "Explicit premium generation approval required")
+    stages = record(raw["stages"], set(PREMIUM_MODELS), "premium stages")
+    costs = {}
+    for stage, model in PREMIUM_MODELS.items():
+        policy = record(stages[stage], {"model", "reasoningEffort", "maxInputTokens", "maxOutputTokens",
+            "inputUsdPerMillion", "outputUsdPerMillion", "priceReviewedOn", "providerAccessReviewedOn",
+            "lowDetailImageTokens", "zdrApproved"}, "premium stage")
+        require(policy["model"] == model and policy["reasoningEffort"] == "high" and
+                (policy["inputUsdPerMillion"], policy["outputUsdPerMillion"]) == PREMIUM_RATES[model] and
+                all(type(policy[k]) in (int, float) for k in ("inputUsdPerMillion", "outputUsdPerMillion")) and
+                type(policy["maxInputTokens"]) is int and 2000 <= policy["maxInputTokens"] <= 64000 and
+                type(policy["maxOutputTokens"]) is int and 1000 <= policy["maxOutputTokens"] <=
+                    (32000 if stage in ("construction", "repair") else 16000) and
+                type(policy["lowDetailImageTokens"]) is int and 4096 <= policy["lowDetailImageTokens"] <= 64000 and
+                policy["zdrApproved"] is True and current_review(policy["priceReviewedOn"]) and
+                current_review(policy["providerAccessReviewedOn"]), "Premium model, pricing, privacy or token policy invalid")
+        costs[stage] = math.ceil(policy["maxInputTokens"] * policy["inputUsdPerMillion"] +
+                                 policy["maxOutputTokens"] * policy["outputUsdPerMillion"])
+    art = 0
+    if "images" in raw:
+        image = raw["images"]
+        image_keys = {"enabled", "approvalId", "model", "maxImages", "maxMicroUsdPerImage", "priceReviewedOn"}
+        record(image, image_keys | ({"sheetFormat"} if "sheetFormat" in image else set()), "premium image approval")
+        require(type(image["enabled"]) is bool and isinstance(image["approvalId"], str) and
+                re.fullmatch(r"[-a-zA-Z0-9._:]{1,100}", image["approvalId"]) and isinstance(image["model"], str) and
+                re.fullmatch(r"[-a-zA-Z0-9.]{1,100}", image["model"]) and
+                type(image["maxImages"]) is int and image["maxImages"] in (1, 2) and
+                type(image["maxMicroUsdPerImage"]) is int and 1 <= image["maxMicroUsdPerImage"] <= 500000 and
+                current_review(image["priceReviewedOn"]) and image.get("sheetFormat", "rgba8-png-grid-v1") == "rgba8-png-grid-v1",
+                "Separate reviewed image approval required")
+        if image["enabled"]:
+            art = image["maxImages"] * image["maxMicroUsdPerImage"]
+    return (costs["planning"] + costs["construction"] + costs["review"] + art +
+            raw["maxRepairAttempts"] * (costs["planning"] + costs["repair"] + costs["review"] + art))
+
+
 def validate_approval(raw: dict, enabled: bool) -> dict:
+    if isinstance(raw, dict) and ("version" in raw or "stages" in raw):
+        require(enabled is True, "Disabled DEV cannot carry an active premium approval")
+        premium_reservation(raw)
+        return raw
     record(raw, {"enabled", "approvalId", "model", "inputUsdPerMillion", "outputUsdPerMillion",
         "maxInputTokens", "maxOutputTokens", "priceReviewedOn"}, "generation approval")
     require(type(raw["enabled"]) is bool and raw["enabled"] == enabled, "Explicit generation approval must match DEV activation")
     if not enabled:
         return raw
-    import re
     require(isinstance(raw["approvalId"], str) and 1 <= len(raw["approvalId"]) <= 200 and
             isinstance(raw["model"], str) and bool(re.fullmatch(r"[-a-zA-Z0-9.]{1,100}", raw["model"])),
             "Actual reviewed generation approval/model required")
@@ -88,6 +153,25 @@ def render(m: dict, *, initialize: bool = False, previous: dict | None = None, a
             "outputUsdPerMillion": 0, "maxInputTokens": 24000, "maxOutputTokens": 4000, "priceReviewedOn": ""}
     else:
         approval = validate_approval(approval, m["generationEnabled"])
+    premium = "stages" in approval
+    premium_flag = m["coachEnvironment"].get("FACTORY_PREMIUM_BUILDER_APPROVED") == "true"
+    require(premium == premium_flag, "Explicit premium DEV flag and approval must match")
+    premium_fields = {}
+    if premium:
+        ceiling = min(5_000_000, m["budget"]["totalMicroUsd"])
+        require(m["generationEnabled"] and m["budget"]["maxJobMicroUsd"] == 1 and
+                0 < premium_reservation(approval) <= ceiling,
+                "Premium reservation exceeds the DEV game-lineage ceiling")
+        premium_fields = {"premiumApproval": approval, "premiumWorkerApprovedSha": m["worker"]["sha"],
+                          "premiumMaxJobMicroUsd": ceiling}
+        # The existing gateway startup contract still requires an enabled
+        # legacy-shaped envelope. Its one-micro-dollar legacy cap is incapable
+        # of funding inference; the explicit premium flag selects the pilot.
+        planning = approval["stages"]["planning"]
+        approval = {"enabled": True, "approvalId": approval["approvalId"],
+                    **{k: planning[k] for k in ("model", "inputUsdPerMillion", "outputUsdPerMillion",
+                                                "maxInputTokens", "maxOutputTokens", "priceReviewedOn")}}
+        validate_approval(approval, True)
     shared = {"projectId": m["projectId"], "artifactBucket": m["projectId"] + "-artifacts",
         "workspace": "dev-synthetic", "previewOrigin": native_origin(m, "preview"), "previewKey": preview}
     gateway = {**shared, "active": m["generationEnabled"], "appOrigin": native_origin(m, "app"),
@@ -99,7 +183,7 @@ def render(m: dict, *, initialize: bool = False, previous: dict | None = None, a
         "githubInstallationId": m["worker"]["githubInstallationId"],
         "githubPrivateKeyFile": "/var/run/factory-github/key.pem", "approval": approval,
         "maxJobMicroUsd": m["budget"]["maxJobMicroUsd"], "coachPrivateOrigin": native_origin(m, "coach"),
-        "devAccess": dev_access(m, "app")}
+        "devAccess": dev_access(m, "app"), **premium_fields}
     return {"app-config": {"version": 1, "environment": "development", "projectId": m["projectId"],
                 "appOrigin": native_origin(m, "app"), "gatewayServiceOrigin": native_origin(m, "gateway"),
                 "previewOrigin": native_origin(m, "preview"), "devAccess": dev_access(m, "app"),

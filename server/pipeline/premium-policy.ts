@@ -1,12 +1,14 @@
 import {createHash} from 'node:crypto';
 import {PREMIUM_POLICY_VERSION,premiumAttemptReserve,premiumJobReserve,validatePremiumApproval,type PremiumApproval,type StageUsage} from '../agent/model-policy';
 import type {Job,PipelineState} from './types';
+import type {SyntheticPremiumAuthorization} from '../agent/premium-privacy';
 import {committedGameUnits} from './game-lineage';
 export {committedGameUnits,DEV_GAME_LINEAGE_MICRO_USD} from './game-lineage';
 
 export interface PremiumPilot {
  approval:PremiumApproval;
  workerSha:string;
+ privacyAuthorization?:SyntheticPremiumAuthorization;
 }
 export interface PremiumPolicyPin {
  version:typeof PREMIUM_POLICY_VERSION;
@@ -28,13 +30,15 @@ function canonical(value:unknown):string {
  return JSON.stringify(value);
 }
 export function pinPremiumPolicy(pilot:PremiumPilot):PremiumPolicyPin {
- validatePremiumApproval(pilot.approval);
+ validatePremiumApproval(pilot.approval,pilot.privacyAuthorization);
  if(!/^[0-9a-f]{40}$/.test(pilot.workerSha))throw Error('MODEL_POLICY_WORKER_MISMATCH');
  return {version:PREMIUM_POLICY_VERSION,workerSha:pilot.workerSha,
   fingerprint:createHash('sha256').update(canonical(pilot.approval)).digest('hex')};
 }
 export function requirePinnedPremium(job:Job,pilot?:PremiumPilot):PremiumApproval {
  if(!pilot||!job.adultPilotProfileId||!job.adultPilotSessionId||!job.adultPilotDeviceId)throw Error('MODEL_POLICY_UNAVAILABLE');
+ if(pilot.approval.syntheticDevPrivacy&&(job.familyId!==pilot.approval.syntheticDevPrivacy.familyId||
+   job.devTestGrantId!==undefined||job.devTestPolicyId!==undefined||job.testExecution!==undefined))throw Error('PREMIUM_PROVIDER_APPROVAL_REQUIRED');
  const pin=pinPremiumPolicy(pilot);
  if(pin.version!==job.premiumPolicy?.version||pin.workerSha!==job.premiumPolicy.workerSha||
    pin.fingerprint!==job.premiumPolicy.fingerprint)throw Error('MODEL_POLICY_CHANGED');
@@ -47,7 +51,7 @@ export function premiumGameCeiling(ceiling:number|undefined):number {
 }
 export function premiumReservation(pilot:PremiumPilot,configured:number|undefined){
  const ceiling=premiumGameCeiling(configured);
- const units=premiumJobReserve(pilot.approval);
+ const units=premiumJobReserve(pilot.approval,pilot.privacyAuthorization);
  if(!Number.isSafeInteger(units)||units<1||units>ceiling)throw Error('SPENDING_CUTOFF');
  return units;
 }

@@ -7,7 +7,14 @@ for every full-DEV completion claim. It keeps household, private-family,
 live-provider, recovery and actual-device proof distinct. Chat/read-aloud funding,
 early-grade selectors and a successful image promotion cannot close that inventory.
 
+## December 8 · Synthetic-only premium commissioning
+
+The [owner-approved DEV-only retention decision](../decisions/2026-12-07-adult-synthetic-dev-retention.md) is implemented in merged #321, with dormant successor images published. The serving #311 runtime cannot consume this approval. The #322 offline renderer remains draft. Do not treat the approved allowance as funded, or the published image as serving; the private controller, worker source/config handoff, independent readback and finance gates remain. Mini remains ordinary conversation only; premium Sol/high and Astra/high retain the $25 lifetime, $5 lineage and single-operation ceiling.
+
 ## December 7 · Isolated worker rehearsal
+
+**Later observation:** [the replacement rehearsal](https://github.com/family-game-factory-lab/family-game-factory-worker-dev/actions/runs/47881340366) on `84f83ebd44d01e62ec8490d63e0342083f62313a` passed VM/JIT preparation, networkless gVisor fixed synthetic fixture on #311, and scoped cleanup. The [preceding attempt](https://github.com/family-game-factory-lab/family-game-factory-worker-dev/actions/runs/47867384308/job/146797400586) failed IAP SSH authentication after host readiness. The successful [test receipt](https://github.com/family-game-factory-lab/family-game-factory-worker-dev/actions/runs/47881340366/job/146848967878) and [cleanup](https://github.com/family-game-factory-lab/family-game-factory-worker-dev/actions/runs/47881340366/job/146849469299) supersede the earlier absence of a successful fixed rehearsal only. Generation, generated-source execution and review were skipped. Effective dispatcher/worker configuration for paid operation, compatibility with #321 and funding remain unverified.
+
 
 The private DEV worker is a separate repository from the production worker. Its [fixed-isolation rehearsal](https://github.com/family-game-factory-lab/family-game-factory-worker-dev/actions/runs/47754973910) ran against `0c984c29f4a27636ba95ac8b4ea92ba7111416c6` with dispatch disabled (`JEMS_DEV_ENABLED=false`). The rehearsal gate passed; [prepare](https://github.com/family-game-factory-lab/family-game-factory-worker-dev/actions/runs/47754973910/job/146416234326) failed at 05:16 UTC with `DEV_COMMAND_FAILED: private command output suppressed`. The exact cloud operation and cause are not established by that log. Generation, test and review were skipped. [Cleanup](https://github.com/family-game-factory-lab/family-game-factory-worker-dev/actions/runs/47754973910/job/146416378160) emitted `DEV_CLEANUP_VERIFIED` for instances, disks and runners at 05:16 UTC, scoped to that attempt.
 

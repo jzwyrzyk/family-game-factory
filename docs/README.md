@@ -1,5 +1,7 @@
 # jems documentation map
 
+[Adult-only synthetic DEV retention decision](decisions/2026-12-07-adult-synthetic-dev-retention.md) · [current commissioning and worker evidence](development/DEV-WORKBENCH.md#december-8--synthetic-only-premium-commissioning). Source, publication, serving and funded activation are separate.
+
 [Workstream E game bindings and review evidence](game-art/README.md)
 
 For current release status and the evidence for each gate, start with [delivery state](../DELIVERY-STATE.md). The [persistent DEV workbench](development/DEV-WORKBENCH.md#december-7--isolated-worker-rehearsal) records the separate isolated-worker rehearsal and diagnostic successor. The [November 24 cutover](operations/PRODUCTION_ACTIVATION.md) records the prior household release. Private preview, integrated TEST and production follow the [environment contract](development/DEV-TEST-PROD.md).

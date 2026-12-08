@@ -15,7 +15,8 @@ import {assertActiveTrustedDevice} from '../trusted-devices';
 import {verifiedParentScope} from '../privacy/parent-consent';
 import {adultPilotAllowed,adultPilotJobAllowed} from '../adult-pilot';
 import {devTestAllowed,devTestJobAllowed,devWindowOpen,hasAdultSession,hasAdultJob,hasDevJob,devCapacityAvailable,reserveDevSpend} from '../dev-test-policy';
-import type {DevAccessPolicy} from '../dev-access';
+import {currentDevAccess,type DevAccessPolicy} from '../dev-access';
+import {syntheticPremiumWindowOpen} from '../agent/premium-privacy';
 import {requireResourceAudience} from './audience';
 import {validateArtRoles} from '../../src/game-art/roles';
 import {revisionArtBinding} from './art-binding';
@@ -64,6 +65,9 @@ export class JobService {
   return next;
  }
  private requireJobPermission(state:PipelineState,job:Job){
+  const privacy=this.options.premiumPilot?.privacyAuthorization;
+  if(privacy&&(!this.options.devTestPolicy||job.familyId!==privacy.familyId||!hasAdultJob(job)||
+   hasDevJob(job)||!job.premiumPolicy||!syntheticPremiumWindowOpen(state,privacy)))throw Error('PREMIUM_PROVIDER_APPROVAL_REQUIRED');
   if(job.artRoles&&state.betaArtAccess&&!state.betaArtAccess.enabled)throw Error('GUARDIAN_CONSENT_REQUIRED');
   if(this.options.devTestPolicy&&!devWindowOpen(state,this.options.devTestPolicy))throw Error('SPENDING_CUTOFF');
   if(hasDevJob(job)){
@@ -77,6 +81,10 @@ export class JobService {
   }
  }
  private requireSessionPermission(state:PipelineState,session:VerifiedSession,checkPrivacy=true){
+  const privacy=this.options.premiumPilot?.privacyAuthorization;
+  if(privacy&&(!this.options.devTestPolicy||currentDevAccess()?.policy!==this.options.devTestPolicy||
+   session.familyId!==privacy.familyId||!hasAdultSession(session)||session.devTestGrantId!==undefined||
+   !syntheticPremiumWindowOpen(state,privacy)))throw Error('PREMIUM_PROVIDER_APPROVAL_REQUIRED');
   if(this.options.devTestPolicy&&Date.now()>=this.options.devTestPolicy.allowanceExpiresAt)throw Error('SPENDING_CUTOFF');
   if(session.devTestGrantId!==undefined){
    if(this.options.premiumPilot)throw Error('ADULT_PILOT_ACCESS_REQUIRED');

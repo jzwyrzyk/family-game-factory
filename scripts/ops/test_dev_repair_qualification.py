@@ -36,6 +36,9 @@ class RepairQualificationTests(unittest.TestCase):
         runs = {images.ci_evidence.WORKFLOW:200,'.github/workflows/documentation.yml':201,
                 '.github/workflows/jems-operations-contracts.yml':202,images.NATIVE_WORKFLOW:203}
         self.records = {f'{PREFIX}/compare/{REPAIR}...{SOURCE}': {'status':'ahead','merge_base_commit':{'sha':REPAIR}}}
+        # Historical repair is not a child of the new synthetic DEV enrollment base.
+        # The verifier reads its actual commit metadata before selecting the old path.
+        self.records[f'{PREFIX}/git/commits/{REPAIR}'] = {'sha':REPAIR,'parents':[]}
         self.rows = []
         for job_id, (name, workflow) in enumerate(POLICY.items(), 500):
             run_id = runs[workflow]

@@ -6,6 +6,8 @@ These records explain durable choices without turning chat history into another 
 
 ## Index
 
+- [December 7: adult-only synthetic DEV standard retention](2026-12-07-adult-synthetic-dev-retention.md) — accepted DEV-only exception; no change to TEST/PROD ZDR or family protections. Runtime merged, live activation unverified.
+
 - [December 1: progressive child interface](2026-12-01-progressive-child-interface.md) — current explorer, parent-owned learning configuration, compact Math/English, reliable held game buttons and shared primary actions.
 
 - [December 1: early grades in DEV review](2026-12-01-dev-early-learning-preview.md) — select the existing early-learning build mode for private PR and DEV app review while retaining ordinary-build and creation restrictions.

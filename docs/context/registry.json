@@ -189,10 +189,10 @@
         "docs/creative-universe/STANDARD.md"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T05:32:21.756Z",
+      "reviewedAt": "2026-12-08T13:55:00.000Z",
       "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
-      "reviewOutcome": "unchanged",
-      "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions.",
+      "reviewOutcome": "updated",
+      "reviewReason": "Recorded the December 7 owner-approved DEV-only standard-retention exception with the #321 source decision, keeping existing premium strength, financial limits, TEST/PROD ZDR and child protections.",
       "reviewHistory": [
         {
           "sourceCommit": "c57d2c818736abae66e4dadb7bbbc2093685417a",
@@ -258,18 +258,18 @@
           "reviewReason": "Clarified faithful playable-first-version readiness, visible Build/check/reconnect actions, true chat outcomes, and explicit recoverable retries in doctrine and the accepted creation decision."
         },
         {
-          "reviewedAt": "2026-11-21T18:48:49.185Z",
-          "sourceDigest": "3276525a3b4dacf6ff2e8b9ac4fafada8833408ca653671a0a7a10e71af29d20",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "Reviewed the integrated PR120 fixture corrections against draft ownership, retained artwork and recovery doctrine. The change adds real-editor setup, exact preservation assertions and one adapter regression; no product source, approval boundary or retention policy changes. Existing worker, recovery and transport policies remain as reviewed.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
-        {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
           "reviewedAt": "2026-11-21T19:01:23.610Z",
           "sourceDigest": "2bbe73ab114feef4c596671b449b114cb9e8ea9df3333fd119a2e633ad766cc8",
           "reviewOutcome": "unchanged",
           "reviewReason": "Reviewed the page-local portrait reuse and documented failure recovery against the existing companion doctrine. This removes repeated image work without changing approved identities/forms, ownership, growth, engagement rules, child choice or native-decoding readiness; explicit retry and honest unavailable feedback remain required."
+        },
+        {
+          "sourceCommit": "2f3c84bea31bcfb0db210cfaf870c2c5aab0edaa",
+          "reviewedAt": "2026-11-22T18:33:08.353Z",
+          "sourceDigest": "a40c8773795d110b03b554ac55fdd7130112a08ee17a56ea26186de4af0d7ab3",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed the first-learner decision and architecture against existing child-owned creation doctrine; the new presentation preserves scene language, Keep, formative evidence and artwork identity."
         },
         {
           "sourceCommit": "e694c8287ff0459ff757f7b4cb805002d37f4dfd",
@@ -286,13 +286,6 @@
           "reviewReason": "Recorded owner-directed real-object assembly, visible gum joins, extended payoff and saved-engine preservation in doctrine and decision."
         },
         {
-          "sourceCommit": "2f3c84bea31bcfb0db210cfaf870c2c5aab0edaa",
-          "reviewedAt": "2026-11-22T18:33:08.353Z",
-          "sourceDigest": "a40c8773795d110b03b554ac55fdd7130112a08ee17a56ea26186de4af0d7ab3",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed the first-learner decision and architecture against existing child-owned creation doctrine; the new presentation preserves scene language, Keep, formative evidence and artwork identity."
-        },
-        {
           "sourceCommit": "85f461d6e55f4e3012b700936cb83907248e2eba",
           "reviewedAt": "2026-11-23T02:35:27.598Z",
           "sourceDigest": "73ca76f7e495126b1a9145690ce96ae593d2c1512a82000a136d6c5f02024864",
@@ -307,11 +300,11 @@
           "reviewReason": "Reviewed the combined owner-approved Factory, assembly-v3, First steps, unified Mining and Notifications contracts against doctrine. Existing Keep, ownership, learning and provider boundaries remain explicit; release authorization is recorded separately from acceptance."
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-26T04:43:54.338Z",
-          "sourceDigest": "07fc21610f861620f19ab0faadd68800d67ab76ad7f79566f164df2cf5d3d037",
+          "reviewedAt": "2026-11-21T18:48:49.185Z",
+          "sourceDigest": "3276525a3b4dacf6ff2e8b9ac4fafada8833408ca653671a0a7a10e71af29d20",
           "reviewOutcome": "unchanged",
-          "reviewReason": "The Gem Factory guide now points reviewers to the Arcade capture archive for PRs. The game's pattern, cutter, physics, learning, accessibility and acceptance requirements retain their reviewed behavior."
+          "reviewReason": "Reviewed the integrated PR120 fixture corrections against draft ownership, retained artwork and recovery doctrine. The change adds real-editor setup, exact preservation assertions and one adapter regression; no product source, approval boundary or retention policy changes. Existing worker, recovery and transport policies remain as reviewed.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -321,11 +314,25 @@
           "reviewReason": "The doctrine already covers Creative Studio and child-owned creation. The brand glossary provides exact usage and file paths."
         },
         {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-26T04:43:54.338Z",
+          "sourceDigest": "07fc21610f861620f19ab0faadd68800d67ab76ad7f79566f164df2cf5d3d037",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The Gem Factory guide now points reviewers to the Arcade capture archive for PRs. The game's pattern, cutter, physics, learning, accessibility and acceptance requirements retain their reviewed behavior."
+        },
+        {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
           "reviewedAt": "2026-12-02T04:22:42.735Z",
           "sourceDigest": "7b1c1c0968636593ce752602ea20665c036b740d699492eefb0ff550e2d50ae7",
           "reviewOutcome": "updated",
           "reviewReason": "Documented the ordinary saved-game composition and compact early navigation in architecture and the progressive child-interface decision; ownership, learning and provider boundaries remain unchanged."
+        },
+        {
+          "sourceCommit": "ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f",
+          "reviewedAt": "2026-12-03T05:32:21.756Z",
+          "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions."
         }
       ]
     },
@@ -435,13 +442,6 @@
           "reviewReason": "Documented bounded authored context, stable disabled Build, explicit reassessment, actual chat state, saved-job retry and actionable handoff recovery while preserving drafts, learning, and owner guards."
         },
         {
-          "reviewedAt": "2026-11-21T18:48:49.739Z",
-          "sourceDigest": "cba5d48cf312f21ce42bf1281fbba61aa4dbef39e232f5c18c9211a32828f20a",
-          "reviewOutcome": "updated",
-          "reviewReason": "Added the PR120 unload-save fixture diagnosis and corrected real-composer draft checks through reload, copy and continuation. The integrated pendingSubmission guards and linked chapters are unchanged. No runtime draft semantics change; corrected hosted journeys remain pending.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
-        {
           "sourceCommit": "87740d1ea07280f9c31c320c7d81dd3b9b9d8617",
           "reviewedAt": "2026-11-22T19:25:30.499Z",
           "sourceDigest": "bd67eebc50accd5320fdd8d7837faea8d328591e21226d280c55abed061c3f98",
@@ -463,11 +463,11 @@
           "reviewReason": "Reconciled shared running Mining with current navigation and Notifications; documented live in-place Help, explicit resume, optional sound and narration cleanup. Preserved current private chat, owner guards, saved versions and all existing shell routes."
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-25T23:37:55.191Z",
-          "sourceDigest": "9fc46a601c3012b0fd13afe7231ff32b111837e443a734f47bfa672e1a5056ce",
+          "reviewedAt": "2026-11-21T18:48:49.739Z",
+          "sourceDigest": "cba5d48cf312f21ce42bf1281fbba61aa4dbef39e232f5c18c9211a32828f20a",
           "reviewOutcome": "updated",
-          "reviewReason": "The first-creation contract records the per-idea Build gesture guard across async storage and review. Shared headings and navigation still use the guarded host routes."
+          "reviewReason": "Added the PR120 unload-save fixture diagnosis and corrected real-composer draft checks through reload, copy and continuation. The integrated pendingSubmission guards and linked chapters are unchanged. No runtime draft semantics change; corrected hosted journeys remain pending.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -475,6 +475,13 @@
           "sourceDigest": "70b47d398a4dbca6b1da018a16711b576078e93f10bdddefae2ba493d7649222",
           "reviewOutcome": "updated",
           "reviewReason": "The brand glossary links the exact Home, welcome and introduction artwork names used by the offline release."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-25T23:37:55.191Z",
+          "sourceDigest": "9fc46a601c3012b0fd13afe7231ff32b111837e443a734f47bfa672e1a5056ce",
+          "reviewOutcome": "updated",
+          "reviewReason": "The first-creation contract records the per-idea Build gesture guard across async storage and review. Shared headings and navigation still use the guarded host routes."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -546,13 +553,6 @@
           "reviewReason": "Documented optional scene and practice guidance, permanent source boundaries and authored extensions after successful checks. Reviewed recovery suppression and focus guards; global Home retains existing autosaved recovery drafts and does not promote a revision."
         },
         {
-          "sourceCommit": "19f5e46ae1141da3df7bf14d682757de7e9aec69",
-          "reviewedAt": "2026-11-21T14:36:52.019Z",
-          "sourceDigest": "412ea1328277c17fbb86ad55f7df22feed1a055bbf3fb24cacdee441049a5692",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "Changes matching tests/creation-* are first-game conversation-readiness regressions. Block-scene authoring, engine, generated manifest adapters, scene persistence and its existing contracts are unchanged."
-        },
-        {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
           "reviewedAt": "2026-11-21T14:48:51.947Z",
           "sourceDigest": "fb1df0689646fb4bba34e7554a34797347e713eaac036b7ae07f826510cc84b5",
@@ -560,11 +560,11 @@
           "reviewReason": "Reviewed the spending-only fixture correction with every original assertion retained and all 77 creation tests passing; clarified that local Pal IDs do not cross an outgoing API and any future worker emission requires coordinated server readers."
         },
         {
-          "reviewedAt": "2026-11-21T15:39:46.199Z",
-          "sourceDigest": "d6cb0d3686e70962d79396acab7912fe36f7622858fcd432dfe91c7faf487843",
+          "sourceCommit": "19f5e46ae1141da3df7bf14d682757de7e9aec69",
+          "reviewedAt": "2026-11-21T14:36:52.019Z",
+          "sourceDigest": "412ea1328277c17fbb86ad55f7df22feed1a055bbf3fb24cacdee441049a5692",
           "reviewOutcome": "unchanged",
-          "reviewReason": "Combined source preserves the validated Pal scene catalog, fixed form/version references, ownership and legacy readers; PR115 matching creation-readiness tests concern conversation only. Focused combined generation-budget and saved-scene checks pass without runtime cap changes.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
+          "reviewReason": "Changes matching tests/creation-* are first-game conversation-readiness regressions. Block-scene authoring, engine, generated manifest adapters, scene persistence and its existing contracts are unchanged."
         },
         {
           "sourceCommit": "85f461d6e55f4e3012b700936cb83907248e2eba",
@@ -581,11 +581,11 @@
           "reviewReason": "Reviewed First steps exact-value editing and independent event programs, bounded Pal compositing and immutable saved scene references. Documented scoped challenge Help locators and eight passing backup/recovery journeys without removing nested Help or weakening assertions."
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-25T23:20:54.040Z",
-          "sourceDigest": "fee0252694b94e3f1254485510ef5c6da2cbd6ca19ac18af19c0ec8e8e26b54d",
-          "reviewOutcome": "updated",
-          "reviewReason": "The scene rendering contract distinguishes legacy pinned tokens and neutral bytes from new active actor choices."
+          "reviewedAt": "2026-11-21T15:39:46.199Z",
+          "sourceDigest": "d6cb0d3686e70962d79396acab7912fe36f7622858fcd432dfe91c7faf487843",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "Combined source preserves the validated Pal scene catalog, fixed form/version references, ownership and legacy readers; PR115 matching creation-readiness tests concern conversation only. Focused combined generation-budget and saved-scene checks pass without runtime cap changes.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -593,6 +593,13 @@
           "sourceDigest": "02d1025706e31788f76246273a6f60ed18a995bc722ca78679d3ecc7760dbcaa",
           "reviewOutcome": "updated",
           "reviewReason": "Creation entrances document the matching backdrop for the live first-visit coding exercise."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-25T23:20:54.040Z",
+          "sourceDigest": "fee0252694b94e3f1254485510ef5c6da2cbd6ca19ac18af19c0ec8e8e26b54d",
+          "reviewOutcome": "updated",
+          "reviewReason": "The scene rendering contract distinguishes legacy pinned tokens and neutral bytes from new active actor choices."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -640,11 +647,11 @@
           "reviewReason": "Documented the dismissible gems/maker/practice explanation and owner-scoped notebook preferences. Reviewed backup rejection of foreign guidance owners and namespace isolation; grants, source eligibility and evidence remain unchanged."
         },
         {
-          "reviewedAt": "2026-11-21T18:37:24.021Z",
-          "sourceDigest": "a27f13c3351bcea2dc3f3b5a31c160cf37905c2514ca006304585a94bf371e8b",
+          "sourceCommit": "2f3c84bea31bcfb0db210cfaf870c2c5aab0edaa",
+          "reviewedAt": "2026-11-22T18:41:04.816Z",
+          "sourceDigest": "e03d1b2fff412d3505e0e5cdcabdd9ede262891ac7ef4793e358d1542439e43a",
           "reviewOutcome": "unchanged",
-          "reviewReason": "The rewards change adds a full-family backup regression for linked notebook chapters. Existing source attribution, canonical project identity, receipt deduplication, earned totals and explicit erasure rules remain unchanged; continuation and pending build recovery create no reward entitlement.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
+          "reviewReason": "Reviewed the rewards fixture adjustments to reveal full coding controls and exit the fitted scene before Parent. The durable passing-check receipt, one-time grant and backup assertions remain unchanged; reward policy and contract are unchanged."
         },
         {
           "sourceCommit": "87740d1ea07280f9c31c320c7d81dd3b9b9d8617",
@@ -654,18 +661,11 @@
           "reviewReason": "Reviewed changed rewards and maker browser fixtures: only gameplay inputs and extra-piece wording change. All existing grant amounts, exact Keep/reflection/owner assertions remain. Assembly reports one host result after explicit continuation; no earning policy change."
         },
         {
-          "sourceCommit": "2f3c84bea31bcfb0db210cfaf870c2c5aab0edaa",
-          "reviewedAt": "2026-11-22T18:41:04.816Z",
-          "sourceDigest": "e03d1b2fff412d3505e0e5cdcabdd9ede262891ac7ef4793e358d1542439e43a",
+          "reviewedAt": "2026-11-21T18:37:24.021Z",
+          "sourceDigest": "a27f13c3351bcea2dc3f3b5a31c160cf37905c2514ca006304585a94bf371e8b",
           "reviewOutcome": "unchanged",
-          "reviewReason": "Reviewed the rewards fixture adjustments to reveal full coding controls and exit the fitted scene before Parent. The durable passing-check receipt, one-time grant and backup assertions remain unchanged; reward policy and contract are unchanged."
-        },
-        {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-25T23:20:54.641Z",
-          "sourceDigest": "e44b2afc02a371f2c0a63299a8fb7d062b5048a1f6519daa31c05b5dd2056fad",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed grant and Pal acquisition code. Original unlocks never spent lifetime gems, so policy conversion issues no refund or grant."
+          "reviewReason": "The rewards change adds a full-family backup regression for linked notebook chapters. Existing source attribution, canonical project identity, receipt deduplication, earned totals and explicit erasure rules remain unchanged; continuation and pending build recovery create no reward entitlement.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -673,6 +673,13 @@
           "sourceDigest": "4aa3039c0f03989458b3284c55c59fc4ee49ebf37f7df7698856ef19ffca212c",
           "reviewOutcome": "unchanged",
           "reviewReason": "Restored the established gems guidance and checked that Math and English reward shortcuts start through Practice with the same parent locks, eligible evidence, and durable earning rules."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-25T23:20:54.641Z",
+          "sourceDigest": "e44b2afc02a371f2c0a63299a8fb7d062b5048a1f6519daa31c05b5dd2056fad",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed grant and Pal acquisition code. Original unlocks never spent lifetime gems, so policy conversion issues no refund or grant."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -729,13 +736,6 @@
           "reviewReason": "Reviewed native Rally and shared physics changes including original-aspect scaling, full wheel masks, fixed decorations, exact revision selection and missing-art behavior; architecture and drawing contracts describe supported geometry and preserve stock runtime compatibility."
         },
         {
-          "reviewedAt": "2026-11-20T04:38:11.591Z",
-          "sourceDigest": "1525ea954abe5604dcd89d8f0fb6012c9bc70b20a97f56b1a180d8682c90eebf",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed runtime and quality sources against main907; this integration adds no engine or generated-asset authority. Reconciled the obsolete future-drawing paragraph with merged Art Studio physical Rally and local scene adapters, retaining the built-in workshop catalogue and separately scoped generated-game registry.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
-        {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
           "reviewedAt": "2026-11-22T00:40:58.790Z",
           "sourceDigest": "5b18489a65280cba1c0085101d05d33ea21e6fa131ccccd3fd9f2dec8a507bd3",
@@ -769,6 +769,13 @@
           "reviewOutcome": "updated",
           "reviewReason": "Reconciled run/contact/bucket Mining with the shared host, added learning-safe live Help and removable sound controls, and documented stable physical-v1 picker geometry through reset/first additions. Factory progression, assembly-v3, old engines and score/reward separation remain preserved.",
           "sourceCommit": "4b00c474c733873e31849acb0778be8f4f3ceec2"
+        },
+        {
+          "reviewedAt": "2026-11-20T04:38:11.591Z",
+          "sourceDigest": "1525ea954abe5604dcd89d8f0fb6012c9bc70b20a97f56b1a180d8682c90eebf",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed runtime and quality sources against main907; this integration adds no engine or generated-asset authority. Reconciled the obsolete future-drawing paragraph with merged Art Studio physical Rally and local scene adapters, retaining the built-in workshop catalogue and separately scoped generated-game registry.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         }
       ]
     },
@@ -856,10 +863,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:39:20.982Z",
-      "sourceDigest": "526e81cf798a3cc8be9837ece8df6c7e9ebd4a465fb903c0f6274bf33a584ebf",
+      "reviewedAt": "2026-12-07T21:48:14.380Z",
+      "sourceDigest": "18f13ae26e83ada2aaa6c4af0b69100c57915d9bb0b1b51617947920d0a6057e",
       "reviewOutcome": "updated",
-      "reviewReason": "The private Coach build includes only the shared game-lineage module with its spending policy. The isolated build and source archive tests verify the actual build inputs.",
+      "reviewReason": "Reviewed gateway and private-worker standard-retention isolation, verified existing production privacy requirements remain fail-closed, and documented the separate DEV-only deployment requirement.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -883,18 +890,18 @@
           "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-26T00:23:35.574Z",
-          "sourceDigest": "ca7b341e9de009c700ec5b750b52d88705543bbb56fe2f4833bd1dc2dfd64a33",
-          "reviewOutcome": "updated",
-          "reviewReason": "Verified the protected worker main and tag, scoped production observation, and preserved the historical scene JSON package for all three readers."
-        },
-        {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
           "reviewedAt": "2026-11-28T06:26:37.967Z",
           "sourceDigest": "aa96fb7a049eea783469b382d5224b6403edd801ccfbfe503a7996a92332043a",
           "reviewOutcome": "updated",
           "reviewReason": "Preserved the keyless DEV runtime and fixed its committed-source container archive to include current raster and isolated Gem Hunt dependencies; no frontend behavior or art changed."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-26T00:23:35.574Z",
+          "sourceDigest": "ca7b341e9de009c700ec5b750b52d88705543bbb56fe2f4833bd1dc2dfd64a33",
+          "reviewOutcome": "updated",
+          "reviewReason": "Verified the protected worker main and tag, scoped production observation, and preserved the historical scene JSON package for all three readers."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -909,6 +916,13 @@
           "sourceDigest": "5942c03d054063c7c15929b9c5fae30d9a9f66d72fc3218b4edc5ffa857c1952",
           "reviewOutcome": "updated",
           "reviewReason": "Bound the private synthetic family Coach gateway and executor identities to exact reviewed terms and documented operation."
+        },
+        {
+          "sourceCommit": "1a1b58b1cfe2e30e5aea41878f16fdf0bd1c8e3d",
+          "reviewedAt": "2026-12-03T11:39:20.982Z",
+          "sourceDigest": "526e81cf798a3cc8be9837ece8df6c7e9ebd4a465fb903c0f6274bf33a584ebf",
+          "reviewOutcome": "updated",
+          "reviewReason": "The private Coach build includes only the shared game-lineage module with its spending policy. The isolated build and source archive tests verify the actual build inputs."
         }
       ]
     },
@@ -944,10 +958,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-03T11:39:21.286Z",
-      "sourceDigest": "933f81801ef3fc2f75993f6ef792a716e21d93c0fd6d0ec99e79cc21a39edd31",
+      "reviewedAt": "2026-12-07T21:48:14.380Z",
+      "sourceDigest": "886d8b6f7be0f677a28ad0ce55a6857014845c0b7980a3539ee57888f6a7d218",
       "reviewOutcome": "updated",
-      "reviewReason": "The same lineage function follows saved projects, original revisions, forks and retries for new family and existing premium accounting without importing the generation executor into the Coach build.",
+      "reviewReason": "Reviewed synthetic-only premium authorization at planning, admission, hosted generation and quality review; preserved Sol/Astra high reasoning, explicit non-ZDR status, and existing financial limits.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -976,6 +990,13 @@
           "sourceDigest": "1cd4a19339d34bf593137efaa95680dfbbc2139dde561a180174b0700d603287",
           "reviewOutcome": "updated",
           "reviewReason": "The game-art contract describes role-only generator input, independently qualified captures, pinned original editions and protected runtime delivery. The worker and sandbox require their own activation and verification."
+        },
+        {
+          "sourceCommit": "1a1b58b1cfe2e30e5aea41878f16fdf0bd1c8e3d",
+          "reviewedAt": "2026-12-03T11:39:21.286Z",
+          "sourceDigest": "933f81801ef3fc2f75993f6ef792a716e21d93c0fd6d0ec99e79cc21a39edd31",
+          "reviewOutcome": "updated",
+          "reviewReason": "The same lineage function follows saved projects, original revisions, forks and retries for new family and existing premium accounting without importing the generation executor into the Coach build."
         }
       ]
     },
@@ -1003,13 +1024,6 @@
       "reviewOutcome": "updated",
       "reviewReason": "The isolated private Coach packaging retains the shared spending policy and the published build recipe includes the pure lineage dependency.",
       "reviewHistory": [
-        {
-          "reviewedAt": "2026-11-21T18:37:25.356Z",
-          "sourceDigest": "5907a330d5a176847db2c3a91489869a39afe77747bfd6820711476e048dd03c",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed coach and speech recovery with the shared body reader and private admission changes. Contracts document fixed reservation identities and leases, one-time conservative settlement, original-month accounting, late-result and erasure fencing, bounded UTF-8 envelopes and shared text/audio provider slots. Readiness can reconcile expired receipts without starting inference.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
         {
           "sourceCommit": "212209dbc11be8d1a3dd0ac7de678497ed7bea80",
           "reviewedAt": "2026-11-22T18:28:47.707Z",
@@ -1039,11 +1053,11 @@
           "reviewReason": "Reviewed inherited default-off narration endpoints, independent consent/budget/private-service checks and bounded metadata reads alongside merged PR133 optional-reply recovery. Current architecture records preserved source; natural narration remains separately unactivated and no provider calls were made."
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-25T23:20:56.441Z",
-          "sourceDigest": "50bb0b9c9ee3b6c2cf7a3d58319542761c1cc7287ec38b7594787b37b1398837",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "The integrated UI candidate preserves its saved-concept build surface. These refinements change neither coach admission nor model prompts outside the active asset catalog."
+          "reviewedAt": "2026-11-21T18:37:25.356Z",
+          "sourceDigest": "5907a330d5a176847db2c3a91489869a39afe77747bfd6820711476e048dd03c",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed coach and speech recovery with the shared body reader and private admission changes. Contracts document fixed reservation identities and leases, one-time conservative settlement, original-month accounting, late-result and erasure fencing, bounded UTF-8 envelopes and shared text/audio provider slots. Readiness can reconcile expired receipts without starting inference.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -1051,6 +1065,13 @@
           "sourceDigest": "3762d4f19f6b097b0741af4d5ecd4c959a5d73d697327636c6097550429992dc",
           "reviewOutcome": "updated",
           "reviewReason": "Documented DEV caller/project isolation and shared permanent reservations across coach, speech and narration; retained receipt leases, rechecks and provider approval defaults."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-25T23:20:56.441Z",
+          "sourceDigest": "50bb0b9c9ee3b6c2cf7a3d58319542761c1cc7287ec38b7594787b37b1398837",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The integrated UI candidate preserves its saved-concept build surface. These refinements change neither coach admission nor model prompts outside the active asset catalog."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -1120,18 +1141,18 @@
           "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-25T17:33:43.991Z",
-          "sourceDigest": "254e5bc24519e6d068053d488e6e6483060cfde1884a725987ff7ed7f6109c48",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reconciled fresh source-to-target Adult mapping and grant, original-audience retained-source capture, durable reviewed attempts, stale workspace UI clearing and playback-only remote copies; no credentials, jobs, spending or private authority transfer."
-        },
-        {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
           "reviewedAt": "2026-11-28T06:14:11.609Z",
           "sourceDigest": "6a42f6a4779123f44b2eb9ba0c2ba7514ce0c1e238c2f5628e91b4859449459e",
           "reviewOutcome": "updated",
           "reviewReason": "Documented that adult IAP synthetic grants are distinct from actual adult permits/tab proof and guardian consent. Ambient cookies cannot supply DEV grants; production and TEST authorization remain unchanged."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-25T17:33:43.991Z",
+          "sourceDigest": "254e5bc24519e6d068053d488e6e6483060cfde1884a725987ff7ed7f6109c48",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled fresh source-to-target Adult mapping and grant, original-audience retained-source capture, durable reviewed attempts, stale workspace UI clearing and playback-only remote copies; no credentials, jobs, spending or private authority transfer."
         }
       ]
     },
@@ -1185,10 +1206,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-05T21:01:49.828Z",
-      "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
+      "reviewedAt": "2026-12-07T21:48:14.380Z",
+      "sourceDigest": "029c75f1b6f719916fcb962fb6b6e2bb23bb573b3596123e057aef5e603947f7",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the caller and source witness both reference the immutable signer for the retained provider and TEST checks.",
+      "reviewReason": "Reviewed new mocked premium model-policy regression, including rejection outside isolated DEV, mismatched source, fake authorization and expired financial window. No paid or live acceptance proof is claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1226,13 +1247,6 @@
           "reviewReason": "Added complete-production-CSS contrast matrix across four hosts/two widths, real Studio native/practice/result journeys and named-voice lifecycle tests. Preserved focus visibility by moving the intentionally below-fold fixture; included the independently reproduced microphone availability race. Actual sound and physical-device acceptance remain unverified."
         },
         {
-          "sourceCommit": "19f5e46ae1141da3df7bf14d682757de7e9aec69",
-          "reviewedAt": "2026-11-21T14:36:52.231Z",
-          "sourceDigest": "9a1a08691b7a59def8f11da367d02f1882aec03aae21fb560efeda5f77584d3b",
-          "reviewOutcome": "updated",
-          "reviewReason": "Delivery and feature contracts record readiness/history/reconnect, exact saved-job/lost-ack retry and adult banner fixture coverage, local executable passes and Chromium startup restriction; live provider, device and child acceptance remain unverified."
-        },
-        {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
           "reviewedAt": "2026-11-21T14:48:52.425Z",
           "sourceDigest": "c5cd3007ab5a921535b6540594762df4f471fefab850d3d3a3923d9756c15b2f",
@@ -1240,11 +1254,11 @@
           "reviewReason": "Recorded the first hosted Pal component/app pass and two broader fixture failures; documented the unchanged runtime, exact spending/input separation, offline collection-readiness wait and required fresh hosted run."
         },
         {
-          "reviewedAt": "2026-11-21T18:49:14.890Z",
-          "sourceDigest": "93106ebb6a7823674ec920c2ff806de0975a4c7f6bfce57eb91d102b842a51f8",
+          "sourceCommit": "19f5e46ae1141da3df7bf14d682757de7e9aec69",
+          "reviewedAt": "2026-11-21T14:36:52.231Z",
+          "sourceDigest": "9a1a08691b7a59def8f11da367d02f1882aec03aae21fb560efeda5f77584d3b",
           "reviewOutcome": "updated",
-          "reviewReason": "Integrated PR120 fixture correction 79ccb6f while preserving the Actions first-paint fix and all product source. Full combined unit passes 486/486; component notebook/workspace/backup 60/60 and art 24/24, build/typecheck/syntax checks pass. Stronger draft, compensation and legacy-art recovery assertions remain; Chromium is launch-blocked and corrected hosted browser gates are pending.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
+          "reviewReason": "Delivery and feature contracts record readiness/history/reconnect, exact saved-job/lost-ack retry and adult banner fixture coverage, local executable passes and Chromium startup restriction; live provider, device and child acceptance remain unverified."
         },
         {
           "sourceCommit": "4ed426345772fbe970add7409b889aa37479a893",
@@ -1261,27 +1275,6 @@
           "reviewReason": "Recorded the observed exact-tree tablet Add Bottle failure and strengthened the one-real-tap test with a bounded trusted-activation receipt, unchanged blueprint/capability assertions and bounded failure evidence; local harness/review are distinct from pending Chromium CI and the unproved historical cause."
         },
         {
-          "sourceCommit": "4ff91c7f0f440c0a3826b641921c47f28acd22a8",
-          "reviewedAt": "2026-11-22T00:40:58.790Z",
-          "sourceDigest": "59d746b674b130ab70db62f75ce7a82385ae31ddddf6a04f3091126a23d8b2cc",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed the tablet instrumentation diff and independent review: one real tap, the original two-second activation wait, unchanged trusted/redirected/cancelled counters and construction-state assertions, complete listener cleanup, and bounds of three tap receipts and 32 retained events per tap. Updated architecture and delivery records to preserve the original redirected-click failure and distinguish syntax validation from unavailable local Chromium acceptance. New hosted results must be evaluated on their own source; a pass alone does not identify or repair the earlier failure. Complete fingerprint observed in hosted job137040264631 on tree9f20c9c."
-        },
-        {
-          "sourceCommit": "e694c8287ff0459ff757f7b4cb805002d37f4dfd",
-          "reviewedAt": "2026-11-22T15:32:41.666Z",
-          "sourceDigest": "7129b791b1fd6b62c03761edda1c4d37c12f0010c7dc5d262f2aeed46c24c93f",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed the hosted phone failure and final browser diff: a real timed input now follows camera/actionability preparation and observes activation completion once; assertions reject hidden scene scrolling and phone hints over wrapping controls. This candidate still requires hosted execution."
-        },
-        {
-          "reviewedAt": "2026-11-22T18:05:22.275Z",
-          "sourceDigest": "ed27456c2a2261fd8b039a6b0fdc423d60e265dd0937a113d8a75b06005d8a74",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed uniform crystal-value and ten-capacity rules tests and integrated HUD assertions while preserving native-host controls, real-input fixtures,13 configurations and unchanged visual tolerances;403combinedunits pass.",
-          "sourceCommit": "5b8abfb55e138ea9cd9a4a10dbca897341eab956"
-        },
-        {
           "sourceCommit": "1996c1b382a797a6052ee1304867fdb5b620c3d3",
           "reviewedAt": "2026-11-22T18:28:47.828Z",
           "sourceDigest": "d24e95db50fe53b7848bb7664f64b0ee079d603246bc8e58d4d830fd5ff2619b",
@@ -1289,25 +1282,11 @@
           "reviewReason": "Recorded 51 focused Node22 tests including the new 21 wire/loopback groups, existing 77 coach unit and eight gateway HTTP checks, private security/diagnostics, typecheck and bundle import; synthetic provider, hosted image/browser and live reply evidence remain distinct."
         },
         {
-          "sourceCommit": "2f3c84bea31bcfb0db210cfaf870c2c5aab0edaa",
-          "reviewedAt": "2026-11-22T18:41:04.551Z",
-          "sourceDigest": "c3b75e616c9420f86a457329f51a62f1d2f3788b7f3c9b7e9fdc253a00f077fe",
+          "sourceCommit": "4ff91c7f0f440c0a3826b641921c47f28acd22a8",
+          "reviewedAt": "2026-11-22T00:40:58.790Z",
+          "sourceDigest": "59d746b674b130ab70db62f75ce7a82385ae31ddddf6a04f3091126a23d8b2cc",
           "reviewOutcome": "updated",
-          "reviewReason": "Reviewed existing rewards, problem-solving, guidance and private-art journeys to use the visible My Games exit and optional More tools. All original data, authority and outcome assertions remain."
-        },
-        {
-          "sourceCommit": "87740d1ea07280f9c31c320c7d81dd3b9b9d8617",
-          "reviewedAt": "2026-11-22T19:48:18.740Z",
-          "sourceDigest": "d5fb43bb9f4a8b3733342b9c5c7787e44561b10a0f404ac6738c16c851315e87",
-          "reviewOutcome": "updated",
-          "reviewReason": "The legacy design-coach journey now reopens its exact saved physical session instead of the current catalogue starter. Existing project, experiment, voice and learning assertions remain; the same journey is included in focused host integration to verify the compatibility boundary."
-        },
-        {
-          "sourceCommit": "80b8da4d571619f24be350133d5254ea4293e597",
-          "reviewedAt": "2026-11-22T20:14:53.855Z",
-          "sourceDigest": "4ba9ec51c463acef14cb9f2e21c1ab161789129da8ba2cfae20e437ef66920f2",
-          "reviewOutcome": "updated",
-          "reviewReason": "Verified the accepted native reference PNG hashes against the clean hosted source and artifact; retained all functional and geometry assertions, with final CI required to compare all nine committed images without regeneration."
+          "reviewReason": "Reviewed the tablet instrumentation diff and independent review: one real tap, the original two-second activation wait, unchanged trusted/redirected/cancelled counters and construction-state assertions, complete listener cleanup, and bounds of three tap receipts and 32 retained events per tap. Updated architecture and delivery records to preserve the original redirected-click failure and distinguish syntax validation from unavailable local Chromium acceptance. New hosted results must be evaluated on their own source; a pass alone does not identify or repair the earlier failure. Complete fingerprint observed in hosted job137040264631 on tree9f20c9c."
         },
         {
           "sourceCommit": "4de78af41f788974e2c5f349be563810b1b809e4",
@@ -1331,11 +1310,39 @@
           "reviewReason": "Reviewed PR126's existing real-tap, Pal image lifecycle and receipt regressions alongside merged PR133's private-provider optional-evidence fallback tests and unchanged visual baselines. Previous 0.8%-threshold Mind Your Jems screenshot flake is tracked in issue #76; the test-only capture experiment was reverted. Exact combined-source fingerprint and hosted acceptance remain pending."
         },
         {
-          "sourceCommit": "85f461d6e55f4e3012b700936cb83907248e2eba",
-          "reviewedAt": "2026-11-23T02:41:17.108Z",
-          "sourceDigest": "e43d51d42cbe4de253ebbddb124314bef39bcc3aeed235591966f47231c9276b",
+          "sourceCommit": "80b8da4d571619f24be350133d5254ea4293e597",
+          "reviewedAt": "2026-11-22T20:14:53.855Z",
+          "sourceDigest": "4ba9ec51c463acef14cb9f2e21c1ab161789129da8ba2cfae20e437ef66920f2",
           "reviewOutcome": "updated",
-          "reviewReason": "Reviewed the additional reconnect regression alongside the documented chronological compiler, selection proof, legacy reader and separate observed-language rubric."
+          "reviewReason": "Verified the accepted native reference PNG hashes against the clean hosted source and artifact; retained all functional and geometry assertions, with final CI required to compare all nine committed images without regeneration."
+        },
+        {
+          "sourceCommit": "2f3c84bea31bcfb0db210cfaf870c2c5aab0edaa",
+          "reviewedAt": "2026-11-22T18:41:04.551Z",
+          "sourceDigest": "c3b75e616c9420f86a457329f51a62f1d2f3788b7f3c9b7e9fdc253a00f077fe",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed existing rewards, problem-solving, guidance and private-art journeys to use the visible My Games exit and optional More tools. All original data, authority and outcome assertions remain."
+        },
+        {
+          "sourceCommit": "e694c8287ff0459ff757f7b4cb805002d37f4dfd",
+          "reviewedAt": "2026-11-22T15:32:41.666Z",
+          "sourceDigest": "7129b791b1fd6b62c03761edda1c4d37c12f0010c7dc5d262f2aeed46c24c93f",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed the hosted phone failure and final browser diff: a real timed input now follows camera/actionability preparation and observes activation completion once; assertions reject hidden scene scrolling and phone hints over wrapping controls. This candidate still requires hosted execution."
+        },
+        {
+          "reviewedAt": "2026-11-22T18:05:22.275Z",
+          "sourceDigest": "ed27456c2a2261fd8b039a6b0fdc423d60e265dd0937a113d8a75b06005d8a74",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed uniform crystal-value and ten-capacity rules tests and integrated HUD assertions while preserving native-host controls, real-input fixtures,13 configurations and unchanged visual tolerances;403combinedunits pass.",
+          "sourceCommit": "5b8abfb55e138ea9cd9a4a10dbca897341eab956"
+        },
+        {
+          "sourceCommit": "87740d1ea07280f9c31c320c7d81dd3b9b9d8617",
+          "reviewedAt": "2026-11-22T19:48:18.740Z",
+          "sourceDigest": "d5fb43bb9f4a8b3733342b9c5c7787e44561b10a0f404ac6738c16c851315e87",
+          "reviewOutcome": "updated",
+          "reviewReason": "The legacy design-coach journey now reopens its exact saved physical session instead of the current catalogue starter. Existing project, experiment, voice and learning assertions remain; the same journey is included in focused host integration to verify the compatibility boundary."
         },
         {
           "reviewedAt": "2026-11-23T03:44:21.397Z",
@@ -1345,11 +1352,25 @@
           "sourceCommit": "4b00c474c733873e31849acb0778be8f4f3ceec2"
         },
         {
+          "sourceCommit": "85f461d6e55f4e3012b700936cb83907248e2eba",
+          "reviewedAt": "2026-11-23T02:41:17.108Z",
+          "sourceDigest": "e43d51d42cbe4de253ebbddb124314bef39bcc3aeed235591966f47231c9276b",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed the additional reconnect regression alongside the documented chronological compiler, selection proof, legacy reader and separate observed-language rubric."
+        },
+        {
           "sourceCommit": "3a6fcca34b2e9d15bb2d6596153069db57056a04",
           "reviewedAt": "2026-11-23T04:08:52.534Z",
           "sourceDigest": "68391dfba47b3a938eb82ae8401515b9cffebb789df571a285e853e323b519a7",
           "reviewOutcome": "updated",
           "reviewReason": "Explicitly inspected all nine hosted Chromium 141 reference PNGs, three Help views and sampled normal-motion held-spill/fall/retry frames. Verified archive, clean build/tree, manifest, dimensions and image hashes; retained the original nine failed comparisons and all 13 functional passes. No tolerance or assertion changes; final-head CI remains required."
+        },
+        {
+          "reviewedAt": "2026-11-21T18:49:14.890Z",
+          "sourceDigest": "93106ebb6a7823674ec920c2ff806de0975a4c7f6bfce57eb91d102b842a51f8",
+          "reviewOutcome": "updated",
+          "reviewReason": "Integrated PR120 fixture correction 79ccb6f while preserving the Actions first-paint fix and all product source. Full combined unit passes 486/486; component notebook/workspace/backup 60/60 and art 24/24, build/typecheck/syntax checks pass. Stronger draft, compensation and legacy-art recovery assertions remain; Chromium is launch-blocked and corrected hosted browser gates are pending.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "reviewedAt": "2026-11-24T03:54:08.439Z",
@@ -1441,6 +1462,13 @@
           "sourceDigest": "e04dce386242e1b2c3b11711f5ebef18edb82e440fc594f15e365728750f20af",
           "reviewOutcome": "updated",
           "reviewReason": "Updated the maintenance guide to verify the prospective tree against its actual Git base; the protected and PR checks now attribute identical content to the release."
+        },
+        {
+          "sourceCommit": "1a1b58b1cfe2e30e5aea41878f16fdf0bd1c8e3d",
+          "reviewedAt": "2026-12-05T21:01:49.828Z",
+          "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
+          "reviewOutcome": "updated",
+          "reviewReason": "Verified the caller and source witness both reference the immutable signer for the retained provider and TEST checks."
         }
       ]
     },
@@ -1495,10 +1523,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-07T13:46:08.000Z",
-      "sourceDigest": "15d9fa4cdc249245d16485cc5a1b0007beb6fca145aec24c7aebb7fe8289e08a",
+      "reviewedAt": "2026-12-08T13:55:00.000Z",
+      "sourceDigest": "5428daa230ac359f7c92b14908cd7671207ea7056b626cd65ee9c66d665a8fcf",
       "reviewOutcome": "updated",
-      "reviewReason": "Re-inspected protected main, open Studio and controller heads, #306 fixed-builder source, exact #311 serving and skipped provider receipts, December 7 environment skip jobs, both private production worker source pins and private DEV #5 diagnostic diff. Recorded failed fixed-isolation prepare, verified scoped cleanup, protected worker main/tag and passed offline contracts; distinguished owner-reported setup/rotation from effective configuration, activation and acceptance. Corrected stale architecture serving statement and linked workbench. Documentation job 146680192584 passed all 19 checker tests and printed this exact integrated delivery fingerprint as its only error. Other areas and historical reviews unchanged.",
+      "reviewReason": "Reconciled exact #320/#321 protected qualification and dormant image publication, skipped fixed executor and TEST jobs, #322/#323 draft source/CI, unchanged production worker pins, failed IAP SSH followed by successful provider-free isolation fixture and cleanup; no serving or funding inferred.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1543,11 +1571,11 @@
           "reviewReason": "Recorded actual PR89 base, recovered-but-unmerged broad cleanup, scoped source fixes, passed local checks and preserved initial failures. Wired narrator and composed learning regression into existing hosted commands; source publication remains distinct from merge and deployment."
         },
         {
-          "sourceCommit": "b257527e3fcf06c9a7aad6f6b05c6bdb46dc24d9",
-          "reviewedAt": "2026-11-21T13:29:20.585Z",
-          "sourceDigest": "874386e76b832bf879f003581bc732337938eb81281805bc76e9d8d13ad1ad23",
+          "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
+          "reviewedAt": "2026-11-21T14:48:52.871Z",
+          "sourceDigest": "d5afb5d10890f5b1927c019b1081e79ef8c25b0fd88680a6e448427f5afd193d",
           "reviewOutcome": "updated",
-          "reviewReason": "Reconciled draft PR107 with PR112 policy and game-repair integration, retaining all newer runtime, packaging and delivery evidence. Verified both privileged workflows, advisory CODEOWNERS, administrator/controller modules and fixed assets remain unchanged from reviewed PR107. Updated architecture, task routing and Phase2 runbook to distinguish the extracted real CI dependency from still-pending cloud grants, claims proofs, Logging validation and isolated live drill; no deployment or activation is claimed."
+          "reviewReason": "Recorded PR114 head 1c252233 and run44914760266 as partial hosted evidence, retained failed gate status, documented test-only corrections and the website-only release boundary without claiming merge or deployment."
         },
         {
           "sourceCommit": "19f5e46ae1141da3df7bf14d682757de7e9aec69",
@@ -1557,11 +1585,11 @@
           "reviewReason": "Recorded source repair on merged PR112, observed PR108 Pages marker and separately reported gateway repair, hosted browser/package gate requirement and compatible gateway/private-coach/web rollout with unchanged worker and settings."
         },
         {
-          "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
-          "reviewedAt": "2026-11-21T14:48:52.871Z",
-          "sourceDigest": "d5afb5d10890f5b1927c019b1081e79ef8c25b0fd88680a6e448427f5afd193d",
+          "sourceCommit": "b257527e3fcf06c9a7aad6f6b05c6bdb46dc24d9",
+          "reviewedAt": "2026-11-21T13:29:20.585Z",
+          "sourceDigest": "874386e76b832bf879f003581bc732337938eb81281805bc76e9d8d13ad1ad23",
           "reviewOutcome": "updated",
-          "reviewReason": "Recorded PR114 head 1c252233 and run44914760266 as partial hosted evidence, retained failed gate status, documented test-only corrections and the website-only release boundary without claiming merge or deployment."
+          "reviewReason": "Reconciled draft PR107 with PR112 policy and game-repair integration, retaining all newer runtime, packaging and delivery evidence. Verified both privileged workflows, advisory CODEOWNERS, administrator/controller modules and fixed assets remain unchanged from reviewed PR107. Updated architecture, task routing and Phase2 runbook to distinguish the extracted real CI dependency from still-pending cloud grants, claims proofs, Logging validation and isolated live drill; no deployment or activation is claimed."
         },
         {
           "sourceCommit": "b981b9c12970d0c46c86e2e03079912d7699348b",
@@ -1585,13 +1613,6 @@
           "reviewReason": "Corrected the unsupported mandatory service_account_email manifest assumption using the installed provider runtime networking guide, which documents managed CLI selectors but no required account field. Selector-only fixtures now pass, wrong present declarations fail, and all reports keep account identity unverified. Reviewed preserved no-fallback/override/resource/command boundaries and made live selected-account plus denied-write acceptance explicit. Recorded 79 deployment and 48 operations passes, actual no-gcloud self-check, earlier hosted receipts scoped to b981b9c and the continuing no-merge hold."
         },
         {
-          "reviewedAt": "2026-11-21T18:49:15.496Z",
-          "sourceDigest": "cb9663a46fb3c1e33052de6851a4ea612349a12a0de5a7bc319992b708f58212",
-          "reviewOutcome": "updated",
-          "reviewReason": "Added exact PR120 hosted failure evidence and narrow fixture corrections on integration base 2ccd585, preserving previous combined and Actions synchronization entries. Recorded full combined unit 486/486, scoped local verification and browser launch limitation. Hosted reruns and the separate baseline Pal decode issue remain unresolved; no merge or deployment is claimed.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
-        {
           "sourceCommit": "4ed426345772fbe970add7409b889aa37479a893",
           "reviewedAt": "2026-11-21T19:01:24.665Z",
           "sourceDigest": "40632ad55db4acd3e37047e8ed67f9cd48145aa07260281805292a8336f227cd",
@@ -1606,11 +1627,39 @@
           "reviewReason": "Recorded the owner-approved private diagnostic release, original and refreshed PR passes, canceled-push rerun failure, test-only activation correction and fresh required CI; merge, Cloud Run deployment and actual conversation remain unverified."
         },
         {
+          "sourceCommit": "1996c1b382a797a6052ee1304867fdb5b620c3d3",
+          "reviewedAt": "2026-11-22T18:29:52.608Z",
+          "sourceDigest": "4ad4208748e1d100a14d644e2c46e4b7bb3bdce764e1a52b360cd406d182c49b",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded the owner diagnostic serving receipt, three readiness-validation failures and a later connected banner, whose actual-turn event distinguishes it from status-only availability; preserved scoped fixture verification, separate merge/deployment and pending storage audit states."
+        },
+        {
           "sourceCommit": "4ff91c7f0f440c0a3826b641921c47f28acd22a8",
           "reviewedAt": "2026-11-22T00:38:03.226Z",
           "sourceDigest": "05cd855f146a31be67e89ec9432ecfe14c381e0b3a3e9f4b54a22764dc1913d4",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed the receipt-storage guard and its 85 offline fixture tests: reserve and sync private space before account actions, preserve incomplete evidence, refuse path reuse and report late receipt failure separately. Updated operations, architecture and delivery records for the seven owner-applied inactive resources, unchanged serving metadata and ENOSPC uncertainty. Recovery remains read-only from pinned PR107; PR126 carries the follow-up, with no merge, identity acceptance, activation or deployment claim."
+        },
+        {
+          "sourceCommit": "611e05cca73d55addc2038a1118402a9dc6144d5",
+          "reviewedAt": "2026-11-22T22:30:12.846Z",
+          "sourceDigest": "16c5eac1c30b4eec7e9ab92068d21e918ca831a58d9880ef56e5f02da2432c75",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed PR126's receipt hardening and guarded cloud operations alongside merged PR131's private coach readiness tests, package test wiring and the recovered read-only access receipt. This is a source-only integration, not a production rollout; the full combined-source digest was observed in hosted documentation job 137379759144. Other hosted acceptance remains separate."
+        },
+        {
+          "sourceCommit": "80b8da4d571619f24be350133d5254ea4293e597",
+          "reviewedAt": "2026-11-22T20:14:54.464Z",
+          "sourceDigest": "c58d97165e9719a6c732c4b7e639bb82b8747c277c2566534b13fb7307c9697b",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded the sixth candidate source-tree identity, complete Mining and visual evidence, cleared smallest-phone defect and explicit reference acceptance; final-head workflow outcome remains distinct from source/capture approval."
+        },
+        {
+          "sourceCommit": "2f3c84bea31bcfb0db210cfaf870c2c5aab0edaa",
+          "reviewedAt": "2026-11-22T18:39:37.762Z",
+          "sourceDigest": "2179d1f3bd579cc243da92252fd5eab0e84d8a12c7cb44b8e20db3f76d3b272b",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded the isolated PR125-based coding candidate and exact local test scope; new hosted workflow collects independent five-layout evidence and no merge or deployment is claimed."
         },
         {
           "sourceCommit": "e694c8287ff0459ff757f7b4cb805002d37f4dfd",
@@ -1627,39 +1676,11 @@
           "sourceCommit": "5b8abfb55e138ea9cd9a4a10dbca897341eab956"
         },
         {
-          "sourceCommit": "1996c1b382a797a6052ee1304867fdb5b620c3d3",
-          "reviewedAt": "2026-11-22T18:29:52.608Z",
-          "sourceDigest": "4ad4208748e1d100a14d644e2c46e4b7bb3bdce764e1a52b360cd406d182c49b",
-          "reviewOutcome": "updated",
-          "reviewReason": "Recorded the owner diagnostic serving receipt, three readiness-validation failures and a later connected banner, whose actual-turn event distinguishes it from status-only availability; preserved scoped fixture verification, separate merge/deployment and pending storage audit states."
-        },
-        {
-          "sourceCommit": "2f3c84bea31bcfb0db210cfaf870c2c5aab0edaa",
-          "reviewedAt": "2026-11-22T18:39:37.762Z",
-          "sourceDigest": "2179d1f3bd579cc243da92252fd5eab0e84d8a12c7cb44b8e20db3f76d3b272b",
-          "reviewOutcome": "updated",
-          "reviewReason": "Recorded the isolated PR125-based coding candidate and exact local test scope; new hosted workflow collects independent five-layout evidence and no merge or deployment is claimed."
-        },
-        {
           "sourceCommit": "87740d1ea07280f9c31c320c7d81dd3b9b9d8617",
           "reviewedAt": "2026-11-22T19:59:28.314Z",
           "sourceDigest": "6629d98039aaa17075985dabeec7fa1a6e22710662754f10dc20ee443a9d2dce",
           "reviewOutcome": "updated",
           "reviewReason": "Recorded final exact6c source, all29 focused rules and10 browser cases, four host integration passes, artifact digests and actual tablet/phone visual acceptance. Recorded successful owner-private Site deployment and preserved the coordinated production merge hold; the follow-up commit changes delivery evidence only."
-        },
-        {
-          "sourceCommit": "80b8da4d571619f24be350133d5254ea4293e597",
-          "reviewedAt": "2026-11-22T20:14:54.464Z",
-          "sourceDigest": "c58d97165e9719a6c732c4b7e639bb82b8747c277c2566534b13fb7307c9697b",
-          "reviewOutcome": "updated",
-          "reviewReason": "Recorded the sixth candidate source-tree identity, complete Mining and visual evidence, cleared smallest-phone defect and explicit reference acceptance; final-head workflow outcome remains distinct from source/capture approval."
-        },
-        {
-          "sourceCommit": "611e05cca73d55addc2038a1118402a9dc6144d5",
-          "reviewedAt": "2026-11-22T22:30:12.846Z",
-          "sourceDigest": "16c5eac1c30b4eec7e9ab92068d21e918ca831a58d9880ef56e5f02da2432c75",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed PR126's receipt hardening and guarded cloud operations alongside merged PR131's private coach readiness tests, package test wiring and the recovered read-only access receipt. This is a source-only integration, not a production rollout; the full combined-source digest was observed in hosted documentation job 137379759144. Other hosted acceptance remains separate."
         },
         {
           "reviewedAt": "2026-11-23T03:56:29.310Z",
@@ -1676,11 +1697,11 @@
           "sourceCommit": "afa5251cde97fda1865e42dbaed5fae08a2a4061"
         },
         {
-          "reviewedAt": "2026-11-24T03:35:44.656Z",
-          "sourceDigest": "181785b1cc9ec3bd8de726a6a289600718f744e7ec9df2c007bbbae47ba98268",
+          "reviewedAt": "2026-11-21T18:49:15.496Z",
+          "sourceDigest": "cb9663a46fb3c1e33052de6851a4ea612349a12a0de5a7bc319992b708f58212",
           "reviewOutcome": "updated",
-          "reviewReason": "Restricted reflected dispatch revisions to supported public selector formats and five recorded historical names, retained service-wide platform revision attribution, and recorded the verified hosted fixture download in the delivery ledger.",
-          "sourceCommit": "2c4751611cbd40ef04a85432845cd260528f5a56"
+          "reviewReason": "Added exact PR120 hosted failure evidence and narrow fixture corrections on integration base 2ccd585, preserving previous combined and Actions synchronization entries. Recorded full combined unit 486/486, scoped local verification and browser launch limitation. Hosted reruns and the separate baseline Pal decode issue remain unresolved; no merge or deployment is claimed.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "reviewedAt": "2026-11-24T03:54:08.798Z",
@@ -1695,6 +1716,13 @@
           "reviewOutcome": "updated",
           "reviewReason": "Recorded passing initial hosted Arcade45321205281 and measured55.27percent elapsed reduction with49.13 runner-minutes and explicit storage tradeoffs. Updated bounded concurrency10 based on observed second-wave queueing; initial Bubble Gum review still running. No production workflow or permission change and merge/activation remain held.",
           "sourceCommit": "3af84756050c0bb4dbb63ee47a2e8835183cfc68"
+        },
+        {
+          "reviewedAt": "2026-11-24T03:35:44.656Z",
+          "sourceDigest": "181785b1cc9ec3bd8de726a6a289600718f744e7ec9df2c007bbbae47ba98268",
+          "reviewOutcome": "updated",
+          "reviewReason": "Restricted reflected dispatch revisions to supported public selector formats and five recorded historical names, retained service-wide platform revision attribution, and recorded the verified hosted fixture download in the delivery ledger.",
+          "sourceCommit": "2c4751611cbd40ef04a85432845cd260528f5a56"
         },
         {
           "reviewedAt": "2026-11-24T03:55:09.088Z",
@@ -1732,6 +1760,62 @@
           "sourceCommit": "2b170306c4ce5596742c72c69819399dcf4022a1"
         },
         {
+          "sourceCommit": "705ac9ff5e918649ab7c18aa2db7f96a4a20bbe8",
+          "reviewedAt": "2026-11-29T14:40:25.561Z",
+          "sourceDigest": "ce7570dfe6cd903041b1c51ab73daca15fa623a3bcd97ad402a6f393a3de2e53",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded the actual Creative Studio source merge into draft PR 226 and the hosted results on its exact reviewed tree."
+        },
+        {
+          "sourceCommit": "a88601fef0e9492149edac9c2bfa65d9711f2eb8",
+          "reviewedAt": "2026-11-29T14:40:15.316Z",
+          "sourceDigest": "c00487bfa347c29e4db73fbd9a9b8e1af5fd2c31e85e9eec2a52cf14f1c42eca",
+          "reviewOutcome": "updated",
+          "reviewReason": "Document canonical DEV provider inventory, the bounded identity checks, and which phase an interrupted administrator setup reached."
+        },
+        {
+          "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
+          "reviewedAt": "2026-11-29T15:52:52.002Z",
+          "sourceDigest": "ea6012f106ea44f1b812751f5635a87d0ad549d05b3b6cc06524e95866a1a47f",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconcile protected DEV provisioning and its successful operation receipt with the held app candidate and the remaining runtime approval boundaries."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-30T00:42:15.474Z",
+          "sourceDigest": "5dad1ce3a18b7391780d19a2fddff607cdf0999b3dbb4b5e453800e50e2640fa",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed exact Cloud Build artifact metadata and sanitized diagnostics alongside the scoped first runtime configuration, worker App verification, and authenticated dispatcher gates."
+        },
+        {
+          "sourceCommit": "d391a0abd103158c9b54d834eea595dfa99039e7",
+          "reviewedAt": "2026-12-01T23:22:22.255Z",
+          "sourceDigest": "89ae2301dc332e1acd0a0a56ae551ad8cfa90671a8bd2d1769791e54e7d68827",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded the owner-approved drawing repair promotion, timed traffic readback for all four DEV revisions, the next release manifest, registry-reader cleanup and pending household acceptance."
+        },
+        {
+          "sourceCommit": "2d0ebe60ecb65f26e58ec282b9a8f8f08685e1a0",
+          "reviewedAt": "2026-12-01T21:19:16.840Z",
+          "sourceDigest": "ed3bcdd2dda0fb5bdf0114519d8f6ee5301667b32b883187a694ed61a1eb9ea1",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded PR281 initial and successor source/tree identities, successful successor Arcade/Early/UI/preview deployment and browser receipts, exact artifacts/digests and scoped synthetic acceptance. Preserved the initial unknown metadata failure and both trusted-device provisioning cancellations. Stable DEV promotion, integration, TEST/production, live-provider/backend, physical audio and owner acceptance remain unestablished."
+        },
+        {
+          "sourceCommit": "81e0cf0cfea4e2f3e926f344237ab254331a2f1a",
+          "reviewedAt": "2026-12-02T01:07:59.160Z",
+          "sourceDigest": "5cafe9fa876e5c366d1bb9481177a6e2c4d5aa416581bc12fd41a7f8a7baa1ba",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled current main's verified PR279 DEV drawing-reopen rollout with PR281's existing early-preview source changes. Preserved the exact deployed source and four-service traffic receipt in DELIVERY-STATE and DEV runtime updates, while keeping the feedback preview, ordinary TEST hold, future DEV image recipe and remaining acceptance separate."
+        },
+        {
+          "sourceCommit": "71b763aaadd8b695767fd88f7afd040b71684c81",
+          "reviewedAt": "2026-12-02T01:42:42.933Z",
+          "sourceDigest": "6cb820d400ff093c2436dfe8c1239d1fdc38f410d7a8b1e2719b642d14840f19",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled PR282's complete historical db130493 and 063061f private-preview receipts with current main's separately verified PR279 stable DEV promotion. Preserved both exact-source delivery review records and every earlier failure, cancellation, artifact and acceptance limit. Explicitly scoped those preview receipts away from mobile-feedback source 81e0cf0; no new hosted success, stable DEV deployment, TEST/production release or owner acceptance is claimed."
+        },
+        {
           "sourceCommit": "652bf9e312fc0776e37b7ef7893835e0fd8136d4",
           "reviewedAt": "2026-11-26T05:28:44.476Z",
           "sourceDigest": "2a3f91df028a7a8f3038f80e187a1c4b9ade3c706824ffdfd0e1b9b320b27e98",
@@ -1767,34 +1851,6 @@
           "reviewReason": "Reviewed protected #225/#228–234 controller and recovery source, exact static config and current-target guard, directory and actual deployed-browser and failed deployment logs; updated architecture, environment contract, delivery ledger and dated static evidence. Inspected #223/#226/#235 draft dispositions, latest hosted Arcade/package/review results and exact private workflow pins. Preserved both parent review histories; the exact delivery fingerprint was printed by hosted documentation job 141005658480 (18 checker tests passed, only expected delivery digest stale). No runtime, owner/device, paid or integrated TEST acceptance inferred."
         },
         {
-          "sourceCommit": "a88601fef0e9492149edac9c2bfa65d9711f2eb8",
-          "reviewedAt": "2026-11-29T14:40:15.316Z",
-          "sourceDigest": "c00487bfa347c29e4db73fbd9a9b8e1af5fd2c31e85e9eec2a52cf14f1c42eca",
-          "reviewOutcome": "updated",
-          "reviewReason": "Document canonical DEV provider inventory, the bounded identity checks, and which phase an interrupted administrator setup reached."
-        },
-        {
-          "sourceCommit": "705ac9ff5e918649ab7c18aa2db7f96a4a20bbe8",
-          "reviewedAt": "2026-11-29T14:40:25.561Z",
-          "sourceDigest": "ce7570dfe6cd903041b1c51ab73daca15fa623a3bcd97ad402a6f393a3de2e53",
-          "reviewOutcome": "updated",
-          "reviewReason": "Recorded the actual Creative Studio source merge into draft PR 226 and the hosted results on its exact reviewed tree."
-        },
-        {
-          "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
-          "reviewedAt": "2026-11-29T15:52:52.002Z",
-          "sourceDigest": "ea6012f106ea44f1b812751f5635a87d0ad549d05b3b6cc06524e95866a1a47f",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reconcile protected DEV provisioning and its successful operation receipt with the held app candidate and the remaining runtime approval boundaries."
-        },
-        {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-30T00:42:15.474Z",
-          "sourceDigest": "5dad1ce3a18b7391780d19a2fddff607cdf0999b3dbb4b5e453800e50e2640fa",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reviewed exact Cloud Build artifact metadata and sanitized diagnostics alongside the scoped first runtime configuration, worker App verification, and authenticated dispatcher gates."
-        },
-        {
           "sourceCommit": "66daca7047b84ec1815d64519f85c922751087b9",
           "reviewedAt": "2026-11-30T13:08:53.909Z",
           "sourceDigest": "891835aa7b998460eaee9c1bfa723916cab0af90767dcdfca17800e149a7cdde",
@@ -1814,34 +1870,6 @@
           "sourceDigest": "edb10b6b3e5066fdd15675719972f04e66071c236ef66c162398e3abb875b790",
           "reviewOutcome": "updated",
           "reviewReason": "Documented the three drawing and parent repair checkpoints, protected TEST hold and prior four-service manifest. The DEV stage and promotion verify named revisions and their saved serving baseline around each image or traffic change."
-        },
-        {
-          "sourceCommit": "2d0ebe60ecb65f26e58ec282b9a8f8f08685e1a0",
-          "reviewedAt": "2026-12-01T21:19:16.840Z",
-          "sourceDigest": "ed3bcdd2dda0fb5bdf0114519d8f6ee5301667b32b883187a694ed61a1eb9ea1",
-          "reviewOutcome": "updated",
-          "reviewReason": "Recorded PR281 initial and successor source/tree identities, successful successor Arcade/Early/UI/preview deployment and browser receipts, exact artifacts/digests and scoped synthetic acceptance. Preserved the initial unknown metadata failure and both trusted-device provisioning cancellations. Stable DEV promotion, integration, TEST/production, live-provider/backend, physical audio and owner acceptance remain unestablished."
-        },
-        {
-          "sourceCommit": "d391a0abd103158c9b54d834eea595dfa99039e7",
-          "reviewedAt": "2026-12-01T23:22:22.255Z",
-          "sourceDigest": "89ae2301dc332e1acd0a0a56ae551ad8cfa90671a8bd2d1769791e54e7d68827",
-          "reviewOutcome": "updated",
-          "reviewReason": "Recorded the owner-approved drawing repair promotion, timed traffic readback for all four DEV revisions, the next release manifest, registry-reader cleanup and pending household acceptance."
-        },
-        {
-          "sourceCommit": "81e0cf0cfea4e2f3e926f344237ab254331a2f1a",
-          "reviewedAt": "2026-12-02T01:07:59.160Z",
-          "sourceDigest": "5cafe9fa876e5c366d1bb9481177a6e2c4d5aa416581bc12fd41a7f8a7baa1ba",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reconciled current main's verified PR279 DEV drawing-reopen rollout with PR281's existing early-preview source changes. Preserved the exact deployed source and four-service traffic receipt in DELIVERY-STATE and DEV runtime updates, while keeping the feedback preview, ordinary TEST hold, future DEV image recipe and remaining acceptance separate."
-        },
-        {
-          "sourceCommit": "71b763aaadd8b695767fd88f7afd040b71684c81",
-          "reviewedAt": "2026-12-02T01:42:42.933Z",
-          "sourceDigest": "6cb820d400ff093c2436dfe8c1239d1fdc38f410d7a8b1e2719b642d14840f19",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reconciled PR282's complete historical db130493 and 063061f private-preview receipts with current main's separately verified PR279 stable DEV promotion. Preserved both exact-source delivery review records and every earlier failure, cancellation, artifact and acceptance limit. Explicitly scoped those preview receipts away from mobile-feedback source 81e0cf0; no new hosted success, stable DEV deployment, TEST/production release or owner acceptance is claimed."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -1905,6 +1933,20 @@
           "sourceDigest": "15d9fa4cdc249245d16485cc5a1b0007beb6fca145aec24c7aebb7fe8289e08a",
           "reviewOutcome": "updated",
           "reviewReason": "Re-inspected protected main, open Studio and controller heads, #306 fixed-builder source, exact #311 serving and skipped provider receipts, December 7 environment skip jobs, both private production worker source pins and private DEV #5 diagnostic diff. Recorded failed fixed-isolation prepare, verified scoped cleanup, protected worker main/tag and passed offline contracts; distinguished owner-reported setup/rotation from effective configuration, activation and acceptance. Corrected stale architecture serving statement and linked workbench. Documentation job 146680192584 passed all 19 checker tests and printed this exact integrated delivery fingerprint as its only error. Other areas and historical reviews unchanged."
+        },
+        {
+          "sourceCommit": "1a1b58b1cfe2e30e5aea41878f16fdf0bd1c8e3d",
+          "reviewedAt": "2026-12-07T13:46:08.000Z",
+          "sourceDigest": "15d9fa4cdc249245d16485cc5a1b0007beb6fca145aec24c7aebb7fe8289e08a",
+          "reviewOutcome": "updated",
+          "reviewReason": "Re-inspected protected main, open Studio and controller heads, #306 fixed-builder source, exact #311 serving and skipped provider receipts, December 7 environment skip jobs, both private production worker source pins and private DEV #5 diagnostic diff. Recorded failed fixed-isolation prepare, verified scoped cleanup, protected worker main/tag and passed offline contracts; distinguished owner-reported setup/rotation from effective configuration, activation and acceptance. Corrected stale architecture serving statement and linked workbench. Documentation job 146680192584 passed all 19 checker tests and printed this exact integrated delivery fingerprint as its only error. Other areas and historical reviews unchanged."
+        },
+        {
+          "sourceCommit": "ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f",
+          "reviewedAt": "2026-12-07T22:06:33.303Z",
+          "sourceDigest": "5428daa230ac359f7c92b14908cd7671207ea7056b626cd65ee9c66d665a8fcf",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed the exact dormant synthetic DEV successor enrollment, original native CI proof, unchanged bootstrap baseline and TEST hold. Updated historical repair fixture for commit ancestry reads; no provider or deployment authority claimed."
         }
       ]
     },
@@ -1976,21 +2018,7 @@
           "reviewReason": "Preserved PR112 required policy-foundation document, operations link checking and all newer area reviews; restored advisory CODEOWNERS source coverage for the remaining draft. Reconciled the documentation index and architecture so policy/game-fix integration and held privileged workflow activation have separate truthful entry points without weakening registry checks or source coverage."
         },
         {
-          "reviewedAt": "2026-11-21T14:33:42.892Z",
-          "sourceDigest": "ebd564a2e3fe8d4256e42e76f568e11490bfcdaa08616de70e02f79d1d1a1d67",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "Reviewed routing additions for the generator, supplemental approved art and integration decision; existing maintenance, evidence and PR review procedures already govern this additive feature and remain accurate.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
-        {
           "sourceCommit": "b981b9c12970d0c46c86e2e03079912d7699348b",
-          "reviewedAt": "2026-11-21T17:18:14.369Z",
-          "sourceDigest": "6af7ed23017d0ee2212376611ba04656150a3dfdd6c5efb9a0c3733099e72d14",
-          "reviewOutcome": "updated",
-          "reviewReason": "Preserved current main source routing and all unrelated review records; registered the PR100 access runbook and operating decision under existing delivery/operations link coverage. Reviewed AGENTS, Project retrieval instructions, docs index and ADR for direct work only within approved scope, explicit preparation/no-merge holds, exact managed identity selection, and separation of previous connection evidence from current-task access. No checker or existing protection was weakened."
-        },
-        {
-          "sourceCommit": "dc5771e5528a8f5872abe3a3b39ef0fe636eabb0",
           "reviewedAt": "2026-11-21T17:18:14.369Z",
           "sourceDigest": "6af7ed23017d0ee2212376611ba04656150a3dfdd6c5efb9a0c3733099e72d14",
           "reviewOutcome": "updated",
@@ -2002,6 +2030,13 @@
           "sourceDigest": "3080c42251cd4d49620f86401b6b9b8d141612a20fe87b8a3b8e3b5245158579",
           "reviewOutcome": "updated",
           "reviewReason": "Preserved both source histories and current main feature-area reviews. Registered Phase2 and activation-review documents using existing operations link/source coverage, retained advisory CODEOWNERS routing, and updated task entry points for exact-account metadata diagnostics and the read-only owner handoff. AGENTS and Project instructions retain authorization scope and the explicit no-merge hold; checker enforcement is unchanged."
+        },
+        {
+          "sourceCommit": "dc5771e5528a8f5872abe3a3b39ef0fe636eabb0",
+          "reviewedAt": "2026-11-21T17:18:14.369Z",
+          "sourceDigest": "6af7ed23017d0ee2212376611ba04656150a3dfdd6c5efb9a0c3733099e72d14",
+          "reviewOutcome": "updated",
+          "reviewReason": "Preserved current main source routing and all unrelated review records; registered the PR100 access runbook and operating decision under existing delivery/operations link coverage. Reviewed AGENTS, Project retrieval instructions, docs index and ADR for direct work only within approved scope, explicit preparation/no-merge holds, exact managed identity selection, and separation of previous connection evidence from current-task access. No checker or existing protection was weakened."
         },
         {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
@@ -2018,11 +2053,11 @@
           "reviewReason": "Added the feature decision and speech contracts to the documentation index and registry; reviewed their required-file, area ownership and local-link routes without weakening freshness enforcement."
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-28T13:13:04.066Z",
-          "sourceDigest": "2b1e967313af09668b0492c550cb0376c92a97e5dd86bfb66ad1cce3765be9cd",
-          "reviewOutcome": "updated",
-          "reviewReason": "Registered and linked the DEV-first administrator handoff and dated prepared-only delivery evidence. No application integration or cloud acceptance is inferred."
+          "reviewedAt": "2026-11-21T14:33:42.892Z",
+          "sourceDigest": "ebd564a2e3fe8d4256e42e76f568e11490bfcdaa08616de70e02f79d1d1a1d67",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "Reviewed routing additions for the generator, supplemental approved art and integration decision; existing maintenance, evidence and PR review procedures already govern this additive feature and remain accurate.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -2030,6 +2065,13 @@
           "sourceDigest": "331913bf9191347d98821836c52583bbdd7fda7859f78929b042e6dc1ed73c47",
           "reviewOutcome": "updated",
           "reviewReason": "Retained the registered Creative, Learning and shared-design references and added the protected DEV administrator handoff to the combined documentation map."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-28T13:13:04.066Z",
+          "sourceDigest": "2b1e967313af09668b0492c550cb0376c92a97e5dd86bfb66ad1cce3765be9cd",
+          "reviewOutcome": "updated",
+          "reviewReason": "Registered and linked the DEV-first administrator handoff and dated prepared-only delivery evidence. No application integration or cloud acceptance is inferred."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -2083,18 +2125,18 @@
           "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-25T16:41:38.340Z",
-          "sourceDigest": "6eec1383215c1abfc6281933bfd4372a504d5690ffdefb790d290486b8ab4f3f",
-          "reviewOutcome": "updated",
-          "reviewReason": "Documented lazy Parent snapshots from the active scene authority, late-result owner/request fences and unavailable prepared-source errors; reporting remains read-only with existing learning interpretation."
-        },
-        {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
           "reviewedAt": "2026-11-26T22:12:18.373Z",
           "sourceDigest": "14eb7a52bfb7480a84f51d3ff6fb148a90c4a921ce023227abccbf0081dd00a2",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed native action delegation and semantic style substitutions in the existing adult dashboard."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-25T16:41:38.340Z",
+          "sourceDigest": "6eec1383215c1abfc6281933bfd4372a504d5690ffdefb790d290486b8ab4f3f",
+          "reviewOutcome": "updated",
+          "reviewReason": "Documented lazy Parent snapshots from the active scene authority, late-result owner/request fences and unavailable prepared-source errors; reporting remains read-only with existing learning interpretation."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -2145,18 +2187,18 @@
           "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-25T23:20:59.029Z",
-          "sourceDigest": "8347cdd2f3e1722c9a617ea027f04d3425b83aeece5cf316bd3eddcc23199a05",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "The integrated existing experiment shortcut still opens the guarded practice destination. The activity evidence and assessment contract are unchanged."
-        },
-        {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
           "reviewedAt": "2026-11-29T02:00:00.458Z",
           "sourceDigest": "7a988b8f89e56ec412173d584a4f9274a0cb10fd2d5900da10406f630e43a2f1",
           "reviewOutcome": "updated",
           "reviewReason": "Documented More to try as an entry to the existing experiment, preserved per-profile evidence, and checked the visible Practice destinations preserve the current learning checkpoint."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-25T23:20:59.029Z",
+          "sourceDigest": "8347cdd2f3e1722c9a617ea027f04d3425b83aeece5cf316bd3eddcc23199a05",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The integrated existing experiment shortcut still opens the guarded practice destination. The activity evidence and assessment contract are unchanged."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -2199,18 +2241,18 @@
       "reviewReason": "Reviewed the Pal README navigation clarification and Gem Pal Studio guide. No character reference, Base/Grown form, approved image, expression, export, identity mapping or art acceptance changes; the only Pal document change describes leaving optional Practice through the existing collection route.",
       "reviewHistory": [
         {
-          "reviewedAt": "2026-11-21T14:33:43.324Z",
-          "sourceDigest": "4943660550545f439dbbaefc38baafccff37efe4c8a8fa706f005eacda216700",
-          "reviewOutcome": "updated",
-          "reviewReason": "Bound all 24 approved profiles in the canonical index, retained art approvals and historical references, excluded Brio review expressions and documented exact immutable manifest plus byte-identical supplemental neutrals.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
-        {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
           "reviewedAt": "2026-11-21T19:01:25.124Z",
           "sourceDigest": "5f4cfa7392b3f5e99cc28ac4411cc8f977a1a3ea247b7e35b54425e20e2f0eca",
           "reviewOutcome": "unchanged",
           "reviewReason": "Reviewed the loading-contract update: approved character references, exact Base/Grown image bytes, expression bindings, art approvals and scene asset versions are unchanged. The page reuses current presentation nodes and retires callbacks; no visual redesign, substitute artwork or new form is introduced."
+        },
+        {
+          "reviewedAt": "2026-11-21T14:33:43.324Z",
+          "sourceDigest": "4943660550545f439dbbaefc38baafccff37efe4c8a8fa706f005eacda216700",
+          "reviewOutcome": "updated",
+          "reviewReason": "Bound all 24 approved profiles in the canonical index, retained art approvals and historical references, excluded Brio review expressions and documented exact immutable manifest plus byte-identical supplemental neutrals.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
@@ -2277,18 +2319,18 @@
           "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-25T23:21:00.320Z",
-          "sourceDigest": "467544c05466d8d0c1045244fa942dbfccf7b81e1e04635e8f5ecae1c0b62afc",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "My Creations uses the shared header and retains the My Art action. The drawing library, private assets and editor use the inherited My Art contract."
-        },
-        {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
           "reviewedAt": "2026-11-29T01:18:00.282Z",
           "sourceDigest": "521a4d99b40908e9b01589d7c8a509f7547a5fff3542d14ad7ed2a28b0639593",
           "reviewOutcome": "updated",
           "reviewReason": "Aligned the onboarding badges and documented where the selected artwork can jump or show its speech bubble without changing original-byte or movement ownership."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-25T23:21:00.320Z",
+          "sourceDigest": "467544c05466d8d0c1045244fa942dbfccf7b81e1e04635e8f5ecae1c0b62afc",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "My Creations uses the shared header and retains the My Art action. The drawing library, private assets and editor use the inherited My Art contract."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
@@ -2329,18 +2371,18 @@
       "reviewReason": "The Pal fidelity test follows a restored Journey page and reads back the same equipped starter. Portrait assets, progression and award rules remain under the existing feature contract.",
       "reviewHistory": [
         {
-          "reviewedAt": "2026-11-21T16:01:33.583Z",
-          "sourceDigest": "3b734e7783f81ca8f947f67615961eb46db1ccac12414ca7d925d79b4f810363",
-          "reviewOutcome": "unchanged",
-          "reviewReason": "Inspected actual unavailable-picture screenshot and runtime loader guards; no speculative artwork/runtime workaround is justified. Added failure-only bounded public-asset diagnostics; approved identities, forms, ownership, recovery and acceptance assertions remain unchanged.",
-          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
-        },
-        {
           "sourceCommit": "34eb40a27ce47a3a740d05cd0e8d6a00f98480bc",
           "reviewedAt": "2026-11-21T19:01:26.034Z",
           "sourceDigest": "8f0dec1d5c99a602f7d9588cdcae8d210ab1209149fd1669b147725d49368ff2",
           "reviewOutcome": "updated",
           "reviewReason": "Documented bounded owner/surface/Pal/form reuse, unchanged-URL state retention, request retirement and the inability to cancel an active native decode. Reviewed fresh-container retry listeners, focused in-progress retry, unready-owner/dispose cleanup and actual-browser regressions. Explicit same-image detail recovery remains native; gallery failures do not silently retry on ordinary refresh or hide/show, and hosted acceptance is pending."
+        },
+        {
+          "reviewedAt": "2026-11-21T16:01:33.583Z",
+          "sourceDigest": "3b734e7783f81ca8f947f67615961eb46db1ccac12414ca7d925d79b4f810363",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "Inspected actual unavailable-picture screenshot and runtime loader guards; no speculative artwork/runtime workaround is justified. Added failure-only bounded public-asset diagnostics; approved identities, forms, ownership, recovery and acceptance assertions remain unchanged.",
+          "sourceCommit": "1b83637366247eb27ef8797defd63538f80ce914"
         },
         {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
@@ -2395,18 +2437,18 @@
       "reviewReason": "The storage contracts cover bounded IndexedDB operations, verified WebKit replay, linked device and workshop recovery, additive restores and immutable historical records.",
       "reviewHistory": [
         {
-          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
-          "reviewedAt": "2026-11-26T00:23:36.006Z",
-          "sourceDigest": "381260b659e8d8ed26b7fdddb3c2182a49d2f8f9cffd808e7d167695f25bfb3a",
-          "reviewOutcome": "updated",
-          "reviewReason": "Reconciled merged F06 rollback limits with the owner-scoped Pal migration, retained readers and repeat restore contract."
-        },
-        {
           "sourceCommit": "799b5ac031d8f5a19ffd881d8662ea8052e7e348",
           "reviewedAt": "2026-11-26T23:45:11.268Z",
           "sourceDigest": "fe45a4e157b029f47352dcf88663fa34956d5de7cae67a3f19b3aac8dd0c5b37",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed named TEST database and bucket binding, verified original backup checksums, scoped synthetic restoration and persistent financial ledger integrity."
+        },
+        {
+          "sourceCommit": "63eb6e975b700871ccb8dede3527e968c374b1c7",
+          "reviewedAt": "2026-11-26T00:23:36.006Z",
+          "sourceDigest": "381260b659e8d8ed26b7fdddb3c2182a49d2f8f9cffd808e7d167695f25bfb3a",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled merged F06 rollback limits with the owner-scoped Pal migration, retained readers and repeat restore contract."
         },
         {
           "sourceCommit": "bc0f0b89d9336785fd2041c4e289bed0b7e29ace",
