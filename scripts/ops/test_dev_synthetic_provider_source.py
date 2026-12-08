@@ -1,0 +1,140 @@
+"""The paid DEV source must be a separately registered child of the recovered release."""
+import base64
+import unittest
+from unittest.mock import patch
+
+import dev_runtime_images as images
+import dev_runtime_update as update
+import dev_promoted_design_baseline as baseline
+from test_dev_feedback_qualification import Repository, file, ident
+from test_dev_repair_hold import git_blob
+
+g = images.environment_github
+f = g.dev_feedback
+candidate = f.SYNTHETIC_STAGE_RECOVERY_BASE
+
+
+class ProviderSource(unittest.TestCase):
+    def setUp(self):
+        self.api = api = Repository()
+        self.base, self.prepared, self.head, self.merge = (ident(name) for name in (
+            'protected recovery', 'unregistered renderer', 'registered renderer', 'merged renderer'))
+        parents = {self.base: [g.DEV_ONLY_MERGED_SOURCE], self.prepared: [self.base],
+                   self.head: [self.prepared], self.merge: [self.base, self.head]}
+        api.parents.update(parents)
+        api.tree_ids.update({sha: ident('tree ' + sha) for sha in parents})
+        api.tree_ids[self.merge] = api.tree_ids[self.head]
+        self.enrolled = (self.base, self.prepared, api.tree_ids[self.prepared],
+                         ('10', 20, 'a' * 64), ('11', 21, 'b' * 64), ('12', 22, 'c' * 64))
+        self.enterContext(patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', self.enrolled))
+        before = {f.REGISTRY: file(api.blob(api.registry)), f.MODULE: file(ident('original'))}
+        prepared = {**before, **{p: file(ident(p)) for p in f.SYNTHETIC_PROVIDER_PATHS - {f.REGISTRY}}}
+        old = b'\nSYNTHETIC_PROVIDER_ENROLLMENT = None\n'
+        record = b'\nSYNTHETIC_PROVIDER_ENROLLMENT = ' + repr(self.enrolled).encode() + b'\n'
+        for raw in (old, record):
+            api.blobs[git_blob(raw)] = {'sha': git_blob(raw), 'encoding': 'base64', 'content': base64.b64encode(raw).decode()}
+        prepared[f.MODULE] = file(git_blob(old))
+        sealed = {**prepared, f.MODULE: file(git_blob(record))}
+        for sha, entries in ((self.base, before), (self.prepared, prepared), (self.head, sealed)):
+            api.trees[api.tree_ids[sha]] = entries
+        self.pr = api.prs[322] = {**api.pr(322, f.SYNTHETIC_PROVIDER_BRANCH, self.base, self.head, self.merge),
+                                  'merged_by': {'id': 356692244}}
+        self.enterContext(patch.object(api, 'pages', return_value=[self.pr]))
+        api.main = self.merge
+        self.predecessor = self.enterContext(patch.object(f, 'synthetic_stage_recovery_controller', return_value=True))
+        self.arcade = self.enterContext(patch.object(f, 'original_readback_ci'))
+        self.docs = self.enterContext(patch.object(f, 'protected_documentation_passed', return_value=True))
+        self.current = self.enterContext(patch.object(images.protected, 'current_main'))
+
+    def admit(self, operation='provider-plan', **kwargs):
+        return images.verify_update_candidate({'candidate': candidate, 'source': self.merge, 'operation': operation},
+                                               self.api, provider_preflight=True, **kwargs)
+
+    def test_static_test_hold_and_qualified_private_preflight(self):
+        with self.assertRaises(g.StaticTestHeld):
+            g._current_target(self.api, self.merge)
+        self.arcade.assert_not_called()
+        self.assertEqual(self.admit(), 'release')
+        self.predecessor.assert_called_with(g, self.api, candidate, self.base, verify_ci=True)
+        self.arcade.assert_called_once()
+        self.docs.assert_called_with(g, self.api, self.merge)
+        self.current.assert_called_with(self.merge)
+
+    def test_provider_preflight_requires_serving_evidence_for_the_original_application(self):
+        request = {'candidate': candidate, 'source': self.merge, 'operation': 'provider-stage'}
+        proof = {'syntheticPrivacyRelease': candidate, 'testedSha': candidate}
+        with patch.object(images, 'repaired_ci', return_value=proof) as ci, \
+                patch.object(update, 'check_provider_release_reports') as serving:
+            self.assertEqual(update.qualify_source(request, self.api), proof)
+            self.assertEqual(ci.call_args.args, (request, self.api))
+            self.assertIs(ci.call_args.kwargs['recheck'].keywords['provider_preflight'], True)
+            release, controller, runs, objects = serving.call_args.args
+            self.assertEqual((release, controller), (candidate, self.base))
+            self.assertEqual(tuple(runs.values()), self.enrolled[3:])
+            self.assertIn(update.synthetic_recovery.INTENT, objects)
+            serving.side_effect = images.planner.DevError('missing report')
+            with self.assertRaisesRegex(images.planner.DevError, 'missing report'):
+                update.qualify_source(request, self.api)
+            ci.return_value = {'testedSha': candidate}
+            with self.assertRaisesRegex(images.planner.DevError, 'PROVIDER_CONTROLLER_REQUIRED'):
+                update.qualify_source(request, self.api)
+
+    def test_frozen_paths_missing_ci_and_other_authorities_stop(self):
+        with patch.dict(self.api.tree(self.prepared), {'server/gateway.ts': file(ident('changed'))}), \
+                self.assertRaisesRegex(g.GitHubError, 'SCOPE_CHANGED'):
+            self.admit()
+        with patch.dict(self.pr, merged_by={'id': 0}), self.assertRaisesRegex(g.GitHubError, 'PROTECTED_MERGES'):
+            self.admit()
+        for operation in ('stage', 'promote', 'prepare'):
+            with self.subTest(operation=operation), self.assertRaises(images.planner.DevError):
+                self.admit(operation)
+        with self.assertRaises(images.planner.DevError):
+            self.admit(fixed_controller=ident('builder'))
+        self.docs.return_value = False
+        with self.assertRaisesRegex(g.GitHubError, 'PUSH_REQUIRED'):
+            self.admit()
+        with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', None), self.assertRaises(images.planner.DevError):
+            self.admit()
+
+
+class ServingReports(unittest.TestCase):
+    def setUp(self):
+        self.original = {'manifest', 'prepare-intent', 'prepared', 'stage-intent', update.synthetic_recovery.INTENT}
+        objects = {name: {'generation': '101', 'sha256': 'f' * 64} for name in self.original | {'stage-verified', 'promote-intent', 'promote-verified'}}
+        objects['manifest'] = {'generation': update.synthetic_recovery.MANIFEST_GENERATION, 'sha256': update.synthetic_recovery.MANIFEST_SHA}
+        objects['stage-intent'] = update.synthetic_recovery_pin()
+        services = {}
+        for component in update.release.ORDER:
+            revision = update.synthetic_recovery.name(component)
+            image = 'example/' + component + '@sha256:' + 'c' * 64
+            services[component] = {'configurationAndAccessVerified': True, 'latestRevision': revision,
+                                   'latestIdentity': 'candidate', 'latestImage': image,
+                                   'traffic': {revision: {'identity': 'candidate', 'percent': 100, 'image': image}}}
+        self.reports = {'stage': {'status': 'DEV_UPDATE_STAGED', 'stageRunId': '10', 'stageGeneration': '101', 'stageSha256': 'f' * 64},
+                        'promote': {'status': 'DEV_UPDATE_PROMOTED', 'authenticatedJourneysVerified': False, 'receiptGeneration': '101'},
+                        'inspect': {'status': 'DEV_UPDATE_OBSERVED', 'retryAuthorized': False, 'objects': objects, 'services': services}}
+        self.controller = ident('recovery')
+        def report(phase, run, *args, release_source):
+            self.assertEqual(release_source, (candidate, self.controller))
+            return (self.reports[phase], {'run': run, 'job': run},
+                    {'id': int(run), 'steps': [{'name': update.recovery.PREFLIGHT_STEP, 'status': 'completed', 'conclusion': 'success'}]})
+        self.enterContext(patch.object(baseline, 'github_report', side_effect=report))
+
+    def pins(self):
+        return {phase: (str(i), i, update.planner.digest(report)) for i, (phase, report) in enumerate(self.reports.items(), 10)}
+
+    def verify(self, pins=None):
+        update.check_provider_release_reports(candidate, self.controller, pins or self.pins(), self.original)
+
+    def test_exact_serving_state_and_original_pins(self):
+        self.verify()
+        pins = self.pins()
+        self.reports['inspect']['services']['app']['latestIdentity'] = 'baseline'
+        with self.assertRaisesRegex(images.planner.DevError, 'ORIGINAL_RELEASE_CHANGED'):
+            self.verify(pins)
+        with self.assertRaisesRegex(images.planner.DevError, 'SERVING_RELEASE_CHANGED'):
+            self.verify()
+        objects = self.reports['inspect']['objects']
+        objects['stage-intent'] = {'generation': '102', 'sha256': 'e' * 64}
+        with self.assertRaisesRegex(images.planner.DevError, 'ORIGINAL_GENERATION_CHANGED'):
+            self.verify()

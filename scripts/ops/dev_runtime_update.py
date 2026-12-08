@@ -128,7 +128,6 @@ PROVIDER_RELEASE_RUNS = {
 
 
 def verify_provider_release(request):
-    import dev_promoted_design_baseline as baseline
     feedback = environment_github.dev_feedback
     enrolled = feedback.FORWARD_PROVIDER_CHECKPOINT
     source = approved_recovery.CANDIDATE
@@ -136,10 +135,16 @@ def verify_provider_release(request):
             and enrolled[6:] == (feedback.FORWARD_SERVING_CONTROLLER, feedback.FORWARD_PROVIDER_POST_APP_STAGE_HEAD)
             and request['source'] != source and request['operation'] in image_ops.PROVIDER_READ_OPERATIONS,
             'DEV_APPROVED_PROVIDER_RELEASE_STATE_REQUIRED')
+    check_provider_release_reports(source, feedback.FORWARD_SERVING_CONTROLLER, PROVIDER_RELEASE_RUNS,
+                                   {*approved_recovery.OBJECTS, approved_recovery.INTENT, approved_recovery.APP_INTENT})
+
+
+def check_provider_release_reports(source, controller, runs, original_objects):
+    import dev_promoted_design_baseline as baseline
     reports = {}
-    for phase, (run, job_id, digest) in PROVIDER_RELEASE_RUNS.items():
+    for phase, (run, job_id, digest) in runs.items():
         value, reference, job = baseline.github_report(phase, run, image_ops.github, baseline.actions_log,
-                                                       release_source=(source, feedback.FORWARD_SERVING_CONTROLLER))
+                                                       release_source=(source, controller))
         preflight = [step for step in job['steps'] if step.get('name') == recovery.PREFLIGHT_STEP]
         require(reference == {'run': run, 'job': str(job_id)} and job['id'] == job_id
                 and len(preflight) == 1 and preflight[0].get('status') == 'completed'
@@ -148,14 +153,18 @@ def verify_provider_release(request):
         reports[phase] = value
     stage, promote, inspection = (reports[phase] for phase in ('stage', 'promote', 'inspect'))
     objects = inspection['objects']
-    require(stage['status'] == 'DEV_UPDATE_STAGED' and stage['stageRunId'] == PROVIDER_RELEASE_RUNS['stage'][0]
+    require(stage['status'] == 'DEV_UPDATE_STAGED' and stage['stageRunId'] == runs['stage'][0]
             and promote['status'] == 'DEV_UPDATE_PROMOTED' and promote['authenticatedJourneysVerified'] is False
             and inspection['status'] == 'DEV_UPDATE_OBSERVED' and inspection['retryAuthorized'] is False
-            and set(objects) == {*approved_recovery.OBJECTS, approved_recovery.INTENT, approved_recovery.APP_INTENT,
-                                 'stage-verified', 'promote-intent', 'promote-verified'}
+            and set(objects) == {*original_objects, 'stage-verified', 'promote-intent', 'promote-verified'}
             and objects['stage-verified'] == {'generation': stage['stageGeneration'], 'sha256': stage['stageSha256']}
             and objects['promote-verified']['generation'] == promote['receiptGeneration']
             and set(inspection['services']) == set(release.ORDER), 'DEV_PROVIDER_RELEASE_RECEIPTS_CHANGED')
+    if source == synthetic_recovery.CANDIDATE:
+        require(objects['manifest'] == {'generation': synthetic_recovery.MANIFEST_GENERATION,
+                                        'sha256': synthetic_recovery.MANIFEST_SHA}
+                and objects['stage-intent'] == synthetic_recovery_pin(),
+                'DEV_SYNTHETIC_RECOVERY_ORIGINAL_GENERATION_CHANGED')
     for component, live in inspection['services'].items():
         revision = service(component) + '-d' + source[:8] + objects['manifest']['sha256'][:8]
         traffic = live['traffic']
@@ -183,6 +192,14 @@ def qualify_source(request, api=None):
             proof = image_ops.repaired_ci(request, api, recheck=verify)
         else:
             proof = image_ops.repaired_ci(request, api)
+        if provider_read and request['candidate'] == synthetic_recovery.CANDIDATE:
+            enrollment = environment_github.dev_feedback.SYNTHETIC_PROVIDER_ENROLLMENT
+            require(enrollment is not None and proof.get('syntheticPrivacyRelease') == request['candidate'],
+                    'DEV_SYNTHETIC_PROVIDER_CONTROLLER_REQUIRED')
+            runs = dict(zip(('stage', 'promote', 'inspect'), enrollment[3:], strict=True))
+            check_provider_release_reports(request['candidate'], enrollment[0], runs,
+                                           {'manifest', 'prepare-intent', 'prepared', 'stage-intent', synthetic_recovery.INTENT})
+            protected.current_main(request['source'])
         if drawing.APPROVED_PROOF in proof:
             approved.reviewed()
             if request['operation'].startswith('provider-'):
