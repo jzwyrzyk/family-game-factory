@@ -467,12 +467,19 @@ class ReleaseTests(unittest.TestCase):
         old, target = self.changed_images()
         target["images"]["gateway"] = old["images"]["gateway"]
         cloud = ServingPointerCloud(old)
+        gateway = cloud.services["jems-dev-gateway"]
+        serving = "jems-dev-gateway-previously-promoted"
+        gateway["status"].update(latestCreatedRevisionName=serving, latestReadyRevisionName=serving,
+                                 traffic=[{"revisionName": serving, "percent": 100}])
+        cloud.remember_revision(gateway)
+        gateway["status"]["latestReadyRevisionName"] = "jems-dev-gateway-old"
         receipt = release.stage(target, cloud, old)
         suffix = "-d" + target["sourceSha"][:8] + contract.fingerprint(target)[:8]
-        targets = {c: contract.service(c) + ("-old" if c == "gateway" else suffix) for c in release.ORDER}
+        targets = {c: serving if c == "gateway" else contract.service(c) + suffix for c in release.ORDER}
         for component, name in targets.items():
             self.assertEqual(receipt["candidate"][component]["revision"], name)
-            self.assertEqual(receipt["candidate"][component]["traffic"], {contract.service(component) + "-old": 100})
+            baseline = serving if component == "gateway" else contract.service(component) + "-old"
+            self.assertEqual(receipt["candidate"][component]["traffic"], {baseline: 100})
         self.assertEqual(release.traffic(target, cloud, receipt, False)["traffic"],
                          {c: {name: 100} for c, name in targets.items()})
 
