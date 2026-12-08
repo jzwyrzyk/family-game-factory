@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-07T21:48:14.380Z",
-      "sourceDigest": "029c75f1b6f719916fcb962fb6b6e2bb23bb573b3596123e057aef5e603947f7",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed new mocked premium model-policy regression, including rejection outside isolated DEV, mismatched source, fake authorization and expired financial window. No paid or live acceptance proof is claimed.",
+      "reviewedAt": "2026-12-08T01:22:27.469Z",
+      "sourceDigest": "823b6e94e9335589d826cf09f61e70fa93373197408b1acb603e5eb8dbee9ccb",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "The five renderer tests exercise offline configuration shape, stage policy, source identity and spending bounds through the existing environment-contract suite. The existing validation and acceptance documents already distinguish these fixtures from live gameplay.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-07T22:06:33.303Z",
-      "sourceDigest": "5428daa230ac359f7c92b14908cd7671207ea7056b626cd65ee9c66d665a8fcf",
+      "reviewedAt": "2026-12-08T01:22:27.961Z",
+      "sourceDigest": "30a3e0ccdfeff5a98cc184f5e5c5a76b66019cf05719fcc4ba11be75d076d164",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact dormant synthetic DEV successor enrollment, original native CI proof, unchanged bootstrap baseline and TEST hold. Updated historical repair fixture for commit ancestry reads; no provider or deployment authority claimed.",
+      "reviewReason": "The DEV update runbook now describes the synthetic standard-retention renderer, its source and expiry bindings, the existing spending limits, and the separate private TypeScript plan validation needed before commissioning.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
