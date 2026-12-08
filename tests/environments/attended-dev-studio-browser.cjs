@@ -3,7 +3,10 @@ const {chromium} = require('playwright');
 const {start} = require('../browser-server.cjs');
 const {hopper} = require('../../server/testing/generated-fixtures.ts');
 const {renderGenerated} = require('../../server/sandbox/preview.cjs');
-const compiled = require('esbuild').transformSync(hopper.source, {format:'iife',globalName:'GameModule'});
+// Leave the controlled scoring round open even if keyboard repeat spans several simulation ticks.
+const scoredSource = hopper.source.replace('s.hops>=3','s.hops>=30');
+assert.notEqual(scoredSource, hopper.source);
+const compiled = require('esbuild').transformSync(scoredSource, {format:'iife',globalName:'GameModule'});
 const {navigate, exploreWelcome, sendChildMessage} = require('../studio-entry.cjs');
 const {observe, STEPS, sha} = require('./attended-dev-studio.cjs');
 
@@ -28,14 +31,14 @@ async function fixture(page, app, preview, variant) {
     }
     if (path === '/v1/jobs') value = {jobId:'synthetic-job',status:'queued',adapter:variant==='mock'?'mock':'metered-api'};
     if (path === '/v1/jobs/synthetic-job') value = {jobId:'synthetic-job',status:'ready',revisionId:'synthetic-revision',adapter:'metered-api'};
-    if (path.endsWith('/preview')) value = {artifactId:'synthetic-artifact',url:preview+'/synthetic-preview',
+    if (path.endsWith('/preview')) value = {artifactId:'synthetic-revision',url:preview+'/synthetic-preview',
       revisionId:'synthetic-revision',projectId:'synthetic-project',expiresAt:Date.now()+60000,kind:'generated-module-v1',adapter:'metered-api'};
     if (path.endsWith('/keep')) {kept=true;value={ok:true};}
     await r.fulfill({status:value?200:404,json:value||{errorCode:'NOT_FOUND'}});
   });
   await page.route(preview+'/**', async r=>{
     const channel = new URL(r.request().url()).searchParams.get('channel');
-    const rendered = renderGenerated({...hopper, compiled:{code:compiled.code}},'synthetic-artifact',channel);
+    const rendered = renderGenerated({...hopper, compiled:{code:compiled.code}},'synthetic-revision',channel);
     await r.fulfill({contentType:'text/html',body:rendered.html});
   });
   return () => kept;
@@ -81,11 +84,24 @@ async function exercise(browser, server, variant) {
       const f=page.frameLocator('#studioRemoteHost iframe');
       await f.locator('#start').press('Enter');
       await f.locator('#game[data-frames]').waitFor({timeout:5000});
-      // Movement exercises the rendered game without winning Moon Hopper and opening its learning checkpoint.
-      await f.locator('[data-control=right]').press('Enter');
+      if (variant === 'wrong-frame') {
+        await f.locator('#game').evaluate(() => {
+          parent.postMessage({type:'factory-preview',event:'ready',artifactId:'foreign-revision',
+            channel:new URL(location.href).searchParams.get('channel')}, '*');
+        });
+      }
+      // Exercise the scoring control or the non-scoring movement control.
+      await f.locator(variant === 'no-score' ? '[data-control=right]' : '[data-control=action]').press('Enter');
       await f.locator('#game[data-changed]:not([data-changed="1"])').waitFor();
     };
-    await play();await stage('played');
+    await play();
+    if (['wrong-frame','no-score'].includes(variant)) {
+      await page.click('#studioKeep');
+      const done = await result;
+      assert.match(done.error?.message || '', /KEEP_BEFORE_SCORED_PLAY/);
+      return;
+    }
+    await stage('played');
     await page.click('#studioKeep');await stage('kept');assert.ok(kept());
     await page.click('#studioHome');await stage('reload-shelf');
     await page.reload();await stage('reopen-saved-card');
@@ -129,7 +145,7 @@ async function main() {
   try {
     const browser = await chromium.launch({headless: true, executablePath: process.env.CHROMIUM_PATH || undefined});
     try {
-      for (const variant of ['pass', 'mock', 'untrusted', 'changed', 'reordered', 'display-changed', 'author-changed']) {
+      for (const variant of ['pass', 'mock', 'untrusted', 'changed', 'reordered', 'display-changed', 'author-changed','wrong-frame','no-score']) {
         await exercise(browser, server, variant);
         console.log('Controlled Studio observation:', variant);
       }

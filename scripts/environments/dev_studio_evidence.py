@@ -25,9 +25,11 @@ import dev_workshop_evidence as workshop
 ROOT = Path(__file__).resolve().parents[2]
 SCOPE = "persistent-dev-attended-household-studio"
 CELL = {"surface": "household-dev", "requirement": "child-led-create-to-keep", "proof": "live-studio-ui"}
-STEPS = ["fresh-synthetic-idea", "multiple-connected-coach-turns", "ready-before-explicit-build",
+ORIGINAL_STEPS = ["fresh-synthetic-idea", "multiple-connected-coach-turns", "ready-before-explicit-build",
          "one-admitted-metered-job", "generated-revision-play-and-input", "explicit-confirmed-keep",
          "home-and-fresh-document", "same-saved-conversation-and-generated-revision-reopened"]
+STEPS = [*ORIGINAL_STEPS[:3], "metered-job-progress-to-ready", "generated-revision-play-input-and-score",
+         *ORIGINAL_STEPS[5:]]
 MAX_MS = 18 * 60_000
 WORKER = "repos/" + identity.WORKER + "/actions"
 WORKFLOW = "factory-private-dev.yml"
@@ -39,7 +41,7 @@ class Producer(funded.Producer):
     probe_step = "Observe the attended household Studio journey"
 
 
-def worker_run(get, run_id, worker_sha, job_hash, started, finished):
+def worker_run(get, run_id, worker_sha, job_hash, started, finished, *, premium=False):
     audit.require(audit.integer(run_id), "Invalid original worker run")
     path = f"{WORKER}/runs/{run_id}"
     r = get(path)
@@ -71,6 +73,15 @@ def worker_run(get, run_id, worker_sha, job_hash, started, finished):
                           and s.get("conclusion") == "success" for s in test.get("steps", [])),
                   "Isolated execution of the observed game required")
 
+    if premium:
+        for job, step in (("generate", "Generate synthetic DEV game; never execute model source here"),
+                          ("review", "Review source-bound captured play; never execute game source")):
+            original = next(j for j in jobs if j["name"] == job)
+            steps = [s for s in original.get("steps", []) if s.get("name") == step]
+            audit.require(original.get("conclusion") == "success" and len(steps) == 1
+                          and steps[0].get("status") == "completed" and steps[0].get("conclusion") == "success",
+                          "Completed original generation and quality review steps required")
+
 
 def find_worker(get, job, sha, start, end):
     def stamp(t):
@@ -94,7 +105,7 @@ def find_worker(get, job, sha, start, end):
             break
         audit.require(status.get("status") in ("in_progress", "queued", "waiting"), "Unexpected worker status")
         time.sleep(5)
-    worker_run(get, run_id, sha, digest, start, end)
+    worker_run(get, run_id, sha, digest, start, end, premium=True)
     return run_id, digest
 
 
@@ -108,8 +119,8 @@ def validate_for_retention(report, probe_sha):
     audit.keys(sandbox, {"buildId", "statementSha256"}, "sandbox build")
     audit.require(re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", sandbox["buildId"])
                   and audit.hexadecimal(sandbox["statementSha256"], 64), "Invalid sandbox build")
-    audit.require(type(report["version"]) is int and report["version"] == 1 and report["scope"] == SCOPE
-                  and all(report[k] == v for k, v in CELL.items()) and report["steps"] == STEPS
+    audit.require(type(report["version"]) is int and report["version"] in (1, 2) and report["scope"] == SCOPE
+                  and all(report[k] == v for k, v in CELL.items()) and report["steps"] == (STEPS if report["version"] == 2 else ORIGINAL_STEPS)
                   and report["authorizesMutation"] is False and release["familyReleaseIdentitySha256"] is None
                   and report["releaseIdentitySha256"] == digest and report["sourceSha"] == release["sourceSha"]
                   and audit.hexadecimal(probe_sha, 40) and report["probeSha"] == probe_sha
@@ -131,7 +142,7 @@ def capture(before, after, browser, probe, get):
                   and before["finishedAt"] <= browser["startedAt"] < before["startedAt"] + 300_000
                   and browser["finishedAt"] <= after["startedAt"], "Serving release changed during Studio observation")
     run, digest = find_worker(get, browser["workerJob"], before["release"]["workerSha"], browser["startedAt"], browser["finishedAt"])
-    report = {"version":1, "scope":SCOPE, **CELL, "probeSha":probe, **{k:before[k] for k in equal},
+    report = {"version":2, "scope":SCOPE, **CELL, "probeSha":probe, **{k:before[k] for k in equal},
               **{k:browser[k] for k in ("steps","turns","startedAt","finishedAt")},
               "workerRunId":run, "jobSha256":digest, "authorizesMutation":False}
     validate_for_retention(report, probe)
@@ -146,7 +157,8 @@ def authenticate(api, producer, run_id, *, release, entry, settings, sandbox, ge
         audit.require(report["release"] == release and report["sourceSha"] == source and report["entrySha256"] == entry_hash
                       and report["workerSettingsSha256"] == settings and report["sandboxBuild"] == sandbox
                       and now < min(release["allowanceExpiresAt"], identity.month_expires(report["startedAt"])), "Foreign Studio release")
-        worker_run(get, report["workerRunId"], release["workerSha"], report["jobSha256"], report["startedAt"], report["finishedAt"])
+        worker_run(get, report["workerRunId"], release["workerSha"], report["jobSha256"],
+                   report["startedAt"], report["finishedAt"], premium=report["version"] == 2)
         return {k:report[k] for k in ("startedAt","finishedAt","turns","workerRunId","jobSha256")}
     observed = workshop.read_workshop_run(api, producer, run_id, application_sha=release["sourceSha"], current_entry_sha256=entry,
         now=now, job_matches=funded.enrolled_job, verify_report=check, artifact_prefix="dev-household-studio",

@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-08T01:26:45.557Z",
-      "sourceDigest": "66ab8c721b4dd9cd714bdf49102e2d51182d1718cee1c18c7438c597ab367c2e",
+      "reviewedAt": "2026-12-08T20:05:17.846Z",
+      "sourceDigest": "90ec10bd3bbe4d2346c2529c08cc8ee840fd270a1874f30585a735158c21a40b",
       "reviewOutcome": "updated",
-      "reviewReason": "The attended Studio verifier checks the complete set of worker jobs and requires the isolation rehearsal to be skipped on generation runs.",
+      "reviewReason": "The attended guide and browser regressions exercise the active preview channel and revision, visible score increases, historical receipt scope, and skipped quality reviews.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T01:26:45.980Z",
-      "sourceDigest": "362e29dc2f530cecccdd97d9a7db35b2a95a3ee7585f6fcb38ab98eaedbfbe01",
+      "reviewedAt": "2026-12-08T20:03:54.447Z",
+      "sourceDigest": "fa322b7254ab0080f8c8210bcfe56722dbfac6343a6f9663e6e6817f0ff1a619",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV experience guide describes both accepted generation workflow layouts and the evidence needed from isolated execution.",
+      "reviewReason": "Documented score progression in the actual revision frame, successful quality-worker stages, and the separate proof still required for repairs and provider settlement.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

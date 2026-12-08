@@ -29,6 +29,9 @@ class StudioTests(unittest.TestCase):
                     "display_title":"Private DEV job synthetic-opaque-job / 1", "created_at":stamp}
         self.jobs = [{"name":s, "status":"completed", "conclusion":"success", "head_sha":self.run["head_sha"],
                       "run_id":91, "run_attempt":1} for s in ["generate","prepare","test","review","cleanup"]]
+        for index, step in ((0, "Generate synthetic DEV game; never execute model source here"),
+                            (3, "Review source-bound captured play; never execute game source")):
+            self.jobs[index]["steps"] = [{"name":step, "status":"completed", "conclusion":"success"}]
         self.jobs[2].update(runner_group_name="jems-dev-isolated", runner_id=87,
                             steps=[{"name":"Execute generated source only in networkless gVisor","conclusion":"success"}])
 
@@ -81,6 +84,16 @@ class StudioTests(unittest.TestCase):
                 self.capture()
         for change in ({"runner_group_name":"other"},{"steps":[]},{"conclusion":"skipped"}):
             with self.subTest(change=change),patch.dict(self.jobs[2],change),self.assertRaises(ValueError):
+                self.capture()
+
+    def test_score_and_quality_cannot_be_inferred_from_an_old_receipt_or_skipped_review(self):
+        report = self.capture()
+        self.assertEqual(report["version"], 2)
+        with self.assertRaises(ValueError):
+            studio.validate_for_retention({**report, "steps":studio.ORIGINAL_STEPS}, baseline.PROBE)
+        studio.validate_for_retention({**report, "version":1, "steps":studio.ORIGINAL_STEPS}, baseline.PROBE)
+        for change in ({"conclusion":"skipped"}, {"steps":[]}, {"steps":[self.jobs[3]["steps"][0]] * 2}):
+            with self.subTest(change=change), patch.dict(self.jobs[3], change), self.assertRaises(ValueError):
                 self.capture()
 
     def test_generation_can_skip_the_separate_worker_rehearsal(self):

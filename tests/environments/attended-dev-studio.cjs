@@ -6,7 +6,7 @@ const APP = 'https://jems-dev-app-300049441641.us-east5.run.app';
 const PREVIEW = APP.replace('-app-', '-preview-');
 const STEPS = [
   'fresh-synthetic-idea', 'multiple-connected-coach-turns', 'ready-before-explicit-build',
-  'one-admitted-metered-job', 'generated-revision-play-and-input', 'explicit-confirmed-keep',
+  'metered-job-progress-to-ready', 'generated-revision-play-input-and-score', 'explicit-confirmed-keep',
   'home-and-fresh-document', 'same-saved-conversation-and-generated-revision-reopened',
 ];
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -33,6 +33,18 @@ function installListener({binding, origin}) {
   if (window !== window.top || location.origin !== origin || window[binding + 'stop']) return;
   const abort = new AbortController();
   window[binding + 'stop'] = () => { abort.abort(); delete window[binding + 'stop']; };
+  let rendered;
+  window.addEventListener('message', event => {
+    const frame = document.querySelector('#studioRemoteHost iframe');
+    const m = event.data;
+    if (!event.isTrusted || event.source !== frame?.contentWindow || event.origin !== 'null' ||
+        m?.type !== 'factory-preview' || m.event !== 'ready') return;
+    const channel = frame.name.startsWith('jems-') ? frame.name.slice(5) :
+      new URL(frame.src, location.href).searchParams.get('channel');
+    if (channel && m.channel === channel) rendered = {frame, artifactId:m.artifactId};
+  }, {signal:abort.signal});
+  window[binding + 'revision'] = id => rendered?.frame === document.querySelector('#studioRemoteHost iframe') &&
+    rendered?.artifactId === id;
   document.addEventListener('click', e => {
     if (!e.isTrusted || !(e.target instanceof Element)) return;
     const button = e.target.closest('button');
@@ -47,6 +59,32 @@ function installListener({binding, origin}) {
         : document.querySelector('#studioMessages')?.dataset.session,
       ready: action === 'build' && !button.disabled});
   }, {capture:true, passive:true, signal:abort.signal});
+}
+
+// The host renderer owns the score and counters. Only a bounded boolean leaves the frame.
+function installScoreWitness({binding, preview}) {
+  if (window === window.top || location.origin !== preview) return;
+  let before;
+  const read = () => {
+    const canvas = document.querySelector('#game');
+    const score = /^Score: (0|[1-9][0-9]{0,6})$/.exec(document.querySelector('#score')?.textContent || '');
+    return canvas && score && Number(score[1]) <= 1_000_000
+      ? {score:Number(score[1]), inputs:Number(canvas.dataset.inputs), frames:Number(canvas.dataset.frames)}
+      : null;
+  };
+  const capture = e => {
+    if (!e.isTrusted || !(e.target instanceof Element)) return;
+    if (e.target.closest('#start,#replay')) { before = null; return; }
+    const control = e.type === 'keydown' ? ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code) :
+      !!e.target.closest('#game,[data-control]');
+    if (control && !before && document.querySelector('#status')?.dataset.state === 'playing') before = read();
+  };
+  for (const type of ['pointerdown','click','keydown']) document.addEventListener(type, capture, {capture:true,passive:true});
+  window[binding + 'scored'] = () => {
+    const after = read();
+    return !!(before && after && after.score > before.score && after.inputs > before.inputs &&
+      after.frames > before.frames && ['playing','won','lost'].includes(document.querySelector('#status')?.dataset.state));
+  };
 }
 
 async function observe(page, {app, preview, profileSha256, timeoutMs, progress = () => {}}) {
@@ -144,7 +182,10 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
         const value = await res.json();
         requireThat(identifier(value.jobId) && value.adapter === 'metered-api' &&
           ['queued','building','testing','ready'].includes(value.status), 'UNVERIFIED_METERED_JOB');
-        if (record.type === 'build') record.id = value.jobId;
+        if (record.type === 'build') {
+          requireThat(value.status !== 'ready', 'INITIAL_JOB_PROGRESS_MISSING');
+          record.id = value.jobId;
+        }
         requireThat(record.id === value.jobId, 'SUBSTITUTED_JOB');
         if (value.status === 'ready') {
           requireThat(identifier(value.revisionId) && (!readyJob || (readyJob.id === value.jobId &&
@@ -163,11 +204,13 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
         (await host.getAttribute('sandbox')) !== 'allow-scripts') return false;
     const frame = await (await host.elementHandle())?.contentFrame();
     if (!frame || new URL(frame.url()).origin !== preview) return false;
-    return frame.evaluate(() => {
+    if (!await page.evaluate(({binding, revision}) => window[binding + 'revision']?.(revision),
+                             {binding, revision:readyJob.revision})) return false;
+    return frame.evaluate(binding => {
       const canvas = document.querySelector('canvas#game');
       return !!canvas && Number(canvas.dataset.frames) > 1 && Number(canvas.dataset.inputs) > 0 &&
-        document.querySelector('#status')?.getAttribute('data-state') !== 'error';
-    });
+        window[binding + 'scored']?.() === true;
+    }, binding);
   }
   try {
     const fresh = await state();
@@ -179,6 +222,7 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
         else actions.push(event);
       }
     });
+    await page.addInitScript(installScoreWitness, {binding, preview});
     await page.addInitScript(installListener, {binding, origin:app});
     await page.evaluate(installListener, {binding, origin:app});
     page.on('request', request); page.on('response', response); page.on('requestfailed', failed);
@@ -211,7 +255,11 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
     progress('ready-to-play');
     const play = await next(['play'], 'PLAY_ACTION_MISSING');
     requireThat(play.session === fresh.session && play.document === fresh.document, 'PLAY_SESSION_CHANGED');
-    await wait(async () => previews.some(x => x.ok && x.id === readyJob.revision) && await gameplay(), 'GAMEPLAY_INPUT_MISSING');
+    await wait(async () => {
+      if (previews.some(x => x.ok && x.id === readyJob.revision) && await gameplay()) return true;
+      requireThat(!actions.some(a => a.action === 'keep'), 'KEEP_BEFORE_SCORED_PLAY');
+      return false;
+    }, 'SCORED_GAMEPLAY_MISSING');
     progress('played');
     const keep = await next(['keep'], 'KEEP_ACTION_MISSING');
     requireThat(keep.session === fresh.session && keep.document === fresh.document, 'KEEP_SESSION_CHANGED');
