@@ -1389,6 +1389,79 @@ def synthetic_dev_release(g, api, source, current=None, *, verify_ci=False):
     return True
 
 
+# The exact #321 recovery operator is inert until a separately reviewed
+# registration pins the prepared checkpoint/tree and independent original intent.
+SYNTHETIC_STAGE_RECOVERY_CHECKPOINT = ('fbeede109efb00c1b2eedc8b66c836cf2d513256', 'f4a5a269cf2ae2aed618d035a5864845263935ea', '1796755260395237', 'b896bdc3bf4669262305c3027e2306775404e2b5c64a81b8f7bd4dd078cf8290')
+SYNTHETIC_STAGE_RECOVERY_BASE = "ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f"
+SYNTHETIC_STAGE_RECOVERY_PR = 324
+SYNTHETIC_STAGE_RECOVERY_BRANCH = "repair/dev-stage-failure-diagnostics"
+SYNTHETIC_STAGE_RECOVERY_PATHS = frozenset({
+    MODULE, "scripts/ops/dev_runtime_update.py", "scripts/ops/dev_runtime_images.py",
+    "scripts/ops/dev_synthetic_stage_recovery.py", "scripts/ops/test_dev_synthetic_stage_recovery.py",
+    "scripts/ops/test_dev_runtime_update.py", "scripts/ops/test_dev_synthetic_recovery_source.py",
+    "docs/operations/DEV-RUNTIME-UPDATES.md", "DELIVERY-STATE.md",
+})
+
+
+def synthetic_stage_recovery_controller(g, api, candidate, source, current=None, *, verify_ci=False):
+    enrollment = SYNTHETIC_STAGE_RECOVERY_CHECKPOINT
+    if enrollment is None or candidate != SYNTHETIC_STAGE_RECOVERY_BASE or source == candidate:
+        return False
+    parents = g._commit_parents(api, source)
+    if len(parents) != 2 or parents[0] != candidate:
+        return False
+    require(g, isinstance(enrollment, tuple) and len(enrollment) == 4
+            and all(isinstance(v, str) for v in enrollment)
+            and all(g.SHA.fullmatch(v) for v in enrollment[:2])
+            and re.fullmatch(r"[1-9][0-9]{0,19}", enrollment[2])
+            and re.fullmatch(r"[a-f0-9]{64}", enrollment[3]), "SYNTHETIC_STAGE_RECOVERY_ENROLLMENT_INVALID")
+    checkpoint, tree, generation, digest = enrollment
+    record = g._repair_pr(api, SYNTHETIC_STAGE_RECOVERY_PR, SYNTHETIC_STAGE_RECOVERY_BRANCH)
+    head = record["head"]["sha"]
+    require(g, record["merge_commit_sha"] == source and record["base"]["sha"] == candidate
+            and parents == [candidate, head] and record.get("merged_by", {}).get("id") == 356692244,
+            "SYNTHETIC_STAGE_RECOVERY_OWNER_MERGE_REQUIRED")
+    linked = api.pages(f"{g.PREFIX}/commits/{source}/pulls")
+    require(g, len(linked) == 1 and linked[0].get("number") == SYNTHETIC_STAGE_RECOVERY_PR
+            and linked[0].get("merge_commit_sha") == source, "SYNTHETIC_STAGE_RECOVERY_UNIQUE_PR_REQUIRED")
+    require(g, synthetic_dev_release(g, api, candidate, verify_ci=verify_ci)
+            and g._descends_from(api, checkpoint, candidate)
+            and g.ci_evidence.commit(api, checkpoint)["tree"]["sha"] == tree,
+            "SYNTHETIC_STAGE_RECOVERY_CHECKPOINT_REQUIRED")
+    ancestry = g._commit_parents(api, head)
+    require(g, len(ancestry) == 1, "SYNTHETIC_STAGE_RECOVERY_REGISTRATION_REQUIRED")
+    registered = head
+    if ancestry != [checkpoint]:
+        registered = ancestry[0]
+        require(g, g._commit_parents(api, registered) == [checkpoint]
+                and set(g._file_delta(g._files(api, registered), g._files(api, head))) == {REGISTRY},
+                "SYNTHETIC_STAGE_RECOVERY_REGISTRATION_REQUIRED")
+    base, prepared, qualified, sealed = (g._files(api, v) for v in (candidate, checkpoint, registered, head))
+    delta = g._file_delta(base, prepared)
+    require(g, set(delta) - {REGISTRY} == SYNTHETIC_STAGE_RECOVERY_PATHS
+            and all(new and new[:2] == ("100644", "blob")
+                    and (old is None or old[:2] == new[:2]) for old, new in delta.values()),
+            "SYNTHETIC_STAGE_RECOVERY_FILES_CHANGED")
+    for left, right in ((base, prepared), (prepared, qualified), (qualified, sealed)):
+        if left[REGISTRY] != right[REGISTRY]:
+            registry_matches(g, api, left, right, areas=("delivery",))
+    require(g, set(g._file_delta(prepared, qualified)) - {REGISTRY} == {MODULE},
+            "SYNTHETIC_STAGE_RECOVERY_REGISTRATION_FILES_CHANGED")
+    fixed_pin_change(g, api, prepared, qualified, MODULE, b"\nSYNTHETIC_STAGE_RECOVERY_CHECKPOINT = None\n",
+                     ("\nSYNTHETIC_STAGE_RECOVERY_CHECKPOINT = " + repr(enrollment) + "\n").encode())
+    merged = g._files(api, source)
+    require(g, merged == sealed and (current is None or current == merged)
+            and g.ci_evidence.commit(api, head)["tree"]["sha"] == g.ci_evidence.commit(api, source)["tree"]["sha"],
+            "SYNTHETIC_STAGE_RECOVERY_REVIEWED_TREE_REQUIRED")
+    if verify_ci:
+        original_readback_ci(g, api, record, head, g.ci_evidence.commit(api, head)["tree"]["sha"],
+                             base, sealed, (candidate,))
+        require(g, protected_documentation_passed(g, api, source), "SYNTHETIC_STAGE_RECOVERY_PROTECTED_CHECK_REQUIRED")
+    require(g, g._repair_pr(api, SYNTHETIC_STAGE_RECOVERY_PR, SYNTHETIC_STAGE_RECOVERY_BRANCH) == record,
+            "SYNTHETIC_STAGE_RECOVERY_PR_CHANGED")
+    return True
+
+
 def release_operator_matches(g, api, release, candidate, source, candidate_files=None, current=None, checkpoint=None):
     if release.head == FORWARD_HEAD:
         return source == candidate
@@ -1495,6 +1568,10 @@ def operator_matches(g, api, candidate, source, candidate_files=None, current=No
 
 
 def static_hold(g, api, source, parents, current):
+    if parents and parents[0] == SYNTHETIC_STAGE_RECOVERY_BASE:
+        require(g, synthetic_stage_recovery_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
+                "SYNTHETIC_STAGE_RECOVERY_STATIC_HOLD_UNVERIFIED")
+        return True
     if SYNTHETIC_DEV_CHECKPOINT is not None and parents and parents[0] == SYNTHETIC_DEV_BASE:
         require(g, synthetic_dev_release(g, api, source, current), "SYNTHETIC_DEV_STATIC_HOLD_UNVERIFIED")
         return True

@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 8 · Interrupted DEV stage for #321
+
+The five #321 images were built at `ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f`. Preparation succeeded. The first stage stopped after creating the zero-traffic coach revision. The owner's readback found that revision Ready at the expected digest while all four services still routed 100% to #311. Preview, gateway and app had no #321 revision. The owner pinned the original stage intent at generation `1796755260395237`, raw SHA-256 `b896bdc3bf4669262305c3027e2306775404e2b5c64a81b8f7bd4dd078cf8290`. [Image build](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47960307427) · [Preparation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48115208515) · [Failed stage](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48130212029)
+
+Recovery PR #324 reuses those images and the prepared manifest. The recovery operator verifies the named revisions and the original receipt before any traffic change. Staging, promotion, paid generation and attended play each need their own live evidence. [Recovery review](https://github.com/jzwyrzyk/family-game-factory/pull/324) · [Runtime update procedure](docs/operations/DEV-RUNTIME-UPDATES.md)
+
 
 ## December 3 · Approved synthetic DEV scope
 
