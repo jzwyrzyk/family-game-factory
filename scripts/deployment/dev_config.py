@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 import secrets
 import sys
+import time
 from dev_contract import (DevError, fingerprint, native_origin, read_manifest, record,
                           reject_production, require, resource_summary)
 
@@ -48,6 +49,48 @@ def current_review(value) -> bool:
         return False
 
 
+SYNTHETIC_PREMIUM_MODE = "jems-dev-adult-synthetic-standard-retention-v1"
+SYNTHETIC_WINDOW_MS = 30 * 86400000
+MAX_SAFE_INTEGER = 9007199254740991
+
+
+def validate_synthetic_privacy(value: dict) -> dict:
+    """Offline schema check only. It cannot mint runtime provider authority."""
+    p = record(value, {"mode", "projectId", "projectNumber", "familyId", "workspace",
+        "applicationSha", "workerSha", "startsAtUtcMs", "expiresAtUtcMs",
+        "adultOnly", "syntheticDataOnly", "standardRetentionAcknowledged"},
+        "synthetic DEV premium privacy")
+    require(p["mode"] == SYNTHETIC_PREMIUM_MODE and
+            (p["projectId"], p["projectNumber"], p["familyId"], p["workspace"]) ==
+            ("jems-jzw-dev", "300049441641", "dev-synthetic", "dev-synthetic") and
+            all(p[k] is True for k in ("adultOnly", "syntheticDataOnly", "standardRetentionAcknowledged")) and
+            all(isinstance(p[k], str) and re.fullmatch(r"[a-f0-9]{40}", p[k])
+                for k in ("applicationSha", "workerSha")) and
+            all(type(p[k]) is int and 0 < p[k] <= MAX_SAFE_INTEGER
+                for k in ("startsAtUtcMs", "expiresAtUtcMs")) and
+            p["expiresAtUtcMs"] - p["startsAtUtcMs"] == SYNTHETIC_WINDOW_MS and
+            int(time.time() * 1000) < p["expiresAtUtcMs"],
+            "Exact adult-synthetic DEV premium privacy window required")
+    return p
+
+
+def bind_synthetic_privacy(p: dict, m: dict) -> None:
+    """Bind rendered private configuration to the exact isolated DEV manifest."""
+    validate_synthetic_privacy(p)
+    w, b = m["worker"], m["budget"]
+    require((m.get("environment"), m["projectId"], m["projectNumber"], m["region"]) ==
+            ("development", "jems-jzw-dev", "300049441641", "us-east5") and
+            "familyCoach" not in m and m["generationEnabled"] is True and
+            p["applicationSha"] == m["sourceSha"] and p["workerSha"] == w["sha"] and
+            (w["repository"], w["repositoryId"], w["ownerId"], w["workflow"]) ==
+            ("family-game-factory-lab/family-game-factory-worker-dev", "1476797549",
+             "357047835", "factory-private-dev.yml") and
+            p["expiresAtUtcMs"] == b["expiresAt"] and
+            type(b["totalMicroUsd"]) is int and 0 < b["totalMicroUsd"] <= 25_000_000 and
+            type(b["maxJobMicroUsd"]) is int and b["maxJobMicroUsd"] == 1,
+            "Synthetic premium privacy must match the exact bounded DEV manifest")
+
+
 def premium_reservation(raw: dict) -> int:
     """Strict offline projection of the runtime's reviewed premium policy.
 
@@ -55,7 +98,11 @@ def premium_reservation(raw: dict) -> int:
     validator/reservation, including its minimum prompt and capture bounds.
     """
     keys = {"version", "enabled", "approvalId", "maxRepairAttempts", "stages"}
-    record(raw, keys | ({"images"} if "images" in raw else set()), "premium approval")
+    synthetic = "syntheticDevPrivacy" in raw
+    record(raw, keys | ({"images"} if "images" in raw else set()) |
+           ({"syntheticDevPrivacy"} if synthetic else set()), "premium approval")
+    if synthetic:
+        validate_synthetic_privacy(raw["syntheticDevPrivacy"])
     require(raw["version"] == PREMIUM_VERSION and raw["enabled"] is True and
             isinstance(raw["approvalId"], str) and re.fullmatch(r"[-a-zA-Z0-9._:]{1,100}", raw["approvalId"]) and
             type(raw["maxRepairAttempts"]) is int and raw["maxRepairAttempts"] in (1, 2),
@@ -73,7 +120,7 @@ def premium_reservation(raw: dict) -> int:
                 type(policy["maxOutputTokens"]) is int and 1000 <= policy["maxOutputTokens"] <=
                     (32000 if stage in ("construction", "repair") else 16000) and
                 type(policy["lowDetailImageTokens"]) is int and 4096 <= policy["lowDetailImageTokens"] <= 64000 and
-                policy["zdrApproved"] is True and current_review(policy["priceReviewedOn"]) and
+                policy["zdrApproved"] is (not synthetic) and current_review(policy["priceReviewedOn"]) and
                 current_review(policy["providerAccessReviewedOn"]), "Premium model, pricing, privacy or token policy invalid")
         costs[stage] = math.ceil(policy["maxInputTokens"] * policy["inputUsdPerMillion"] +
                                  policy["maxOutputTokens"] * policy["outputUsdPerMillion"])
@@ -158,6 +205,8 @@ def render(m: dict, *, initialize: bool = False, previous: dict | None = None, a
     require(premium == premium_flag, "Explicit premium DEV flag and approval must match")
     premium_fields = {}
     if premium:
+        if "syntheticDevPrivacy" in approval:
+            bind_synthetic_privacy(approval["syntheticDevPrivacy"], m)
         ceiling = min(5_000_000, m["budget"]["totalMicroUsd"])
         require(m["generationEnabled"] and m["budget"]["maxJobMicroUsd"] == 1 and
                 0 < premium_reservation(approval) <= ceiling,
