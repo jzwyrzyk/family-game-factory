@@ -119,6 +119,27 @@ def candidate(cloud, manifest, previous, component, before, *, allow_candidate_t
     return observed
 
 
+def inspect_service(cloud, manifest, previous, component, before, raw, objects):
+    baseline = before['revision']
+    if raw['status'].get('latestCreatedRevisionName') == baseline:
+        require('stage-verified' not in objects, 'DEV_RECOVERY_CANDIDATE_SUPERSEDED')
+        state = untouched(cloud, previous, component, before)
+        observed = before['servingRevisions']
+        identity = 'baseline'
+    else:
+        state = candidate(cloud, manifest, previous, component, before,
+                          allow_candidate_traffic='promote-intent' in objects)
+        if 'promote-verified' in objects:
+            require(state['traffic'] == {state['revision']: 100}, 'DEV_RECOVERY_FINAL_TRAFFIC_CHANGED')
+        observed = {**before['servingRevisions'], state['revision']: state['candidateRevision']}
+        identity = 'candidate'
+    return {'configurationAndAccessVerified': True, 'latestRevision': state['revision'],
+            'latestImage': state['image'], 'latestIdentity': identity, 'resourceVersion': state['resourceVersion'],
+            'traffic': {revision: {**observed[revision], 'percent': percent,
+                                   'identity': 'baseline' if revision == baseline else 'candidate'}
+                        for revision, percent in state['traffic'].items()}}
+
+
 def assert_absent(cloud, manifest, component):
     url = (f"https://run.googleapis.com/v2/projects/{manifest['projectId']}/locations/{manifest['region']}"
            f"/services/{service(component)}/revisions/{name(component)}?fields=name")

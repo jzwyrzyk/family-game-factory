@@ -186,10 +186,6 @@ def control_continuation(g, api, source, current):
 
 
 def static_hold(g, api, source, parents, current):
-    if parents and parents[0] == SYNTHETIC_STAGE_RECOVERY_BASE:
-        require(g, synthetic_stage_recovery_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
-                "SYNTHETIC_STAGE_RECOVERY_STATIC_HOLD_UNVERIFIED")
-        return True
     """Return None for pre-existing paths; malformed attempts stop before TEST."""
     if source == BASE:
         reviewed_base(g, api)
@@ -1395,14 +1391,15 @@ def synthetic_dev_release(g, api, source, current=None, *, verify_ci=False):
 
 # The exact #321 recovery operator is inert until a separately reviewed
 # registration pins the prepared checkpoint/tree and independent original intent.
-SYNTHETIC_STAGE_RECOVERY_CHECKPOINT = ('90cd4e857b62374b68267282d43eb829447cc4e6', 'f93a9e4de30e2a8a3d9ded69156be44445851658', '1796755260395237', 'b896bdc3bf4669262305c3027e2306775404e2b5c64a81b8f7bd4dd078cf8290')
+SYNTHETIC_STAGE_RECOVERY_CHECKPOINT = None
 SYNTHETIC_STAGE_RECOVERY_BASE = "ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f"
 SYNTHETIC_STAGE_RECOVERY_PR = 324
 SYNTHETIC_STAGE_RECOVERY_BRANCH = "repair/dev-stage-failure-diagnostics"
 SYNTHETIC_STAGE_RECOVERY_PATHS = frozenset({
     MODULE, "scripts/ops/dev_runtime_update.py", "scripts/ops/dev_runtime_images.py",
     "scripts/ops/dev_synthetic_stage_recovery.py", "scripts/ops/test_dev_synthetic_stage_recovery.py",
-    "scripts/ops/test_dev_runtime_update.py", "docs/operations/DEV-RUNTIME-UPDATES.md",
+    "scripts/ops/test_dev_runtime_update.py", "scripts/ops/test_dev_synthetic_recovery_source.py",
+    "docs/operations/DEV-RUNTIME-UPDATES.md", "DELIVERY-STATE.md",
 })
 
 
@@ -1571,6 +1568,10 @@ def operator_matches(g, api, candidate, source, candidate_files=None, current=No
 
 
 def static_hold(g, api, source, parents, current):
+    if parents and parents[0] == SYNTHETIC_STAGE_RECOVERY_BASE:
+        require(g, synthetic_stage_recovery_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
+                "SYNTHETIC_STAGE_RECOVERY_STATIC_HOLD_UNVERIFIED")
+        return True
     if SYNTHETIC_DEV_CHECKPOINT is not None and parents and parents[0] == SYNTHETIC_DEV_BASE:
         require(g, synthetic_dev_release(g, api, source, current), "SYNTHETIC_DEV_STATIC_HOLD_UNVERIFIED")
         return True

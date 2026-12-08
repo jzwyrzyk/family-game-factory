@@ -450,6 +450,12 @@ class FailureReportTests(unittest.TestCase):
                     {'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update',
                      'check': code, 'retryAuthorized': False})
 
+    def test_recovery_diagnostics_only_report_the_exact_reviewed_check(self):
+        name = 'DEV_SYNTHETIC_RECOVERY_LATCH_CHANGED'
+        for message, expected in ((name, name), (name + '_PRIVATE_SUFFIX', 'DevError')):
+            error = update.planner.PlanStageFailure('image_only_update', update.planner.DevError(message))
+            self.assertEqual(update.failure_report(error)['check'], expected)
+
     def test_unknown_exception_text_remains_redacted(self):
         for error in (update.planner.DevError('unknown sensitive detail'),
                       ValueError('DEV_UPDATE_UNREVIEWED_VALUE'), OSError('private path')):
