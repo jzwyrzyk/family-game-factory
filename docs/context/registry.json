@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-07T22:06:33.303Z",
-      "sourceDigest": "5428daa230ac359f7c92b14908cd7671207ea7056b626cd65ee9c66d665a8fcf",
+      "reviewedAt": "2026-12-08T19:58:00.626Z",
+      "sourceDigest": "95ae50edbe6dae0ac10a4d27025b856ef69f3526eeeb457a781fe65d40357af8",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact dormant synthetic DEV successor enrollment, original native CI proof, unchanged bootstrap baseline and TEST hold. Updated historical repair fixture for commit ancestry reads; no provider or deployment authority claimed.",
+      "reviewReason": "Bound the reviewed recovery checkpoint and tree to the original #321 intent generation and raw digest, with separate evidence for promotion and live play.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
