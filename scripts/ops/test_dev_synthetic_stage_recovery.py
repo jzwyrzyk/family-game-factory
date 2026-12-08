@@ -71,5 +71,28 @@ class SyntheticRecoveryTests(unittest.TestCase):
         self.cloud.run.assert_not_called()
 
 
+class RecoverySourceTests(unittest.TestCase):
+    def test_recovery_source_cannot_prepare_build_activate_or_use_fixed_route(self):
+        request = {'candidate': lane.CANDIDATE, 'source': 'b' * 40, 'operation': 'stage'}
+        api = Mock()
+        g = lane.images.environment_github
+        with patch.object(g.dev_feedback, 'synthetic_stage_recovery_controller', return_value=True), \
+             patch.object(lane.images.protected, 'current_main'):
+            self.assertEqual(lane.images.verify_update_candidate(request, api), 'release')
+            self.assertEqual(lane.images.verify_update_candidate({**request, 'operation': 'promote'}, api), 'release')
+            for extra, options in (({'operation': 'prepare'}, {}), ({'operation': 'provider-plan'}, {}),
+                                   ({'servicesRetry': True}, {}), ({}, {'provider_preflight': True}),
+                                   ({}, {'fixed_controller': 'c' * 40})):
+                with self.subTest(extra=extra, options=options), self.assertRaises(lane.planner.DevError):
+                    lane.images.verify_update_candidate({**request, **extra}, api, **options)
+
+    def test_unregistered_successor_cannot_authorize_stage(self):
+        request = {'candidate': lane.CANDIDATE, 'source': 'b' * 40, 'operation': 'stage'}
+        g = lane.images.environment_github
+        with patch.object(g.dev_feedback, 'SYNTHETIC_STAGE_RECOVERY_CHECKPOINT', None):
+            with self.assertRaisesRegex(lane.planner.DevError, 'RECOVERY_CONTROLLER_REQUIRED'):
+                lane.images.verify_update_candidate(request, Mock())
+
+
 if __name__ == '__main__':
     unittest.main()
