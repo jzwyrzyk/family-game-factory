@@ -16,6 +16,7 @@ https://docs.cloud.google.com/run/docs/configuring/services/secrets
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import sys
@@ -353,6 +354,22 @@ def transition(m: dict, previous: dict | None) -> bool:
     return any(environment(previous, c) != environment(m, c) or mounts(previous, c) != mounts(m, c) for c in COMPONENTS)
 
 
+def stage_identity(raw):
+    """Record immutable service identity and the template spec independent of image and revision name."""
+    meta = raw["metadata"]
+    version = {key: meta[key] for key in ("resourceVersion", "etag") if key in meta}
+    require(isinstance(meta.get("uid"), str) and meta["uid"] and
+            re.fullmatch(r"[1-9][0-9]{0,19}", str(meta.get("generation", ""))) and version and
+            all(isinstance(v, str) and v for v in version.values()), "DEV stage service identity unavailable")
+    template = copy.deepcopy(raw["spec"]["template"])
+    template.get("metadata", {}).pop("name", None)
+    containers = template["spec"]["containers"]
+    require(len(containers) == 1 and "image" in containers[0], "DEV stage template identity unavailable")
+    del containers[0]["image"]
+    return {"resourceVersion": {"uid": meta["uid"], "generation": str(meta["generation"]), **version},
+            "templateSha256": fingerprint(template), "latestCreatedRevision": raw["status"]["latestCreatedRevisionName"]}
+
+
 def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[dict] | None = None,
           *, reserve: Callable[[dict], None] | None = None) -> dict:
     config_change = transition(m, previous)
@@ -377,6 +394,7 @@ def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[di
             require(before[component]["revision"] == service(component) + "-" + expected_revision,
                     "DEV partial stage cannot adopt an unrelated revision")
             staged.add(component)
+        before[component].update(stage_identity(raw))
         verify_access(m, cloud, component)
         before[component]["servingRevisions"] = {revision: inspect_revision(old_manifest, cloud, component, revision, exact_image=previous is not None)
             for revision in before[component]["traffic"]}
@@ -390,7 +408,8 @@ def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[di
         # either its config, current revision or traffic since the snapshot.
         raw = describe(m, cloud, component)
         current = verify_service(m if component in staged else old_manifest, component, raw, exact_image=previous is not None)
-        require(raw["status"].get("latestCreatedRevisionName") == created_before[component] and
+        require(stage_identity(raw)["resourceVersion"]["uid"] == before[component]["resourceVersion"]["uid"] and
+                raw["status"].get("latestCreatedRevisionName") == created_before[component] and
                 all(current[k] == before[component][k] for k in ("revision", "image", "runtimeSha256", "generation", "traffic")),
                 "DEV service changed while staging")
         component_config_change = environment(old_manifest, component) != environment(m, component) or mounts(old_manifest, component) != mounts(m, component)

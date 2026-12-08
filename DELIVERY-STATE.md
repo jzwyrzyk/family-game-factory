@@ -4,7 +4,7 @@ The DEV completion contract requires an authenticated receipt for permanent oper
 
 ## December 8 · Ordinary DEV named-revision verification
 
-The operational-access draft adds direct readbacks for the exact named revisions targeted by an ordinary DEV stage and promotion. Local regression tests exercise a ready zero-traffic revision with the previous serving pointer, an unchanged service, a superseding revision and a mismatched resolved digest. The interrupted #321 deployment and its protected recovery keep their original evidence. [Operating contract](docs/operations/DEV-RUNTIME-UPDATES.md#named-revisions-during-ordinary-staging-and-promotion)
+The operational-access draft adds direct readbacks for the exact named revisions targeted by an ordinary DEV stage and promotion. Local regression tests exercise a ready zero-traffic revision with the previous serving pointer, an unchanged service, a superseding revision and a mismatched resolved digest. Future interrupted stages can also report the exact services remaining at the saved traffic split after two named-revision and latch readbacks. The report requires the original immutable service identities, image-independent template digests and authenticated phase records. [Operating contract](docs/operations/DEV-RUNTIME-UPDATES.md#named-revisions-during-ordinary-staging-and-promotion)
 
 ## December 2–3 UTC · Design intent integration candidate
 

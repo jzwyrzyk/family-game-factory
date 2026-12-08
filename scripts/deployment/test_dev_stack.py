@@ -63,7 +63,8 @@ def service_fixture(m: dict, component: str, suffix: str = "old") -> dict:
             "ports": [{"name": "http1", "containerPort": 8080}], "resources": {"limits": {"cpu": "1000m", "memory": "512Mi"}},
             "env": [{"name": k, "value": v} for k, v in release.environment(m, component).items()]}]}
     apply_mounts(spec, release.mounts(m, component))
-    return {"metadata": {"name": name, "namespace": m["projectNumber"], "generation": 1,
+    return {"metadata": {"name": name, "namespace": m["projectNumber"], "generation": 1, "uid": "uid-" + name,
+        "resourceVersion": "1",
         "labels": {"environment": "development", "application": "jems", "component": component},
         "annotations": {"run.googleapis.com/ingress": "all", "run.googleapis.com/maxScale": "1", "run.googleapis.com/iap-enabled": "true" if component in ("app", "preview") else "false",
             "run.googleapis.com/urls": json.dumps([contract.native_origin(m, component)])}},

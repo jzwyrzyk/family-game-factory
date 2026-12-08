@@ -26,6 +26,7 @@ import dev_release as release
 import dev_stage_recovery as recovery
 import dev_stage_revision
 import dev_drawing_stage as drawing
+import dev_interrupted_stage as interrupted
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'environments'))
@@ -397,7 +398,16 @@ def execute(cloud, target, request, proof=None):
                     if reopen:
                         require(value.get('status') == 'DEV_UPDATE_STAGE_STARTED' and isinstance(baseline, dict)
                                 and set(baseline) == set(release.ORDER), 'DEV_DRAWING_STAGE_INTENT_CHANGED')
-        return {'status': 'DEV_UPDATE_OBSERVED', 'candidate': request['candidate'], 'objects': objects,
+        inspection = {}
+        if not reopen and request['source'] == request['candidate'] and set(objects) == set(interrupted.OBJECTS):
+            previous, manifest, _ = load_inputs(cloud, target, request)
+            try:
+                inspection['ordinaryInterruptedStage'] = interrupted.reconcile(
+                    cloud, request, previous, manifest, descriptor(request), RECEIPTS + key)
+            except planner.PLAN_ERRORS as error:
+                inspection['ordinaryInterruptedStage'] = {'status': 'DEV_INTERRUPTED_STAGE_UNRESOLVED',
+                                                         'errorType': type(error).__name__, 'retryAuthorized': False}
+        return {**inspection, 'status': 'DEV_UPDATE_OBSERVED', 'candidate': request['candidate'], 'objects': objects,
                 'savedBaseline': baseline, 'services': observe_services(cloud, target, request, reopen=reopen, baseline=baseline, objects=objects),
                 'retryAuthorized': False,
                 'recovery': RECOVERY_POLICY}

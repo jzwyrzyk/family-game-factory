@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T20:16:36.267Z",
-      "sourceDigest": "9e4317bc219b42b4857d434983d95bd15faa4bc33c0d6e3fe853c340c61386b2",
+      "reviewedAt": "2026-12-08T20:38:34.269Z",
+      "sourceDigest": "e49ec731338aeeb581851315ba5169af40f31569cfb9991cfb66c491d5c19311",
       "reviewOutcome": "updated",
-      "reviewReason": "Checked both zero-traffic revisions and previously promoted unchanged services with a lagging ready pointer. The operator contract binds retained revisions to the original serving snapshot and rechecks the current template before subsequent mutations.",
+      "reviewReason": "Verified the original interrupted stage inspection contract, immutable service identity and source evidence.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
