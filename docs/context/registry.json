@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T01:22:27.961Z",
-      "sourceDigest": "30a3e0ccdfeff5a98cc184f5e5c5a76b66019cf05719fcc4ba11be75d076d164",
+      "reviewedAt": "2026-12-08T19:58:48.933Z",
+      "sourceDigest": "ab5cc7eeba5fefa9f008377244d49b553450f05353fbdea40b92d4156f95d69a",
       "reviewOutcome": "updated",
-      "reviewReason": "The DEV update runbook now describes the synthetic standard-retention renderer, its source and expiry bindings, the existing spending limits, and the separate private TypeScript plan validation needed before commissioning.",
+      "reviewReason": "Documented the cross-repository premium operator and renderer pins and the separate original worker, source, secret and custody evidence required after promotion.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
