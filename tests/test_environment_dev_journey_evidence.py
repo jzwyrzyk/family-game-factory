@@ -73,6 +73,27 @@ class JourneyEvidenceTests(unittest.TestCase):
         self.assertEqual(set(verifier.NEEDS), verifier.audit.PROOFS)
         self.assertEqual([p for p, anon in self.site.requests if p.startswith("/v1/")], list(verifier.STATUS.values()))
 
+    def test_premium_manifest_and_named_serving_revision_with_stale_ready_pointer(self):
+        self.manifest["generationEnabled"] = True
+        self.manifest["budget"]["maxJobMicroUsd"] = 1
+        self.manifest["coachEnvironment"]["FACTORY_PREMIUM_BUILDER_APPROVED"] = "true"
+        self.cloud = FakeCloud(self.manifest)
+        for raw in self.cloud.services.values():
+            raw["spec"]["traffic"] = copy.deepcopy(raw["status"]["traffic"])
+            raw["status"]["latestReadyRevisionName"] = raw["metadata"]["name"] + "-stale"
+        self.assertEqual(self.collect()["observedReleaseFields"]["sourceSha"], self.manifest["sourceSha"])
+        with self.assertRaises(verifier.DevError):
+            verifier.validate(self.manifest, release=True)
+        app = self.cloud.services["jems-dev-app"]
+        for row in ({"revisionName":"jems-dev-app-other","percent":100},
+                    {**app["spec"]["traffic"][0],"tag":"old"},
+                    {**app["spec"]["traffic"][0],"latestRevision":True},
+                    {**app["spec"]["traffic"][0],"percent":50}):
+            with self.subTest(row=row), patch.dict(app["spec"], {"traffic":[row]}), self.assertRaises(verifier.DevError):
+                self.collect()
+        with patch.dict(self.manifest["budget"],{"maxJobMicroUsd":2}), self.assertRaises(verifier.DevError):
+            self.collect()
+
     def test_android_run_attaches_only_observed_android_steps(self):
         from test_environment_dev_android_evidence import AndroidAPI
         api=AndroidAPI()

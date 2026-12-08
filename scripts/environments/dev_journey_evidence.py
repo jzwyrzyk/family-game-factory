@@ -248,14 +248,15 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
             capture_probe=None, readiness_run=None, readiness_producer=None, readiness_actions=None, runtime=None,
             studio_run=None, studio_producer=None, studio_actions=None, studio_worker_get=None,
             clock=lambda: time.time_ns() // 1_000_000):
-    validate(manifest, release=True)
+    validate(manifest, release=True, attended_premium=True)
     audit.require(fingerprint(manifest) == installed_manifest_sha256 and manifest["projectId"] == "jems-jzw-dev"
                   and manifest["projectNumber"] == "300049441641" and manifest["region"] == "us-east5",
                   "Protected DEV manifest mismatch")
     audit.require(workshop_run is None or (audit.integer(workshop_run) and producer is not None and actions is not None),
                   "Expected only a first-attempt run ID and installed observer policy")
     source = manifest["sourceSha"]
-    before = verify_serving(manifest, cloud)
+    premium = manifest["coachEnvironment"].get("FACTORY_PREMIUM_BUILDER_APPROVED") == "true"
+    before = verify_serving(manifest, cloud, named_traffic=premium)
     worker = worker_identity(manifest["worker"], worker_api) if worker_api else None
     entry = entry_identity(site, source)
     complete = capture_probe is not None or readiness_run is not None
@@ -285,7 +286,7 @@ def collect(manifest, installed_manifest_sha256, cloud, site, *, workshop_run=No
         status = readiness(site)
     finished = clock()
     def check_current():
-        audit.require(verify_serving(manifest, cloud) == before and entry_identity(site, source) == entry,
+        audit.require(verify_serving(manifest, cloud, named_traffic=premium) == before and entry_identity(site, source) == entry,
                       "DEV changed during observation")
         if worker is not None:
             audit.require(worker_identity(manifest["worker"], worker_api) == worker, "Worker changed during collection")
@@ -375,7 +376,7 @@ def main():
     mode.add_argument("--readiness-run", type=int, help="Authenticate the installed household observer's first-attempt run")
     args = parser.parse_args()
     try:
-        manifest = read_manifest(args.manifest, release=True)
+        manifest = read_manifest(args.manifest, release=True, attended_premium=True)
         site = DevSite(os.environ.pop("JEMS_UAT_IAP_TOKEN"), os.environ.pop("JEMS_DEV_TRUSTED_SESSION", None))
         producer = actions = None
         if args.workshop_run is not None:

@@ -104,7 +104,7 @@ def required_secrets(m: dict) -> tuple[str, ...]:
     return tuple(name for name in SECRETS if name != "coach-key" or m["coachEnvironment"].get("FACTORY_COACH_APPROVED") == "true")
 
 
-def validate(raw: object, *, release: bool = False) -> dict:
+def validate(raw: object, *, release: bool = False, attended_premium: bool = False) -> dict:
     m = record(raw, {"version", "environment", "projectId", "projectNumber", "region", "sourceSha",
         "allowedAdults", "worker", "budget", "images", "secretVersions", "iap", "coachEnvironment", "generationEnabled"} | ({"familyCoach"} if isinstance(raw, dict) and "familyCoach" in raw else set()), "manifest")
     reject_production(m)
@@ -169,12 +169,18 @@ def validate(raw: object, *, release: bool = False) -> dict:
         require(iap["oauthConfigured"], "IAP_OAUTH_SETUP_REQUIRED: complete and verify the DEV project's OAuth setup first")
     require(isinstance(m["coachEnvironment"], dict), "coachEnvironment object required")
     # Model identity/pricing/approval entries are private operator choices, never inferred.
+    fields = COACH_FIELDS | ({"FACTORY_PREMIUM_BUILDER_APPROVED"} if attended_premium else set())
     for key, value in m["coachEnvironment"].items():
-        require(key in COACH_FIELDS and
+        require(key in fields and
                 isinstance(value, str) and 1 <= len(value) <= 256 and "\n" not in value and "," not in value,
                 "Only documented non-secret coach provider/approval values are accepted")
         if key.endswith(("APPROVED", "VERIFIED")):
             require(value in ("true", "false"), "Explicit coach approval boolean required")
+        if key == "FACTORY_PREMIUM_BUILDER_APPROVED" and value == "true":
+            require(m["generationEnabled"] and m["projectId"] == "jems-jzw-dev" and
+                    m["projectNumber"] == "300049441641" and m["region"] == "us-east5" and
+                    "familyCoach" not in m and b["maxJobMicroUsd"] == 1,
+                    "Premium synthetic DEV requires a disabled legacy spending route")
         if key in ("FACTORY_COACH_AUDIO_PROJECT", "FACTORY_NARRATION_PROJECT"):
             require(value == m["projectId"], "Speech must use the separate DEV project")
         if key in ("FACTORY_COACH_AUDIO_MAX_MICRO_USD", "FACTORY_NARRATION_MAX_MICRO_USD"):
@@ -198,11 +204,11 @@ def validate(raw: object, *, release: bool = False) -> dict:
     return m
 
 
-def read_manifest(path: str, *, release: bool = False) -> dict:
+def read_manifest(path: str, *, release: bool = False, attended_premium: bool = False) -> dict:
     try:
         data = Path(path).read_bytes()
         require(len(data) < 100_000, "Manifest too large")
-        return validate(json.loads(data), release=release)
+        return validate(json.loads(data), release=release, attended_premium=attended_premium)
     except (OSError, ValueError, TypeError) as exc:
         raise DevError("Cannot read a valid DEV manifest") from exc
 

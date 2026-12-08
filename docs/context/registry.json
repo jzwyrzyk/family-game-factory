@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-08T20:36:06.439Z",
-      "sourceDigest": "dfb97f52909463146bd6d59cf2d402ee0ee94a4dd412722ecf07690b675bbbbf",
+      "reviewedAt": "2026-12-08T20:46:54.998Z",
+      "sourceDigest": "3cb86ddb4f16c5a1b57f7ed038c84a14fe1804087d2fbf9056faa95c7a989b0d",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the final gateway worker attempt against the native dispatch title on both builds and checked earlier dispatch and duplicate ambiguity cases.",
+      "reviewReason": "Validated the private post-settlement receipt extension, bounded nested fields and mismatched accounting and named traffic regression cases.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T20:36:07.889Z",
-      "sourceDigest": "e5199906a286883bbb00d2b3f75a3db67f5730a04b8bb08da4b390d70be92244",
+      "reviewedAt": "2026-12-08T20:46:55.846Z",
+      "sourceDigest": "c8182c0630b8692db7ab6d674bc883749313f48138b80af4282c02b26dadb96c",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented how the installed receipt reader binds gateway attempt indexes on initial, internally repaired and explicitly changed source jobs.",
+      "reviewReason": "Documented the read-only paid manifest path, observed named serving revision and protected private settlement evidence boundaries.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

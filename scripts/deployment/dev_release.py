@@ -169,7 +169,7 @@ def verify_runtime(m: dict, component: str, template: dict, *, exact_image: bool
         "timeoutSeconds": 60, "cpu": 1, "memory": "512Mi", "maxInstances": 1})}
 
 
-def verify_service(m: dict, component: str, raw: dict, *, exact_image: bool = True) -> dict:
+def verify_service(m: dict, component: str, raw: dict, *, exact_image: bool = True, named_traffic: bool = False) -> dict:
     metadata = raw.get("metadata", {})
     require(metadata.get("name") == service(component), "DEV service name mismatch")
     require(str(metadata.get("namespace")) == m["projectNumber"], "DEV service project mismatch")
@@ -197,7 +197,17 @@ def verify_service(m: dict, component: str, raw: dict, *, exact_image: bool = Tr
         except (TypeError, ValueError) as exc:
             raise DevError("Malformed DEV service URL metadata") from exc
     require(native_origin(m, component) in urls, "DEV native origin was not observed in service metadata")
-    revision = status.get("latestReadyRevisionName", "")
+    if named_traffic:
+        desired = raw.get("spec", {}).get("traffic")
+        observed = status.get("traffic")
+        require(isinstance(desired, list) and len(desired) == 1 and isinstance(observed, list) and len(observed) == 1,
+                "One named DEV traffic target required")
+        revision = desired[0].get("revisionName", "")
+        require(all(row.get("revisionName") == revision and row.get("percent") == 100 and
+                    not row.get("tag") and not row.get("latestRevision") for row in (desired[0], observed[0])),
+                "Desired and observed named DEV traffic must agree")
+    else:
+        revision = status.get("latestReadyRevisionName", "")
     require(bool(re.fullmatch(re.escape(service(component)) + r"-[a-z0-9-]{1,45}", revision)), "Concrete ready DEV revision required")
     return {"service": service(component), "revision": revision, **runtime,
             "generation": str(metadata.get("generation")), "origin": native_origin(m, component), "traffic": positive_traffic(raw)}
