@@ -25,7 +25,7 @@ PERMISSIONS = {'contents': 'read', 'actions_variables': 'read', 'metadata': 'rea
 PRIVATE_FILES = {
     'scripts/provider_activation.py': '0fa2bb2edddfe9a45722098a84f2e64a79ed8426256c00c4d0a55e3dd100d199',
     'scripts/provider_finance.py': '5f80839ba53c532cac36c14baa0f4181b356ba4df70fcdd0146c63f874ce4890',
-    'scripts/provider_finance_job.cjs': '3aa54a9e5d2d9a1ca353ca8315fbe726501dc3ab9bb5f6ac232c73f90bd9da70',
+    'scripts/provider_finance_job.cjs': 'bdaa41b38c4fdce4fe5f49b451c7f5289c50bc4d0ea1602b97536af84c2ad16e',
     'approvals/2026-12-03-adult-synthetic-dev.json': '129c2971e3c1fac49a5c142f8e257e2647af2af332c47ae935f9eac5c7222af6',
 }
 
