@@ -6,16 +6,18 @@ const {renderGenerated} = require('../../server/sandbox/preview.cjs');
 // Leave the controlled scoring round open even if keyboard repeat spans several simulation ticks.
 const scoredSource = hopper.source.replace('s.hops>=3','s.hops>=30');
 assert.notEqual(scoredSource, hopper.source);
-const compiled = require('esbuild').transformSync(scoredSource, {format:'iife',globalName:'GameModule'});
+const compile = source => require('esbuild').transformSync(source, {format:'iife',globalName:'GameModule'}).code;
+const compiled = compile(scoredSource);
+const repaired = compile(scoredSource.replace('score:s.hops','score:2*s.hops'));
 const {navigate, exploreWelcome, sendChildMessage} = require('../studio-entry.cjs');
-const {observe, STEPS, sha} = require('./attended-dev-studio.cjs');
+const {observe, STEPS, REPAIR_STEPS, sha} = require('./attended-dev-studio.cjs');
 
 const evidence = {action:'Tap to jump.', consequence:'Falling returns my fox to the cloud.',
   experience:'I want it to feel playful and brave.', world:'A pink sky and soft cartoon clouds.',
   goal:'Bring five stars to the house.', visualStyle:'soft cartoon clouds', mood:'playful and brave'};
 const messages = ['I want a fox to bring stars home.', Object.values(evidence).join(' ')];
 async function fixture(page, app, preview, variant) {
-  let turns = 0, kept = false;
+  let turns = 0, kept = false, admissions = 0;
   await page.route('**/factory-config.json', r => r.fulfill({json:{version:1,mode:'remote',apiBaseUrl:app,previewOrigin:preview}}));
   await page.route(app + '/v1/**', async r => {
     const path = new URL(r.request().url()).pathname;
@@ -29,16 +31,29 @@ async function fixture(page, app, preview, variant) {
           evidence:ready?evidence:Object.fromEntries(Object.keys(evidence).map(k=>[k,''])),
           unresolved:ready?[]:['What happens when your fox jumps?']}}};
     }
-    if (path === '/v1/jobs') value = {jobId:'synthetic-job',status:'queued',adapter:variant==='mock'?'mock':'metered-api'};
-    if (path === '/v1/jobs/synthetic-job') value = {jobId:'synthetic-job',status:'ready',revisionId:'synthetic-revision',adapter:'metered-api'};
-    if (path.endsWith('/preview')) value = {artifactId:'synthetic-revision',url:preview+'/synthetic-preview',
-      revisionId:'synthetic-revision',projectId:'synthetic-project',expiresAt:Date.now()+60000,kind:'generated-module-v1',adapter:'metered-api'};
+    if (path === '/v1/jobs') {
+      const base = r.request().postDataJSON().baseRevisionId;
+      assert.equal(base, admissions === 0 ? null : 'synthetic-revision');
+      value = {jobId:'synthetic-job' + (admissions++ ? '-repair' : ''),status:'queued',
+        adapter:variant==='mock'?'mock':'metered-api'};
+    }
+    if (path.startsWith('/v1/jobs/')) value = {jobId:path.split('/').at(-1),status:'ready',
+      revisionId:path.endsWith('-repair')?'synthetic-repair':'synthetic-revision',adapter:'metered-api'};
+    if (path.endsWith('/preview')) {
+      const revision = path.split('/')[3];
+      value = {artifactId:revision,url:preview+'/'+revision, revisionId:revision,projectId:'synthetic-project',
+        expiresAt:Date.now()+60000,kind:'generated-module-v1',adapter:'metered-api'};
+    }
+    if (path === '/v1/revisions/synthetic-repair') value = {id:'synthetic-repair',projectId:'synthetic-project',
+      parentId:variant==='wrong-parent'?'foreign-revision':'synthetic-revision'};
     if (path.endsWith('/keep')) {kept=true;value={ok:true};}
     await r.fulfill({status:value?200:404,json:value||{errorCode:'NOT_FOUND'}});
   });
   await page.route(preview+'/**', async r=>{
     const channel = new URL(r.request().url()).searchParams.get('channel');
-    const rendered = renderGenerated({...hopper, compiled:{code:compiled.code}},'synthetic-revision',channel);
+    const revision = new URL(r.request().url()).pathname.slice(1);
+    const rendered = renderGenerated({...hopper, compiled:{code:revision === 'synthetic-repair' ? repaired : compiled}},
+      revision,channel);
     await r.fulfill({contentType:'text/html',body:rendered.html});
   });
   return () => kept;
@@ -56,7 +71,8 @@ async function exercise(browser, server, variant) {
     const profile = await page.evaluate(()=>FG.store.current().id);
     const observed = new Set();
     const notify = stage => { observed.add(stage); };
-    result = observe(page,{app,preview,profileSha256:sha(profile),timeoutMs:35000,progress:notify})
+    const repair = ['repair','wrong-parent'].includes(variant);
+    result = observe(page,{app,preview,profileSha256:sha(profile),includeRepair:repair,timeoutMs:repair ? 45000 : 35000,progress:notify})
       .then(report=>({report}),error=>({error}));
     async function stage(name) {
       for(let i=0;i<200;i++) {
@@ -135,6 +151,35 @@ async function exercise(browser, server, variant) {
       assert.match(error.message, /SAVED_TURNS_CHANGED/);
       return;
     }
+    if (repair) {
+      await stage('request-explicit-repair');
+      await page.click('#studioChange');
+      await page.fill('#studioPrompt','Change my fox game so each jump counts more.');
+      await page.click('#studioSend');
+      await stage('repair-ready-to-play');
+      await page.click('#studioBuildHandoffPlay');
+      await play();await stage('repair-played');
+      await page.click('#studioKeep');await stage('repair-kept');
+      await page.click('#studioHome');await stage('repair-reload-shelf');
+      await page.reload();await stage('repair-reopen-saved-card');
+      await page.locator('.studio-saved-open').first().click();
+      await play();await stage('compare-original-version');
+      await page.click('#studioMore summary');
+      await page.click('#studioCompare');
+      await page.getByRole('button',{name:'Compare previous'}).click();
+      if (variant === 'wrong-parent') {
+        const done = await result;
+        assert.match(done.error?.message || '', /REPAIR_PARENT_CHANGED/);
+        return;
+      }
+      await play();
+      const done = await result;
+      if (done.error) throw done.error;
+      assert.deepEqual(done.report.steps, REPAIR_STEPS);
+      assert.equal(done.report.workerJob,'synthetic-job');
+      assert.equal(done.report.repairJob,'synthetic-job-repair');
+      return;
+    }
     const done=await result;if(done.error)throw done.error;
     assert.deepEqual(done.report.steps,STEPS);assert.equal(done.report.turns,2);
     assert.deepEqual(Object.keys(done.report).sort(),['finishedAt','startedAt','steps','turns','workerJob']);
@@ -145,7 +190,7 @@ async function main() {
   try {
     const browser = await chromium.launch({headless: true, executablePath: process.env.CHROMIUM_PATH || undefined});
     try {
-      for (const variant of ['pass', 'mock', 'untrusted', 'changed', 'reordered', 'display-changed', 'author-changed','wrong-frame','no-score']) {
+      for (const variant of ['pass', 'mock', 'untrusted', 'changed', 'reordered', 'display-changed', 'author-changed','wrong-frame','no-score','repair','wrong-parent']) {
         await exercise(browser, server, variant);
         console.log('Controlled Studio observation:', variant);
       }

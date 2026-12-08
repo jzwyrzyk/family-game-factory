@@ -9,6 +9,9 @@ const STEPS = [
   'metered-job-progress-to-ready', 'generated-revision-play-input-and-score', 'explicit-confirmed-keep',
   'home-and-fresh-document', 'same-saved-conversation-and-generated-revision-reopened',
 ];
+const REPAIR_STEPS = [...STEPS, 'explicit-change-from-reopened-kept-revision', 'distinct-metered-repair-job',
+  'repaired-revision-play-input-and-score', 'repair-kept-and-reopened-with-score',
+  'same-project-previous-version-reopened-and-scored'];
 const sha = value => createHash('sha256').update(value).digest('hex');
 const identifier = value => typeof value === 'string' && /^[\w-]{1,100}$/.test(value);
 function requireThat(ok, code) { if (!ok) throw new Error(code); }
@@ -53,7 +56,7 @@ function installListener({binding, origin}) {
       studioKeep:'keep', studioHome:'home', homeBtn:'home', studioNavHome:'home'}[button.id]
       || (button.matches('.studio-saved-open') ? 'reopen' : undefined);
     if (!action) return;
-    const draftPresent = action === 'talk' && !!document.querySelector('#studioPrompt')?.value.trim();
+    const draftPresent = ['talk','build'].includes(action) && !!document.querySelector('#studioPrompt')?.value.trim();
     void window[binding]({action, draftPresent, document:performance.timeOrigin, at:Math.floor(performance.timeOrigin + e.timeStamp),
       session: action === 'reopen' ? button.closest('[data-session]')?.dataset.session
         : document.querySelector('#studioMessages')?.dataset.session,
@@ -87,13 +90,14 @@ function installScoreWitness({binding, preview}) {
   };
 }
 
-async function observe(page, {app, preview, profileSha256, timeoutMs, progress = () => {}}) {
+async function observe(page, {app, preview, profileSha256, timeoutMs, includeRepair = false, progress = () => {}}) {
   const deadline = Date.now() + timeoutMs;
   const start = Date.now();
   const witnessKey = [...randomBytes(32)];
   const actions = [], coach = [], builds = [], previews = [], keeps = [];
   const responseWaits = new Set();
-  let failure, readyJob, active = true;
+  const readyJobs = new Map(), ancestry = [];
+  let failure, active = true, admitted = 1;
   const fail = code => { failure ||= code; };
   const binding = '__jemsAttended' + randomBytes(12).toString('hex');
   const checkOrigin = () => requireThat(new URL(page.url()).origin === app &&
@@ -153,6 +157,10 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
     if (req.method() === 'POST' && url.pathname === '/v1/jobs') return {type:'build', group:builds};
     let match = /^\/v1\/jobs\/([\w-]{1,100})$/.exec(url.pathname);
     if (req.method() === 'GET' && match) return {type:'job', id:match[1]};
+    if (includeRepair && req.method() === 'GET') {
+      const revision = /^\/v1\/revisions\/([\w-]{1,100})$/.exec(url.pathname);
+      if (revision) return {type:'revision', id:revision[1], group:ancestry};
+    }
     match = /^\/v1\/revisions\/([\w-]{1,100})\/(keep|preview)$/.exec(url.pathname);
     if (match && ((match[2] === 'keep' && req.method() === 'POST') ||
         (match[2] === 'preview' && req.method() === 'GET'))) {
@@ -167,10 +175,16 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
     if (!record) return;
     try {
       requireThat(req.frame() === page.mainFrame(), 'FOREIGN_REQUEST_FRAME');
+      if (includeRepair && record.type === 'build') {
+        const body = req.postDataJSON();
+        requireThat(!body.artRoles?.length && identifier(body.clientRequestId), 'UNVERIFIED_LINEAGE_REQUEST');
+        record.baseRevision = body.baseRevisionId;
+        record.requestId = body.clientRequestId;
+      }
       record.at = Date.now();
       observed.set(req, record);
       if (record.group) record.group.push(record);
-      if (builds.length > 1 || keeps.length > 1) fail('DUPLICATE_MUTATION');
+      if (builds.length > admitted || keeps.length > admitted) fail('DUPLICATE_MUTATION');
     } catch { fail('UNVERIFIED_STUDIO_REQUEST'); }
   };
   const response = res => {
@@ -188,24 +202,32 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
         }
         requireThat(record.id === value.jobId, 'SUBSTITUTED_JOB');
         if (value.status === 'ready') {
-          requireThat(identifier(value.revisionId) && (!readyJob || (readyJob.id === value.jobId &&
-            readyJob.revision === value.revisionId)), 'SUBSTITUTED_REVISION');
-          readyJob = {id:value.jobId, revision:value.revisionId};
+          requireThat(identifier(value.revisionId) && (!readyJobs.has(value.jobId) ||
+            readyJobs.get(value.jobId) === value.revisionId), 'SUBSTITUTED_REVISION');
+          readyJobs.set(value.jobId, value.revisionId);
         }
+      }
+      if (includeRepair && (record.type === 'preview' || record.type === 'revision')) {
+        const value = await res.json();
+        requireThat(identifier(value.projectId), 'PROJECT_IDENTITY_MISSING');
+        record.project = value.projectId;
+        if (record.type === 'preview') requireThat(value.artifactId === record.id &&
+          value.adapter === 'metered-api', 'UNVERIFIED_PREVIEW');
+        else { requireThat(value.id === record.id, 'SUBSTITUTED_REVISION'); record.parent = value.parentId; }
       }
       record.ok = true;
     })().catch(() => fail('UNCERTAIN_STUDIO_RESPONSE'));
     responseWaits.add(task); void task.finally(() => responseWaits.delete(task));
   };
   const failed = req => { if (observed.has(req)) fail('UNCERTAIN_STUDIO_REQUEST'); };
-  async function gameplay() {
+  async function gameplay(revision) {
     const host = page.locator('#studioRemoteHost iframe');
     if (await host.count() !== 1 || !(await host.isVisible()) ||
         (await host.getAttribute('sandbox')) !== 'allow-scripts') return false;
     const frame = await (await host.elementHandle())?.contentFrame();
     if (!frame || new URL(frame.url()).origin !== preview) return false;
     if (!await page.evaluate(({binding, revision}) => window[binding + 'revision']?.(revision),
-                             {binding, revision:readyJob.revision})) return false;
+                             {binding, revision})) return false;
     return frame.evaluate(binding => {
       const canvas = document.querySelector('canvas#game');
       return !!canvas && Number(canvas.dataset.frames) > 1 && Number(canvas.dataset.inputs) > 0 &&
@@ -249,57 +271,101 @@ async function observe(page, {app, preview, profileSha256, timeoutMs, progress =
       }, 'CONNECTED_COACH_REPLY_MISSING');
       progress(previous.ready && turns >= 2 ? 'ready-for-explicit-build' : 'connected-reply');
     }
-    await wait(() => readyJob && builds.length === 1 && builds[0].ok && builds[0].id === readyJob.id && builds[0].at >= buildClick.at,
-      'METERED_BUILD_NOT_READY');
-    requireThat(coach.length === turns, 'UNATTRIBUTED_COACH_TURN');
-    progress('ready-to-play');
-    const play = await next(['play'], 'PLAY_ACTION_MISSING');
-    requireThat(play.session === fresh.session && play.document === fresh.document, 'PLAY_SESSION_CHANGED');
-    await wait(async () => {
-      if (previews.some(x => x.ok && x.id === readyJob.revision) && await gameplay()) return true;
-      requireThat(!actions.some(a => a.action === 'keep'), 'KEEP_BEFORE_SCORED_PLAY');
-      return false;
-    }, 'SCORED_GAMEPLAY_MISSING');
-    progress('played');
-    const keep = await next(['keep'], 'KEEP_ACTION_MISSING');
-    requireThat(keep.session === fresh.session && keep.document === fresh.document, 'KEEP_SESSION_CHANGED');
-    await wait(() => keeps.length === 1 && keeps[0].ok && keeps[0].id === readyJob.revision && keeps[0].at >= keep.at, 'KEEP_NOT_CONFIRMED');
-    progress('kept');
-    const home = await next(['home'], 'HOME_ACTION_MISSING');
-    requireThat(home.document === fresh.document, 'HOME_DOCUMENT_CHANGED');
-    await wait(async () => await page.locator('#page-studio-library').isVisible(), 'SHELF_MISSING');
-    progress('reload-shelf');
-    await wait(async () => {
-      try {
-        return await page.evaluate(first => performance.timeOrigin !== first &&
-          performance.getEntriesByType('navigation')[0]?.type === 'reload' &&
-          !!document.querySelector('#page-studio-library')?.getClientRects().length, fresh.document);
-      } catch (error) {
-        if (String(error.message).includes('Execution context was destroyed')) return false;
-        throw error;
+    let first, lastReopen, project;
+    const revisions = [];
+    for (let index = 0; index < (includeRepair ? 2 : 1); index++) {
+      const repair = index === 1, prefix = repair ? 'repair-' : '';
+      const expectedDocument = repair ? lastReopen.document : fresh.document;
+      if (repair) {
+        progress('request-explicit-repair');
+        buildClick = await next(['build'], 'EXPLICIT_REPAIR_BUILD_REQUIRED');
+        requireThat(buildClick.session === fresh.session && buildClick.document === expectedDocument &&
+          buildClick.draftPresent && buildClick.ready, 'AUTHORED_REPAIR_REQUEST_REQUIRED');
       }
-    }, 'FRESH_SHELF_RELOAD_MISSING');
-    const count = previews.length;
-    progress('reopen-saved-card');
-    const reopen = await next(['reopen'], 'REOPEN_MISSING');
-    requireThat(reopen.document !== fresh.document && reopen.session === fresh.session, 'WRONG_SAVED_CARD');
-    await wait(async () => {
-      const s = await state();
-      const flags = [s.session === fresh.session, previous.child.every(id => s.child.includes(id)),
-        previous.helper.every(id => s.helper.includes(id)), previews.slice(count).some(p => p.ok && p.id === readyJob.revision && p.at >= reopen.at),
-        await gameplay()];
-      if (!flags.every(Boolean)) return false;
-      requireThat(await contentWitness([...previous.child,...previous.helper]) === savedTurns, 'SAVED_TURNS_CHANGED');
-      return true;
-    }, 'KEPT_GAME_OR_CONVERSATION_DID_NOT_REOPEN');
+      const currentJob = await wait(() => {
+        const build = builds[index];
+        return build?.ok && build.at >= buildClick.at && readyJobs.has(build.id) && build;
+      }, 'METERED_BUILD_NOT_READY');
+      const revision = readyJobs.get(currentJob.id);
+      if (includeRepair) {
+        requireThat(currentJob.baseRevision === (repair ? revisions[0] : null), 'REPAIR_BASE_CHANGED');
+        if (repair) requireThat(currentJob.id !== first.id && currentJob.requestId !== first.requestId &&
+          revision !== revisions[0], 'REPAIR_REUSED_ORIGINAL_WORK');
+      }
+      if (!repair) first = currentJob;
+      revisions.push(revision);
+      requireThat(coach.length === turns, 'UNATTRIBUTED_COACH_TURN');
+      progress(prefix + 'ready-to-play');
+      const play = await next(['play'], 'PLAY_ACTION_MISSING');
+      requireThat(play.session === fresh.session && play.document === expectedDocument, 'PLAY_SESSION_CHANGED');
+      await wait(async () => {
+        const preview = previews.find(x => x.ok && x.id === revision);
+        if (preview && await gameplay(revision)) {
+          if (includeRepair) {
+            if (repair) requireThat(preview.project === project, 'REPAIR_PROJECT_CHANGED');
+            else project = preview.project;
+          }
+          return true;
+        }
+        requireThat(!actions.some(a => a.action === 'keep'), 'KEEP_BEFORE_SCORED_PLAY');
+        return false;
+      }, 'SCORED_GAMEPLAY_MISSING');
+      progress(prefix + 'played');
+      const keep = await next(['keep'], 'KEEP_ACTION_MISSING');
+      requireThat(keep.session === fresh.session && keep.document === expectedDocument, 'KEEP_SESSION_CHANGED');
+      await wait(() => keeps.length === index + 1 && keeps[index].ok && keeps[index].id === revision &&
+        keeps[index].at >= keep.at, 'KEEP_NOT_CONFIRMED');
+      progress(prefix + 'kept');
+      const home = await next(['home'], 'HOME_ACTION_MISSING');
+      requireThat(home.document === expectedDocument, 'HOME_DOCUMENT_CHANGED');
+      await wait(async () => await page.locator('#page-studio-library').isVisible(), 'SHELF_MISSING');
+      progress(prefix + 'reload-shelf');
+      await wait(async () => {
+        try {
+          return await page.evaluate(first => performance.timeOrigin !== first &&
+            performance.getEntriesByType('navigation')[0]?.type === 'reload' &&
+            !!window.document.querySelector('#page-studio-library')?.getClientRects().length, expectedDocument);
+        } catch (error) {
+          if (String(error.message).includes('Execution context was destroyed')) return false;
+          throw error;
+        }
+      }, 'FRESH_SHELF_RELOAD_MISSING');
+      const count = previews.length;
+      progress(prefix + 'reopen-saved-card');
+      lastReopen = await next(['reopen'], 'REOPEN_MISSING');
+      requireThat(lastReopen.document !== expectedDocument && lastReopen.session === fresh.session, 'WRONG_SAVED_CARD');
+      await wait(async () => {
+        const s = await state();
+        const flags = [s.session === fresh.session, previous.child.every(id => s.child.includes(id)),
+          previous.helper.every(id => s.helper.includes(id)), previews.slice(count).some(p => p.ok &&
+            p.id === revision && p.at >= lastReopen.at), await gameplay(revision)];
+        if (!flags.every(Boolean)) return false;
+        requireThat(await contentWitness([...previous.child,...previous.helper]) === savedTurns, 'SAVED_TURNS_CHANGED');
+        return true;
+      }, 'KEPT_GAME_OR_CONVERSATION_DID_NOT_REOPEN');
+      if (includeRepair && !repair) admitted = 2;
+    }
+    if (includeRepair) {
+      const count = previews.length, since = Date.now();
+      progress('compare-original-version');
+      await wait(async () => {
+        const successor = ancestry.find(row => row.ok && row.at >= since && row.id === revisions[1]);
+        if (!successor) return false;
+        requireThat(successor.parent === revisions[0] && successor.project === project, 'REPAIR_PARENT_CHANGED');
+        return previews.slice(count).some(p => p.ok && p.id === revisions[0] && p.project === project) &&
+          (await state()).session === fresh.session && await gameplay(revisions[0]);
+      }, 'ORIGINAL_VERSION_NOT_PRESERVED');
+    }
     await Promise.all([...responseWaits]);
-    requireThat(!failure && builds.length === 1 && keeps.length === 1 && coach.length === turns &&
-      previews.every(p => p.id === readyJob.revision && p.ok), 'JOURNEY_CHANGED');
-    return {steps:[...STEPS], turns, workerJob:readyJob.id, startedAt:start, finishedAt:Date.now()};
+    requireThat(!failure && readyJobs.size === admitted && builds.length === admitted && keeps.length === admitted &&
+      coach.length === turns && previews.every(p => revisions.includes(p.id) && p.ok &&
+      (!includeRepair || p.project === project)), 'JOURNEY_CHANGED');
+    return {steps:includeRepair ? [...REPAIR_STEPS] : [...STEPS], turns, workerJob:first.id,
+      ...(includeRepair ? {repairJob:builds[1].id, repairStartedAt:buildClick.at} : {}), startedAt:start, finishedAt:Date.now()};
   } finally {
     active = false;
     page.off('request', request); page.off('response', response); page.off('requestfailed', failed);
     await page.evaluate(name => window[name + 'stop']?.(), binding).catch(() => {});
   }
 }
-module.exports = {APP, PREVIEW, STEPS, sha, observe};
+module.exports = {APP, PREVIEW, STEPS, REPAIR_STEPS, sha, observe};

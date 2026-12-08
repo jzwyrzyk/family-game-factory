@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-08T20:05:17.846Z",
-      "sourceDigest": "90ec10bd3bbe4d2346c2529c08cc8ee840fd270a1874f30585a735158c21a40b",
+      "reviewedAt": "2026-12-08T20:30:50.145Z",
+      "sourceDigest": "034ce16702791d77e81a3d5e0c14ed52a5a6178c3725005b0c77e13140ed5bd9",
       "reviewOutcome": "updated",
-      "reviewReason": "The attended guide and browser regressions exercise the active preview channel and revision, visible score increases, historical receipt scope, and skipped quality reviews.",
+      "reviewReason": "Reviewed the two-job browser fixtures, original receipt compatibility and separate private worker reauthentication cases.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T20:03:54.447Z",
-      "sourceDigest": "fa322b7254ab0080f8c8210bcfe56722dbfac6343a6f9663e6e6817f0ff1a619",
+      "reviewedAt": "2026-12-08T20:27:56.080Z",
+      "sourceDigest": "1ab7ca9324b23245e4c59268fd6022cba87f488ead5fe60a3efe4c694e0a090f",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented score progression in the actual revision frame, successful quality-worker stages, and the separate proof still required for repairs and provider settlement.",
+      "reviewReason": "Documented the explicitly selected two-job Studio rehearsal, lineage readbacks, immutable worker association, and private settlement evidence still required.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

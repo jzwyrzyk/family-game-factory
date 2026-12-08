@@ -8,6 +8,10 @@ on:
         description: Observe the enrolled synthetic operator using an already approved, funded Studio
         type: boolean
         default: false
+      include_repair:
+        description: Also observe a second explicit repair of the kept game and compare its earlier version
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -27,15 +31,18 @@ jobs:
     runs-on:
       group: jems-dev-household-acceptance
       labels: [self-hosted, jems-dev-household-acceptance]
-    timeout-minutes: ${{ inputs.attend_studio && 44 || 18 }}
+    timeout-minutes: ${{ inputs.attend_studio && inputs.include_repair && 64 || inputs.attend_studio && 44 || 18 }}
     steps:
       - name: Check independent source pins
         shell: bash
         env:
           PROBE: ${{ vars.DEV_READINESS_PROBE_SHA }}
           CONTROLLER: ${{ vars.DEV_READINESS_CONTROLLER_SHA }}
+          ATTEND: ${{ inputs.attend_studio && 'true' || 'false' }}
+          REPAIR: ${{ inputs.include_repair && 'true' || 'false' }}
         run: |
           set -euo pipefail
+          [[ "$REPAIR" == false || "$ATTEND" == true ]]
           [[ "$REVIEWED_PROBE" =~ ^[0-9a-f]{40}$ && "$PROBE" == "$REVIEWED_PROBE" ]]
           [[ "$GITHUB_WORKFLOW_SHA" == "$CONTROLLER" && "$RUNNER_ENVIRONMENT" == self-hosted ]]
           [[ "$GITHUB_WORKFLOW_REF" == family-game-factory-lab/jems-release-dispatch-dev/.github/workflows/dev-household-readiness.yml@refs/heads/main ]]
@@ -102,6 +109,7 @@ jobs:
           JEMS_DEV_APPROVED_MANIFEST_SHA256: ${{ vars.DEV_READINESS_MANIFEST_SHA256 }}
           JEMS_DEV_STUDIO_SOURCE_SHA: ${{ vars.DEV_STUDIO_APPROVED_SOURCE_SHA }}
           JEMS_DEV_STUDIO_WORKER_SHA: ${{ vars.DEV_STUDIO_APPROVED_WORKER_SHA }}
+          JEMS_DEV_STUDIO_INCLUDE_REPAIR: ${{ inputs.include_repair && 'true' || 'false' }}
           JEMS_DEV_STUDIO_PROFILE_SHA256: ${{ vars.DEV_STUDIO_SYNTHETIC_PROFILE_SHA256 }}
         run: |
           set -euo pipefail

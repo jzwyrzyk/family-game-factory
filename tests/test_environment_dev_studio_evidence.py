@@ -96,6 +96,48 @@ class StudioTests(unittest.TestCase):
             with self.subTest(change=change), patch.dict(self.jobs[3], change), self.assertRaises(ValueError):
                 self.capture()
 
+    def test_two_job_receipt_authenticates_distinct_original_worker_runs_and_rejects_substitutions(self):
+        boundary = self.start + 4000
+        other = {**self.run, "id":92, "display_title":"Private DEV job synthetic-repair / 1",
+                 "created_at":datetime.fromtimestamp((boundary + 1000)/1000, timezone.utc).isoformat()}
+        jobs = [{**job, "run_id":92} for job in self.jobs]
+        def get(path):
+            if "/workflows/" in path:
+                return {"total_count":2, "workflow_runs":[self.run, other]}
+            if path.endswith("/runs/92"):
+                return other
+            if "/runs/92/attempts/1/jobs" in path:
+                return {"jobs":jobs, "total_count":len(jobs)}
+            return self.get(path)
+        browser = {**self.browser, "steps":studio.REPAIR_STEPS, "repairJob":"synthetic-repair", "repairStartedAt":boundary}
+        def capture():
+            return studio.capture(self.before, self.after, browser, baseline.PROBE, get, include_repair=True)
+        report = capture()
+        self.assertEqual((report["version"],report["workerRunId"],report["repairWorkerRunId"]), (3,91,92))
+        self.assertNotIn("synthetic-repair", str(report))
+        with self.assertRaises(ValueError):
+            studio.capture(self.before,self.after,browser,baseline.PROBE,get)
+        for field, value in (("repairJobSha256",report["jobSha256"]), ("repairWorkerRunId",91),
+                             ("repairStartedAt",report["finishedAt"]), ("steps",studio.STEPS)):
+            with self.subTest(field=field), patch.dict(report,{field:value}), self.assertRaises(ValueError):
+                studio.validate_for_retention(report,baseline.PROBE)
+        with patch.dict(other,{"created_at":self.run["created_at"]}), self.assertRaises(ValueError):
+            capture()
+        actions = baseline.Actions(report)
+        producer = studio.Producer(baseline.PRIVATE.controller_sha, baseline.PROBE, 123, 234)
+        step = actions.job["steps"][0]
+        step.update(name=producer.probe_step,
+                    started_at=datetime.fromtimestamp((self.start-1000)/1000,timezone.utc).isoformat(),
+                    completed_at=datetime.fromtimestamp((self.end+1000)/1000,timezone.utc).isoformat())
+        actions.row["name"] = "dev-household-studio-11-1"
+        actions.archive("studio.json")
+        def authenticate():
+            return studio.authenticate(actions,producer,11,release=report["release"],entry=report["entrySha256"],
+                settings=report["workerSettingsSha256"],sandbox=report["sandboxBuild"],get=get,now=baseline.NOW)
+        self.assertEqual(authenticate()["repair"]["repairWorkerRunId"],92)
+        with patch.dict(jobs[3],{"conclusion":"skipped"}),self.assertRaises(ValueError):
+            authenticate()
+
     def test_generation_can_skip_the_separate_worker_rehearsal(self):
         rehearsal = dict(self.jobs[0], name="rehearsal", conclusion="skipped")
         self.jobs.insert(0, rehearsal)

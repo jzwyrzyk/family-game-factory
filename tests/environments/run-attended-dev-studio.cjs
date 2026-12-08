@@ -48,8 +48,9 @@ async function main() {
     const page=browser.contexts()[0]?.pages()[0]; assert.ok(page);
     await assertSession(browser,page,pin.JEMS_ENROLLED_SESSION_HASH);
     await servingEntry(page,pin.JEMS_VERIFIED_ENTRY_HASH);
+    const includeRepair = pin.JEMS_DEV_STUDIO_INCLUDE_REPAIR === 'true';
     const report=await observe(page,{app:APP,preview:PREVIEW,profileSha256:pin.JEMS_ENROLLED_PROFILE_HASH,
-      timeoutMs:18*60_000, progress:step=>process.stderr.write('STUDIO '+step+'\n')});
+      includeRepair, timeoutMs:(includeRepair ? 36 : 18)*60_000, progress:step=>process.stderr.write('STUDIO '+step+'\n')});
     await assertSession(browser,page,pin.JEMS_ENROLLED_SESSION_HASH);
     await servingEntry(page,pin.JEMS_VERIFIED_ENTRY_HASH);
     process.stdout.write(JSON.stringify(report)+'\n');
