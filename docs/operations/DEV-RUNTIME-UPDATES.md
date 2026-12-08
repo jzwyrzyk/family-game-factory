@@ -7,6 +7,12 @@ The image-update job executes the operations code from protected main. [Update w
 Runtime configuration, numeric secret versions, adult access, worker identity, budget, provider approval flags and disabled generation remain fixed. This image lane does not enable Family Beta hosting/copies, coach generation, narration, speech or paid providers. A new application image can change application data formats and authorization behavior; unchanged Cloud Run configuration does not prove data compatibility.
 
 
+## Named revisions during ordinary staging and promotion
+
+The ordinary DEV stage derives the revision name for an image or configuration update from the application source and manifest fingerprint before issuing the zero-traffic write. A service whose image and configuration already match keeps its original revision. For both cases the controller reads the named revision directly, verifies its Ready condition, resolved digest and runtime, and compares it with the current service template and latest-created name. Cloud Run's latest-ready pointer may still name the baseline. The saved traffic map must match the original stage snapshot.
+
+Promotion uses the recorded revision name and repeats these readbacks before each traffic change and after the write. A different latest-created name, template, resolved digest or unexpected traffic stops the transition. Existing immutable write-ahead records and independent phase gates govern any subsequent recovery. [DEV release controller](../../scripts/deployment/dev_release.py)
+
 ## Bounded adult-synthetic provider phases
 
 The existing runtime-update workflow has a separate provider job for the approved DEV operation. The dispatcher requests one of `provider-plan`, `provider-stage`, `provider-promote`, `provider-fund` and `provider-readback`. Each first-attempt run needs the existing protected environment approval from the owner. It shares the image-update concurrency group. The canonical request binds the phase, current protected controller commit, promoted application commit, installed private operator commit, immutable packet reference and the prerequisite phase receipt. The owner can compare the request SHA-256 in the run title with the sealed private request before approving. [Protected caller](../../scripts/ops/dev_provider_controller.py) · [Dispatcher interface](../../scripts/ops/release_initiator.py)

@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-03T23:02:14.656Z",
-      "sourceDigest": "1ecf00057267fccc8f83f6ffe7c39f20dd59cd23325c9ff50fa03164a4b6017d",
+      "reviewedAt": "2026-12-08T20:02:09.992Z",
+      "sourceDigest": "ad5a62967b7676a57764a480d0c43e063e46aa31a15ec553ccc60007c4d39df8",
       "reviewOutcome": "updated",
-      "reviewReason": "Delivery records the current operational qualification gate and open live evidence.",
+      "reviewReason": "Reviewed ordinary stage and traffic readbacks, original-revision incident tests and reusable historical test adapter. The operating contract records exact named revisions, resolved digests and unchanged-image handling while retaining independent recovery gates.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
