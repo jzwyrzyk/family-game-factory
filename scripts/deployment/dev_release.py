@@ -27,10 +27,10 @@ from dev_contract import (COMPONENTS, SECRETS, DevError, account, fingerprint, n
 
 ORDER = ("coach", "preview", "gateway", "app")
 # A single owner-approved first paid DEV configuration, not a renewal API.
-# The immutable baseline is the original disabled #311 manifest receipt.
+# The immutable baseline is the disabled #321 manifest receipt under the original decision.
 INITIAL_PROVIDER_DECISION = "129c2971e3c1fac49a5c142f8e257e2647af2af332c47ae935f9eac5c7222af6"
-INITIAL_PROVIDER_BASELINE = "89feee8f1dbb92d8287916ff13d373a2d2b52f2523c53988a424a291c6187432"
-INITIAL_PROVIDER_SOURCE = "fea6ad52be801d78852a42770c817cfbd5dd9f00"
+INITIAL_PROVIDER_BASELINE = "0d50c021d44679e4eedae6d9767cee189e7a3f6b7c2a1cc892157950af277cbc"
+INITIAL_PROVIDER_SOURCE = "ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f"
 INITIAL_PROVIDER_BUDGET = {"expiresAt": 1, "totalMicroUsd": 1,
                            "maxJobMicroUsd": 1, "maxCoachTurnMicroUsd": 1}
 

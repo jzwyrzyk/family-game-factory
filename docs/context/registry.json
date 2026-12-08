@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T19:58:48.933Z",
-      "sourceDigest": "ab5cc7eeba5fefa9f008377244d49b553450f05353fbdea40b92d4156f95d69a",
+      "reviewedAt": "2026-12-08T20:13:11.492Z",
+      "sourceDigest": "8cd17a15b51c302dba7595c0a87a3990d3b2546f57430efe73894906dca6ad43",
       "reviewOutcome": "updated",
-      "reviewReason": "Documented the cross-repository premium operator and renderer pins and the separate original worker, source, secret and custody evidence required after promotion.",
+      "reviewReason": "Bound initial premium commissioning to the existing dormant #321 manifest and documented named-revision verification plus the original financial decision and ledger.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

@@ -48,6 +48,8 @@ class InitialProviderBudgetTests(unittest.TestCase):
         import copy
         import dev_release as release
         from dev_contract import DevError, fingerprint
+        self.assertEqual(release.INITIAL_PROVIDER_SOURCE, "ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f")
+        self.assertEqual(release.INITIAL_PROVIDER_BASELINE, "0d50c021d44679e4eedae6d9767cee189e7a3f6b7c2a1cc892157950af277cbc")
         old = {"version": 1, "environment": "development", "projectId": "jems-jzw-dev",
                "projectNumber": "300049441641", "region": "us-east5",
                "sourceSha": release.INITIAL_PROVIDER_SOURCE, "allowedAdults": [],
