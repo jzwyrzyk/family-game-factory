@@ -441,5 +441,31 @@ class AuthorityTests(unittest.TestCase):
                 cloud.verify_effective_access()
 
 
+class FailureReportTests(unittest.TestCase):
+    def test_wrapped_stage_errors_preserve_allowlisted_diagnostics(self):
+        for message, code in update.SAFE_RUNTIME_FAILURES.items():
+            with self.subTest(code=code):
+                err = update.planner.PlanStageFailure('image_only_update', update.planner.DevError(message))
+                self.assertEqual(update.failure_report(err),
+                    {'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update',
+                     'check': code, 'retryAuthorized': False})
+
+    def test_unknown_exception_text_remains_redacted(self):
+        for error in (update.planner.DevError('unknown sensitive detail'),
+                      ValueError('DEV_UPDATE_UNREVIEWED_VALUE'), OSError('private path')):
+            with self.subTest(error=type(error).__name__):
+                wrapped = update.planner.PlanStageFailure('image_only_update', error)
+                report = update.failure_report(wrapped)
+                self.assertEqual(report['check'], type(error).__name__)
+                self.assertFalse(report['retryAuthorized'])
+                self.assertNotIn(str(error), json.dumps(report))
+
+    def test_command_failure_preserves_reviewed_category(self):
+        err = update.planner.PlanStageFailure('update_effective_access',
+                                             update.planner.PlanCommandFailure('PERMISSION_DENIED'))
+        self.assertEqual(update.failure_report(err)['check'], 'PERMISSION_DENIED')
+        self.assertEqual(update.failure_report(err)['stage'], 'update_effective_access')
+
+
 if __name__ == '__main__':
     unittest.main()
