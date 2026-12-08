@@ -1472,6 +1472,8 @@ SYNTHETIC_PROVIDER_PATHS = frozenset({
     "scripts/deployment/dev_config.py", "scripts/deployment/dev_release.py",
     "scripts/ops/dev_provider_controller.py", "scripts/ops/test_dev_provider_controller.py",
     "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_runtime_update.py",
+    "scripts/deployment/test_dev_stack.py", "scripts/ops/test_dev_stage_recovery.py",
+    "scripts/ops/test_dev_synthetic_stage_recovery.py",
     "scripts/ops/test_dev_synthetic_provider_source.py",
     "tests/test_environment_synthetic_premium_renderer.py",
 })
