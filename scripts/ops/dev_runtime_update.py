@@ -678,6 +678,48 @@ class Cloud(image_ops.Cloud):
         return super().run(*args)
 
 
+# Public workflow reports must not emit raw exceptions, provider payloads,
+# private manifests, or credentials. Map only known constant checks.
+SAFE_RUNTIME_FAILURES = {
+    'DEV image differs from reviewed digest': 'DEV_UPDATE_IMAGE_DIGEST_MISMATCH',
+    'DEV prior revision no longer ready': 'DEV_UPDATE_PRIOR_REVISION_NOT_READY',
+    'DEV service not ready': 'DEV_UPDATE_SERVICE_NOT_READY',
+    'DEV reconciliation is incomplete': 'DEV_UPDATE_RECONCILIATION_INCOMPLETE',
+    'DEV service changed while staging': 'DEV_UPDATE_SERVICE_CHANGED_DURING_STAGE',
+    'DEV traffic changed while staging': 'DEV_UPDATE_TRAFFIC_CHANGED_DURING_STAGE',
+    'DEV config drift: exact expected environment required': 'DEV_UPDATE_ENVIRONMENT_DRIFT',
+    'DEV mounted secret/version drift': 'DEV_UPDATE_SECRET_REFERENCE_DRIFT',
+    'DEV prior configuration differs; explicit previous manifest required': 'DEV_UPDATE_BASELINE_CONFIG_CHANGED',
+    'Concrete ready DEV revision required': 'DEV_UPDATE_READY_REVISION_MISSING',
+    'DEV revision identity mismatch': 'DEV_UPDATE_REVISION_IDENTITY_MISMATCH',
+    'DEV runtime image must be an isolated immutable digest': 'DEV_UPDATE_RUNTIME_DIGEST_INVALID',
+    'DEV_DRAWING_PREPARED_MANIFEST_CHANGED': 'DEV_DRAWING_PREPARED_MANIFEST_CHANGED',
+    'DEV_DRAWING_PREPARE_INTENT_CHANGED': 'DEV_DRAWING_PREPARE_INTENT_CHANGED',
+    'DEV_DRAWING_PREPARE_EVIDENCE_REQUIRED': 'DEV_DRAWING_PREPARE_EVIDENCE_REQUIRED',
+    'DEV_SYNTHETIC_DORMANT_BASELINE_REQUIRED': 'DEV_SYNTHETIC_DORMANT_BASELINE_REQUIRED',
+    'DEV_UPDATE_EFFECTIVE_SERVICE_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_SERVICE_ACCESS_MISMATCH',
+    'DEV_UPDATE_EFFECTIVE_RUNTIME_IDENTITY_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_RUNTIME_IDENTITY_ACCESS_MISMATCH',
+    'DEV_UPDATE_EFFECTIVE_SECRET_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_SECRET_ACCESS_MISMATCH',
+    'DEV_UPDATE_EFFECTIVE_PROJECT_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_PROJECT_ACCESS_MISMATCH',
+    'DEV_UPDATE_EFFECTIVE_BUCKET_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_BUCKET_ACCESS_MISMATCH',
+}
+
+
+def failure_report(error):
+    if isinstance(error, planner.PlanStageFailure):
+        # The outer planner intentionally discards arbitrary exception text from
+        # its safe check. Recover only exact reviewed static messages here.
+        check = error.check or SAFE_RUNTIME_FAILURES.get(str(error))
+        error_type = error.error_type
+    else:
+        check = getattr(error, 'check', None) or SAFE_RUNTIME_FAILURES.get(str(error))
+        error_type = type(error).__name__
+    # Retain the prior transport's redaction rule for already-safe categories.
+    check = check if isinstance(check, str) and re.fullmatch(r'[A-Z_0-9]{5,100}', check) else error_type
+    return {'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
+            'check': check, 'retryAuthorized': False}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--preflight', action='store_true')
@@ -700,15 +742,13 @@ def main():
             cloud = Cloud(target, request)
         with planner.plan_stage('image_only_update'):
             if request['operation'] not in ('rollback', 'inspect'):
-                cloud.verify_effective_access()
+                with planner.plan_stage('update_effective_access'):
+                    cloud.verify_effective_access()
             result = execute(cloud, target, request, proof)
         print(json.dumps(result, sort_keys=True))
         return 0
     except (planner.PlanStageFailure, *planner.PLAN_ERRORS, ci_evidence.EvidenceError, environment_github.GitHubError) as error:
-        check = getattr(error, 'check', None) or str(error)
-        print(json.dumps({'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
-                          'check': check if re.fullmatch(r'[A-Z_0-9]{5,100}', check) else type(error).__name__,
-                          'retryAuthorized': False}), file=sys.stderr)
+        print(json.dumps(failure_report(error)), file=sys.stderr)
         return 2
 
 
