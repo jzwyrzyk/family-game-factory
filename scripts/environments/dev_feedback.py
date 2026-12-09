@@ -1464,7 +1464,7 @@ def synthetic_stage_recovery_controller(g, api, candidate, source, current=None,
 
 # The forward writer binds the cloud objects. Only the registered operations
 # tree can consume those objects under the protected runtime environment.
-INTERRUPTED_PROMOTION_CHECKPOINT = None
+INTERRUPTED_PROMOTION_CHECKPOINT = ('73eda7bd80eedc4802901e668692779565e44997', '80e83365222cdf7e8bdce438acfab7b7339e9315')
 INTERRUPTED_PROMOTION_BASE = "3cf86e317f79675c01eece7e6c4e624d6970c1a0"
 INTERRUPTED_PROMOTION_PR = 325
 INTERRUPTED_PROMOTION_BRANCH = "repair/dev-interrupted-promotion"
