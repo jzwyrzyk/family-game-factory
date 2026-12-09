@@ -225,7 +225,8 @@ def source_api(candidate):
 def interrupted_promotion_request(request):
     feedback = environment_github.dev_feedback
     return (request.get('candidate') == feedback.SYNTHETIC_STAGE_RECOVERY_BASE
-            and request.get('source') not in (request['candidate'], feedback.INTERRUPTED_PROMOTION_BASE))
+            and request.get('source') not in (request['candidate'], feedback.INTERRUPTED_PROMOTION_BASE)
+            and not (request.get('operation') in PROVIDER_READ_OPERATIONS and feedback.SYNTHETIC_PROVIDER_ENROLLMENT is not None))
 
 
 def verify_update_candidate(request, api=None, *, provider_preflight=False, fixed_controller=None):
@@ -253,6 +254,13 @@ def verify_update_candidate(request, api=None, *, provider_preflight=False, fixe
         protected.current_main(source)
         return 'release'
     if candidate == g.dev_feedback.SYNTHETIC_STAGE_RECOVERY_BASE and source != candidate:
+        if provider_preflight and g.dev_feedback.SYNTHETIC_PROVIDER_ENROLLMENT is not None:
+            require(request.get('operation') in PROVIDER_READ_OPERATIONS and not request.get('servicesRetry')
+                    and fixed_controller is None and g.dev_feedback.synthetic_provider_controller(
+                        g, api or source_api(candidate), candidate, source, verify_ci=True),
+                    'DEV_SYNTHETIC_PROVIDER_CONTROLLER_REQUIRED')
+            protected.current_main(source)
+            return 'release'
         require(not provider_preflight and request.get('operation') in ('stage', 'promote')
                 and not request.get('servicesRetry') and fixed_controller is None
                 and g.dev_feedback.synthetic_stage_recovery_controller(
@@ -487,7 +495,10 @@ def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
             and (candidate == request['source'] or
                  g.dev_feedback.synthetic_stage_recovery_controller(g, api, candidate, request['source']) or
                  (request.get('operation') == 'promote' and
-                  g.dev_feedback.interrupted_promotion_controller(g, api, candidate, request['source'])))):
+                  g.dev_feedback.interrupted_promotion_controller(g, api, candidate, request['source'])) or
+
+                 (request.get('operation') in PROVIDER_READ_OPERATIONS and
+                  g.dev_feedback.synthetic_provider_controller(g, api, candidate, request['source'])))):
         require(ordinary_decision is None, 'DEV_SYNTHETIC_RELEASE_ROUTE_CHANGED')
         proof['syntheticPrivacyRelease'] = candidate
         proof.update(synthetic_runtime_checks(api, candidate, proof, native))

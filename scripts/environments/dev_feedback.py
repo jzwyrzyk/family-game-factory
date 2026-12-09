@@ -1462,6 +1462,86 @@ def synthetic_stage_recovery_controller(g, api, candidate, source, current=None,
     return True
 
 
+# The separate registration follows the actual protected recovery and the three
+# original successful phase reports. It cannot be derived from the proposed
+# renderer or from an unsigned runtime request.
+SYNTHETIC_PROVIDER_ENROLLMENT = None
+SYNTHETIC_PROVIDER_STAGE_CONTROLLER = "3cf86e317f79675c01eece7e6c4e624d6970c1a0"
+SYNTHETIC_PROVIDER_FORWARD_CONTROLLER = "1abb33d7c4af932ea185f178e66e0964b9a1f447"
+SYNTHETIC_PROVIDER_ORIGINAL_STAGE = ("48152004042", 147781291732, "7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a")
+SYNTHETIC_PROVIDER_BRANCH = "repair/dev-synthetic-premium-renderer"
+SYNTHETIC_PROVIDER_PATHS = frozenset({
+    MODULE, REGISTRY, LEDGER, "docs/operations/DEV-RUNTIME-UPDATES.md",
+    "scripts/deployment/dev_config.py", "scripts/deployment/dev_release.py",
+    "scripts/ops/dev_provider_controller.py", "scripts/ops/test_dev_provider_controller.py",
+    "scripts/ops/dev_runtime_images.py", "scripts/ops/dev_runtime_update.py",
+    "scripts/deployment/test_dev_stack.py", "scripts/ops/test_dev_stage_recovery.py",
+    "scripts/ops/test_dev_synthetic_stage_recovery.py",
+    "scripts/ops/test_dev_synthetic_provider_source.py",
+    "scripts/ops/dev_promotion_incident.py", "scripts/ops/dev_incident_native_logs.py",
+    "tests/test_environment_synthetic_premium_renderer.py",
+})
+
+
+def synthetic_provider_controller(g, api, candidate, source, current=None, *, verify_ci=False):
+    """Admit only the registered renderer following the verified recovery."""
+    enrollment = SYNTHETIC_PROVIDER_ENROLLMENT
+    if enrollment is None or candidate != SYNTHETIC_STAGE_RECOVERY_BASE or source == candidate:
+        return False
+    require(g, isinstance(enrollment, tuple) and len(enrollment) in (6, 7)
+            and all(isinstance(v, str) and g.SHA.fullmatch(v) for v in enrollment[:3])
+            and all(isinstance(row, tuple) and len(row) == 3 and isinstance(row[0], str)
+                    and re.fullmatch(r"[1-9][0-9]{0,19}", row[0]) and g.ci_evidence.positive(row[1])
+                    and isinstance(row[2], str) and re.fullmatch(r"[a-f0-9]{64}", row[2]) for row in enrollment[3:6])
+            and len({r[0] for r in enrollment[3:6]}) == len({r[1] for r in enrollment[3:6]}) == 3,
+            "SYNTHETIC_PROVIDER_ENROLLMENT_INVALID")
+    base, checkpoint, tree = enrollment[:3]
+    parents = g._commit_parents(api, source)
+    if len(parents) != 2 or parents[0] != base:
+        return False
+    head = parents[1]
+    record = documentation_review(g, api, source, base, head, SYNTHETIC_PROVIDER_BRANCH)
+    predecessor = synthetic_stage_recovery_controller
+    if len(enrollment) == 7:
+        # The image release must descend from the registered history reader. Its
+        # qualifier reopens the exact reader PR and its protected #325 and #324 parents.
+        predecessor = interrupted_promotion_controller
+        require(g, base == SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
+                and enrollment[6] == SYNTHETIC_PROVIDER_STAGE_CONTROLLER
+                and enrollment[3] == SYNTHETIC_PROVIDER_ORIGINAL_STAGE
+                and int(enrollment[5][0]) > int(enrollment[4][0]) > 48316852906
+                and g._commit_parents(api, base)[:1] == [FORWARD_READER_BASE],
+                "SYNTHETIC_PROVIDER_FORWARD_CONTROLLER_REQUIRED")
+    require(g, record["number"] == 322 and record.get("merged_by", {}).get("id") == 356692244
+            and predecessor(g, api, candidate, base, verify_ci=verify_ci)
+            and g._descends_from(api, checkpoint, base)
+            and g.ci_evidence.commit(api, checkpoint)["tree"]["sha"] == tree,
+            "SYNTHETIC_PROVIDER_PROTECTED_MERGES_REQUIRED")
+    before, prepared, sealed = (g._files(api, sha) for sha in (base, checkpoint, head))
+    merged = g._files(api, source)
+    require(g, g._commit_parents(api, head) == [checkpoint] and sealed == merged
+            and (current is None or current == merged), "SYNTHETIC_PROVIDER_REGISTERED_TREE_REQUIRED")
+    delta = g._file_delta(before, prepared)
+    require(g, {MODULE, "scripts/deployment/dev_config.py", "scripts/ops/dev_provider_controller.py",
+                "scripts/ops/test_dev_synthetic_provider_source.py"} <= set(delta) <= SYNTHETIC_PROVIDER_PATHS
+            and all(new and new[:2] == ("100644", "blob")
+                    and (not old or old[:2] == new[:2]) for old, new in delta.values())
+            and set(g._file_delta(prepared, sealed)) - {REGISTRY} == {MODULE},
+            "SYNTHETIC_PROVIDER_SCOPE_CHANGED")
+    for previous, following in ((before, prepared), (prepared, sealed)):
+        if previous[REGISTRY] != following[REGISTRY]:
+            registry_matches(g, api, previous, following, areas=("delivery", "validation"))
+    fixed_pin_change(g, api, prepared, sealed, MODULE, b"\nSYNTHETIC_PROVIDER_ENROLLMENT = None\n",
+                     ("\nSYNTHETIC_PROVIDER_ENROLLMENT = " + repr(enrollment) + "\n").encode())
+    if verify_ci:
+        original_readback_ci(g, api, record, head, g.ci_evidence.commit(api, head)["tree"]["sha"],
+                             before, sealed, (base,))
+        require(g, protected_documentation_passed(g, api, source), "SYNTHETIC_PROVIDER_PUSH_REQUIRED")
+    require(g, documentation_review(g, api, source, base, head, SYNTHETIC_PROVIDER_BRANCH) == record,
+            "SYNTHETIC_PROVIDER_MERGE_CHANGED")
+    return True
+
+
 # The forward writer binds the cloud objects. Only the registered operations
 # tree can consume those objects under the protected runtime environment.
 INTERRUPTED_PROMOTION_CHECKPOINT = ('73eda7bd80eedc4802901e668692779565e44997', '80e83365222cdf7e8bdce438acfab7b7339e9315')
@@ -1756,6 +1836,10 @@ def operator_matches(g, api, candidate, source, candidate_files=None, current=No
 
 
 def static_hold(g, api, source, parents, current):
+    if SYNTHETIC_PROVIDER_ENROLLMENT is not None and parents and parents[0] == SYNTHETIC_PROVIDER_ENROLLMENT[0]:
+        require(g, synthetic_provider_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
+                "SYNTHETIC_PROVIDER_STATIC_HOLD_UNVERIFIED")
+        return True
     if parents and parents[0] in (INTERRUPTED_PROMOTION_BASE, FORWARD_READER_BASE):
         require(g, interrupted_promotion_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
                 "INTERRUPTED_PROMOTION_STATIC_HOLD_UNVERIFIED")

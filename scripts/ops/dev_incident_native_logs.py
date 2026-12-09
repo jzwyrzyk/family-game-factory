@@ -40,7 +40,23 @@ def storage_url(location):
 
 def read_job_log(job_id: int) -> bytes:
     """Authenticate only the initial GitHub API GET; bound all subsequent reads."""
-    if type(job_id) is not int or job_id not in ENROLLED_JOBS:
+    return _read_enrolled_job(job_id, ENROLLED_JOBS)
+
+
+def read_provider_job_log(job_id: int) -> bytes:
+    """Read only the original stage and final two jobs in the registered provider source."""
+    import dev_runtime_images as images
+    enrollment = images.environment_github.dev_feedback.SYNTHETIC_PROVIDER_ENROLLMENT
+    if not isinstance(enrollment, tuple) or len(enrollment) != 7:
+        raise planner.PlanCommandFailure('DEV_INCIDENT_LOG_JOB_UNENROLLED')
+    rows = enrollment[3:6]
+    if not all(isinstance(row, tuple) and len(row) == 3 and type(row[1]) is int and row[1] > 0 for row in rows):
+        raise planner.PlanCommandFailure('DEV_INCIDENT_LOG_JOB_UNENROLLED')
+    return _read_enrolled_job(job_id, {row[1] for row in rows})
+
+
+def _read_enrolled_job(job_id, enrolled_jobs):
+    if type(job_id) is not int or job_id not in enrolled_jobs:
         raise planner.PlanCommandFailure('DEV_INCIDENT_LOG_JOB_UNENROLLED')
     token = os.environ.get('GH_TOKEN', '')
     if not re.fullmatch(r'[A-Za-z0-9._~+/=-]{1,16384}', token):

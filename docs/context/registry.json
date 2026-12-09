@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-07T21:48:14.380Z",
-      "sourceDigest": "029c75f1b6f719916fcb962fb6b6e2bb23bb573b3596123e057aef5e603947f7",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed new mocked premium model-policy regression, including rejection outside isolated DEV, mismatched source, fake authorization and expired financial window. No paid or live acceptance proof is claimed.",
+      "reviewedAt": "2026-12-08T20:18:44.202Z",
+      "sourceDigest": "823b6e94e9335589d826cf09f61e70fa93373197408b1acb603e5eb8dbee9ccb",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the acceptance contracts against the new original-report and named-traffic regressions. Their existing distinctions between offline, deployment, financial and genuine attended provider evidence still apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T15:29:19.439Z",
-      "sourceDigest": "ab67e75f5c089637222ba608c34d9e0ec0b9bff14313545d4db597ecba3c88c6",
+      "reviewedAt": "2026-12-09T15:46:03.906Z",
+      "sourceDigest": "c65f00c488fd20c7165cb3bbb9932e2c5756eca0548a297fb9c6c0bb7dad71d5",
       "reviewOutcome": "updated",
-      "reviewReason": "Registered PR 326 and its prepared reader tree against the verified post-failure inspection while retaining protected DEV-only qualification.",
+      "reviewReason": "Pinned the actual protected #326 merge and documented the native release evidence, named revisions and unchanged provider authority required by the premium renderer.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

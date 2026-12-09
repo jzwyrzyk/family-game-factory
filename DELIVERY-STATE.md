@@ -6,9 +6,15 @@ The owner-approved #325 completion stopped during `image_only_update` with `COMM
 
 A read-only GitHub Actions probe reproduced the original job-log command failure. A second probe verified all three original terminal records with the same read permissions and an explicit, credential-free fetch of GitHub's signed log download. The successor requires its own owner-reviewed source and the approved post-failure observation. [Initial probe](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48317370874) · [Verified reads](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48318025519) · [Recovery procedure](docs/operations/DEV-RUNTIME-UPDATES.md#after-the-325-forward-attempt)
 
+The premium renderer in #322 keeps provider enrollment empty. Enrollment requires the original stage on #324, the #324 and #325 incident records, the qualified #326 app-only completion, and a later four-service protected inspection. The authority for each paid operation still depends on the original 30-day window, private worker and configuration evidence, and adult-fabricated content. [Provider qualification](docs/operations/DEV-RUNTIME-UPDATES.md#provider-qualification-after-an-interrupted-promotion) · [Renderer](https://github.com/jzwyrzyk/family-game-factory/pull/322)
+
 ## DEV #321 partial promotion
 
 The protected recovery stage verified all four named #321 revisions. Following a separately approved promotion, the protected inspection verified #321 at 100% on coach, preview and gateway. App still served #311 at 100%. The original promotion intent is present and the completion receipt is absent. The remaining change is the app traffic allocation, followed by a four-service readback. [Operational contract and original evidence](docs/operations/DEV-RUNTIME-UPDATES.md#interrupted-321-promotion)
+
+## December 8 · Inspected partial DEV promotion
+
+The recovered stage completed on #324. The approved promotion stopped after three service traffic changes. The independent inspection found #321 coach, preview and gateway at 100% and #311 app at 100%. The provider reader awaits an independently qualified #325 release, a successful original app transition and a later all-four #321 inspection before enrollment. [Source qualification and original records](docs/operations/DEV-RUNTIME-UPDATES.md#provider-qualification-after-an-interrupted-promotion)
 
 
 ## December 8 · Interrupted DEV stage for #321

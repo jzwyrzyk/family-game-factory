@@ -103,6 +103,11 @@ def exact_request(request):
 
 def attest(request, *, fetch=None, log_reader=None):
     exact_request(request)
+    return verified_history(fetch=fetch, log_reader=log_reader)
+
+
+def verified_history(*, fetch=None, log_reader=None):
+    """Authenticate both stopped promotions and their separate protected observations."""
     require(FORWARD_INSPECT_DIGEST and re.fullmatch('[a-f0-9]{64}', FORWARD_INSPECT_DIGEST),
             'DEV_PROMOTION_INCIDENT_OBSERVATION_CHANGED')
     fetch = fetch or images.github

@@ -27,10 +27,10 @@ from dev_contract import (COMPONENTS, SECRETS, DevError, account, fingerprint, n
 
 ORDER = ("coach", "preview", "gateway", "app")
 # A single owner-approved first paid DEV configuration, not a renewal API.
-# The immutable baseline is the original disabled #311 manifest receipt.
+# The immutable baseline is the disabled #321 manifest receipt under the original decision.
 INITIAL_PROVIDER_DECISION = "129c2971e3c1fac49a5c142f8e257e2647af2af332c47ae935f9eac5c7222af6"
-INITIAL_PROVIDER_BASELINE = "89feee8f1dbb92d8287916ff13d373a2d2b52f2523c53988a424a291c6187432"
-INITIAL_PROVIDER_SOURCE = "fea6ad52be801d78852a42770c817cfbd5dd9f00"
+INITIAL_PROVIDER_BASELINE = "0d50c021d44679e4eedae6d9767cee189e7a3f6b7c2a1cc892157950af277cbc"
+INITIAL_PROVIDER_SOURCE = "ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f"
 INITIAL_PROVIDER_BUDGET = {"expiresAt": 1, "totalMicroUsd": 1,
                            "maxJobMicroUsd": 1, "maxCoachTurnMicroUsd": 1}
 
@@ -210,17 +210,36 @@ def verify_service(m: dict, component: str, raw: dict, *, exact_image: bool = Tr
             "generation": str(metadata.get("generation")), "origin": native_origin(m, component), "traffic": positive_traffic(raw)}
 
 
-def inspect_revision(m: dict, cloud: Cloud, component: str, revision: str, *, exact_image: bool = False) -> dict:
+def inspect_revision(m: dict, cloud: Cloud, component: str, revision: str, *, exact_image: bool = False,
+                     verify_resolved_digest: bool = False) -> dict:
     require(bool(re.fullmatch(re.escape(service(component)) + r"-[a-z0-9-]{1,45}", revision)), "Concrete DEV revision required")
     raw = cloud.run("run", "revisions", "describe", revision, "--region", m["region"])
     require(isinstance(raw, dict), "DEV revision metadata unavailable")
     metadata = raw.get("metadata", {})
     require(metadata.get("name") == revision and str(metadata.get("namespace")) == m["projectNumber"] and
             metadata.get("labels", {}).get("serving.knative.dev/service") == service(component), "DEV revision identity mismatch")
-    require(any(x.get("type") == "Ready" and x.get("status") == "True" for x in raw.get("status", {}).get("conditions", [])),
+    status = raw.get("status", {})
+    require([c.get("status") for c in status.get("conditions", []) if c.get("type") == "Ready"] == ["True"],
             "DEV prior revision no longer ready")
+    if verify_resolved_digest:
+        expected = m["images"][component]
+        require(status.get("imageDigest") in (expected, expected.rsplit("@", 1)[1]),
+                "DEV named revision resolved image differs from reviewed digest")
     runtime = verify_runtime(m, component, raw, exact_image=exact_image)
     return {"revision": revision, **runtime}
+
+
+def read_candidate(m: dict, cloud: Cloud, component: str, revision: str, before: dict) -> dict:
+    """Verify the current service template and the exact immutable revision targeted for traffic."""
+    raw = describe(m, cloud, component)
+    current = verify_service(m, component, raw)
+    require(raw["status"].get("latestCreatedRevisionName") == revision and
+            raw["spec"]["template"].get("metadata", {}).get("name") in (None, revision)
+            and current["revision"] in (before["revision"], revision),
+            "DEV candidate superseded; refuse stale traffic change")
+    direct = inspect_revision(m, cloud, component, revision, exact_image=True, verify_resolved_digest=True)
+    require(direct["runtimeSha256"] == current["runtimeSha256"], "DEV named revision differs from service template")
+    return {**current, "revision": revision, "candidateRevision": direct}
 
 
 def verify_access(m: dict, cloud: Cloud, component: str, *, allow_missing: bool = False) -> None:
@@ -386,10 +405,15 @@ def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[di
     existing = preflight(m, cloud, receipts)
     require(all(service(c) in existing for c in COMPONENTS), "Use first-deployment before image staging")
     before = {}
+    created_before = {}
     staged = set()
     expected_revision = "d" + m["sourceSha"][:8] + fingerprint(m)[:8]
     for component in ORDER:
         raw = describe(m, cloud, component)
+        created_before[component] = raw["status"].get("latestCreatedRevisionName")
+        require(isinstance(created_before[component], str) and
+                re.fullmatch(re.escape(service(component)) + r"-[a-z0-9-]{1,45}", created_before[component]),
+                "Concrete latest-created DEV revision required")
         try:
             before[component] = verify_service(old_manifest, component, raw, exact_image=previous is not None)
         except DevError:
@@ -409,11 +433,18 @@ def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[di
     for component in ORDER:
         # Fail before changing another component if a concurrent writer changed
         # either its config, current revision or traffic since the snapshot.
-        current = verify_service(m if component in staged else old_manifest, component, describe(m, cloud, component), exact_image=previous is not None)
-        require(all(current[k] == before[component][k] for k in ("revision", "image", "runtimeSha256", "traffic")),
+        raw = describe(m, cloud, component)
+        current = verify_service(m if component in staged else old_manifest, component, raw, exact_image=previous is not None)
+        require(raw["status"].get("latestCreatedRevisionName") == created_before[component] and
+                all(current[k] == before[component][k] for k in ("revision", "image", "runtimeSha256", "generation", "traffic")),
                 "DEV service changed while staging")
         component_config_change = environment(old_manifest, component) != environment(m, component) or mounts(old_manifest, component) != mounts(m, component)
+        # An unchanged image may already serve on the named revision of a
+        # prior promotion while latestReady still points to its predecessor.
+        created = created_before[component]
+        name = created if created in before[component]["servingRevisions"] else before[component]["revision"]
         if component not in staged and (before[component]["image"] != m["images"][component] or component_config_change):
+            name = service(component) + "-" + expected_revision
             args = ["run", "services", "update", service(component), "--region", m["region"],
                 "--image", m["images"][component], "--no-traffic",
                 "--revision-suffix", expected_revision]
@@ -421,9 +452,8 @@ def stage(m: dict, cloud: Cloud, previous: dict | None = None, receipts: list[di
                 args.extend(["--set-env-vars", ",".join(f"{k}={v}" for k, v in sorted(environment(m, component).items()))])
                 args.extend(secret_arguments(mounts(m, component)))
             cloud.run(*args)
-        after[component] = verify_service(m, component, describe(m, cloud, component))
+        after[component] = read_candidate(m, cloud, component, name, before[component])
         require(after[component]["traffic"] == before[component]["traffic"], "DEV traffic changed while staging")
-        after[component]["candidateRevision"] = inspect_revision(m, cloud, component, after[component]["revision"], exact_image=True)
     return {"version": 1, "environment": "development", "projectId": m["projectId"], "projectNumber": m["projectNumber"],
             "manifestSha256": fingerprint(m), "sourceSha": m["sourceSha"], "before": before, "candidate": after,
             "previousManifestSha256": fingerprint(old_manifest), "configChange": config_change,
@@ -475,15 +505,18 @@ def traffic(m: dict, cloud: Cloud, receipt: dict, rollback: bool, previous: dict
                 "Exact previous DEV manifest required for config promotion")
     old_manifest = previous or m
     preflight(m, cloud, receipts, verify_source=not rollback)
+    def current_candidate(component):
+        candidate = receipt["candidate"][component]
+        current = read_candidate(m, cloud, component, candidate["revision"], receipt["before"][component])
+        require(current["candidateRevision"] == candidate["candidateRevision"], "DEV candidate revision receipt mismatch")
+        return current
+
     targets = {}
     for component in ORDER:
-        current = verify_service(m, component, describe(m, cloud, component))
+        current = current_candidate(component)
         verify_access(m, cloud, component)
         candidate = receipt["candidate"][component]
         old = receipt["before"][component]["traffic"]
-        require(current["revision"] == candidate["revision"], "DEV candidate superseded; refuse stale traffic change")
-        require(inspect_revision(m, cloud, component, candidate["revision"], exact_image=True) == candidate["candidateRevision"],
-                "DEV candidate revision receipt mismatch")
         for revision, evidence in receipt["before"][component]["servingRevisions"].items():
             require(inspect_revision(old_manifest, cloud, component, revision) == evidence, "DEV prior serving revision receipt mismatch")
         allowed = [old, {candidate["revision"]: 100}]
@@ -492,14 +525,13 @@ def traffic(m: dict, cloud: Cloud, receipt: dict, rollback: bool, previous: dict
     # Jobs must use one protected environment concurrency group. Recheck each
     # service before mutation; no automatic retry of an uncertain traffic update.
     for component in (tuple(reversed(ORDER)) if rollback else ORDER):
-        current = verify_service(m, component, describe(m, cloud, component))
-        require(current["revision"] == receipt["candidate"][component]["revision"], "DEV candidate changed during promotion")
+        current = current_candidate(component)
         allowed = [receipt["before"][component]["traffic"], {receipt["candidate"][component]["revision"]: 100}]
         require(current["traffic"] in allowed, "DEV traffic changed during promotion")
         if current["traffic"] != targets[component]:
             cloud.run("run", "services", "update-traffic", service(component), "--region", m["region"],
                       "--to-revisions", ",".join(f"{k}={v}" for k, v in sorted(targets[component].items())))
-        observed = verify_service(m, component, describe(m, cloud, component))
+        observed = current_candidate(component)
         require(observed["traffic"] == targets[component], "DEV traffic update not verified; retain receipt and inspect")
     return {**resource_summary(m), "mode": "rollback" if rollback else "promote", "traffic": targets,
             "status": "prior-traffic-restored" if rollback else "candidate-serving-awaiting-acceptance",
