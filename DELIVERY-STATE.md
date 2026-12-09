@@ -1,5 +1,10 @@
 # Jems delivery state
 
+## DEV #321 partial promotion
+
+The protected recovery stage verified all four named #321 revisions. Following a separately approved promotion, the protected inspection verified #321 at 100% on coach, preview and gateway. App still served #311 at 100%. The original promotion intent is present and the completion receipt is absent. The remaining change is the app traffic allocation, followed by a four-service readback. [Operational contract and original evidence](docs/operations/DEV-RUNTIME-UPDATES.md#interrupted-321-promotion)
+
+
 ## December 8 · Interrupted DEV stage for #321
 
 The five #321 images were built at `ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f`. Preparation succeeded. The first stage stopped after creating the zero-traffic coach revision. The owner's readback found that revision Ready at the expected digest while all four services still routed 100% to #311. Preview, gateway and app had no #321 revision. The owner pinned the original stage intent at generation `1796755260395237`, raw SHA-256 `b896bdc3bf4669262305c3027e2306775404e2b5c64a81b8f7bd4dd078cf8290`. [Image build](https://github.com/jzwyrzyk/family-game-factory/actions/runs/47960307427) · [Preparation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48115208515) · [Failed stage](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48130212029)
