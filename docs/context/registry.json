@@ -1524,9 +1524,9 @@
       ],
       "reviewAfterDays": 7,
       "reviewedAt": "2026-12-09T13:40:00.000Z",
-      "sourceDigest": "86b0c6873eb268d52a2313276864bae05ea127f3c4045977bb61d89b199e4f31",
+      "sourceDigest": "8e81094f790d7390b67a6eecb57e12e9fd2356c636407a8d3645ae61b84167e7",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed #324/#325 recovery source and protected stage, failed promotion, mixed serving inspection, in-progress app-only continuation, skipped provider, and updated #322/#323 branch contracts. Preserved both histories and exact original evidence; no funded activation or complete serving inferred. Targeted prospective-tree fingerprint check required.",
+      "reviewReason": "Reviewed #324/#325 recovery source and protected stage, failed promotion, mixed serving inspection, in-progress app-only continuation, skipped provider, and updated #322/#323 branch contracts. Preserved both histories and exact original evidence; no funded activation or complete serving inferred. Targeted prospective-tree job 148342363633 passed all 19 checker tests and emitted this exact inspected digest; one delivery fingerprint mismatch, zero review reminders. Final check required.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
