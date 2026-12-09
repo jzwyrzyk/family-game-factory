@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T14:01:35.146Z",
-      "sourceDigest": "825a810e6b271e0884b9b6c099b0584af67a49f2f5d0bf5c28156dc7ddc29726",
+      "reviewedAt": "2026-12-09T15:28:31.606Z",
+      "sourceDigest": "9852c16818acd360f7600e1b137e0fa49e5b9caf67a9de0ff96721362a0114cf",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the stopped protected forward attempt, read-only verification of both native GitHub log routes, and the new inspection, source review and immutable evidence required before an app-only continuation.",
+      "reviewReason": "Recorded the approved December 9 four-service observation and pinned its original native job and canonical report for the bounded DEV recovery.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

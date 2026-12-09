@@ -22,8 +22,8 @@ FAILED_FORWARD_JOB = 147964217893
 FAILED_FORWARD_DIGEST = '8ee2a9133fb59917c383051f32cad256882b0f112c073b9d304a8023ef2501d3'
 FORWARD_INSPECT_RUN = '48316852906'
 FORWARD_INSPECT_JOB = 148348473656
-# The approved inspection must complete and qualify before its digest can be enrolled.
-FORWARD_INSPECT_DIGEST = None
+# The later approved #325 inspection independently returned the same serving state.
+FORWARD_INSPECT_DIGEST = 'c01614e0a8edfadd38595f25e3960297a58453abd3fd4bd2e828bb21524c17ac'
 RUNS = {
     'stage': (STAGE_RUN, 147781291732, 'success', '7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a'),
     'promote': (PROMOTE_RUN, 147839921119, 'failure', 'a40bc8468260e8aa25c068fab88c536536abb66e06231ade5957a14a200018c6'),
