@@ -1523,10 +1523,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T13:55:00.000Z",
-      "sourceDigest": "5cf964207b08d75554a6c657cd7f4b4d8f5c12518380ce99a1a377a813751723",
+      "reviewedAt": "2026-12-09T13:40:00.000Z",
+      "sourceDigest": "86b0c6873eb268d52a2313276864bae05ea127f3c4045977bb61d89b199e4f31",
       "reviewOutcome": "updated",
-      "reviewReason": "Reconciled exact #320/#321 protected qualification and dormant image publication, skipped fixed executor and TEST jobs, #322/#323 draft source/CI, unchanged production worker pins, failed IAP SSH followed by successful provider-free isolation fixture and cleanup; no serving or funding inferred. Targeted documentation job 147512329140 passed all 19 checker tests and emitted this exact delivery fingerprint; no other integrity errors or reminders.",
+      "reviewReason": "Reviewed #324/#325 recovery source and protected stage, failed promotion, mixed serving inspection, in-progress app-only continuation, skipped provider, and updated #322/#323 branch contracts. Preserved both histories and exact original evidence; no funded activation or complete serving inferred. Targeted prospective-tree fingerprint check required.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1947,6 +1947,18 @@
           "sourceDigest": "5428daa230ac359f7c92b14908cd7671207ea7056b626cd65ee9c66d665a8fcf",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed the exact dormant synthetic DEV successor enrollment, original native CI proof, unchanged bootstrap baseline and TEST hold. Updated historical repair fixture for commit ancestry reads; no provider or deployment authority claimed."
+        },
+        {
+          "reviewedAt": "2026-12-08T13:55:00.000Z",
+          "sourceDigest": "5cf964207b08d75554a6c657cd7f4b4d8f5c12518380ce99a1a377a813751723",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reconciled exact #320/#321 protected qualification and dormant image publication, skipped fixed executor and TEST jobs, #322/#323 draft source/CI, unchanged production worker pins, failed IAP SSH followed by successful provider-free isolation fixture and cleanup; no serving or funding inferred. Targeted documentation job 147512329140 passed all 19 checker tests and emitted this exact delivery fingerprint; no other integrity errors or reminders."
+        },
+        {
+          "reviewedAt": "2026-12-09T01:00:07.277Z",
+          "sourceDigest": "86b0c6873eb268d52a2313276864bae05ea127f3c4045977bb61d89b199e4f31",
+          "reviewOutcome": "updated",
+          "reviewReason": "Registered the reviewed forward-completion source tree and retained the original application, stage, failed promotion and observed traffic bindings."
         }
       ]
     },

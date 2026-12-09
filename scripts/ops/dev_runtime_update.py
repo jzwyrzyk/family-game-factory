@@ -28,6 +28,8 @@ import dev_release as release
 import dev_approved_stage_recovery as approved_recovery
 import dev_stage_recovery as recovery
 import dev_stage_revision
+import dev_synthetic_stage_recovery as synthetic_recovery
+import dev_interrupted_promotion_completion as forward_promotion
 import dev_drawing_stage as drawing
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
@@ -166,6 +168,9 @@ def verify_provider_release(request):
 
 def qualify_source(request, api=None):
     protected.current_main(request['source'])
+    if image_ops.interrupted_promotion_request(request):
+        require(request['operation'] in ('promote', 'inspect'), 'DEV_INTERRUPTED_PROMOTION_PHASE_FORBIDDEN')
+        api = api or image_ops._forward_reads
     if request['operation'] in ('rollback', 'inspect'):
         # Recovery/observation relies on the previously sealed stage and cannot
         # be stranded by a later PR head or an unrelated failing application CI.
@@ -328,6 +333,18 @@ def verify_baseline(previous, cloud, *, drawing_release=False):
             release.inspect_revision(previous, cloud, component, revision, exact_image=True)
 
 
+def synthetic_recovery_pin():
+    enrollment = environment_github.dev_feedback.SYNTHETIC_STAGE_RECOVERY_CHECKPOINT
+    require(isinstance(enrollment, tuple) and len(enrollment) == 4,
+            'DEV_SYNTHETIC_RECOVERY_NOT_ENROLLED')
+    return {'generation': enrollment[2], 'sha256': enrollment[3]}
+
+
+def is_synthetic_recovery(request):
+    return (request['candidate'] == synthetic_recovery.CANDIDATE
+            and request['source'] != request['candidate'])
+
+
 def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=None):
     fetch = fetch or image_ops.github
     path = request['candidate'] + '/stage-verified.json'
@@ -351,10 +368,18 @@ def bind_stage(cloud, request, manifest, previous, fetch=None, *, current_proof=
         recovery.bind_recovery(cloud, request, record, read_json=read_json)
     receipt = release.validate_receipt(manifest, record.get('receipt'))
     synthetic = isinstance(record.get('ciEvidence'), dict) and record['ciEvidence'].get('syntheticPrivacyRelease') == request['candidate']
+    if is_synthetic_recovery(request):
+        require(synthetic and 'syntheticRecovery' in record,
+                'DEV_SYNTHETIC_RECOVERY_PROMOTION_EVIDENCE_CHANGED')
     if synthetic:
         require(request['operation'] == 'promote' and current_proof == record['ciEvidence']
-                and run.get('head_sha') == request['candidate'], 'DEV_SYNTHETIC_STAGE_PROOF_CHANGED')
+                and run.get('head_sha') == request['source'], 'DEV_SYNTHETIC_STAGE_PROOF_CHANGED')
         bind_reopen_prepare(cloud, request, manifest, current_proof)
+        if is_synthetic_recovery(request):
+            synthetic_recovery.bind(cloud, request, manifest, previous, record, current_proof,
+                                    pin=synthetic_recovery_pin(), read_json=read_json)
+        else:
+            require('syntheticRecovery' not in record, 'DEV_SYNTHETIC_STAGE_PROOF_CHANGED')
     drawing_stage = drawing.qualified(record.get('ciEvidence'), request['candidate'])
     require(drawing.marker(receipt, request['candidate']) == drawing_stage,
             'DEV_DRAWING_STAGE_PROVENANCE_CHANGED')
@@ -414,6 +439,12 @@ def observe_services(cloud, target, request, *, reopen=False, baseline=None, obj
         manifest = validate(read_json(cloud, RECEIPTS + request['candidate'] + '/manifest.json', generation), release=True)
         image_only(previous, manifest)
         require(manifest['sourceSha'] == request['candidate'], 'DEV_UPDATE_OBSERVED_MANIFEST_MISMATCH')
+    recovery_inspect = is_synthetic_recovery(request)
+    if recovery_inspect:
+        require(isinstance(baseline, dict) and set(baseline) == set(release.ORDER)
+                and generation == synthetic_recovery.MANIFEST_GENERATION and manifest is not None and fingerprint(manifest) == synthetic_recovery.MANIFEST_SHA
+                and fingerprint(previous) == synthetic_recovery.PREVIOUS_SHA,
+                'DEV_SYNTHETIC_RECOVERY_EXACT_RELEASE_REQUIRED')
     services = {}
     for component in release.ORDER:
         try:
@@ -421,6 +452,10 @@ def observe_services(cloud, target, request, *, reopen=False, baseline=None, obj
             if reopen:
                 before = baseline.get(component) if isinstance(baseline, dict) else None
                 services[component] = drawing.inspect_service(cloud, manifest, previous, component, before, raw, objects)
+                continue
+            if recovery_inspect:
+                services[component] = synthetic_recovery.inspect_service(cloud, manifest, previous, component,
+                                                                          baseline[component], raw, objects)
                 continue
             observed = release.verify_service(previous, component, raw, exact_image=False)
             release.verify_access(previous, cloud, component)
@@ -437,6 +472,8 @@ def observe_services(cloud, target, request, *, reopen=False, baseline=None, obj
                                    'traffic': traffic}
         except planner.PLAN_ERRORS as error:
             services[component] = {'configurationAndAccessVerified': False, 'errorType': type(error).__name__}
+            if recovery_inspect:
+                services[component]['check'] = failure_report(error)['check']
     return services
 
 
@@ -444,6 +481,9 @@ def execute(cloud, target, request, proof=None):
     cloud.verify_target()
     key = request['candidate'] + '/'
     phase = request['operation']
+    forward = image_ops.interrupted_promotion_request(request)
+    if forward:
+        require(phase in ('promote', 'inspect'), 'DEV_INTERRUPTED_PROMOTION_PHASE_FORBIDDEN')
     if phase == 'inspect':
         objects = {}
         baseline = None
@@ -455,12 +495,21 @@ def execute(cloud, target, request, proof=None):
                  'promote-intent', 'promote-verified', 'rollback-intent', 'rollback-verified')
         if request['candidate'] in (recovery.CANDIDATE, approved_recovery.CANDIDATE):
             names += (recovery.RECOVERY_INTENT,)
+        if is_synthetic_recovery(request):
+            names += (synthetic_recovery.INTENT,)
+        if forward:
+            names += (forward_promotion.INTENT,)
         if request['candidate'] == approved_recovery.CANDIDATE:
             names += (approved_recovery.APP_INTENT,)
         for name in names:
             generation = cloud.receipt_generation(key + name + '.json')
             if generation is not None:
-                value = read_json(cloud, RECEIPTS + key + name + '.json', generation)
+                digest = None
+                if name == 'stage-intent' and is_synthetic_recovery(request):
+                    pin = synthetic_recovery_pin()
+                    require(generation == pin['generation'], 'DEV_SYNTHETIC_RECOVERY_ORIGINAL_GENERATION_CHANGED')
+                    digest = pin['sha256']
+                value = read_json(cloud, RECEIPTS + key + name + '.json', generation, digest)
                 objects[name] = {'generation': generation, 'sha256': planner.digest(value)}
                 if name != 'manifest' and (reopen or drawing.marker(value.get('ciEvidence'), request['candidate']) in drawing.GUARDED_PROOFS):
                     require(reopen and value.get('inputs') == descriptor(request), 'DEV_UPDATE_OBSERVED_INTENT_MISMATCH')
@@ -482,13 +531,16 @@ def execute(cloud, target, request, proof=None):
     previous, manifest, receipts = load_inputs(cloud, target, request)
     drawing_release = drawing.qualified(proof, request['candidate'])
     synthetic = isinstance(proof, dict) and proof.get('syntheticPrivacyRelease') == request['candidate']
+    if is_synthetic_recovery(request):
+        require(synthetic and phase in ('stage', 'promote'), 'DEV_SYNTHETIC_RECOVERY_EXACT_RELEASE_REQUIRED')
     if synthetic:
-        require(request['operation'] in ('prepare', 'stage', 'promote') and request['source'] == request['candidate']
-                and request['previousCandidate'] == 'fea6ad52be801d78852a42770c817cfbd5dd9f00'
+        require(request['operation'] in ('prepare', 'stage', 'promote')
+                and (request['source'] == request['candidate'] or
+                     (request['operation'] in ('stage', 'promote') and is_synthetic_recovery(request)))
+                and request['previousCandidate'] == synthetic_recovery.PREVIOUS
                 and request['previousManifestKind'] == 'update'
                 and request['previousManifestGeneration'] == '1796424270155484'
-                and request['previousManifestSha256'] == fingerprint(previous) ==
-                    '89feee8f1dbb92d8287916ff13d373a2d2b52f2523c53988a424a291c6187432'
+                and request['previousManifestSha256'] == fingerprint(previous) == synthetic_recovery.PREVIOUS_SHA
                 and previous['budget'] == {'expiresAt': 1, 'totalMicroUsd': 1,
                     'maxJobMicroUsd': 1, 'maxCoachTurnMicroUsd': 1}
                 and not manifest['generationEnabled']
@@ -536,7 +588,13 @@ def execute(cloud, target, request, proof=None):
                 'manifestGeneration': generation, 'manifestSha256': fingerprint(manifest),
                 'runtimeMutations': 0}
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
+    if forward:
+        require(synthetic and not drawing_release, 'DEV_SYNTHETIC_RECOVERY_EXACT_RELEASE_REQUIRED')
+        return forward_promotion.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
     if phase == 'stage':
+        if synthetic and is_synthetic_recovery(request):
+            return synthetic_recovery.complete(cloud, request, manifest, previous, receipts, evidence,
+                                               pin=synthetic_recovery_pin(), read_json=read_json)
         if forward_stage:
             return approved_recovery.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         if request['candidate'] == recovery.CANDIDATE:
@@ -584,18 +642,24 @@ def execute(cloud, target, request, proof=None):
     def reserve_traffic():
         cloud.append(key + phase + '-intent.json', {**evidence, 'status': 'DEV_UPDATE_' + phase.upper() + '_STARTED',
                                                    'stageRunId': request['stageRunId'], 'stageSha256': request['stageSha256']})
-    if not drawing_release:
-        reserve_traffic()
-    if drawing_release or request['candidate'] == recovery.CANDIDATE:
+    if synthetic and is_synthetic_recovery(request):
+        require(phase == 'promote', 'DEV_SYNTHETIC_RECOVERY_PROMOTION_ONLY')
+        result = dev_stage_revision.promote(cloud, manifest, previous, receipt, receipts,
+                                           observe=synthetic_recovery.candidate, reserve=reserve_traffic,
+                                           verify_generations=True)
+    elif drawing_release or request['candidate'] == recovery.CANDIDATE:
+        if not drawing_release:
+            reserve_traffic()
         operation = dev_stage_revision.promote if phase == 'promote' else dev_stage_revision.retire
         observer = {'observe': drawing.observed_target, 'reserve': reserve_traffic} if drawing_release else {}
         if drawing_release and phase == 'promote':
             observer['verify_generations'] = True
         result = operation(cloud, manifest, previous, receipt, receipts, **observer)
     else:
+        reserve_traffic()
         result = release.traffic(manifest, cloud, receipt, phase == 'rollback',
                                  previous=previous if synthetic else None, receipts=receipts)
-    if drawing_release:
+    if drawing_release or is_synthetic_recovery(request):
         if phase == 'promote':
             image_ops.verify_update_candidate(request)
         else:
@@ -654,8 +718,24 @@ class Cloud(image_ops.Cloud):
         result = access.Cloud.iam_request(self, endpoint, 'GET')
         require(set(result.get('permissions', [])) == needed, 'DEV_UPDATE_EFFECTIVE_BUCKET_ACCESS_MISMATCH')
 
-    def run(self, *args):
+    def append(self, name, value):
+        if image_ops.interrupted_promotion_request(self.request):
+            require(self.request['operation'] == 'promote'
+                    and name in (synthetic_recovery.key(forward_promotion.INTENT), synthetic_recovery.key('promote-verified')),
+                    'DEV_INTERRUPTED_PROMOTION_RECEIPT_FORBIDDEN')
+        return super().append(name, value)
+
+    def run(self, *args, before_forward_write=None):
+        forward = image_ops.interrupted_promotion_request(self.request)
+        if before_forward_write is not None:
+            require(forward and args[:3] == ('run', 'services', 'update-traffic'),
+                    'DEV_INTERRUPTED_PROMOTION_MUTATION_FORBIDDEN')
         if args[:3] in (('run', 'services', 'update'), ('run', 'services', 'update-traffic')):
+            if forward:
+                require(callable(before_forward_write) and self.request['operation'] == 'promote'
+                        and args == ('run', 'services', 'update-traffic', service('app'), '--region', self.target['region'],
+                                     '--to-revisions', synthetic_recovery.name('app') + '=100'),
+                        'DEV_INTERRUPTED_PROMOTION_MUTATION_FORBIDDEN')
             require(args[3] in {service(c) for c in release.ORDER}, 'DEV_UPDATE_MUTATION_TARGET_FORBIDDEN')
             require(self.request['operation'] in ('stage', 'promote'), 'DEV_UPDATE_MUTATION_PHASE_FORBIDDEN')
             if args[2] == 'update':
@@ -667,6 +747,8 @@ class Cloud(image_ops.Cloud):
                         and args[4:7] == ('--region', self.target['region'], '--to-revisions'),
                         'DEV_UPDATE_TRAFFIC_ONLY_COMMAND_REQUIRED')
             image_ops.verify_update_candidate(self.request)
+            if forward:
+                before_forward_write()
         else:
             allowed = (('projects', 'describe'), ('iam', 'service-accounts', 'describe'),
                        ('iam', 'service-accounts', 'keys', 'list'), ('run', 'services', 'list'),
@@ -676,6 +758,158 @@ class Cloud(image_ops.Cloud):
                        ('builds', 'describe'))
             require(any(args[:len(prefix)] == prefix for prefix in allowed), 'DEV_UPDATE_CLOUD_COMMAND_FORBIDDEN')
         return super().run(*args)
+
+
+# Public workflow reports must not emit raw exceptions, provider payloads,
+# private manifests, or credentials. Map only known constant checks.
+SAFE_RUNTIME_FAILURES = {
+    'DEV image differs from reviewed digest': 'DEV_UPDATE_IMAGE_DIGEST_MISMATCH',
+    'DEV prior revision no longer ready': 'DEV_UPDATE_PRIOR_REVISION_NOT_READY',
+    'DEV service not ready': 'DEV_UPDATE_SERVICE_NOT_READY',
+    'DEV reconciliation is incomplete': 'DEV_UPDATE_RECONCILIATION_INCOMPLETE',
+    'DEV service changed while staging': 'DEV_UPDATE_SERVICE_CHANGED_DURING_STAGE',
+    'DEV traffic changed while staging': 'DEV_UPDATE_TRAFFIC_CHANGED_DURING_STAGE',
+    'DEV config drift: exact expected environment required': 'DEV_UPDATE_ENVIRONMENT_DRIFT',
+    'DEV mounted secret/version drift': 'DEV_UPDATE_SECRET_REFERENCE_DRIFT',
+    'DEV prior configuration differs; explicit previous manifest required': 'DEV_UPDATE_BASELINE_CONFIG_CHANGED',
+    'Concrete ready DEV revision required': 'DEV_UPDATE_READY_REVISION_MISSING',
+    'DEV revision identity mismatch': 'DEV_UPDATE_REVISION_IDENTITY_MISMATCH',
+    'DEV runtime image must be an isolated immutable digest': 'DEV_UPDATE_RUNTIME_DIGEST_INVALID',
+    'DEV_DRAWING_PREPARED_MANIFEST_CHANGED': 'DEV_DRAWING_PREPARED_MANIFEST_CHANGED',
+    'DEV_DRAWING_PREPARE_INTENT_CHANGED': 'DEV_DRAWING_PREPARE_INTENT_CHANGED',
+    'DEV_DRAWING_PREPARE_EVIDENCE_REQUIRED': 'DEV_DRAWING_PREPARE_EVIDENCE_REQUIRED',
+    'DEV_SYNTHETIC_DORMANT_BASELINE_REQUIRED': 'DEV_SYNTHETIC_DORMANT_BASELINE_REQUIRED',
+    'DEV_UPDATE_EFFECTIVE_SERVICE_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_SERVICE_ACCESS_MISMATCH',
+    'DEV_UPDATE_EFFECTIVE_RUNTIME_IDENTITY_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_RUNTIME_IDENTITY_ACCESS_MISMATCH',
+    'DEV_UPDATE_EFFECTIVE_SECRET_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_SECRET_ACCESS_MISMATCH',
+    'DEV_UPDATE_EFFECTIVE_PROJECT_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_PROJECT_ACCESS_MISMATCH',
+    'DEV_UPDATE_EFFECTIVE_BUCKET_ACCESS_MISMATCH': 'DEV_UPDATE_EFFECTIVE_BUCKET_ACCESS_MISMATCH',
+}
+
+
+# Only these reviewed fixed messages may leave private runtime diagnostics.
+SAFE_RECOVERY_CHECKS = {
+    'DEV_DRAWING_FINAL_SPEC_GENERATION_CHANGED',
+    'DEV_DRAWING_TRAFFIC_GENERATION_UNVERIFIED',
+    'DEV_RECOVERY_BASELINE_CHANGED',
+    'DEV_RECOVERY_BASELINE_SERVICE_CHANGED',
+    'DEV_RECOVERY_CANDIDATE_REVISION_IDENTITY_CHANGED',
+    'DEV_RECOVERY_CANDIDATE_REVISION_NOT_READY',
+    'DEV_RECOVERY_CANDIDATE_REVISION_UNAVAILABLE',
+    'DEV_RECOVERY_CANDIDATE_RUNTIME_CHANGED',
+    'DEV_RECOVERY_CANDIDATE_SUPERSEDED',
+    'DEV_RECOVERY_FINAL_TRAFFIC_CHANGED',
+    'DEV_RECOVERY_HISTORICAL_JOB_CHANGED',
+    'DEV_RECOVERY_HISTORICAL_RUN_CHANGED',
+    'DEV_RECOVERY_HISTORICAL_STEP_CHANGED',
+    'DEV_RECOVERY_MANIFEST_CHANGED',
+    'DEV_RECOVERY_PROMOTION_BASELINE_CHANGED',
+    'DEV_RECOVERY_PROMOTION_READBACK_CHANGED',
+    'DEV_RECOVERY_RESOLVED_IMAGE_CHANGED',
+    'DEV_RECOVERY_RESOURCE_VERSION_REQUIRED',
+    'DEV_RECOVERY_RETIREMENT_READBACK_CHANGED',
+    'DEV_RECOVERY_SERVICES_REQUIRED',
+    'DEV_RECOVERY_SERVICE_VERSION_CHANGED',
+    'DEV_RECOVERY_SERVING_REVISION_CHANGED',
+    'DEV_RECOVERY_STAGED_GENERATION_CHANGED',
+    'DEV_RECOVERY_STAGED_REVISION_CHANGED',
+    'DEV_RECOVERY_TEMPLATE_REVISION_CHANGED',
+    'DEV_RECOVERY_TRAFFIC_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_BASELINE_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_BASELINE_CHANGED_BEFORE_WRITE',
+    'DEV_SYNTHETIC_RECOVERY_CANDIDATE_CHANGED_BEFORE_SEAL',
+    'DEV_SYNTHETIC_RECOVERY_CANDIDATE_GENERATION_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_EXACT_RELEASE_REQUIRED',
+    'DEV_SYNTHETIC_RECOVERY_INDEPENDENT_INTENT_PIN_REQUIRED',
+    'DEV_SYNTHETIC_RECOVERY_LATCH_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_MANIFEST_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_NOT_ENROLLED',
+    'DEV_SYNTHETIC_RECOVERY_ORIGINAL_GENERATION_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_PREPARE_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_PREPARE_INTENT_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_PREPARE_REQUIRED',
+    'DEV_SYNTHETIC_RECOVERY_PROMOTION_EVIDENCE_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_PROMOTION_RESERVATION_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_PROMOTION_SOURCE_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_PROMOTION_VERSION_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_RESERVATION_REQUIRED',
+    'DEV_SYNTHETIC_RECOVERY_SERVICES_REQUIRED',
+    'DEV_SYNTHETIC_RECOVERY_SERVICE_REPLACED',
+    'DEV_SYNTHETIC_RECOVERY_STAGE_INTENT_CHANGED',
+    'DEV_SYNTHETIC_RECOVERY_STAGE_ONLY',
+    'DEV_SYNTHETIC_RECOVERY_UNEXPECTED_CANDIDATE_EXISTS',
+    'DEV_SYNTHETIC_RECOVERY_UNTOUCHED_SERVICE_CHANGED',
+    'DEV_SYNTHETIC_STAGE_PROOF_CHANGED',
+    'DEV_SYNTHETIC_STAGE_RECOVERY_CONTROLLER_REQUIRED',
+    'DEV_UPDATE_OBJECT_DIGEST_MISMATCH',
+    'DEV_PROMOTION_INCIDENT_INTENT_CHANGED',
+    'DEV_PROMOTION_INCIDENT_JOB_CHANGED',
+    'DEV_PROMOTION_INCIDENT_LATCH_CHANGED',
+    'DEV_PROMOTION_INCIDENT_LOG_TOO_LARGE',
+    'DEV_PROMOTION_INCIDENT_OBSERVATION_CHANGED',
+    'DEV_PROMOTION_INCIDENT_REQUEST_CHANGED',
+    'DEV_PROMOTION_INCIDENT_RUN_CHANGED',
+    'DEV_PROMOTION_INCIDENT_STAGE_CHANGED',
+    'DEV_PROMOTION_INCIDENT_STEP_CHANGED',
+    'DEV_PROMOTION_INCIDENT_TERMINAL_CHANGED',
+    'DEV_PROMOTION_INCIDENT_TRAFFIC_CHANGED',
+    'INTERRUPTED_PROMOTION_CHECKPOINT_LINEAGE_CHANGED',
+    'INTERRUPTED_PROMOTION_ENROLLMENT_REQUIRED',
+    'INTERRUPTED_PROMOTION_OWNER_MERGE_REQUIRED',
+    'INTERRUPTED_PROMOTION_PREPARED_FILES_CHANGED',
+    'INTERRUPTED_PROMOTION_PROTECTED_CHECK_REQUIRED',
+    'INTERRUPTED_PROMOTION_PR_CHANGED',
+    'INTERRUPTED_PROMOTION_REGISTRATION_FILES_CHANGED',
+    'INTERRUPTED_PROMOTION_REGISTRATION_REQUIRED',
+    'INTERRUPTED_PROMOTION_REVIEWED_TREE_REQUIRED',
+    'INTERRUPTED_PROMOTION_STAGED_SOURCE_REQUIRED',
+    'INTERRUPTED_PROMOTION_STATIC_HOLD_UNVERIFIED',
+    'INTERRUPTED_PROMOTION_UNIQUE_PR_REQUIRED',
+    'INTERRUPTED_PROMOTION_CONTRACTS_REQUIRED',
+    'DEV_FORWARD_EXACT_REQUEST_REQUIRED',
+    'DEV_FORWARD_INSPECTED_REVISION_CHANGED',
+    'DEV_FORWARD_INSPECTED_TRAFFIC_CHANGED',
+    'DEV_FORWARD_INSPECTION_CHANGED',
+    'DEV_FORWARD_LIVE_STATE_CHANGED',
+    'DEV_FORWARD_PROMOTION_SEAL_CHANGED',
+    'DEV_FORWARD_RESERVATION_CHANGED',
+    'DEV_FORWARD_RESERVATION_REQUIRED',
+    'DEV_FORWARD_REVIEWED_SUFFIX_CHANGED',
+    'DEV_FORWARD_SERVICE_SET_CHANGED',
+    'DEV_FORWARD_TRAFFIC_ALLOCATION_CHANGED',
+    'DEV_FORWARD_TRAFFIC_ORDER_CHANGED',
+    'DEV_INTERRUPTED_PROMOTION_CONTROLLER_REQUIRED',
+    'DEV_INTERRUPTED_PROMOTION_PHASE_FORBIDDEN',
+    'DEV_INTERRUPTED_PROMOTION_MUTATION_FORBIDDEN',
+    'DEV_INTERRUPTED_PROMOTION_RECEIPT_FORBIDDEN',
+}
+
+
+SAFE_GITHUB_READ_CHECK = re.compile(
+    r'GITHUB_API_(?:HTTP_[1-5][0-9]{2}(?:_RATE_LIMIT)?(?:_RESET_[0-9]{1,10})?'
+    r'(?:_RETRY_AFTER_[0-9]{1,8})?|TRANSPORT_FAILED|RESPONSE_INVALID|JSON_INVALID|TIMEOUT)'
+    r'(?:_READ_(?:BRANCHES|COMMITS|COMPARE|PULLS|ENVIRONMENTS|DEPLOYMENTS|REPOSITORY|'
+    r'GIT_(?:COMMITS|TREES|BLOBS)|ACTIONS_(?:WORKFLOWS|JOBS|RUNS|ARTIFACTS)))?'
+)
+
+
+def failure_report(error):
+    if isinstance(error, planner.PlanStageFailure):
+        # The outer planner intentionally discards arbitrary exception text from
+        # its safe check. Recover only exact reviewed static messages here.
+        check = error.check or SAFE_RUNTIME_FAILURES.get(str(error))
+        error_type = error.error_type
+    else:
+        check = getattr(error, 'check', None) or SAFE_RUNTIME_FAILURES.get(str(error))
+        error_type = type(error).__name__
+    if check is None and str(error) in SAFE_RECOVERY_CHECKS:
+        check = str(error)
+    if check is None and error_type in ('GitHubError', 'GitHubHTTPError') and SAFE_GITHUB_READ_CHECK.fullmatch(str(error)):
+        check = str(error)
+    # Retain the prior transport's redaction rule for already-safe categories.
+    check = check if isinstance(check, str) and re.fullmatch(r'[A-Z_0-9]{5,100}', check) else error_type
+    return {'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
+            'check': check, 'retryAuthorized': False}
 
 
 def main():
@@ -700,15 +934,13 @@ def main():
             cloud = Cloud(target, request)
         with planner.plan_stage('image_only_update'):
             if request['operation'] not in ('rollback', 'inspect'):
-                cloud.verify_effective_access()
+                with planner.plan_stage('update_effective_access'):
+                    cloud.verify_effective_access()
             result = execute(cloud, target, request, proof)
         print(json.dumps(result, sort_keys=True))
         return 0
     except (planner.PlanStageFailure, *planner.PLAN_ERRORS, ci_evidence.EvidenceError, environment_github.GitHubError) as error:
-        check = getattr(error, 'check', None) or str(error)
-        print(json.dumps({'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
-                          'check': check if re.fullmatch(r'[A-Z_0-9]{5,100}', check) else type(error).__name__,
-                          'retryAuthorized': False}), file=sys.stderr)
+        print(json.dumps(failure_report(error)), file=sys.stderr)
         return 2
 
 

@@ -7,9 +7,11 @@ for every full-DEV completion claim. It keeps household, private-family,
 live-provider, recovery and actual-device proof distinct. Chat/read-aloud funding,
 early-grade selectors and a successful image promotion cannot close that inventory.
 
-## December 8 · Synthetic-only premium commissioning
+## December 9 · Synthetic-only premium commissioning
 
-The [owner-approved DEV-only retention decision](../decisions/2026-12-07-adult-synthetic-dev-retention.md) is implemented in merged #321, with dormant successor images published. The serving #311 runtime cannot consume this approval. The #322 offline renderer remains draft. Do not treat the approved allowance as funded, or the published image as serving; the private controller, worker source/config handoff, independent readback and finance gates remain. Mini remains ordinary conversation only; premium Sol/high and Astra/high retain the $25 lifetime, $5 lineage and single-operation ceiling.
+The open [#323](https://github.com/jzwyrzyk/family-game-factory/pull/323) observer now specifies two distinct jobs on one game lineage, scored play before and after each Keep/reopen and comparison with the earlier playable version. Its protected reader checks worker attempt identity and the separate private settlement record must correlate both job digests. These are source and fixture checks, not attended live evidence. The proposed #322 lower output ceiling is not an approved configuration change. See [delivery state](../../DELIVERY-STATE.md).
+
+The [owner-approved DEV-only retention decision](../decisions/2026-12-07-adult-synthetic-dev-retention.md) is implemented in merged #321, with dormant successor images published. The December 8 protected observation found #321 on coach, preview and gateway, with app still serving #311. #325 is merged for the outstanding app traffic move; continuation was in progress at the December 9 observation. The #322 paired renderer and commissioning source are open, non-draft and unmerged. Do not treat the approved allowance as funded, or partial serving as complete promotion; the private controller, worker source/config handoff, independent readback and finance gates remain. Mini remains ordinary conversation only; premium Sol/high and Astra/high retain the $25 lifetime, $5 lineage and single-operation ceiling.
 
 ## December 7 · Isolated worker rehearsal
 
