@@ -1466,6 +1466,8 @@ def synthetic_stage_recovery_controller(g, api, candidate, source, current=None,
 # original successful phase reports. It cannot be derived from the proposed
 # renderer or from an unsigned runtime request.
 SYNTHETIC_PROVIDER_ENROLLMENT = None
+SYNTHETIC_PROVIDER_STAGE_CONTROLLER = "3cf86e317f79675c01eece7e6c4e624d6970c1a0"
+SYNTHETIC_PROVIDER_ORIGINAL_STAGE = ("48152004042", 147781291732, "7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a")
 SYNTHETIC_PROVIDER_BRANCH = "repair/dev-synthetic-premium-renderer"
 SYNTHETIC_PROVIDER_PATHS = frozenset({
     MODULE, REGISTRY, LEDGER, "docs/operations/DEV-RUNTIME-UPDATES.md",
@@ -1484,12 +1486,12 @@ def synthetic_provider_controller(g, api, candidate, source, current=None, *, ve
     enrollment = SYNTHETIC_PROVIDER_ENROLLMENT
     if enrollment is None or candidate != SYNTHETIC_STAGE_RECOVERY_BASE or source == candidate:
         return False
-    require(g, isinstance(enrollment, tuple) and len(enrollment) == 6
+    require(g, isinstance(enrollment, tuple) and len(enrollment) in (6, 7)
             and all(isinstance(v, str) and g.SHA.fullmatch(v) for v in enrollment[:3])
             and all(isinstance(row, tuple) and len(row) == 3 and isinstance(row[0], str)
                     and re.fullmatch(r"[1-9][0-9]{0,19}", row[0]) and g.ci_evidence.positive(row[1])
-                    and isinstance(row[2], str) and re.fullmatch(r"[a-f0-9]{64}", row[2]) for row in enrollment[3:])
-            and len({r[0] for r in enrollment[3:]}) == len({r[1] for r in enrollment[3:]}) == 3,
+                    and isinstance(row[2], str) and re.fullmatch(r"[a-f0-9]{64}", row[2]) for row in enrollment[3:6])
+            and len({r[0] for r in enrollment[3:6]}) == len({r[1] for r in enrollment[3:6]}) == 3,
             "SYNTHETIC_PROVIDER_ENROLLMENT_INVALID")
     base, checkpoint, tree = enrollment[:3]
     parents = g._commit_parents(api, source)
@@ -1497,8 +1499,18 @@ def synthetic_provider_controller(g, api, candidate, source, current=None, *, ve
         return False
     head = parents[1]
     record = documentation_review(g, api, source, base, head, SYNTHETIC_PROVIDER_BRANCH)
+    predecessor = synthetic_stage_recovery_controller
+    if len(enrollment) == 7:
+        # An active forward enrollment requires the independently merged #325
+        # verifier in the synchronized source. The pre-integration draft stays dormant.
+        predecessor = getattr(g.dev_feedback, "interrupted_promotion_controller", None)
+        require(g, callable(predecessor) and enrollment[6] == SYNTHETIC_PROVIDER_STAGE_CONTROLLER
+                and enrollment[3] == SYNTHETIC_PROVIDER_ORIGINAL_STAGE
+                and int(enrollment[5][0]) > int(enrollment[4][0]) > 48172382152
+                and g._commit_parents(api, base)[:1] == [SYNTHETIC_PROVIDER_STAGE_CONTROLLER],
+                "SYNTHETIC_PROVIDER_FORWARD_CONTROLLER_REQUIRED")
     require(g, record["number"] == 322 and record.get("merged_by", {}).get("id") == 356692244
-            and synthetic_stage_recovery_controller(g, api, candidate, base, verify_ci=verify_ci)
+            and predecessor(g, api, candidate, base, verify_ci=verify_ci)
             and g._descends_from(api, checkpoint, base)
             and g.ci_evidence.commit(api, checkpoint)["tree"]["sha"] == tree,
             "SYNTHETIC_PROVIDER_PROTECTED_MERGES_REQUIRED")

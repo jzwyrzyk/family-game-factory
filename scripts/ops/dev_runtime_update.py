@@ -139,12 +139,13 @@ def verify_provider_release(request):
                                    {*approved_recovery.OBJECTS, approved_recovery.INTENT, approved_recovery.APP_INTENT})
 
 
-def check_provider_release_reports(source, controller, runs, original_objects):
+def check_provider_release_reports(source, controller, runs, original_objects, *, forward_incident=None):
     import dev_promoted_design_baseline as baseline
     reports = {}
     for phase, (run, job_id, digest) in runs.items():
+        phase_controller = forward_incident.CONTROLLER if forward_incident and phase == 'stage' else controller
         value, reference, job = baseline.github_report(phase, run, image_ops.github, baseline.actions_log,
-                                                       release_source=(source, controller))
+                                                       release_source=(source, phase_controller))
         preflight = [step for step in job['steps'] if step.get('name') == recovery.PREFLIGHT_STEP]
         require(reference == {'run': run, 'job': str(job_id)} and job['id'] == job_id
                 and len(preflight) == 1 and preflight[0].get('status') == 'completed'
@@ -160,6 +161,23 @@ def check_provider_release_reports(source, controller, runs, original_objects):
             and objects['stage-verified'] == {'generation': stage['stageGeneration'], 'sha256': stage['stageSha256']}
             and objects['promote-verified']['generation'] == promote['receiptGeneration']
             and set(inspection['services']) == set(release.ORDER), 'DEV_PROVIDER_RELEASE_RECEIPTS_CHANGED')
+    if forward_incident is not None:
+        incident = forward_incident
+        require(source == synthetic_recovery.CANDIDATE and runs['stage'] == environment_github.dev_feedback.SYNTHETIC_PROVIDER_ORIGINAL_STAGE
+                and controller != incident.CONTROLLER and int(runs['inspect'][0]) > int(runs['promote'][0]) > int(incident.INSPECT_RUN),
+                'DEV_PROVIDER_FORWARD_CONTROLLERS_REQUIRED')
+        failed = incident.terminal('promote', image_ops.github, baseline.actions_log)
+        partial = incident.terminal('inspect', image_ops.github, baseline.actions_log)
+        require(failed.get('status') == 'DEV_UPDATE_STOPPED' and failed.get('retryAuthorized') is False
+                and partial.get('status') == 'DEV_UPDATE_OBSERVED' and partial.get('candidate') == source
+                and partial.get('retryAuthorized') is False and partial['objects'] == incident.OBJECTS
+                and inspection['savedBaseline'] == partial['savedBaseline']
+                and all(objects.get(k) == ref for k, ref in incident.OBJECTS.items())
+                and re.fullmatch(GENERATION, objects[incident.MARKER]['generation'])
+                and re.fullmatch(DIGEST, objects[incident.MARKER]['sha256'])
+                and promote.get('receiptSha256') == objects['promote-verified']['sha256']
+                and promote.get('promotionRecovery') == {'reservation': objects[incident.MARKER], 'inspectRunId': incident.INSPECT_RUN}
+                and promote.get('rollbackAfterPromotionAllowed') is False, 'DEV_PROVIDER_FORWARD_HISTORY_CHANGED')
     if source == synthetic_recovery.CANDIDATE:
         require(objects['manifest'] == {'generation': synthetic_recovery.MANIFEST_GENERATION,
                                         'sha256': synthetic_recovery.MANIFEST_SHA}
@@ -196,9 +214,15 @@ def qualify_source(request, api=None):
             enrollment = environment_github.dev_feedback.SYNTHETIC_PROVIDER_ENROLLMENT
             require(enrollment is not None and proof.get('syntheticPrivacyRelease') == request['candidate'],
                     'DEV_SYNTHETIC_PROVIDER_CONTROLLER_REQUIRED')
-            runs = dict(zip(('stage', 'promote', 'inspect'), enrollment[3:], strict=True))
-            check_provider_release_reports(request['candidate'], enrollment[0], runs,
-                                           {'manifest', 'prepare-intent', 'prepared', 'stage-intent', synthetic_recovery.INTENT})
+            runs = dict(zip(('stage', 'promote', 'inspect'), enrollment[3:6], strict=True))
+            objects = {'manifest', 'prepare-intent', 'prepared', 'stage-intent', synthetic_recovery.INTENT}
+            if len(enrollment) == 7:
+                # The exact #325 merge is qualified above before reading its original reports.
+                import dev_promotion_incident as incident
+                check_provider_release_reports(request['candidate'], enrollment[0], runs, objects | {incident.MARKER},
+                                              forward_incident=incident)
+            else:
+                check_provider_release_reports(request['candidate'], enrollment[0], runs, objects)
             protected.current_main(request['source'])
         if drawing.APPROVED_PROOF in proof:
             approved.reviewed()

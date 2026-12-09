@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T20:46:18.426Z",
-      "sourceDigest": "fa3a58744f61c2666d3f17df7fcd9f9e72a24165fdd3af073c48e0357f3c97f8",
+      "reviewedAt": "2026-12-09T00:59:45.174Z",
+      "sourceDigest": "845b0038e3ac524090799a8e4f7bfb7abfe9f52301c04282049849e5f7364e97",
       "reviewOutcome": "updated",
-      "reviewReason": "Checked that the fixed inspector selects settled game jobs after unrelated coach or narration audit entries and verified the original protected financial journal.",
+      "reviewReason": "Recorded the verified partial DEV promotion and the #325 release evidence needed before the dormant provider renderer can qualify.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

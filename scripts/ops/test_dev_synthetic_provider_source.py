@@ -1,7 +1,8 @@
 """The paid DEV source must be a separately registered child of the recovered release."""
 import base64
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import dev_runtime_images as images
 import dev_runtime_update as update
@@ -79,6 +80,28 @@ class ProviderSource(unittest.TestCase):
             with self.assertRaisesRegex(images.planner.DevError, 'PROVIDER_CONTROLLER_REQUIRED'):
                 update.qualify_source(request, self.api)
 
+    def test_forward_provider_requires_the_separately_qualified_successor_and_original_stage(self):
+        forward = (self.base, *self.enrolled[1:3], f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE,
+                   ('49000000000', 30, 'a' * 64), ('49000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
+        self.api.parents[self.base] = [f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER, ident('registered forward head')]
+        prior = b'\nSYNTHETIC_PROVIDER_ENROLLMENT = None\n'
+        sealed = prior.replace(b'None', repr(forward).encode())
+        self.api.blobs[git_blob(sealed)] = {'sha': git_blob(sealed), 'encoding': 'base64',
+                                             'content': base64.b64encode(sealed).decode()}
+        self.api.tree(self.head)[f.MODULE] = file(git_blob(sealed))
+        with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', forward):
+            with patch.object(f, 'interrupted_promotion_controller', None, create=True), self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
+                self.admit()
+            with patch.object(f, 'interrupted_promotion_controller', return_value=True, create=True) as gate:
+                self.assertEqual(self.admit(), 'release')
+                gate.assert_called_once_with(g, self.api, candidate, self.base, verify_ci=True)
+                self.predecessor.assert_not_called()
+                gate.return_value = False
+                with self.assertRaisesRegex(g.GitHubError, 'PROTECTED_MERGES'):
+                    self.admit()
+                with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', (*forward[:-1], ident('spoof'))), self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
+                    self.admit()
+
     def test_frozen_paths_missing_ci_and_other_authorities_stop(self):
         with patch.dict(self.api.tree(self.prepared), {'server/gateway.ts': file(ident('changed'))}), \
                 self.assertRaisesRegex(g.GitHubError, 'SCOPE_CHANGED'):
@@ -138,3 +161,38 @@ class ServingReports(unittest.TestCase):
         objects['stage-intent'] = {'generation': '102', 'sha256': 'e' * 64}
         with self.assertRaisesRegex(images.planner.DevError, 'ORIGINAL_GENERATION_CHANGED'):
             self.verify()
+
+    def test_forward_serving_reports_keep_original_stage_on_first_controller(self):
+        stage_controller = f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER
+        original = self.reports['inspect']['objects']
+        marker = 'promote-recovery-intent'
+        refs = {k: ref for k, ref in original.items() if k != 'promote-verified'}
+        reserve = {'generation': '207', 'sha256': 'd' * 64}
+        partial = {'status': 'DEV_UPDATE_OBSERVED', 'candidate': candidate, 'retryAuthorized': False, 'objects': refs.copy(),
+                   'savedBaseline': {c: {'revision': 'original-' + c} for c in update.release.ORDER}}
+        failure = {'status': 'DEV_UPDATE_STOPPED', 'retryAuthorized': False}
+        incident = SimpleNamespace(CONTROLLER=stage_controller, RUNS={'stage': f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE},
+                                   MARKER=marker, OBJECTS=refs, INSPECT_RUN='48172382152',
+                                   terminal=Mock(side_effect=lambda phase, *args: {'promote':failure, 'inspect':partial}[phase]))
+        self.reports['inspect'].update(savedBaseline=partial['savedBaseline'])
+        self.reports['inspect']['objects'][marker] = reserve
+        self.reports['promote'].update(rollbackAfterPromotionAllowed=False, receiptSha256=original['promote-verified']['sha256'],
+                                       promotionRecovery={'reservation': dict(reserve), 'inspectRunId': incident.INSPECT_RUN})
+        self.reports['stage']['stageRunId'] = incident.RUNS['stage'][0]
+        runs = {phase: (str(i), i, update.planner.digest(report)) for i, (phase, report) in
+                enumerate(self.reports.items(), 49000000000)}
+        runs['stage'] = (*incident.RUNS['stage'][:2], update.planner.digest(self.reports['stage']))
+        def native(phase, run, *args, release_source):
+            self.assertEqual(release_source, (candidate, stage_controller if phase == 'stage' else self.controller))
+            jid = runs[phase][1]
+            return (self.reports[phase], {'run': run, 'job': str(jid)},
+                    {'id': jid, 'steps': [{'name': update.recovery.PREFLIGHT_STEP, 'status': 'completed', 'conclusion': 'success'}]})
+        def verify():
+            pins = {phase: (*runs[phase][:2], update.planner.digest(r)) for phase, r in self.reports.items()}
+            with patch.object(baseline, 'github_report', side_effect=native), patch.object(f, 'SYNTHETIC_PROVIDER_ORIGINAL_STAGE', runs['stage']):
+                update.check_provider_release_reports(candidate, self.controller, pins, self.original | {marker}, forward_incident=incident)
+        verify()
+        for obj, delta in ((failure, {'retryAuthorized': True}), (self.reports['promote'], {'receiptSha256': '0' * 64}),
+                           (original, {'promote-intent': {'generation': '999', 'sha256': 'c'*64}}), (reserve, {'generation': '123'})):
+            with self.subTest(delta=delta), patch.dict(obj, delta), self.assertRaises(images.planner.DevError):
+                verify()
