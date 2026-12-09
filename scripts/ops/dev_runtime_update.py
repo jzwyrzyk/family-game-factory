@@ -29,6 +29,7 @@ import dev_approved_stage_recovery as approved_recovery
 import dev_stage_recovery as recovery
 import dev_stage_revision
 import dev_synthetic_stage_recovery as synthetic_recovery
+import dev_interrupted_promotion_completion as forward_promotion
 import dev_drawing_stage as drawing
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
@@ -194,6 +195,9 @@ def check_provider_release_reports(source, controller, runs, original_objects, *
 
 def qualify_source(request, api=None):
     protected.current_main(request['source'])
+    if image_ops.interrupted_promotion_request(request):
+        require(request['operation'] in ('promote', 'inspect'), 'DEV_INTERRUPTED_PROMOTION_PHASE_FORBIDDEN')
+        api = api or image_ops._forward_reads
     if request['operation'] in ('rollback', 'inspect'):
         # Recovery/observation relies on the previously sealed stage and cannot
         # be stranded by a later PR head or an unrelated failing application CI.
@@ -518,6 +522,9 @@ def execute(cloud, target, request, proof=None):
     cloud.verify_target()
     key = request['candidate'] + '/'
     phase = request['operation']
+    forward = image_ops.interrupted_promotion_request(request)
+    if forward:
+        require(phase in ('promote', 'inspect'), 'DEV_INTERRUPTED_PROMOTION_PHASE_FORBIDDEN')
     if phase == 'inspect':
         objects = {}
         baseline = None
@@ -531,6 +538,8 @@ def execute(cloud, target, request, proof=None):
             names += (recovery.RECOVERY_INTENT,)
         if is_synthetic_recovery(request):
             names += (synthetic_recovery.INTENT,)
+        if forward:
+            names += (forward_promotion.INTENT,)
         if request['candidate'] == approved_recovery.CANDIDATE:
             names += (approved_recovery.APP_INTENT,)
         for name in names:
@@ -620,6 +629,9 @@ def execute(cloud, target, request, proof=None):
                 'manifestGeneration': generation, 'manifestSha256': fingerprint(manifest),
                 'runtimeMutations': 0}
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
+    if forward:
+        require(synthetic and not drawing_release, 'DEV_SYNTHETIC_RECOVERY_EXACT_RELEASE_REQUIRED')
+        return forward_promotion.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
     if phase == 'stage':
         if synthetic and is_synthetic_recovery(request):
             return synthetic_recovery.complete(cloud, request, manifest, previous, receipts, evidence,
@@ -747,8 +759,24 @@ class Cloud(image_ops.Cloud):
         result = access.Cloud.iam_request(self, endpoint, 'GET')
         require(set(result.get('permissions', [])) == needed, 'DEV_UPDATE_EFFECTIVE_BUCKET_ACCESS_MISMATCH')
 
-    def run(self, *args):
+    def append(self, name, value):
+        if image_ops.interrupted_promotion_request(self.request):
+            require(self.request['operation'] == 'promote'
+                    and name in (synthetic_recovery.key(forward_promotion.INTENT), synthetic_recovery.key('promote-verified')),
+                    'DEV_INTERRUPTED_PROMOTION_RECEIPT_FORBIDDEN')
+        return super().append(name, value)
+
+    def run(self, *args, before_forward_write=None):
+        forward = image_ops.interrupted_promotion_request(self.request)
+        if before_forward_write is not None:
+            require(forward and args[:3] == ('run', 'services', 'update-traffic'),
+                    'DEV_INTERRUPTED_PROMOTION_MUTATION_FORBIDDEN')
         if args[:3] in (('run', 'services', 'update'), ('run', 'services', 'update-traffic')):
+            if forward:
+                require(callable(before_forward_write) and self.request['operation'] == 'promote'
+                        and args == ('run', 'services', 'update-traffic', service('app'), '--region', self.target['region'],
+                                     '--to-revisions', synthetic_recovery.name('app') + '=100'),
+                        'DEV_INTERRUPTED_PROMOTION_MUTATION_FORBIDDEN')
             require(args[3] in {service(c) for c in release.ORDER}, 'DEV_UPDATE_MUTATION_TARGET_FORBIDDEN')
             require(self.request['operation'] in ('stage', 'promote'), 'DEV_UPDATE_MUTATION_PHASE_FORBIDDEN')
             if args[2] == 'update':
@@ -760,6 +788,8 @@ class Cloud(image_ops.Cloud):
                         and args[4:7] == ('--region', self.target['region'], '--to-revisions'),
                         'DEV_UPDATE_TRAFFIC_ONLY_COMMAND_REQUIRED')
             image_ops.verify_update_candidate(self.request)
+            if forward:
+                before_forward_write()
         else:
             allowed = (('projects', 'describe'), ('iam', 'service-accounts', 'describe'),
                        ('iam', 'service-accounts', 'keys', 'list'), ('run', 'services', 'list'),
@@ -853,7 +883,55 @@ SAFE_RECOVERY_CHECKS = {
     'DEV_SYNTHETIC_STAGE_PROOF_CHANGED',
     'DEV_SYNTHETIC_STAGE_RECOVERY_CONTROLLER_REQUIRED',
     'DEV_UPDATE_OBJECT_DIGEST_MISMATCH',
+    'DEV_PROMOTION_INCIDENT_INTENT_CHANGED',
+    'DEV_PROMOTION_INCIDENT_JOB_CHANGED',
+    'DEV_PROMOTION_INCIDENT_LATCH_CHANGED',
+    'DEV_PROMOTION_INCIDENT_LOG_TOO_LARGE',
+    'DEV_PROMOTION_INCIDENT_OBSERVATION_CHANGED',
+    'DEV_PROMOTION_INCIDENT_REQUEST_CHANGED',
+    'DEV_PROMOTION_INCIDENT_RUN_CHANGED',
+    'DEV_PROMOTION_INCIDENT_STAGE_CHANGED',
+    'DEV_PROMOTION_INCIDENT_STEP_CHANGED',
+    'DEV_PROMOTION_INCIDENT_TERMINAL_CHANGED',
+    'DEV_PROMOTION_INCIDENT_TRAFFIC_CHANGED',
+    'INTERRUPTED_PROMOTION_CHECKPOINT_LINEAGE_CHANGED',
+    'INTERRUPTED_PROMOTION_ENROLLMENT_REQUIRED',
+    'INTERRUPTED_PROMOTION_OWNER_MERGE_REQUIRED',
+    'INTERRUPTED_PROMOTION_PREPARED_FILES_CHANGED',
+    'INTERRUPTED_PROMOTION_PROTECTED_CHECK_REQUIRED',
+    'INTERRUPTED_PROMOTION_PR_CHANGED',
+    'INTERRUPTED_PROMOTION_REGISTRATION_FILES_CHANGED',
+    'INTERRUPTED_PROMOTION_REGISTRATION_REQUIRED',
+    'INTERRUPTED_PROMOTION_REVIEWED_TREE_REQUIRED',
+    'INTERRUPTED_PROMOTION_STAGED_SOURCE_REQUIRED',
+    'INTERRUPTED_PROMOTION_STATIC_HOLD_UNVERIFIED',
+    'INTERRUPTED_PROMOTION_UNIQUE_PR_REQUIRED',
+    'INTERRUPTED_PROMOTION_CONTRACTS_REQUIRED',
+    'DEV_FORWARD_EXACT_REQUEST_REQUIRED',
+    'DEV_FORWARD_INSPECTED_REVISION_CHANGED',
+    'DEV_FORWARD_INSPECTED_TRAFFIC_CHANGED',
+    'DEV_FORWARD_INSPECTION_CHANGED',
+    'DEV_FORWARD_LIVE_STATE_CHANGED',
+    'DEV_FORWARD_PROMOTION_SEAL_CHANGED',
+    'DEV_FORWARD_RESERVATION_CHANGED',
+    'DEV_FORWARD_RESERVATION_REQUIRED',
+    'DEV_FORWARD_REVIEWED_SUFFIX_CHANGED',
+    'DEV_FORWARD_SERVICE_SET_CHANGED',
+    'DEV_FORWARD_TRAFFIC_ALLOCATION_CHANGED',
+    'DEV_FORWARD_TRAFFIC_ORDER_CHANGED',
+    'DEV_INTERRUPTED_PROMOTION_CONTROLLER_REQUIRED',
+    'DEV_INTERRUPTED_PROMOTION_PHASE_FORBIDDEN',
+    'DEV_INTERRUPTED_PROMOTION_MUTATION_FORBIDDEN',
+    'DEV_INTERRUPTED_PROMOTION_RECEIPT_FORBIDDEN',
 }
+
+
+SAFE_GITHUB_READ_CHECK = re.compile(
+    r'GITHUB_API_(?:HTTP_[1-5][0-9]{2}(?:_RATE_LIMIT)?(?:_RESET_[0-9]{1,10})?'
+    r'(?:_RETRY_AFTER_[0-9]{1,8})?|TRANSPORT_FAILED|RESPONSE_INVALID|JSON_INVALID|TIMEOUT)'
+    r'(?:_READ_(?:BRANCHES|COMMITS|COMPARE|PULLS|ENVIRONMENTS|DEPLOYMENTS|REPOSITORY|'
+    r'GIT_(?:COMMITS|TREES|BLOBS)|ACTIONS_(?:WORKFLOWS|JOBS|RUNS|ARTIFACTS)))?'
+)
 
 
 def failure_report(error):
@@ -866,6 +944,8 @@ def failure_report(error):
         check = getattr(error, 'check', None) or SAFE_RUNTIME_FAILURES.get(str(error))
         error_type = type(error).__name__
     if check is None and str(error) in SAFE_RECOVERY_CHECKS:
+        check = str(error)
+    if check is None and error_type in ('GitHubError', 'GitHubHTTPError') and SAFE_GITHUB_READ_CHECK.fullmatch(str(error)):
         check = str(error)
     # Retain the prior transport's redaction rule for already-safe categories.
     check = check if isinstance(check, str) and re.fullmatch(r'[A-Z_0-9]{5,100}', check) else error_type

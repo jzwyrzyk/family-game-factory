@@ -105,7 +105,7 @@ class SyntheticIncident(unittest.TestCase):
             self.cloud.remember_revision(raw)
 
         self.proof = {'syntheticPrivacyRelease': lane.CANDIDATE}
-        self.operator = 'b' * 40
+        self.operator = update.environment_github.dev_feedback.INTERRUPTED_PROMOTION_BASE
         self.actor = {'actor': 'fixture[bot]', 'actorId': '300'}
         self.stage_id = '50000000001'
         self.enterContext(patch.object(lane.release, 'verify_build_receipts'))
@@ -222,7 +222,7 @@ class SyntheticIncident(unittest.TestCase):
 
 class RecoverySourceTests(unittest.TestCase):
     def test_recovery_source_cannot_prepare_build_activate_or_use_fixed_route(self):
-        request = {'candidate': lane.CANDIDATE, 'source': 'b' * 40, 'operation': 'stage'}
+        request = {'candidate': lane.CANDIDATE, 'source': update.environment_github.dev_feedback.INTERRUPTED_PROMOTION_BASE, 'operation': 'stage'}
         api = Mock()
         g = lane.images.environment_github
         with patch.object(g.dev_feedback, 'synthetic_stage_recovery_controller', return_value=True), \
@@ -236,7 +236,7 @@ class RecoverySourceTests(unittest.TestCase):
                     lane.images.verify_update_candidate({**request, **extra}, api, **options)
 
     def test_unregistered_successor_cannot_authorize_stage(self):
-        request = {'candidate': lane.CANDIDATE, 'source': 'b' * 40, 'operation': 'stage'}
+        request = {'candidate': lane.CANDIDATE, 'source': update.environment_github.dev_feedback.INTERRUPTED_PROMOTION_BASE, 'operation': 'stage'}
         g = lane.images.environment_github
         with patch.object(g.dev_feedback, 'SYNTHETIC_STAGE_RECOVERY_CHECKPOINT', None):
             with self.assertRaisesRegex(lane.planner.DevError, 'RECOVERY_CONTROLLER_REQUIRED'):

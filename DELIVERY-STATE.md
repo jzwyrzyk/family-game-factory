@@ -1,5 +1,9 @@
 # Jems delivery state
 
+## DEV #321 partial promotion
+
+The protected recovery stage verified all four named #321 revisions. Following a separately approved promotion, the protected inspection verified #321 at 100% on coach, preview and gateway. App still served #311 at 100%. The original promotion intent is present and the completion receipt is absent. The remaining change is the app traffic allocation, followed by a four-service readback. [Operational contract and original evidence](docs/operations/DEV-RUNTIME-UPDATES.md#interrupted-321-promotion)
+
 ## December 8 · Inspected partial DEV promotion
 
 The recovered stage completed on #324. The approved promotion stopped after three service traffic changes. The independent inspection found #321 coach, preview and gateway at 100% and #311 app at 100%. The provider reader awaits an independently qualified #325 release, a successful original app transition and a later all-four #321 inspection before enrollment. [Source qualification and original records](docs/operations/DEV-RUNTIME-UPDATES.md#provider-qualification-after-an-interrupted-promotion)

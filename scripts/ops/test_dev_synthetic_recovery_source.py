@@ -15,8 +15,8 @@ class RecoveryEnrollment(unittest.TestCase):
     def setUp(self):
         self.api = api = Repository()
         self.base = base = f.SYNTHETIC_STAGE_RECOVERY_BASE
-        self.checkpoint, registered, self.head, self.merge = (
-            ident(name) for name in ('recovery checkpoint', 'registration', 'docs review', 'protected merge'))
+        self.checkpoint, registered, self.head = (ident(name) for name in ('recovery checkpoint', 'registration', 'docs review'))
+        self.merge = f.INTERRUPTED_PROMOTION_BASE
         parents = {base: [g.DEV_ONLY_MERGED_SOURCE], self.checkpoint: [base], registered: [self.checkpoint],
                    self.head: [registered], self.merge: [base, self.head]}
         api.parents.update(parents)

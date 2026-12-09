@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T00:59:45.174Z",
-      "sourceDigest": "845b0038e3ac524090799a8e4f7bfb7abfe9f52301c04282049849e5f7364e97",
+      "reviewedAt": "2026-12-09T01:02:17.893Z",
+      "sourceDigest": "2e77189df5713b8d1ea6517354cfae359755a45d9b0b2000e5a5f7a4cd20470c",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the verified partial DEV promotion and the #325 release evidence needed before the dormant provider renderer can qualify.",
+      "reviewReason": "Preserve both the reviewed #325 partial-promotion incident and its separate #322 provider enrollment.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
