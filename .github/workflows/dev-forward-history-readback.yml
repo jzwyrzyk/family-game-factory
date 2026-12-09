@@ -1,0 +1,52 @@
+name: Verify original DEV promotion job reads
+on:
+  push:
+    branches: [diagnostics/dev-forward-history-reads]
+    paths: [.github/workflows/dev-forward-history-readback.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.repository == 'jzwyrzyk/family-game-factory' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2ca79124b6ed9a3de9d323db5c892386ca34cca9
+          persist-credentials: false
+          fetch-depth: 32
+          filter: 'blob:limit=262144'
+      - name: Reopen the original job reports with the protected parser
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: scripts/ops
+        run: |
+          python3 - <<'PY'
+          import sys
+          import dev_runtime_update
+          import dev_promotion_incident as incident
+          from dev_promoted_design_baseline import actions_log
+
+          def read_metadata(path):
+              family = "run" if path.startswith("actions/runs/") else "job"
+              print("Reading native " + family + " metadata", flush=True)
+              return incident.images.github(path)
+
+          def read_log(job_id):
+              print("Reading native terminal log", flush=True)
+              return actions_log(job_id)
+
+          failed = False
+          for phase in ("stage", "promote", "inspect"):
+              print("Verifying original " + phase, flush=True)
+              try:
+                  incident.terminal(phase, read_metadata, read_log)
+              except Exception as exc:
+                  print("Failed original " + phase + " read: " + type(exc).__name__)
+                  failed = True
+              else:
+                  print("Verified original " + phase + " terminal digest")
+          sys.exit(int(failed))
+          PY
