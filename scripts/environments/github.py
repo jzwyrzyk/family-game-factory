@@ -250,6 +250,53 @@ def sha(value: Any) -> str:
     return value
 
 
+class ConditionalJSONReads:
+    """Revalidate bounded JSON in memory with GitHub, scoped to one authentication identity."""
+    MAX_ENTRIES = 384
+    MAX_BYTES = 24 * 1024 * 1024
+    MAX_ENTRY = 512 * 1024
+
+    def __init__(self):
+        self.identity = None
+        self.entries = {}
+        self.bytes = 0
+
+    def select(self, token):
+        identity = hashlib.sha256(token.encode()).digest() if token else None
+        if identity != self.identity:
+            self.identity = identity
+            self.entries.clear()
+            self.bytes = 0
+        return self if identity is not None else None
+
+    @staticmethod
+    def parts(output):
+        headers, boundary, body = output.partition("\n\n")
+        lines = headers.splitlines()
+        status = re.fullmatch(r"HTTP/\d+(?:\.\d+)? (200|304)(?: [^\r\n]*)?", lines[0]) if lines else None
+        tags = [line.partition(":")[2].strip() for line in lines[1:] if line.partition(":")[0].lower() == "etag"]
+        if not status or not boundary or len(tags) != 1 or not re.fullmatch(r'(?:W/)?"[A-Fa-f0-9]{32,128}"', tags[0]):
+            return None, None, None
+        return status.group(1), tags[0], body
+
+    def discard(self, endpoint):
+        previous = self.entries.pop(endpoint, None)
+        if previous:
+            self.bytes -= len(previous[1])
+
+    def remember(self, endpoint, code, tag, body):
+        self.discard(endpoint)
+        if code != "200" or len(body) > self.MAX_ENTRY:
+            return
+        payload = body.encode()
+        if len(payload) > self.MAX_ENTRY:
+            return
+        while len(self.entries) >= self.MAX_ENTRIES or self.bytes + len(payload) > self.MAX_BYTES:
+            self.discard(next(iter(self.entries)))
+        self.entries[endpoint] = (tag, payload)
+        self.bytes += len(payload)
+
+
 class GitHub:
     """Authenticated gh API transport with a fixed repository boundary."""
 
@@ -307,20 +354,39 @@ class GitHub:
         command = ["gh", "api", self._endpoint(endpoint), "--hostname", "github.com", "--method", method, "--include"]
         if data is not None:
             command += ["--input", "-"]
+        env = {**os.environ, "GH_DEBUG": "", "GH_PROMPT_DISABLED": "1"}
+        cache = getattr(self, "conditional_reads", None)
+        if cache is not None:
+            cache = cache.select(env.get("GH_TOKEN") or env.get("GITHUB_TOKEN"))
+        if method != "GET" or data is not None:
+            cache = None
         retried = False
         while True:
+            prior = cache.entries.get(endpoint) if cache is not None else None
+            validator = ["--header", "If-None-Match: " + prior[0]] if prior else []
             try:
                 result = subprocess.run(
-                    command, input=None if data is None else json.dumps(data),
-                    capture_output=True, text=True, timeout=90,
-                    env={**os.environ, "GH_DEBUG": "", "GH_PROMPT_DISABLED": "1"},
+                    command + validator, input=None if data is None else json.dumps(data),
+                    capture_output=True, text=True, timeout=90, env=env,
                 )
             except subprocess.TimeoutExpired:
                 raise GitHubError("GITHUB_API_TIMEOUT") from None
             except (OSError, UnicodeError):
                 raise GitHubError("GITHUB_API_TRANSPORT_FAILED") from None
             try:
-                return self._response(result.stdout, result.returncode == 0)
+                if cache is not None:
+                    code, tag, body = cache.parts(result.stdout)
+                    # gh can exit 1 for a genuine 304. GitHub may strengthen a weak tag on
+                    # this response. Match the quoted opaque value (If-None-Match uses weak
+                    # comparison), exact request and credential, and require an empty body.
+                    if (prior and code == "304" and result.returncode in (0, 1) and body == ""
+                            and tag.removeprefix("W/") == prior[0].removeprefix("W/")):
+                        return json.loads(prior[1])
+                    cache.discard(endpoint)
+                value = self._response(result.stdout, result.returncode == 0)
+                if cache is not None:
+                    cache.remember(endpoint, code, tag, body)
+                return value
             except GitHubHTTPError as error:
                 if retried or method != "GET" or data is not None or not self.retry_unavailable_reads or error.retry_delay is None:
                     raise

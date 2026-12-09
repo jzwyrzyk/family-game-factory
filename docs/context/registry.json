@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T19:58:00.626Z",
-      "sourceDigest": "95ae50edbe6dae0ac10a4d27025b856ef69f3526eeeb457a781fe65d40357af8",
+      "reviewedAt": "2026-12-09T00:59:36.583Z",
+      "sourceDigest": "0cd7e83434dd5c4e87792a493e56bd721627b10e689adff37ccff01f8735905a",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound the reviewed recovery checkpoint and tree to the original #321 intent generation and raw digest, with separate evidence for promotion and live play.",
+      "reviewReason": "Reviewed the original partial DEV promotion, the app-only forward action and its independent receipt, traffic and source checks.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
