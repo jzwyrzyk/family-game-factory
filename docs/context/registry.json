@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T22:10:27.719Z",
-      "sourceDigest": "977b37f7612ef5532b2478d6bea68f5820d63849578d0b84a91203defdc55f41",
+      "reviewedAt": "2026-12-09T18:16:44.272Z",
+      "sourceDigest": "527b7286b5dd1ec4327aff1c8b305933d594a52667e776944580df6a3d7da177",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed receipt inventory, read-only interrupted promotion observation, closed traffic ordering and the bounded GitHub error report. Updated the runtime contract and delivery evidence.",
+      "reviewReason": "Documented bounded retries and a single monotonic deadline for temporary GitHub source GET failures. Mutation and rate-limit responses stop the request.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

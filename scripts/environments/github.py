@@ -250,6 +250,11 @@ def sha(value: Any) -> str:
     return value
 
 
+API_READ_TIMEOUT = 90
+MAX_UNAVAILABLE_READ_ATTEMPTS = 3
+MAX_READ_RETRY_DELAY = 10
+
+
 class GitHub:
     """Authenticated gh API transport with a fixed repository boundary."""
 
@@ -280,11 +285,12 @@ class GitHub:
             # same three numeric response-header bounds for this CLI transport.
             limits = {"x-ratelimit-remaining": 8, "x-ratelimit-reset": 10, "retry-after": 8}
             values = {}
-            retry_header = False
+            retry_headers = 0
             for line in lines[1:]:
                 name, _, value = line.partition(":")
                 name = name.lower()
-                retry_header |= name == "retry-after"
+                if name == "retry-after":
+                    retry_headers += 1
                 if name in limits and re.fullmatch(rf"[0-9]{{1,{limits[name]}}}", value.strip()):
                     values[name] = int(value)
             if code == 429 or (code == 403 and (values.get("x-ratelimit-remaining") == 0 or "retry-after" in values)):
@@ -293,8 +299,9 @@ class GitHub:
                 check += "_RESET_" + str(values["x-ratelimit-reset"])
             if "retry-after" in values:
                 check += "_RETRY_AFTER_" + str(values["retry-after"])
-            delay = values.get("retry-after") if retry_header else 1
-            recoverable = code in (502, 503, 504) and values.get("x-ratelimit-remaining") != 0 and delay in (0, 1, 2)
+            delay = values.get("retry-after") if retry_headers else 1
+            recoverable = (code in (502, 503, 504) and values.get("x-ratelimit-remaining") != 0
+                           and retry_headers <= 1 and delay is not None and delay <= MAX_READ_RETRY_DELAY)
             raise GitHubHTTPError(check, delay if recoverable else None)
         if len(body) > 16 * 1024 * 1024:
             raise GitHubError("API_RESPONSE_TOO_LARGE")
@@ -307,12 +314,16 @@ class GitHub:
         command = ["gh", "api", self._endpoint(endpoint), "--hostname", "github.com", "--method", method, "--include"]
         if data is not None:
             command += ["--input", "-"]
-        retried = False
-        while True:
+        attempts = MAX_UNAVAILABLE_READ_ATTEMPTS if self.retry_unavailable_reads and method == "GET" and data is None else 1
+        deadline = time.monotonic() + API_READ_TIMEOUT
+        for attempt in range(1, attempts + 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise GitHubError("GITHUB_API_TIMEOUT")
             try:
                 result = subprocess.run(
                     command, input=None if data is None else json.dumps(data),
-                    capture_output=True, text=True, timeout=90,
+                    capture_output=True, text=True, timeout=remaining,
                     env={**os.environ, "GH_DEBUG": "", "GH_PROMPT_DISABLED": "1"},
                 )
             except subprocess.TimeoutExpired:
@@ -322,9 +333,8 @@ class GitHub:
             try:
                 return self._response(result.stdout, result.returncode == 0)
             except GitHubHTTPError as error:
-                if retried or method != "GET" or data is not None or not self.retry_unavailable_reads or error.retry_delay is None:
+                if attempt == attempts or error.retry_delay is None or error.retry_delay >= deadline - time.monotonic():
                     raise
-                retried = True
                 time.sleep(error.retry_delay)
 
     def pages(self, endpoint: str, key: str | None = None) -> list:
