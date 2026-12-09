@@ -1482,7 +1482,7 @@ INTERRUPTED_PROMOTION_PATHS = frozenset({
 # Register (owner-reviewed PR number, head branch, prepared commit, prepared tree)
 # only after the post-failure protected observation and native reader are verified.
 FORWARD_READER_BASE = "2ca79124b6ed9a3de9d323db5c892386ca34cca9"
-FORWARD_READER_ENROLLMENT = None
+FORWARD_READER_ENROLLMENT = (326, 'repair/dev-forward-history-reader', 'e05ba2f284aab4c57dff5594fdd35555cbd65eca', '4255177b7644ea31a34daf341b2fa638ecf647e1')
 FORWARD_READER_REQUIRED = frozenset({
     MODULE, LEDGER, "docs/operations/DEV-RUNTIME-UPDATES.md",
     "scripts/ops/dev_promotion_incident.py", "scripts/ops/test_dev_promotion_incident.py",

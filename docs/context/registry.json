@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T15:28:31.606Z",
-      "sourceDigest": "9852c16818acd360f7600e1b137e0fa49e5b9caf67a9de0ff96721362a0114cf",
+      "reviewedAt": "2026-12-09T15:29:19.439Z",
+      "sourceDigest": "ab67e75f5c089637222ba608c34d9e0ec0b9bff14313545d4db597ecba3c88c6",
       "reviewOutcome": "updated",
-      "reviewReason": "Recorded the approved December 9 four-service observation and pinned its original native job and canonical report for the bounded DEV recovery.",
+      "reviewReason": "Registered PR 326 and its prepared reader tree against the verified post-failure inspection while retaining protected DEV-only qualification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
