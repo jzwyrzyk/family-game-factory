@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-08T19:58:00.626Z",
-      "sourceDigest": "95ae50edbe6dae0ac10a4d27025b856ef69f3526eeeb457a781fe65d40357af8",
+      "reviewedAt": "2026-12-09T01:00:07.277Z",
+      "sourceDigest": "86b0c6873eb268d52a2313276864bae05ea127f3c4045977bb61d89b199e4f31",
       "reviewOutcome": "updated",
-      "reviewReason": "Bound the reviewed recovery checkpoint and tree to the original #321 intent generation and raw digest, with separate evidence for promotion and live play.",
+      "reviewReason": "Registered the reviewed forward-completion source tree and retained the original application, stage, failed promotion and observed traffic bindings.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
