@@ -83,16 +83,21 @@ class ProviderSource(unittest.TestCase):
     def test_forward_provider_requires_the_separately_qualified_successor_and_original_stage(self):
         forward = (self.base, *self.enrolled[1:3], f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE,
                    ('49000000000', 30, 'a' * 64), ('49000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
-        self.api.parents[self.base] = [f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER, ident('registered forward head')]
+        self.api.parents[self.base] = [f.FORWARD_READER_BASE, ident('registered reader head')]
         prior = b'\nSYNTHETIC_PROVIDER_ENROLLMENT = None\n'
         sealed = prior.replace(b'None', repr(forward).encode())
         self.api.blobs[git_blob(sealed)] = {'sha': git_blob(sealed), 'encoding': 'base64',
                                              'content': base64.b64encode(sealed).decode()}
         self.api.tree(self.head)[f.MODULE] = file(git_blob(sealed))
         with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', forward):
-            with patch.object(f, 'interrupted_promotion_controller', None, create=True), self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
+            with patch.dict(self.api.parents, {self.base: [f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER, ident('old forward head')]}), \
+                    self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
                 self.admit()
-            with patch.object(f, 'interrupted_promotion_controller', return_value=True, create=True) as gate:
+            predates_inspection = (*forward[:4], ('48316852906', 30, 'a' * 64), *forward[5:])
+            with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', predates_inspection), \
+                    self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
+                self.admit()
+            with patch.object(f, 'interrupted_promotion_controller', return_value=True) as gate:
                 self.assertEqual(self.admit(), 'release')
                 gate.assert_called_once_with(g, self.api, candidate, self.base, verify_ci=True)
                 self.predecessor.assert_not_called()
@@ -170,10 +175,10 @@ class ServingReports(unittest.TestCase):
         reserve = {'generation': '207', 'sha256': 'd' * 64}
         partial = {'status': 'DEV_UPDATE_OBSERVED', 'candidate': candidate, 'retryAuthorized': False, 'objects': refs.copy(),
                    'savedBaseline': {c: {'revision': 'original-' + c} for c in update.release.ORDER}}
-        failure = {'status': 'DEV_UPDATE_STOPPED', 'retryAuthorized': False}
-        incident = SimpleNamespace(CONTROLLER=stage_controller, RUNS={'stage': f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE},
-                                   MARKER=marker, OBJECTS=refs, INSPECT_RUN='48172382152',
-                                   terminal=Mock(side_effect=lambda phase, *args: {'promote':failure, 'inspect':partial}[phase]))
+        incident = SimpleNamespace(CONTROLLER=stage_controller, FORWARD_CONTROLLER=f.FORWARD_READER_BASE,
+                                   RUNS={'stage': f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE}, MARKER=marker,
+                                   OBJECTS=refs, INSPECT_RUN='48172382152', FORWARD_INSPECT_RUN='48316852906',
+                                   verified_history=Mock(return_value=partial))
         self.reports['inspect'].update(savedBaseline=partial['savedBaseline'])
         self.reports['inspect']['objects'][marker] = reserve
         self.reports['promote'].update(rollbackAfterPromotionAllowed=False, receiptSha256=original['promote-verified']['sha256'],
@@ -192,7 +197,11 @@ class ServingReports(unittest.TestCase):
             with patch.object(baseline, 'github_report', side_effect=native), patch.object(f, 'SYNTHETIC_PROVIDER_ORIGINAL_STAGE', runs['stage']):
                 update.check_provider_release_reports(candidate, self.controller, pins, self.original | {marker}, forward_incident=incident)
         verify()
-        for obj, delta in ((failure, {'retryAuthorized': True}), (self.reports['promote'], {'receiptSha256': '0' * 64}),
+        incident.verified_history.assert_called_once_with()
+        with patch.object(incident, 'verified_history', side_effect=images.planner.DevError('original inspection missing')), \
+                self.assertRaisesRegex(images.planner.DevError, 'original inspection missing'):
+            verify()
+        for obj, delta in ((partial, {'retryAuthorized': True}), (self.reports['promote'], {'receiptSha256': '0' * 64}),
                            (original, {'promote-intent': {'generation': '999', 'sha256': 'c'*64}}), (reserve, {'generation': '123'})):
             with self.subTest(delta=delta), patch.dict(obj, delta), self.assertRaises(images.planner.DevError):
                 verify()

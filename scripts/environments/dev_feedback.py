@@ -1477,6 +1477,7 @@ SYNTHETIC_PROVIDER_PATHS = frozenset({
     "scripts/deployment/test_dev_stack.py", "scripts/ops/test_dev_stage_recovery.py",
     "scripts/ops/test_dev_synthetic_stage_recovery.py",
     "scripts/ops/test_dev_synthetic_provider_source.py",
+    "scripts/ops/dev_promotion_incident.py", "scripts/ops/dev_incident_native_logs.py",
     "tests/test_environment_synthetic_premium_renderer.py",
 })
 
@@ -1501,13 +1502,13 @@ def synthetic_provider_controller(g, api, candidate, source, current=None, *, ve
     record = documentation_review(g, api, source, base, head, SYNTHETIC_PROVIDER_BRANCH)
     predecessor = synthetic_stage_recovery_controller
     if len(enrollment) == 7:
-        # An active forward enrollment requires the independently merged #325
-        # verifier in the synchronized source. The pre-integration draft stays dormant.
-        predecessor = getattr(g.dev_feedback, "interrupted_promotion_controller", None)
-        require(g, callable(predecessor) and enrollment[6] == SYNTHETIC_PROVIDER_STAGE_CONTROLLER
+        # The image release must descend from the registered history reader. Its
+        # qualifier reopens the exact reader PR and its protected #325 and #324 parents.
+        predecessor = interrupted_promotion_controller
+        require(g, enrollment[6] == SYNTHETIC_PROVIDER_STAGE_CONTROLLER
                 and enrollment[3] == SYNTHETIC_PROVIDER_ORIGINAL_STAGE
-                and int(enrollment[5][0]) > int(enrollment[4][0]) > 48172382152
-                and g._commit_parents(api, base)[:1] == [SYNTHETIC_PROVIDER_STAGE_CONTROLLER],
+                and int(enrollment[5][0]) > int(enrollment[4][0]) > 48316852906
+                and g._commit_parents(api, base)[:1] == [FORWARD_READER_BASE],
                 "SYNTHETIC_PROVIDER_FORWARD_CONTROLLER_REQUIRED")
     require(g, record["number"] == 322 and record.get("merged_by", {}).get("id") == 356692244
             and predecessor(g, api, candidate, base, verify_ci=verify_ci)

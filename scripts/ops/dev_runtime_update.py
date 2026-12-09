@@ -142,10 +142,14 @@ def verify_provider_release(request):
 
 def check_provider_release_reports(source, controller, runs, original_objects, *, forward_incident=None):
     import dev_promoted_design_baseline as baseline
+    log_reader = baseline.actions_log
+    if forward_incident is not None:
+        from dev_incident_native_logs import read_provider_job_log
+        log_reader = read_provider_job_log
     reports = {}
     for phase, (run, job_id, digest) in runs.items():
         phase_controller = forward_incident.CONTROLLER if forward_incident and phase == 'stage' else controller
-        value, reference, job = baseline.github_report(phase, run, image_ops.github, baseline.actions_log,
+        value, reference, job = baseline.github_report(phase, run, image_ops.github, log_reader,
                                                        release_source=(source, phase_controller))
         preflight = [step for step in job['steps'] if step.get('name') == recovery.PREFLIGHT_STEP]
         require(reference == {'run': run, 'job': str(job_id)} and job['id'] == job_id
@@ -165,12 +169,11 @@ def check_provider_release_reports(source, controller, runs, original_objects, *
     if forward_incident is not None:
         incident = forward_incident
         require(source == synthetic_recovery.CANDIDATE and runs['stage'] == environment_github.dev_feedback.SYNTHETIC_PROVIDER_ORIGINAL_STAGE
-                and controller != incident.CONTROLLER and int(runs['inspect'][0]) > int(runs['promote'][0]) > int(incident.INSPECT_RUN),
+                and controller not in (incident.CONTROLLER, incident.FORWARD_CONTROLLER)
+                and int(runs['inspect'][0]) > int(runs['promote'][0]) > int(incident.FORWARD_INSPECT_RUN),
                 'DEV_PROVIDER_FORWARD_CONTROLLERS_REQUIRED')
-        failed = incident.terminal('promote', image_ops.github, baseline.actions_log)
-        partial = incident.terminal('inspect', image_ops.github, baseline.actions_log)
-        require(failed.get('status') == 'DEV_UPDATE_STOPPED' and failed.get('retryAuthorized') is False
-                and partial.get('status') == 'DEV_UPDATE_OBSERVED' and partial.get('candidate') == source
+        partial = incident.verified_history()
+        require(partial.get('status') == 'DEV_UPDATE_OBSERVED' and partial.get('candidate') == source
                 and partial.get('retryAuthorized') is False and partial['objects'] == incident.OBJECTS
                 and inspection['savedBaseline'] == partial['savedBaseline']
                 and all(objects.get(k) == ref for k, ref in incident.OBJECTS.items())
@@ -221,7 +224,7 @@ def qualify_source(request, api=None):
             runs = dict(zip(('stage', 'promote', 'inspect'), enrollment[3:6], strict=True))
             objects = {'manifest', 'prepare-intent', 'prepared', 'stage-intent', synthetic_recovery.INTENT}
             if len(enrollment) == 7:
-                # The exact #325 merge is qualified above before reading its original reports.
+                # Source qualification reopens the exact protected recovery chain first.
                 import dev_promotion_incident as incident
                 check_provider_release_reports(request['candidate'], enrollment[0], runs, objects | {incident.MARKER},
                                               forward_incident=incident)
