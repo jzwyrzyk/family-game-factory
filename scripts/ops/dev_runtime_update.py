@@ -182,6 +182,14 @@ def check_provider_release_reports(source, controller, runs, original_objects, *
                 and promote.get('receiptSha256') == objects['promote-verified']['sha256']
                 and promote.get('promotionRecovery') == {'reservation': objects[incident.MARKER], 'inspectRunId': incident.INSPECT_RUN}
                 and promote.get('rollbackAfterPromotionAllowed') is False, 'DEV_PROVIDER_FORWARD_HISTORY_CHANGED')
+        for component in release.ORDER:
+            before = partial['services'][component]
+            after = inspection['services'][component]
+            original_version, final_version = before['resourceVersion'], after['resourceVersion']
+            require(before['latestImage'] == after['latestImage']
+                    and original_version['uid'] == final_version['uid']
+                    and int(final_version['generation']) == int(original_version['generation']) + int(component == 'app'),
+                    'DEV_PROVIDER_FORWARD_SERVING_GENERATION_CHANGED')
     if source == synthetic_recovery.CANDIDATE:
         require(objects['manifest'] == {'generation': synthetic_recovery.MANIFEST_GENERATION,
                                         'sha256': synthetic_recovery.MANIFEST_SHA}

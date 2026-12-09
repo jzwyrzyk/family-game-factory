@@ -179,6 +179,11 @@ class ServingReports(unittest.TestCase):
                                    RUNS={'stage': f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE}, MARKER=marker,
                                    OBJECTS=refs, INSPECT_RUN='48172382152', FORWARD_INSPECT_RUN='48316852906',
                                    verified_history=Mock(return_value=partial))
+        partial['services'] = {}
+        for name, service in self.reports['inspect']['services'].items():
+            partial['services'][name] = {'latestImage': service['latestImage'],
+                                         'resourceVersion': {'uid': 'uid-' + name, 'generation': '10'}}
+            service['resourceVersion'] = {'uid': 'uid-' + name, 'generation': '11' if name == 'app' else '10'}
         self.reports['inspect'].update(savedBaseline=partial['savedBaseline'])
         self.reports['inspect']['objects'][marker] = reserve
         self.reports['promote'].update(rollbackAfterPromotionAllowed=False, receiptSha256=original['promote-verified']['sha256'],
@@ -198,6 +203,12 @@ class ServingReports(unittest.TestCase):
                 update.check_provider_release_reports(candidate, self.controller, pins, self.original | {marker}, forward_incident=incident)
         verify()
         incident.verified_history.assert_called_once_with()
+        for component, changed in (('app', {'generation': '10'}), ('coach', {'generation': '11'}), ('app', {'uid': 'replaced'})):
+            service = self.reports['inspect']['services'][component]
+            with self.subTest(component=component, changed=changed), patch.dict(service['resourceVersion'], changed), \
+                    self.assertRaisesRegex(images.planner.DevError, 'SERVING_GENERATION_CHANGED'):
+                verify()
+
         with patch.object(incident, 'verified_history', side_effect=images.planner.DevError('original inspection missing')), \
                 self.assertRaisesRegex(images.planner.DevError, 'original inspection missing'):
             verify()
