@@ -24,29 +24,135 @@ jobs:
           PYTHONPATH: scripts/ops
         run: |
           python3 - <<'PY'
+          import io
+          import json
+          import os
+          import re
           import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import zipfile
+
           import dev_runtime_update
           import dev_promotion_incident as incident
-          from dev_promoted_design_baseline import actions_log
 
-          def read_metadata(path):
-              family = "run" if path.startswith("actions/runs/") else "job"
-              print("Reading native " + family + " metadata", flush=True)
-              return incident.images.github(path)
+          class ClosedRedirect(urllib.request.HTTPRedirectHandler):
+              def http_error_302(self, req, fp, code, msg, headers):
+                  return fp
 
-          def read_log(job_id):
-              print("Reading native terminal log", flush=True)
-              return actions_log(job_id)
+              http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
-          failed = False
-          for phase in ("stage", "promote", "inspect"):
-              print("Verifying original " + phase, flush=True)
+          opener = urllib.request.build_opener(ClosedRedirect())
+          api = "https://api.github.com/repos/jzwyrzyk/family-game-factory/"
+          archive_limit = 8_000_000
+          log_limit = 2_000_000
+
+          def storage_url(location):
+              parts = urllib.parse.urlsplit(location)
+              host = parts.hostname or ""
+              return (parts.scheme == "https" and parts.netloc == host and not parts.fragment
+                      and not any(ord(char) <= 32 or ord(char) == 127 for char in location)
+                      and (host.endswith(".actions.githubusercontent.com")
+                           or host == "objects.githubusercontent.com"
+                           or bool(re.fullmatch(r"[a-z0-9]+\.blob\.core\.windows\.net", host))))
+
+          class ProbeFailure(Exception):
+              pass
+
+          def fetch_bytes(path, limit, state):
+              url = api + path
+              for hop in range(4):
+                  family = "api" if hop == 0 else "storage"
+                  state["stage"] = family + "-request"
+                  headers = {"User-Agent": "dev-history-readback"}
+                  if hop == 0:
+                      headers.update({"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                                      "Accept": "application/vnd.github+json",
+                                      "X-GitHub-Api-Version": "2022-11-28"})
+                  try:
+                      response = opener.open(urllib.request.Request(url, headers=headers), timeout=15)
+                  except urllib.error.HTTPError as error:
+                      response = error
+                  with response:
+                      state["http"].append([family, response.status])
+                      if response.status in {301, 302, 303, 307, 308}:
+                          state["stage"] = "redirect-validation"
+                          location = response.headers.get("Location", "")
+                          if not storage_url(location):
+                              raise ProbeFailure()
+                          url = location
+                          continue
+                      if response.status != 200:
+                          raise ProbeFailure()
+                      state["stage"] = family + "-body-limit"
+                      data = response.read(limit + 1)
+                      if len(data) > limit:
+                          raise ProbeFailure()
+                      return data
+              raise ProbeFailure()
+
+          def log_member(payload, state):
+              state["stage"] = "archive-validation"
+              with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                  entries = archive.infolist()
+                  if len(entries) > 256 or sum(entry.file_size for entry in entries) > 32_000_000:
+                      raise ProbeFailure()
+                  # Only open the fixed native job or execute-step member, in memory.
+                  merged = [entry for entry in entries
+                            if re.fullmatch(r"(?:[0-9]+_)?update\.txt", entry.filename)]
+                  step = [entry for entry in entries
+                          if re.fullmatch(r"update/[0-9]+_" + re.escape(incident.history.EXECUTE_STEP)
+                                          + r"\.txt", entry.filename)]
+                  state["stage"] = "archive-member-selection"
+                  members = merged or step
+                  if len(members) != 1:
+                      raise ProbeFailure()
+                  member = members[0]
+                  state["stage"] = "archive-member-limit"
+                  if (member.flag_bits & 1 or member.file_size > log_limit or member.is_dir()
+                          or member.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}):
+                      raise ProbeFailure()
+                  with archive.open(member) as source:
+                      data = source.read(log_limit + 1)
+                  if len(data) != member.file_size:
+                      raise ProbeFailure()
+                  return data
+
+          def trial(phase, route):
+              run_id, job_id, _, _ = incident.RUNS[phase]
+              state = {"phase": phase, "route": route, "http": [], "stage": "run-metadata"}
+              def metadata(path):
+                  if path == "actions/runs/" + run_id:
+                      state["stage"] = "run-metadata-and-approval"
+                  elif path == f"actions/jobs/{job_id}":
+                      state["stage"] = "job-metadata"
+                  else:
+                      raise ProbeFailure()
+                  return incident.images.github(path)
+              def log(original_job):
+                  if original_job != job_id:
+                      raise ProbeFailure()
+                  if route == "job-log":
+                      data = fetch_bytes(f"actions/jobs/{job_id}/logs", log_limit, state)
+                  else:
+                      payload = fetch_bytes(f"actions/runs/{run_id}/attempts/1/logs", archive_limit, state)
+                      data = log_member(payload, state)
+                  state["stage"] = "protected-terminal-validation"
+                  return data
               try:
-                  incident.terminal(phase, read_metadata, read_log)
-              except Exception as exc:
-                  print("Failed original " + phase + " read: " + type(exc).__name__)
-                  failed = True
+                  incident.terminal(phase, metadata, log)
+              except Exception:
+                  passed = False
               else:
-                  print("Verified original " + phase + " terminal digest")
-          sys.exit(int(failed))
+                  state["stage"] = "protected-terminal-verified"
+                  passed = True
+              print("READBACK " + json.dumps(state, separators=(",", ":")), flush=True)
+              return passed
+
+          validated = []
+          for phase in ("stage", "promote", "inspect"):
+              outcomes = [trial(phase, route) for route in ("job-log", "attempt-zip")]
+              validated.append(any(outcomes))
+          sys.exit(0 if all(validated) else 1)
           PY
