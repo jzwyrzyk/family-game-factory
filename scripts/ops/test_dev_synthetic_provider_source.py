@@ -15,6 +15,27 @@ f = g.dev_feedback
 candidate = f.SYNTHETIC_STAGE_RECOVERY_BASE
 
 
+class RegisteredProviderLogs(unittest.TestCase):
+    def test_only_the_three_registered_phase_jobs_can_use_the_native_reader(self):
+        import dev_incident_native_logs as logs
+        enrollment = (ident('release'), ident('checkpoint'), ident('tree'), f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE,
+                      ('49000000000', 30, 'a' * 64), ('49000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
+        with patch.object(logs.urllib.request, 'build_opener') as opener:
+            for value in (None, enrollment[:6], (*enrollment[:4], ('1', True, 'a' * 64), *enrollment[5:])):
+                with self.subTest(enrollment=value), patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', value), \
+                        self.assertRaisesRegex(images.planner.PlanCommandFailure, 'UNENROLLED'):
+                    logs.read_provider_job_log(30)
+            with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', enrollment):
+                for job in (True, '30', 35):
+                    with self.subTest(job=job), self.assertRaisesRegex(images.planner.PlanCommandFailure, 'UNENROLLED'):
+                        logs.read_provider_job_log(job)
+                with patch.dict(logs.os.environ, GH_TOKEN=''):
+                    for job in (f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE[1], 30, 31):
+                        with self.assertRaisesRegex(images.planner.PlanCommandFailure, 'TOKEN_INVALID'):
+                            logs.read_provider_job_log(job)
+            opener.assert_not_called()
+
+
 class ProviderSource(unittest.TestCase):
     def setUp(self):
         self.api = api = Repository()
@@ -89,7 +110,11 @@ class ProviderSource(unittest.TestCase):
         self.api.blobs[git_blob(sealed)] = {'sha': git_blob(sealed), 'encoding': 'base64',
                                              'content': base64.b64encode(sealed).decode()}
         self.api.tree(self.head)[f.MODULE] = file(git_blob(sealed))
-        with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', forward):
+        with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', forward), \
+                patch.object(f, 'SYNTHETIC_PROVIDER_FORWARD_CONTROLLER', self.base):
+            with patch.object(f, 'SYNTHETIC_PROVIDER_FORWARD_CONTROLLER', ident('unregistered merge')), \
+                    self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
+                self.admit()
             with patch.dict(self.api.parents, {self.base: [f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER, ident('old forward head')]}), \
                     self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
                 self.admit()

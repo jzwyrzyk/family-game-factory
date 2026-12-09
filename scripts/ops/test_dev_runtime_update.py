@@ -466,6 +466,35 @@ class FailureReportTests(unittest.TestCase):
                 self.assertFalse(report['retryAuthorized'])
                 self.assertNotIn(str(error), json.dumps(report))
 
+    def test_image_phase_command_reports_only_a_recognized_operation_without_replay(self):
+        failed = subprocess.CompletedProcess([], 1, b'private-stdout', b'private-stderr')
+        prefix = 'repos/' + update.planner.REPOSITORY
+        for args, operation in (
+            (['gh', 'api', prefix + '/actions/jobs/123/logs'], 'github_job_log_read'),
+            (['gh', 'api', prefix + '/actions/jobs/123'], 'github_job_read'),
+            (['gh', 'api', prefix + '/actions/runs/123/approvals'], 'github_environment_review_read'),
+            (['gcloud', 'storage', 'buckets', 'describe', 'private-resource'], 'gcloud_storage_buckets_describe'),
+            (['gcloud', 'run', 'services', 'update-traffic', 'private-resource'], 'gcloud_run_services_update_traffic'),
+            (['gh', 'api', prefix + '/actions/jobs/123/logs?private-resource'], None),
+            (['gh', 'api', 'repos/foreign/private-resource/actions/jobs/123/logs'], None),
+            (['gcloud', 'unreviewed', 'private-resource'], None),
+        ):
+            with self.subTest(operation=operation), patch.object(update.planner.subprocess, 'run', return_value=failed) as run:
+                with self.assertRaises(update.planner.PlanStageFailure) as cause:
+                    with update.planner.plan_stage('image_only_update'):
+                        update.planner.command(args)
+                report = update.failure_report(cause.exception)
+                self.assertEqual(report.get('command'), operation)
+                self.assertEqual(report['check'], 'COMMAND_FAILED')
+                self.assertFalse(report['retryAuthorized'])
+                self.assertNotIn('private-', json.dumps(report))
+                run.assert_called_once()
+
+        cause = update.planner.PlanCommandFailure('COMMAND_FAILED')
+        cause.command_operation = 'private-lookalike-operation'
+        wrapped = update.planner.PlanStageFailure('image_only_update', cause)
+        self.assertNotIn('command', update.failure_report(wrapped))
+
     def test_command_failure_preserves_reviewed_category(self):
         err = update.planner.PlanStageFailure('update_effective_access',
                                              update.planner.PlanCommandFailure('PERMISSION_DENIED'))

@@ -1,5 +1,13 @@
 # Jems delivery state
 
+## December 9 · DEV recovery after the #325 promotion stopped
+
+The owner-approved #325 completion stopped during `image_only_update` with `COMMAND_FAILED` and `retryAuthorized: false`. The independently approved inspection completed on December 9 at 15:27 UTC. It confirmed #321 on coach, preview and gateway and #311 on app, each at 100%. All four service identities and generations and all seven original receipt references matched the earlier inspection. The forward reservation and promotion completion receipt were absent. [#325 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48204312699/job/147964217893) · [Post-failure inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48316852906/job/148348473656)
+
+A read-only GitHub Actions probe reproduced the original job-log command failure. A second probe verified all three original terminal records with the same read permissions and an explicit, credential-free fetch of GitHub's signed log download. The successor requires its own owner-reviewed source and the approved post-failure observation. [Initial probe](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48317370874) · [Verified reads](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48318025519) · [Recovery procedure](docs/operations/DEV-RUNTIME-UPDATES.md#after-the-325-forward-attempt)
+
+The premium renderer in #322 keeps provider enrollment empty. Enrollment requires the original stage on #324, the #324 and #325 incident records, the qualified #326 app-only completion, and a later four-service protected inspection. The authority for each paid operation still depends on the original 30-day window, private worker and configuration evidence, and adult-fabricated content. [Provider qualification](docs/operations/DEV-RUNTIME-UPDATES.md#provider-qualification-after-an-interrupted-promotion) · [Renderer](https://github.com/jzwyrzyk/family-game-factory/pull/322)
+
 ## DEV #321 partial promotion
 
 The protected recovery stage verified all four named #321 revisions. Following a separately approved promotion, the protected inspection verified #321 at 100% on coach, preview and gateway. App still served #311 at 100%. The original promotion intent is present and the completion receipt is absent. The remaining change is the app traffic allocation, followed by a four-service readback. [Operational contract and original evidence](docs/operations/DEV-RUNTIME-UPDATES.md#interrupted-321-promotion)

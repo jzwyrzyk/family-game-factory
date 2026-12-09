@@ -68,6 +68,40 @@ GCLOUD_FAILURE_MARKERS = (
 )
 
 
+# These labels can be exposed by the image-only release job. Match fixed verbs and
+# route shapes only. Arguments, identities, URLs and subprocess output stay private.
+RUNTIME_GCLOUD_OPERATIONS = (
+    ('projects', 'describe'), ('storage', 'buckets', 'describe'), ('auth', 'print-access-token'),
+    ('run', 'services', 'list'), ('run', 'services', 'describe'), ('run', 'services', 'get-iam-policy'),
+    ('run', 'revisions', 'describe'), ('run', 'services', 'update-traffic'), ('run', 'services', 'update'),
+    ('iam', 'service-accounts', 'describe'), ('iam', 'service-accounts', 'keys', 'list'),
+    ('iap', 'web', 'get-iam-policy'), ('secrets', 'versions', 'describe'),
+    ('artifacts', 'docker', 'images', 'describe'), ('builds', 'describe'),
+)
+RUNTIME_GITHUB_OPERATIONS = {
+    r'branches/main': 'github_main_read',
+    r'actions/runs/[1-9][0-9]{0,19}': 'github_run_read',
+    r'actions/runs/[1-9][0-9]{0,19}/approvals': 'github_environment_review_read',
+    r'actions/jobs/[1-9][0-9]{0,19}': 'github_job_read',
+    r'actions/jobs/[1-9][0-9]{0,19}/logs': 'github_job_log_read',
+}
+RUNTIME_COMMAND_LABELS = set(RUNTIME_GITHUB_OPERATIONS.values()) | {
+    'gcloud_' + '_'.join(operation).replace('-', '_') for operation in RUNTIME_GCLOUD_OPERATIONS
+}
+
+
+def runtime_command_operation(args):
+    if args[0] == 'gcloud':
+        for operation in RUNTIME_GCLOUD_OPERATIONS:
+            if tuple(args[1:1 + len(operation)]) == operation:
+                return 'gcloud_' + '_'.join(operation).replace('-', '_')
+    elif len(args) == 3 and tuple(args[:2]) == ('gh', 'api'):
+        for route, label in RUNTIME_GITHUB_OPERATIONS.items():
+            if re.fullmatch(re.escape(f'repos/{REPOSITORY}/') + route, args[2]):
+                return label
+    return None
+
+
 class PlanCommandFailure(DevError):
     """The argument is a fixed category, independent of raw command output."""
 
@@ -78,7 +112,9 @@ class PlanStageFailure(DevError):
         self.stage = stage
         self.error_type = type(error).__name__
         self.check = None
+        self.command_operation = None
         if isinstance(error, PlanCommandFailure):
+            self.command_operation = getattr(error, 'command_operation', None)
             self.check = error.args[0]
         elif isinstance(error, DevError) and str(error) in SAFE_INVENTORY_CHECKS:
             self.check = str(error)
@@ -143,7 +179,9 @@ def command(args, *, timeout=90):
             error = result.stderr.decode(errors='replace').upper()
             reason = next((code for code, markers in GCLOUD_FAILURE_MARKERS if any(mark in error for mark in markers)),
                           reason)
-        raise PlanCommandFailure(reason)
+        error = PlanCommandFailure(reason)
+        error.command_operation = runtime_command_operation(args)
+        raise error
     require(len(result.stdout) <= 4_000_000, 'DEV_PLANNING_RESPONSE_TOO_LARGE')
     return result.stdout
 

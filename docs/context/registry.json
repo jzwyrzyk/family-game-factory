@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T01:02:17.893Z",
-      "sourceDigest": "2e77189df5713b8d1ea6517354cfae359755a45d9b0b2000e5a5f7a4cd20470c",
+      "reviewedAt": "2026-12-09T15:46:03.906Z",
+      "sourceDigest": "c65f00c488fd20c7165cb3bbb9932e2c5756eca0548a297fb9c6c0bb7dad71d5",
       "reviewOutcome": "updated",
-      "reviewReason": "Preserve both the reviewed #325 partial-promotion incident and its separate #322 provider enrollment.",
+      "reviewReason": "Pinned the actual protected #326 merge and documented the native release evidence, named revisions and unchanged provider authority required by the premium renderer.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

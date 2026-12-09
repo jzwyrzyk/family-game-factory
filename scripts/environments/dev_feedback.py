@@ -1467,6 +1467,7 @@ def synthetic_stage_recovery_controller(g, api, candidate, source, current=None,
 # renderer or from an unsigned runtime request.
 SYNTHETIC_PROVIDER_ENROLLMENT = None
 SYNTHETIC_PROVIDER_STAGE_CONTROLLER = "3cf86e317f79675c01eece7e6c4e624d6970c1a0"
+SYNTHETIC_PROVIDER_FORWARD_CONTROLLER = "1abb33d7c4af932ea185f178e66e0964b9a1f447"
 SYNTHETIC_PROVIDER_ORIGINAL_STAGE = ("48152004042", 147781291732, "7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a")
 SYNTHETIC_PROVIDER_BRANCH = "repair/dev-synthetic-premium-renderer"
 SYNTHETIC_PROVIDER_PATHS = frozenset({
@@ -1505,7 +1506,8 @@ def synthetic_provider_controller(g, api, candidate, source, current=None, *, ve
         # The image release must descend from the registered history reader. Its
         # qualifier reopens the exact reader PR and its protected #325 and #324 parents.
         predecessor = interrupted_promotion_controller
-        require(g, enrollment[6] == SYNTHETIC_PROVIDER_STAGE_CONTROLLER
+        require(g, base == SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
+                and enrollment[6] == SYNTHETIC_PROVIDER_STAGE_CONTROLLER
                 and enrollment[3] == SYNTHETIC_PROVIDER_ORIGINAL_STAGE
                 and int(enrollment[5][0]) > int(enrollment[4][0]) > 48316852906
                 and g._commit_parents(api, base)[:1] == [FORWARD_READER_BASE],
@@ -1557,6 +1559,37 @@ INTERRUPTED_PROMOTION_PATHS = frozenset({
 })
 
 
+# Register (owner-reviewed PR number, head branch, prepared commit, prepared tree)
+# only after the post-failure protected observation and native reader are verified.
+FORWARD_READER_BASE = "2ca79124b6ed9a3de9d323db5c892386ca34cca9"
+FORWARD_READER_ENROLLMENT = (326, 'repair/dev-forward-history-reader', 'e05ba2f284aab4c57dff5594fdd35555cbd65eca', '4255177b7644ea31a34daf341b2fa638ecf647e1')
+FORWARD_READER_REQUIRED = frozenset({
+    MODULE, LEDGER, "docs/operations/DEV-RUNTIME-UPDATES.md",
+    "scripts/ops/dev_promotion_incident.py", "scripts/ops/test_dev_promotion_incident.py",
+    "scripts/ops/test_dev_forward_reader_source.py",
+})
+FORWARD_READER_NATIVE_FILES = frozenset({
+    "scripts/ops/dev_incident_native_logs.py", "scripts/ops/test_dev_incident_native_logs.py",
+})
+# These three diagnostic-only blobs are a single optional change. In particular
+# the update entry point can gain no other command or mutation behavior.
+FORWARD_READER_DIAGNOSTICS = {
+    "scripts/ops/dev_foundation_plan.py": "ca122256778a093db7eebc3f7f10dc793b48a4ed",
+    "scripts/ops/dev_runtime_update.py": "94f21b61d08f1de0af7c571b39e2a01c0f48ad69",
+    "scripts/ops/test_dev_runtime_update.py": "a085057b9ef9fe97a966d2d6b0d78a9c757c1346",
+}
+
+
+def forward_reader_files_match(delta):
+    changed = set(delta) - {REGISTRY}
+    if changed & FORWARD_READER_DIAGNOSTICS.keys():
+        if any(delta.get(path, (None, None))[1] != ("100644", "blob", sha)
+               for path, sha in FORWARD_READER_DIAGNOSTICS.items()):
+            return False
+        changed -= FORWARD_READER_DIAGNOSTICS.keys()
+    return changed in (FORWARD_READER_REQUIRED, FORWARD_READER_REQUIRED | FORWARD_READER_NATIVE_FILES)
+
+
 def forward_contracts_passed(g, api, pr):
     """Reopen the first native jobs which discover this controller's regression tests."""
     head = pr["head"]["sha"]
@@ -1596,41 +1629,79 @@ def interrupted_promotion_controller(g, api, candidate, source, current=None, *,
     if candidate != SYNTHETIC_STAGE_RECOVERY_BASE or source in (candidate, INTERRUPTED_PROMOTION_BASE):
         return False
     parents = g._commit_parents(api, source)
+    if len(parents) != 2:
+        return False
+    if parents[0] == FORWARD_READER_BASE:
+        enrollment = FORWARD_READER_ENROLLMENT
+        require(g, isinstance(enrollment, tuple) and len(enrollment) == 4
+                and g.ci_evidence.positive(enrollment[0])
+                and isinstance(enrollment[1], str) and bool(enrollment[1].strip())
+                and all(isinstance(v, str) and g.SHA.fullmatch(v) for v in enrollment[2:]),
+                "FORWARD_READER_ENROLLMENT_REQUIRED")
+        number, branch = enrollment[:2]
+        return _registered_promotion_review(
+            g, api, candidate, source, parents, current, verify_ci,
+            review=PromotionReview(number, branch, "FORWARD_READER_ENROLLMENT", enrollment),
+            files_match=forward_reader_files_match, predecessor=_original_promotion_controller)
+    return _original_promotion_controller(g, api, candidate, source, current, verify_ci=verify_ci, parents=parents)
+
+
+def _original_promotion_controller(g, api, candidate, source, current, *, verify_ci, parents=None):
+    parents = g._commit_parents(api, source) if parents is None else parents
     if len(parents) != 2 or parents[0] != INTERRUPTED_PROMOTION_BASE:
         return False
     enrollment = INTERRUPTED_PROMOTION_CHECKPOINT
     require(g, isinstance(enrollment, tuple) and len(enrollment) == 2
             and all(isinstance(v, str) and g.SHA.fullmatch(v) for v in enrollment),
             "INTERRUPTED_PROMOTION_ENROLLMENT_REQUIRED")
-    checkpoint, tree = enrollment
+    return _registered_promotion_review(
+        g, api, candidate, source, parents, current, verify_ci,
+        review=PromotionReview(INTERRUPTED_PROMOTION_PR, INTERRUPTED_PROMOTION_BRANCH,
+                               "INTERRUPTED_PROMOTION_CHECKPOINT", enrollment),
+        files_match=lambda delta: set(delta) - {REGISTRY} == INTERRUPTED_PROMOTION_PATHS,
+        predecessor=synthetic_stage_recovery_controller)
+
+
+@dataclass(frozen=True)
+class PromotionReview:
+    number: int
+    branch: str
+    pin: str
+    enrollment: tuple
+
+
+def _registered_promotion_review(g, api, candidate, source, parents, current, verify_ci, *, review, files_match,
+                                 predecessor):
+    base_sha, head = parents
+    checkpoint, tree = review.enrollment[-2:]
+
     def closed_review():
-        record = g._repair_pr(api, INTERRUPTED_PROMOTION_PR, INTERRUPTED_PROMOTION_BRANCH)
+        record = g._repair_pr(api, review.number, review.branch)
         require(g, record["merge_commit_sha"] == source and record["base"]["sha"] == parents[0]
                 and record["head"]["sha"] == parents[1] and record.get("user", {}).get("id") == 356692244
                 and record.get("merged_by", {}).get("id") == 356692244, "INTERRUPTED_PROMOTION_OWNER_MERGE_REQUIRED")
         return record
     record = closed_review()
-    head = parents[1]
     for commit in (source, head):
         linked = api.pages(f"{g.PREFIX}/commits/{commit}/pulls")
-        require(g, len(linked) == 1 and linked[0].get("number") == INTERRUPTED_PROMOTION_PR
+        require(g, len(linked) == 1 and linked[0].get("number") == review.number
                 and linked[0].get("merge_commit_sha") == source and linked[0].get("head", {}).get("sha") == head,
                 "INTERRUPTED_PROMOTION_UNIQUE_PR_REQUIRED")
-    base, prepared, sealed = (g._files(api, sha) for sha in (INTERRUPTED_PROMOTION_BASE, checkpoint, head))
+    base, prepared, sealed = (g._files(api, sha) for sha in (base_sha, checkpoint, head))
     require(g, g.ci_evidence.commit(api, checkpoint)["tree"]["sha"] == tree
-            and synthetic_stage_recovery_controller(g, api, candidate, INTERRUPTED_PROMOTION_BASE, base, verify_ci=verify_ci),
+            and predecessor(g, api, candidate, base_sha, base, verify_ci=verify_ci),
             "INTERRUPTED_PROMOTION_STAGED_SOURCE_REQUIRED")
     cursor = checkpoint
     for _ in range(CONTROL_HISTORY_LIMIT):
         ancestry = g._commit_parents(api, cursor)
         require(g, len(ancestry) == 1, "INTERRUPTED_PROMOTION_CHECKPOINT_LINEAGE_CHANGED")
         cursor = ancestry[0]
-        if cursor == INTERRUPTED_PROMOTION_BASE:
+        if cursor == base_sha:
             break
     else:
         require(g, False, "INTERRUPTED_PROMOTION_CHECKPOINT_LINEAGE_CHANGED")
     delta = g._file_delta(base, prepared)
-    require(g, set(delta) - {REGISTRY} == INTERRUPTED_PROMOTION_PATHS
+    require(g, files_match(delta)
             and all(new and new[:2] == ("100644", "blob") and (old is None or old[:2] == new[:2])
                     for old, new in delta.values()), "INTERRUPTED_PROMOTION_PREPARED_FILES_CHANGED")
     parent = g._commit_parents(api, head)
@@ -1646,13 +1717,13 @@ def interrupted_promotion_controller(g, api, candidate, source, current=None, *,
             registry_matches(g, api, left, right, areas=("delivery",))
     require(g, set(g._file_delta(prepared, qualified)) - {REGISTRY} == {MODULE},
             "INTERRUPTED_PROMOTION_REGISTRATION_FILES_CHANGED")
-    fixed_pin_change(g, api, prepared, qualified, MODULE, b"\nINTERRUPTED_PROMOTION_CHECKPOINT = None\n",
-                     ("\nINTERRUPTED_PROMOTION_CHECKPOINT = " + repr(enrollment) + "\n").encode())
+    fixed_pin_change(g, api, prepared, qualified, MODULE, f"\n{review.pin} = None\n".encode(),
+                     f"\n{review.pin} = {review.enrollment!r}\n".encode())
     tested_tree = g.ci_evidence.commit(api, head)["tree"]["sha"]
     require(g, g.ci_evidence.commit(api, source)["tree"]["sha"] == tested_tree
             and (current is None or current == sealed), "INTERRUPTED_PROMOTION_REVIEWED_TREE_REQUIRED")
     if verify_ci:
-        original_readback_ci(g, api, record, head, tested_tree, base, sealed, (INTERRUPTED_PROMOTION_BASE,))
+        original_readback_ci(g, api, record, head, tested_tree, base, sealed, (base_sha,))
         require(g, forward_contracts_passed(g, api, record), "INTERRUPTED_PROMOTION_CONTRACTS_REQUIRED")
         require(g, protected_documentation_passed(g, api, source), "INTERRUPTED_PROMOTION_PROTECTED_CHECK_REQUIRED")
     require(g, closed_review() == record, "INTERRUPTED_PROMOTION_PR_CHANGED")
@@ -1769,7 +1840,7 @@ def static_hold(g, api, source, parents, current):
         require(g, synthetic_provider_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
                 "SYNTHETIC_PROVIDER_STATIC_HOLD_UNVERIFIED")
         return True
-    if parents and parents[0] == INTERRUPTED_PROMOTION_BASE:
+    if parents and parents[0] in (INTERRUPTED_PROMOTION_BASE, FORWARD_READER_BASE):
         require(g, interrupted_promotion_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
                 "INTERRUPTED_PROMOTION_STATIC_HOLD_UNVERIFIED")
         return True
