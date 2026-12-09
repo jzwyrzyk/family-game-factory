@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9793979855256ae172feda082025c72187a1a9a0
+          ref: 074109a1e66dc30ec3fa4d16fba6153b2c2267b2
           persist-credentials: false
           fetch-depth: 32
           filter: 'blob:limit=262144'
@@ -32,39 +32,24 @@ jobs:
 
           def verify(label, phase, **binding):
               try:
-                  incident.terminal(phase, incident.images.github, read_job_log, **binding)
+                  report = incident.terminal(phase, incident.images.github, read_job_log, **binding)
               except Exception:
                   print("READBACK " + label + " verification-failed", flush=True)
-                  return False
+                  return None
               print("READBACK " + label + " protected-terminal-verified", flush=True)
-              return True
+              return report
 
           verified = [verify(phase, phase, controller=incident.CONTROLLER, record=incident.RUNS[phase])
                       for phase in ("stage", "promote", "inspect")]
           failed = (incident.FAILED_FORWARD_RUN, incident.FAILED_FORWARD_JOB, "failure", incident.FAILED_FORWARD_DIGEST)
           verified.append(verify("forward-failure", "promote", controller=incident.FORWARD_CONTROLLER, record=failed))
-          try:
-              fresh = incident.images.github("actions/jobs/148348473656")
-          except Exception:
-              print("READBACK postfailure-inspect metadata-unavailable")
+          fresh = (incident.FORWARD_INSPECT_RUN, incident.FORWARD_INSPECT_JOB, "success",
+                   incident.FORWARD_INSPECT_DIGEST)
+          verified.append(verify("postfailure-inspect", "inspect", controller=incident.FORWARD_CONTROLLER, record=fresh))
+          if len(verified) != 5 or not all(verified):
               sys.exit(1)
-          if (fresh.get("id") != 148348473656 or fresh.get("run_id") != 48316852906
-                  or fresh.get("run_attempt") != 1):
-              verified.append(False)
-              print("READBACK postfailure-inspect unexpected-job-metadata")
-          elif fresh.get("status") == "completed":
-              if incident.FORWARD_INSPECT_DIGEST is None:
-                  print("READBACK postfailure-inspect completed-without-candidate-pin")
-                  verified.append(False)
-              else:
-                  record = (incident.FORWARD_INSPECT_RUN, incident.FORWARD_INSPECT_JOB, "success",
-                            incident.FORWARD_INSPECT_DIGEST)
-                  verified.append(verify("postfailure-inspect", "inspect", controller=incident.FORWARD_CONTROLLER,
-                                         record=record))
-          elif fresh.get("status") in {"waiting", "queued", "in_progress", "pending", "requested"}:
-              print("READBACK postfailure-inspect awaiting-completion")
-          else:
-              verified.append(False)
-              print("READBACK postfailure-inspect unexpected-status")
-          sys.exit(0 if all(verified) else 1)
+          if (verified[4]["objects"] != incident.OBJECTS
+                  or incident.stable_inspection(verified[4]) != incident.stable_inspection(verified[2])):
+              sys.exit("READBACK postfailure-inspect reviewed-state-mismatch")
+          print("READBACK postfailure-inspect original-receipts-and-traffic-verified")
           PY
