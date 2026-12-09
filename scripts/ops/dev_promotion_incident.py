@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import re
 
+from dev_incident_native_logs import read_job_log
 import dev_api_enablement as protected
 import dev_foundation_plan as planner
 import dev_runtime_images as images
@@ -15,6 +16,14 @@ PROMOTE_RUN = '48168536788'
 INSPECT_RUN = '48172382152'
 INSPECT_JOB = 147853452915
 INSPECT_DIGEST = 'c01614e0a8edfadd38595f25e3960297a58453abd3fd4bd2e828bb21524c17ac'
+FORWARD_CONTROLLER = '2ca79124b6ed9a3de9d323db5c892386ca34cca9'
+FAILED_FORWARD_RUN = '48204312699'
+FAILED_FORWARD_JOB = 147964217893
+FAILED_FORWARD_DIGEST = '8ee2a9133fb59917c383051f32cad256882b0f112c073b9d304a8023ef2501d3'
+FORWARD_INSPECT_RUN = '48316852906'
+FORWARD_INSPECT_JOB = 148348473656
+# The approved inspection must complete and qualify before its digest can be enrolled.
+FORWARD_INSPECT_DIGEST = None
 RUNS = {
     'stage': (STAGE_RUN, 147781291732, 'success', '7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a'),
     'promote': (PROMOTE_RUN, 147839921119, 'failure', 'a40bc8468260e8aa25c068fab88c536536abb66e06231ade5957a14a200018c6'),
@@ -33,14 +42,14 @@ OBJECTS = {
 require = planner.require
 
 
-def terminal(phase, fetch, log_reader):
+def terminal(phase, fetch, log_reader, *, controller, record):
     """Consume exactly one terminal record in the enrolled first-attempt execute step."""
-    run_id, job_id, conclusion, digest = RUNS[phase]
+    run_id, job_id, conclusion, digest = record
     run = fetch('actions/runs/' + run_id)
     require(run.get('id') == int(run_id) and run.get('workflow_id') == history.WORKFLOW_ID
             and run.get('path') == f'.github/workflows/{history.ENVIRONMENT}.yml'
-            and run.get('display_title') == f'DEV update {phase} {stage.CANDIDATE} on {CONTROLLER}'
-            and run.get('head_sha') == CONTROLLER and run.get('head_branch') == 'main'
+            and run.get('display_title') == f'DEV update {phase} {stage.CANDIDATE} on {controller}'
+            and run.get('head_sha') == controller and run.get('head_branch') == 'main'
             and run.get('event') == 'workflow_dispatch' and run.get('run_attempt') == 1
             and run.get('status') == 'completed' and run.get('conclusion') == conclusion
             and all(run.get(k, {}).get('id') == 1458033181 and run[k].get('full_name') == planner.REPOSITORY
@@ -50,7 +59,7 @@ def terminal(phase, fetch, log_reader):
     protected.verify_owner_review(run_id, environment=history.ENVIRONMENT)
     job = fetch(f'actions/jobs/{job_id}')
     require(job.get('id') == job_id and job.get('run_id') == int(run_id) and job.get('run_attempt') == 1
-            and job.get('head_sha') == CONTROLLER and job.get('name') == 'update'
+            and job.get('head_sha') == controller and job.get('name') == 'update'
             and job.get('html_url') == f'https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}/job/{job_id}'
             and job.get('status') == 'completed' and job.get('conclusion') == conclusion,
             'DEV_PROMOTION_INCIDENT_JOB_CHANGED')
@@ -84,8 +93,8 @@ def exact_request(request):
     require(all(request.get(k) == v for k, v in stage.BASE.items())
             and request['operation'] == 'promote'
             and request.get('actor') == 'jems-dev-plan-initiator[bot]' and request.get('actorId') == '362406375'
-            and re.fullmatch('[a-f0-9]{40}', request['source']) and request['source'] not in (CONTROLLER, stage.CANDIDATE)
-            and re.fullmatch(r'[1-9][0-9]{0,19}', request['run']) and int(request['run']) > int(INSPECT_RUN)
+            and re.fullmatch('[a-f0-9]{40}', request['source']) and request['source'] not in (CONTROLLER, FORWARD_CONTROLLER, stage.CANDIDATE)
+            and re.fullmatch(r'[1-9][0-9]{0,19}', request['run']) and int(request['run']) > int(FORWARD_INSPECT_RUN)
             and request.get('manifestGeneration') == OBJECTS['manifest']['generation']
             and request.get('manifestSha256') == OBJECTS['manifest']['sha256']
             and request.get('stageRunId') == STAGE_RUN and request.get('stageGeneration') == OBJECTS['stage-verified']['generation']
@@ -93,9 +102,13 @@ def exact_request(request):
 
 
 def attest(request, *, fetch=None, log_reader=None):
-    from dev_promoted_design_baseline import actions_log
     exact_request(request)
-    reports = {phase: terminal(phase, fetch or images.github, log_reader or actions_log) for phase in RUNS}
+    require(FORWARD_INSPECT_DIGEST and re.fullmatch('[a-f0-9]{64}', FORWARD_INSPECT_DIGEST),
+            'DEV_PROMOTION_INCIDENT_OBSERVATION_CHANGED')
+    fetch = fetch or images.github
+    log_reader = log_reader or read_job_log
+    reports = {phase: terminal(phase, fetch, log_reader, controller=CONTROLLER, record=record)
+               for phase, record in RUNS.items()}
     staged, failed, inspected = (reports[phase] for phase in ('stage', 'promote', 'inspect'))
     require(staged['status'] == 'DEV_UPDATE_STAGED' and staged['candidate'] == stage.CANDIDATE
             and staged['rollbackAfterPromotionAllowed'] is False and staged['stageRunId'] == STAGE_RUN
@@ -116,7 +129,27 @@ def attest(request, *, fetch=None, log_reader=None):
                 and live['traffic'] == {serving: {'percent': 100, 'revision': serving, 'image': live['latestImage'] if promoted else old['image'],
                     'runtimeSha256': old['runtimeSha256'], 'identity': 'candidate' if promoted else 'baseline'}},
                 'DEV_PROMOTION_INCIDENT_TRAFFIC_CHANGED')
+    failed_forward = terminal('promote', fetch, log_reader, controller=FORWARD_CONTROLLER,
+                              record=(FAILED_FORWARD_RUN, FAILED_FORWARD_JOB, 'failure', FAILED_FORWARD_DIGEST))
+    require(failed_forward == {'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update', 'check': 'COMMAND_FAILED',
+                               'retryAuthorized': False}, 'DEV_PROMOTION_INCIDENT_TERMINAL_CHANGED')
+    fresh = terminal('inspect', fetch, log_reader, controller=FORWARD_CONTROLLER,
+                     record=(FORWARD_INSPECT_RUN, FORWARD_INSPECT_JOB, 'success', FORWARD_INSPECT_DIGEST))
+    require(stable_inspection(fresh) == stable_inspection(inspected), 'DEV_PROMOTION_INCIDENT_OBSERVATION_CHANGED')
+    # Existing receipt provenance names the original inspection and hashes its exact report.
     return inspected
+
+
+def stable_inspection(report):
+    # Status-only updates can change Cloud Run's opaque resourceVersion. Retain UID,
+    # specification generation, every named revision and all original transaction objects.
+    services = {}
+    for name, service in report['services'].items():
+        version = service['resourceVersion']
+        require(isinstance(version.get('resourceVersion'), str) and version['resourceVersion'],
+                'DEV_PROMOTION_INCIDENT_OBSERVATION_CHANGED')
+        services[name] = {**service, 'resourceVersion': {k: v for k, v in version.items() if k != 'resourceVersion'}}
+    return {**report, 'services': services}
 
 
 def latches(cloud, *, reservation_generation=None):

@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 9 · DEV recovery after the #325 promotion stopped
+
+The owner-approved #325 completion stopped during `image_only_update` with `COMMAND_FAILED` and `retryAuthorized: false`. The most recent completed protected inspection predates that attempt. It recorded #321 on coach, preview and gateway and #311 on app, each at 100%. A new protected inspection must establish current allocations, service generations and promotion receipt generations before any further traffic decision. [#325 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48204312699/job/147964217893) · [Post-failure inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48316852906/job/148348473656)
+
+A read-only GitHub Actions probe reproduced the original job-log command failure. A second probe verified all three original terminal records with the same read permissions and an explicit, credential-free fetch of GitHub's signed log download. The successor requires its own owner-reviewed source and the approved post-failure observation. [Initial probe](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48317370874) · [Verified reads](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48318025519) · [Recovery procedure](docs/operations/DEV-RUNTIME-UPDATES.md#after-the-325-forward-attempt)
+
 ## DEV #321 partial promotion
 
 The protected recovery stage verified all four named #321 revisions. Following a separately approved promotion, the protected inspection verified #321 at 100% on coach, preview and gateway. App still served #311 at 100%. The original promotion intent is present and the completion receipt is absent. The remaining change is the app traffic allocation, followed by a four-service readback. [Operational contract and original evidence](docs/operations/DEV-RUNTIME-UPDATES.md#interrupted-321-promotion)
