@@ -26,6 +26,8 @@ import dev_release as release
 import dev_stage_recovery as recovery
 import dev_stage_revision
 import dev_drawing_stage as drawing
+import dev_interrupted_promotion as interrupted_promotion
+import dev_interrupted_stage as interrupted
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'environments'))
@@ -397,7 +399,23 @@ def execute(cloud, target, request, proof=None):
                     if reopen:
                         require(value.get('status') == 'DEV_UPDATE_STAGE_STARTED' and isinstance(baseline, dict)
                                 and set(baseline) == set(release.ORDER), 'DEV_DRAWING_STAGE_INTENT_CHANGED')
-        return {'status': 'DEV_UPDATE_OBSERVED', 'candidate': request['candidate'], 'objects': objects,
+        inspection = {}
+        if not reopen and request['source'] == request['candidate']:
+            ordinary = {
+                frozenset(interrupted.OBJECTS): ('ordinaryInterruptedStage', 'DEV_INTERRUPTED_STAGE_UNRESOLVED', interrupted.reconcile),
+                frozenset(interrupted.PROMOTION_OBJECTS): ('ordinaryInterruptedPromotion', 'DEV_INTERRUPTED_PROMOTION_UNRESOLVED', interrupted_promotion.reconcile),
+            }
+            observer = ordinary.get(frozenset(objects))
+            if observer:
+                field, unresolved, reconcile = observer
+                try:
+                    previous, manifest, _ = load_inputs(cloud, target, request)
+                    observed = reconcile(cloud, request, previous, manifest, descriptor(request), RECEIPTS + key)
+                    require(observed['objects'] == objects, 'DEV_INTERRUPTED_INSPECTION_RECORDS_CHANGED')
+                    inspection[field] = observed
+                except planner.PLAN_ERRORS as error:
+                    inspection[field] = {'status': unresolved, 'errorType': type(error).__name__, 'retryAuthorized': False}
+        return {**inspection, 'status': 'DEV_UPDATE_OBSERVED', 'candidate': request['candidate'], 'objects': objects,
                 'savedBaseline': baseline, 'services': observe_services(cloud, target, request, reopen=reopen, baseline=baseline, objects=objects),
                 'retryAuthorized': False,
                 'recovery': RECOVERY_POLICY}
@@ -574,6 +592,27 @@ class Cloud(image_ops.Cloud):
         return super().run(*args)
 
 
+SAFE_GITHUB_READ_CHECK = re.compile(
+    r'GITHUB_API_(?:HTTP_[1-5][0-9]{2}(?:_RATE_LIMIT)?(?:_RESET_[0-9]{1,10})?'
+    r'(?:_RETRY_AFTER_[0-9]{1,8})?|TRANSPORT_FAILED|RESPONSE_INVALID|JSON_INVALID|TIMEOUT)'
+    r'(?:_READ_(?:BRANCHES|COMMITS|COMPARE|PULLS|ENVIRONMENTS|DEPLOYMENTS|REPOSITORY|'
+    r'GIT_(?:COMMITS|TREES|BLOBS)|ACTIONS_(?:WORKFLOWS|JOBS|RUNS|ARTIFACTS)))?'
+)
+
+
+def failure_report(error):
+    check = getattr(error, 'check', None) or str(error)
+    kind = getattr(error, 'error_type', type(error).__name__)
+    github = kind in ('GitHubError', 'GitHubHTTPError')
+    if kind == 'GitHubHTTPError' or check.startswith('GITHUB_API_'):
+        # Only the GitHub transport can publish its reviewed status, headers and route family.
+        check = check if github and SAFE_GITHUB_READ_CHECK.fullmatch(check) else kind
+    elif not re.fullmatch(r'[A-Z_0-9]{5,100}', check):
+        check = type(error).__name__
+    return {'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
+            'check': check, 'retryAuthorized': False}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--preflight', action='store_true')
@@ -598,10 +637,7 @@ def main():
         print(json.dumps(result, sort_keys=True))
         return 0
     except (planner.PlanStageFailure, *planner.PLAN_ERRORS, ci_evidence.EvidenceError, environment_github.GitHubError) as error:
-        check = getattr(error, 'check', None) or str(error)
-        print(json.dumps({'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
-                          'check': check if re.fullmatch(r'[A-Z_0-9]{5,100}', check) else type(error).__name__,
-                          'retryAuthorized': False}), file=sys.stderr)
+        print(json.dumps(failure_report(error)), file=sys.stderr)
         return 2
 
 

@@ -1,5 +1,11 @@
 # Jems delivery state
 
+The DEV completion contract requires an authenticated receipt for permanent operational access. Installation and live qualification are outstanding.
+
+## December 8 · Ordinary DEV named-revision verification
+
+The operational-access draft adds direct readbacks for the exact named revisions targeted by an ordinary DEV stage and promotion. Local regression tests exercise a ready zero-traffic revision with the previous serving pointer, an unchanged service, a superseding revision and a mismatched resolved digest. Future interrupted stages can also report the exact services remaining at the saved traffic split after two named-revision and latch readbacks. The report requires the original immutable service identities, image-independent template digests and authenticated phase records. Fixture tests now also interrupt ordinary promotion before each traffic write and before its seal. The observer verifies which exact targets serve after the original intent, including unchanged images, and retains the hold on all traffic and receipt writes. [Operating contract](docs/operations/DEV-RUNTIME-UPDATES.md#named-revisions-during-ordinary-staging-and-promotion)
+
 ## December 2–3 UTC · Design intent integration candidate
 
 The application integration starts at protected main `4db5dbe5347089fab716d08341765c7e79b2ba12` and includes the exact #290 and #291 heads `bd58125dd11b2f06a1d3c0e372f26aec5a4fc347` and `4eb1b28c3f585b2ac3c3ec18f61a4f9f72ad167d`. The incremental provider allowance preparation comes from #258. Earlier alternative feature and production branches retain their existing disposition. The existing private DEV worker and operational-access work supply the companion integration points. [Navigation audit and prior PR dispositions](docs/design-system/navigation-audit-2026-12-02/README.md) · [DEV workbench](docs/development/DEV-WORKBENCH.md)

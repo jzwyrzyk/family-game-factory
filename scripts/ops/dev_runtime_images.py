@@ -161,15 +161,35 @@ def verify_current(request):
 class DrawingSourceReads(environment_github.GitHub):
     """Reuse content-addressed Git objects between the repeated source gates of one process."""
 
+    retry_unavailable_reads = True
+
+    def _remote(self, endpoint, method='GET', data=None):
+        try:
+            return super().request(endpoint, method, data)
+        except environment_github.GitHubError as error:
+            if method != 'GET' or data is not None or not str(error).startswith('GITHUB_API_'):
+                raise
+            # Only emit a fixed route family. IDs, queries and response bodies can contain private data.
+            path = endpoint.removeprefix(environment_github.PREFIX + '/').partition('?')[0].split('/')
+            group = path[0] if path[0] in ('branches', 'commits', 'compare', 'pulls', 'environments', 'deployments') else 'repository'
+            if len(path) > 1 and path[0] == 'git' and path[1] in ('commits', 'trees', 'blobs'):
+                group = 'git_' + path[1]
+            elif len(path) > 1 and path[0] == 'actions' and path[1] in ('workflows', 'jobs', 'runs', 'artifacts'):
+                group = 'actions_' + path[1]
+            check = str(error) + '_READ_' + group.upper()
+            if isinstance(error, environment_github.GitHubHTTPError):
+                raise environment_github.GitHubHTTPError(check, error.retry_delay) from None
+            raise environment_github.GitHubError(check) from None
+
     @lru_cache(maxsize=96)
     def _object(self, endpoint):
-        return super().request(endpoint)
+        return self._remote(endpoint)
 
     def request(self, endpoint, method='GET', data=None):
         route = re.escape(environment_github.PREFIX) + r'/git/(?:(?:commits|blobs)/[a-f0-9]{40}|trees/[a-f0-9]{40}\?recursive=1)'
         if method == 'GET' and data is None and re.fullmatch(route, endpoint):
             return deepcopy(self._object(endpoint))
-        return super().request(endpoint, method, data)
+        return self._remote(endpoint, method, data)
 
 
 _drawing_reads = DrawingSourceReads()

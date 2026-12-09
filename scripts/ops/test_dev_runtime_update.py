@@ -381,5 +381,86 @@ class AuthorityTests(unittest.TestCase):
                 cloud.verify_effective_access()
 
 
+class GitHubReadFailureTests(unittest.TestCase):
+    def test_github_read_failure_survives_the_public_report(self):
+        import subprocess
+        response = subprocess.CompletedProcess([], 1,
+            'HTTP/2.0 403 private message\nAuthorization: secret\nX-RateLimit-Remaining: 0\n'
+            'X-RateLimit-Reset: 1796347201\nRetry-After: 11\n\nprivate body', 'private stderr')
+        with patch('subprocess.run', return_value=response) as run, self.assertRaises(update.planner.PlanStageFailure) as held:
+            with update.planner.plan_stage('image_only_update'):
+                update.image_ops.DrawingSourceReads().request(
+                    update.environment_github.PREFIX + '/actions/runs/123/artifacts?private=true')
+        run.assert_called_once()
+        self.assertEqual(update.failure_report(held.exception), {
+            'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update',
+            'check': 'GITHUB_API_HTTP_403_RATE_LIMIT_RESET_1796347201_RETRY_AFTER_11_READ_ACTIONS_RUNS',
+            'retryAuthorized': False})
+
+    def test_untrusted_github_diagnostics_stay_redacted(self):
+        for message in ('GITHUB_API_HTTP_404_READ_PRIVATE', 'GITHUB_API_HTTP_404_PRIVATE',
+                        'GITHUB_API_HTTP_403_RATE_LIMIT_RESET_12345678901',
+                        'GITHUB_API_HTTP_503_RETRY_AFTER_123456789', 'GITHUB_API_TIMEOUT\nsecret'):
+            err = update.environment_github.GitHubHTTPError(message)
+            for error in (err, update.planner.PlanStageFailure('image_only_update', err)):
+                with self.subTest(message=message, type=type(error).__name__):
+                    self.assertEqual(update.failure_report(error)['check'], 'GitHubHTTPError')
+        lookalike = ValueError('GITHUB_API_HTTP_404_READ_BRANCHES')
+        self.assertEqual(update.failure_report(update.planner.PlanStageFailure('image_only_update', lookalike))['check'],
+                         'ValueError')
+
+    def test_only_dev_get_retries_bounded_server_unavailability(self):
+        from subprocess import CompletedProcess, TimeoutExpired
+        route = update.image_ops.environment_github.PREFIX + '/branches/main'
+        ok = CompletedProcess([], 0, 'HTTP/2.0 200 OK\n\n{"fresh":true}', '')
+        def fail(status, headers=''):
+            return CompletedProcess([], 1, f'HTTP/2.0 {status} Error\n{headers}\n\nprivate body', 'private error')
+        api = update.image_ops.DrawingSourceReads()
+        for method, payload, status, headers, expected in (
+                ('GET', None, 503, '', 2), ('GET', None, 502, 'Retry-After: 0', 2),
+                ('GET', None, 504, 'Retry-After: 2', 2), ('GET', None, 503, 'Retry-After: 3', 2),
+                ('GET', None, 503, 'Retry-After: 10', 2), ('GET', None, 503, 'Retry-After: 11', 1),
+                ('GET', None, 503, 'Retry-After: 2\nRetry-After: 3', 1),
+                ('GET', None, 503, 'Retry-After: tomorrow', 1), ('GET', None, 503, 'X-RateLimit-Remaining: 0', 1),
+                ('GET', None, 403, '', 1), ('GET', None, 404, '', 1), ('GET', None, 429, 'Retry-After: 1', 1),
+                ('POST', {'x': 1}, 503, '', 1), ('PUT', None, 503, '', 1), ('PATCH', {}, 503, '', 1),
+                ('DELETE', None, 503, '', 1), ('GET', {'x': 1}, 503, '', 1)):
+            with self.subTest(method=method, status=status, headers=headers), patch('subprocess.run', side_effect=[fail(status, headers), ok]) as run, patch('time.sleep') as wait:
+                if expected == 2:
+                    self.assertEqual(api.request(route, method, payload), {'fresh': True})
+                    wait.assert_called_once()
+                else:
+                    with self.assertRaisesRegex(update.image_ops.environment_github.GitHubHTTPError, f'GITHUB_API_HTTP_{status}'):
+                        api.request(route, method, payload)
+                    wait.assert_not_called()
+                self.assertEqual(run.call_count, expected)
+        for api, result, check, count in (
+                (update.image_ops.DrawingSourceReads(), fail(503), 'HTTP_503', 3),
+                (update.image_ops.environment_github.GitHub(), fail(503), 'HTTP_503', 1),
+                (update.image_ops.DrawingSourceReads(), TimeoutExpired('gh', 90), 'TIMEOUT', 1)):
+            effects = [result] * count
+            with patch('subprocess.run', side_effect=effects) as run, patch('time.sleep'), self.assertRaisesRegex(update.image_ops.environment_github.GitHubError, check):
+                api.request(route)
+            self.assertEqual(run.call_count, count)
+
+    def test_retry_delay_and_both_later_requests_share_the_original_deadline(self):
+        from subprocess import CompletedProcess
+        api = update.image_ops.DrawingSourceReads()
+        route = update.image_ops.environment_github.PREFIX + '/pulls/326'
+        unavailable = CompletedProcess([], 1, 'HTTP/2 503 Error\nRetry-After: 3\n\nprivate', '')
+        fresh = CompletedProcess([], 0, 'HTTP/2 200 OK\n\n{"fresh":true}', '')
+        with patch('time.monotonic', side_effect=[100, 100, 106, 109, 115, 118]), \
+                patch('subprocess.run', side_effect=[unavailable, unavailable, fresh]) as run, patch('time.sleep') as sleep:
+            self.assertEqual(api.request(route), {'fresh': True})
+            self.assertEqual([c.kwargs['timeout'] for c in run.call_args_list], [90, 81, 72])
+            self.assertEqual([c.args for c in sleep.call_args_list], [(3,), (3,)])
+        with patch('time.monotonic', side_effect=[100, 100, 188]), \
+                patch('subprocess.run', return_value=unavailable) as run, patch('time.sleep') as sleep:
+            with self.assertRaisesRegex(update.image_ops.environment_github.GitHubHTTPError, '503_RETRY_AFTER_3_READ_PULLS'):
+                api.request(route)
+            run.assert_called_once()
+            sleep.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()

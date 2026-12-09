@@ -45,6 +45,8 @@ an owner ADC/CLI fallback to bypass a missing connection.
 
 Read [the environment contract](docs/development/DEV-TEST-PROD.md) for development, previews, integration, UAT and release work. It supersedes earlier standalone DEV/staging proposals while preserving useful source and historical evidence. Applicable application PRs need an interactive private DEV preview; changes to visible behavior need owner visual/interactive acceptance. Documentation-only work does not require a preview. Approved integration enters permanent TEST after CI. Production approval binds the exact tested source, frontend/backend artifacts, worker/runtime identities and applicable configuration; deployment verification is separate from merge and CI.
 
+Require an authenticated operations receipt for the current serving release before reporting permanent DEV access complete. Keep enrollment, privilege details and original access evidence private.
+
 Use GitHub Actions and scoped identities for routine operations. Never make Cloud Shell an ordinary owner prerequisite for previews, release, diagnostics, recovery or cleanup. Preserve the active production cutover and existing release-intent controller. Additional privilege or spending needs a concrete reviewed setup decision; routine implementation within existing authorization does not need repeated confirmation. Missing deployed TEST, live-provider, device or owner acceptance must remain explicit.
 
 Before calling DEV fully functioning or the intended experience complete, review
