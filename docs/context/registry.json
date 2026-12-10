@@ -1524,9 +1524,9 @@
       ],
       "reviewAfterDays": 7,
       "reviewedAt": "2026-12-10T14:29:48.000Z",
-      "sourceDigest": "8e81094f790d7390b67a6eecb57e12e9fd2356c636407a8d3645ae61b84167e7",
+      "sourceDigest": "b03125daa634fca81d608ede87ba3b59036c4ba1c80c0a64962c3553406722e7",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected protected #326 native-reader and diagnostic source/tests, exact eight main-push results, #325 failure/post-failure inspection, #326 HTTP 503 failure and waiting inspection; reviewed #309 bounded read retry and #322 receipt-enrollment patch, #323 unchanged head, production workflow pins and previous maintenance check. Preserved main incident text and both registry review histories; actual post-failure traffic, completion, paid activation and device/child evidence unknown. Prospective delivery fingerprint requires targeted validation before this draft can be considered checked.",
+      "reviewReason": "Inspected protected #326 native-reader and diagnostic source/tests, exact eight main-push results, #325 failure/post-failure inspection, #326 HTTP 503 failure and waiting inspection; reviewed #309 bounded read retry and #322 receipt-enrollment patch, #323 unchanged head, production workflow pins and previous maintenance check. Preserved main incident text and both registry review histories; actual post-failure traffic, completion, paid activation and device/child evidence unknown. Targeted prospective-tree job 149231986827 passed all 19 tests, checked 184 documents and emitted this exact delivery fingerprint (one mismatch, zero reminders); final recheck required.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
