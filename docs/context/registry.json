@@ -1523,10 +1523,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T13:40:00.000Z",
+      "reviewedAt": "2026-12-10T14:29:48.000Z",
       "sourceDigest": "8e81094f790d7390b67a6eecb57e12e9fd2356c636407a8d3645ae61b84167e7",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed #324/#325 recovery source and protected stage, failed promotion, mixed serving inspection, in-progress app-only continuation, skipped provider, and updated #322/#323 branch contracts. Preserved both histories and exact original evidence; no funded activation or complete serving inferred. Targeted prospective-tree job 148342363633 passed all 19 checker tests and emitted this exact inspected digest; one delivery fingerprint mismatch, zero review reminders. Final check required.",
+      "reviewReason": "Inspected protected #326 native-reader and diagnostic source/tests, exact eight main-push results, #325 failure/post-failure inspection, #326 HTTP 503 failure and waiting inspection; reviewed #309 bounded read retry and #322 receipt-enrollment patch, #323 unchanged head, production workflow pins and previous maintenance check. Preserved main incident text and both registry review histories; actual post-failure traffic, completion, paid activation and device/child evidence unknown. Prospective delivery fingerprint requires targeted validation before this draft can be considered checked.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1959,6 +1959,20 @@
           "sourceDigest": "86b0c6873eb268d52a2313276864bae05ea127f3c4045977bb61d89b199e4f31",
           "reviewOutcome": "updated",
           "reviewReason": "Registered the reviewed forward-completion source tree and retained the original application, stage, failed promotion and observed traffic bindings."
+        },
+        {
+          "sourceCommit": "1abb33d7c4af932ea185f178e66e0964b9a1f447",
+          "reviewedAt": "2026-12-09T15:29:19.439Z",
+          "sourceDigest": "ab67e75f5c089637222ba608c34d9e0ec0b9bff14313545d4db597ecba3c88c6",
+          "reviewOutcome": "updated",
+          "reviewReason": "Registered PR 326 and its prepared reader tree against the verified post-failure inspection while retaining protected DEV-only qualification."
+        },
+        {
+          "sourceCommit": "d9d16f98dad9dcaa6412a6309592a4365c300094",
+          "reviewedAt": "2026-12-09T13:40:00.000Z",
+          "sourceDigest": "8e81094f790d7390b67a6eecb57e12e9fd2356c636407a8d3645ae61b84167e7",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed #324/#325 recovery source and protected stage, failed promotion, mixed serving inspection, in-progress app-only continuation, skipped provider, and updated #322/#323 branch contracts. Preserved both histories and exact original evidence; no funded activation or complete serving inferred. Targeted prospective-tree job 148342363633 passed all 19 checker tests and emitted this exact inspected digest; one delivery fingerprint mismatch, zero review reminders. Final check required."
         }
       ]
     },

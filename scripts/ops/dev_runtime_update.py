@@ -908,8 +908,12 @@ def failure_report(error):
         check = str(error)
     # Retain the prior transport's redaction rule for already-safe categories.
     check = check if isinstance(check, str) and re.fullmatch(r'[A-Z_0-9]{5,100}', check) else error_type
-    return {'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
-            'check': check, 'retryAuthorized': False}
+    report = {'status': 'DEV_UPDATE_STOPPED', 'stage': getattr(error, 'stage', None),
+              'check': check, 'retryAuthorized': False}
+    if (isinstance(error, planner.PlanStageFailure) and error.stage == 'image_only_update'
+            and isinstance(error.command_operation, str) and error.command_operation in planner.RUNTIME_COMMAND_LABELS):
+        report['command'] = error.command_operation
+    return report
 
 
 def main():

@@ -29,6 +29,7 @@ class OriginalExecutionTests(unittest.TestCase):
             name = incident.stage.name(c)
             serving = before['revision'] if c == 'app' else name
             services[c] = {'configurationAndAccessVerified': True, 'latestIdentity': 'candidate', 'latestRevision': name,
+                           'resourceVersion': {'uid': 'uid-' + c, 'generation': '14', 'resourceVersion': 'first'},
                            'latestImage': 'new-image-' + c, 'traffic': {serving: {'percent': 100, 'revision': serving,
                             'image': before['image'] if c == 'app' else 'new-image-' + c, 'runtimeSha256': 'e' * 64,
                             'identity': 'baseline' if c == 'app' else 'candidate'}}}
@@ -39,26 +40,36 @@ class OriginalExecutionTests(unittest.TestCase):
             'promote': {'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update', 'check': 'GitHubHTTPError', 'retryAuthorized': False},
             'inspect': {'status': 'DEV_UPDATE_OBSERVED', 'candidate': incident.stage.CANDIDATE, 'retryAuthorized': False,
                         'objects': deepcopy(incident.OBJECTS), 'savedBaseline': old, 'services': services}}
+        self.reports['failed-forward'] = {**self.reports['promote'], 'check': 'COMMAND_FAILED'}
+        self.reports['forward-inspect'] = deepcopy(self.reports['inspect'])
+        self.reports['forward-inspect']['services']['app']['resourceVersion']['resourceVersion'] = 'fresh'
+        self.enterContext(patch.object(incident, 'FORWARD_INSPECT_DIGEST', incident.planner.digest(self.reports['forward-inspect'])))
+        records = {name: (name, incident.CONTROLLER, run, job, conclusion)
+                   for name, (run, job, conclusion, _) in incident.RUNS.items()}
+        records.update({
+            'failed-forward': ('promote', incident.FORWARD_CONTROLLER, incident.FAILED_FORWARD_RUN, incident.FAILED_FORWARD_JOB, 'failure'),
+            'forward-inspect': ('inspect', incident.FORWARD_CONTROLLER, incident.FORWARD_INSPECT_RUN, incident.FORWARD_INSPECT_JOB, 'success')})
         self.runs = {}
-        for phase, (run, job, conclusion, _) in incident.RUNS.items():
-            self.runs[phase] = (run, job, conclusion, incident.planner.digest(self.reports[phase]))
+        for name, (phase, controller, run, job, conclusion) in records.items():
+            if name in incident.RUNS:
+                self.runs[name] = (run, job, conclusion, incident.planner.digest(self.reports[name]))
             actor = {'id': 362406375, 'login': 'jems-dev-plan-initiator[bot]'}
             repo = {'id': 1458033181, 'full_name': incident.planner.REPOSITORY}
             self.records['actions/runs/' + run] = {
                 'id': int(run), 'workflow_id': incident.history.WORKFLOW_ID, 'path': update.WORKFLOW_PATH,
-                'display_title': f'DEV update {phase} {incident.stage.CANDIDATE} on {incident.CONTROLLER}',
-                'head_sha': incident.CONTROLLER, 'head_branch': 'main', 'event': 'workflow_dispatch', 'run_attempt': 1,
+                'display_title': f'DEV update {phase} {incident.stage.CANDIDATE} on {controller}',
+                'head_sha': controller, 'head_branch': 'main', 'event': 'workflow_dispatch', 'run_attempt': 1,
                 'status': 'completed', 'conclusion': conclusion, 'repository': repo, 'head_repository': repo,
                 'actor': dict(actor), 'triggering_actor': dict(actor)}
             self.records[f'actions/jobs/{job}'] = {
-                'id': job, 'run_id': int(run), 'run_attempt': 1, 'head_sha': incident.CONTROLLER, 'name': 'update',
+                'id': job, 'run_id': int(run), 'run_attempt': 1, 'head_sha': controller, 'name': 'update',
                 'html_url': f'https://github.com/{incident.planner.REPOSITORY}/actions/runs/{run}/job/{job}',
                 'status': 'completed', 'conclusion': conclusion,
                 'steps': [{'name': incident.history.PREFLIGHT_STEP, 'status': 'completed', 'conclusion': 'success'},
                           {'name': incident.history.EXECUTE_STEP, 'status': 'completed', 'conclusion': conclusion,
                            'started_at': '2026-12-08T21:52:25Z', 'completed_at': '2026-12-08T22:03:47Z'}]}
             self.logs[job] = ('2026-12-08T21:52:25.3799003Z ##[group]Run python3 scripts/ops/dev_runtime_update.py\n'
-                              + '2026-12-08T22:03:46.9876199Z ' + json.dumps(self.reports[phase])).encode()
+                              + '2026-12-08T22:03:46.9876199Z ' + json.dumps(self.reports[name])).encode()
         self.enterContext(patch.object(incident, 'RUNS', self.runs))
 
     def attest(self):
@@ -67,7 +78,8 @@ class OriginalExecutionTests(unittest.TestCase):
     def test_requires_original_stage_failed_promotion_and_independent_inspection(self):
         self.assertEqual(self.attest(), self.reports['inspect'])
         self.assertEqual([c.args[0] for c in self.reviews.call_args_list],
-                         [incident.STAGE_RUN, incident.PROMOTE_RUN, incident.INSPECT_RUN])
+                         [incident.STAGE_RUN, incident.PROMOTE_RUN, incident.INSPECT_RUN,
+                          incident.FAILED_FORWARD_RUN, incident.FORWARD_INSPECT_RUN])
 
     def test_rejects_substituted_source_actor_attempt_or_step(self):
         jobs = self.records
@@ -75,7 +87,9 @@ class OriginalExecutionTests(unittest.TestCase):
                                     ('actions/runs/' + incident.PROMOTE_RUN, 'head_sha', 'f' * 40),
                                     ('actions/runs/' + incident.PROMOTE_RUN, 'conclusion', 'success'),
                                     (f'actions/jobs/{incident.INSPECT_JOB}', 'run_attempt', 2),
-                                    (f'actions/jobs/{incident.INSPECT_JOB}', 'steps', [])):
+                                    (f'actions/jobs/{incident.INSPECT_JOB}', 'steps', []),
+                                    ('actions/runs/' + incident.FAILED_FORWARD_RUN, 'head_sha', incident.CONTROLLER),
+                                    (f'actions/jobs/{incident.FORWARD_INSPECT_JOB}', 'run_id', int(incident.INSPECT_RUN))):
             with self.subTest(row=row, field=field), patch.dict(jobs[row], {field: invalid}), self.assertRaises(incident.planner.DevError):
                 self.attest()
 
@@ -90,9 +104,34 @@ class OriginalExecutionTests(unittest.TestCase):
 
     def test_read_gate_does_not_authorize_changed_inputs_or_the_prior_controller(self):
         for field, value in (('stageSha256', '0' * 64), ('manifestGeneration', '1'), ('actor', 'owner'),
-                             ('source', incident.CONTROLLER), ('operation', 'rollback'), ('run', incident.INSPECT_RUN)):
+                             ('source', incident.CONTROLLER), ('source', incident.FORWARD_CONTROLLER),
+                             ('operation', 'rollback'), ('run', incident.FORWARD_INSPECT_RUN)):
             with self.subTest(field=field), self.assertRaisesRegex(incident.planner.DevError, 'REQUEST_CHANGED'):
                 incident.exact_request({**request(), field: value})
+
+    def test_unenrolled_inspection_blocks_before_any_native_reads(self):
+        with patch.object(incident, 'FORWARD_INSPECT_DIGEST', None), self.assertRaisesRegex(incident.planner.DevError, 'OBSERVATION_CHANGED'):
+            self.attest()
+        self.reviews.assert_not_called()
+
+    def test_reclassified_forward_inspection_cannot_change_service_or_latch(self):
+        job = incident.FORWARD_INSPECT_JOB
+        original = self.reports['forward-inspect']
+        for path, value in ((('services', 'app', 'resourceVersion', 'uid'), 'another-app'),
+                            (('services', 'gateway', 'resourceVersion', 'generation'), '15'),
+                            (('services', 'app', 'traffic'), {}),
+                            (('services', 'app', 'latestRevision'), 'unknown-revision'),
+                            (('objects', incident.MARKER), {'generation': '2', 'sha256': 'a' * 64})):
+            changed = deepcopy(original)
+            target = changed
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            line = self.logs[job].splitlines()[0] + b'\n2026-12-08T22:03:46.2000000Z ' + json.dumps(changed).encode()
+            with self.subTest(path=path), patch.dict(self.logs, {job: line}), patch.object(
+                    incident, 'FORWARD_INSPECT_DIGEST', incident.planner.digest(changed)), self.assertRaisesRegex(
+                    incident.planner.DevError, 'OBSERVATION_CHANGED'):
+                self.attest()
 
     def test_even_a_reclassified_fixture_cannot_change_the_original_prefix(self):
         phase = 'inspect'
