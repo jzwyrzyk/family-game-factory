@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T15:29:19.439Z",
-      "sourceDigest": "ab67e75f5c089637222ba608c34d9e0ec0b9bff14313545d4db597ecba3c88c6",
+      "reviewedAt": "2026-12-14T16:59:00.000Z",
+      "sourceDigest": "2b4bfeb11cb08e4dbcca209e445e063d0279bce68da1d82060020ecfc71e2d9d",
       "reviewOutcome": "updated",
-      "reviewReason": "Registered PR 326 and its prepared reader tree against the verified post-failure inspection while retaining protected DEV-only qualification.",
+      "reviewReason": "Reviewed reserved promotion evidence helper and six negative and positive regression tests, recorded exact December 14 protected readback and successful operations checks in the DEV runtime runbook; no retry, deployment or live qualification claimed.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
