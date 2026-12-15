@@ -1115,9 +1115,9 @@
       ],
       "reviewAfterDays": 14,
       "sourceDigest": "0e8548b7f3a340e83be4c1085a2f872ff33d9317b3d273a01fb16d66a49a7b63",
-      "reviewedAt": "2026-12-01T12:49:24.456Z",
+      "reviewedAt": "2026-12-15T14:29:48.000Z",
       "reviewOutcome": "unchanged",
-      "reviewReason": "The adult profile fixture now uses the displayed connection recheck after its simulated gateway reconnects. The separately authorized parent and adult sessions and their documented permissions are preserved.",
+      "reviewReason": "Review interval reached: inspected adult permit/session cookie and tab-proof enforcement, guardian choice expiry/revocation and external receipt verification, adult-profile authentication and parent paid-scope tests, privacy contracts and #322 dormant adult-synthetic renderer. No new accepted consent, provider or privacy policy; DEV-only synthetic exception does not relax TEST/PROD ZDR or child protections.",
       "reviewHistory": [
         {
           "sourceCommit": "90743ab2b1da098188db15dc5e40c3dfd799e291",
@@ -1153,6 +1153,13 @@
           "sourceDigest": "254e5bc24519e6d068053d488e6e6483060cfde1884a725987ff7ed7f6109c48",
           "reviewOutcome": "updated",
           "reviewReason": "Reconciled fresh source-to-target Adult mapping and grant, original-audience retained-source capture, durable reviewed attempts, stale workspace UI clearing and playback-only remote copies; no credentials, jobs, spending or private authority transfer."
+        },
+        {
+          "sourceCommit": "9842a90667ec9d964307227282c074244c209415",
+          "reviewedAt": "2026-12-01T12:49:24.456Z",
+          "sourceDigest": "0e8548b7f3a340e83be4c1085a2f872ff33d9317b3d273a01fb16d66a49a7b63",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The adult profile fixture now uses the displayed connection recheck after its simulated gateway reconnects. The separately authorized parent and adult sessions and their documented permissions are preserved."
         }
       ]
     },
@@ -1523,10 +1530,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-10T14:29:48.000Z",
+      "reviewedAt": "2026-12-15T14:29:48.000Z",
       "sourceDigest": "b03125daa634fca81d608ede87ba3b59036c4ba1c80c0a64962c3553406722e7",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected protected #326 native-reader and diagnostic source/tests, exact eight main-push results, #325 failure/post-failure inspection, #326 HTTP 503 failure and waiting inspection; reviewed #309 bounded read retry and #322 receipt-enrollment patch, #323 unchanged head, production workflow pins and previous maintenance check. Preserved main incident text and both registry review histories; actual post-failure traffic, completion, paid activation and device/child evidence unknown. Targeted prospective-tree job 149231986827 passed all 19 tests, checked 184 documents and emitted this exact delivery fingerprint (one mismatch, zero reminders); final recheck required.",
+      "reviewReason": "Reviewed #326 failed terminal and completed December 14 protected inspection, eight observed objects, #327 read-only helper and six regression tests, exact-head operations and docs results, #322 empty enrollment and unchanged #323 head, production worker source pins, and December 15 preview-cleanup-only workflow. Corrected dated delivery and runtime references; raw reservation contents, subsequent traffic, sealing and paid activation remain unverified. Prospective-tree delivery fingerprint requires checker verification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1973,6 +1980,13 @@
           "sourceDigest": "8e81094f790d7390b67a6eecb57e12e9fd2356c636407a8d3645ae61b84167e7",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed #324/#325 recovery source and protected stage, failed promotion, mixed serving inspection, in-progress app-only continuation, skipped provider, and updated #322/#323 branch contracts. Preserved both histories and exact original evidence; no funded activation or complete serving inferred. Targeted prospective-tree job 148342363633 passed all 19 checker tests and emitted this exact inspected digest; one delivery fingerprint mismatch, zero review reminders. Final check required."
+        },
+        {
+          "sourceCommit": "9842a90667ec9d964307227282c074244c209415",
+          "reviewedAt": "2026-12-10T14:29:48.000Z",
+          "sourceDigest": "b03125daa634fca81d608ede87ba3b59036c4ba1c80c0a64962c3553406722e7",
+          "reviewOutcome": "updated",
+          "reviewReason": "Inspected protected #326 native-reader and diagnostic source/tests, exact eight main-push results, #325 failure/post-failure inspection, #326 HTTP 503 failure and waiting inspection; reviewed #309 bounded read retry and #322 receipt-enrollment patch, #323 unchanged head, production workflow pins and previous maintenance check. Preserved main incident text and both registry review histories; actual post-failure traffic, completion, paid activation and device/child evidence unknown. Targeted prospective-tree job 149231986827 passed all 19 tests, checked 184 documents and emitted this exact delivery fingerprint (one mismatch, zero reminders); final recheck required."
         }
       ]
     },
