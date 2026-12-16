@@ -1,4 +1,4 @@
-name: Read DEV promotion source evidence
+name: Check reviewed archive reuse without deployment
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 2be9950cb74460f54d90570b6800670862738561
+          ref: 642ee63bcb33cbd54804b7d08d4c23d00a27c7c7
           persist-credentials: false
           fetch-depth: 32
           filter: 'blob:limit=262144'
@@ -46,7 +46,20 @@ jobs:
                   return False
               print("SOURCE_CHECK",name,"passed",flush=True)
               return True
+          # Exercise the draft reader against the existing #329 records. No standing enrollment or execution.
           import subprocess
+          from collections import Counter
+          from sys import setprofile
+          reader = update.image_ops._forward_reads
+          entry = type(reader).download.__code__
+          network = update.environment_github.GitHub.download.__code__
+          seen, downloads = Counter(), Counter()
+          def count(frame, event, arg):
+              if event == 'call' and frame.f_code in (entry, network) and frame.f_locals.get('self') is reader:
+                  if frame.f_code is entry:
+                      seen[frame.f_locals['artifact_id']] += 1
+                  elif frame.f_code is network:
+                      downloads[frame.f_locals['artifact_id']] += 1
           import dev_reserved_promotion as reserved
           def budget():
               print('PUBLIC_READ_BUDGET',subprocess.check_output(['gh','api','rate_limit','--jq','.resources.core.remaining'],text=True).strip(),flush=True)
@@ -61,10 +74,16 @@ jobs:
           if not check('prior-records', reviews):
               raise SystemExit(1)
           budget()
+          setprofile(count)
           if not check('qualify', lambda: update.qualify_source(request)):
               raise SystemExit(1)
           budget()
           if not check('controller-recheck', lambda: update.reserved_completion.current_controller_proof(request)):
               raise SystemExit(1)
           budget()
+          setprofile(None)
+          print('ARCHIVE_CHECK', sum(seen.values()), 'checks,', sum(downloads.values()), 'downloads,', len(downloads), 'unique')
+          assert set(seen) == set(downloads) == set(update.image_ops._FORWARD_RECEIPTS)
+          assert all(count == 1 for count in downloads.values())
+          assert min(seen.values()) >= 2
           PY
