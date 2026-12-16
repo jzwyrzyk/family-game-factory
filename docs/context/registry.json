@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T15:46:03.906Z",
-      "sourceDigest": "c65f00c488fd20c7165cb3bbb9932e2c5756eca0548a297fb9c6c0bb7dad71d5",
+      "reviewedAt": "2026-12-16T22:37:00.036Z",
+      "sourceDigest": "3d3d0196510f1b8ac5126939223b508a01ec8ad4cee03faba1832d3380ed392f",
       "reviewOutcome": "updated",
-      "reviewReason": "Pinned the actual protected #326 merge and documented the native release evidence, named revisions and unchanged provider authority required by the premium renderer.",
+      "reviewReason": "Reviewed the exact #327 merge against the synthetic provider scope, #326 reservation inspection, both app completion outcomes, the archived application run and mandatory fresh controller CI. Provider enrollment remains empty.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
