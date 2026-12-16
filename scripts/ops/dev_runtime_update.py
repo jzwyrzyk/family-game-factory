@@ -167,6 +167,32 @@ def verify_provider_release(request):
                 and traffic[revision]['image'] == live['latestImage'], 'DEV_PROVIDER_SERVING_RELEASE_CHANGED')
 
 
+def verify_reserved_stop(api, request):
+    """Only accept the known #327 preflight failure before cloud authentication."""
+    prefix = environment_github.PREFIX
+    source = environment_github.dev_feedback.REVIEW_REPAIR_BASE
+    run_id, job_id = 49924227893, 153870670197
+    run = api.request(f'{prefix}/actions/runs/{run_id}')
+    job = api.request(f'{prefix}/actions/jobs/{job_id}')
+    require(int(request['run']) > run_id and run.get('id') == run_id and job.get('id') == job_id
+            and job.get('run_id') == run_id and job.get('name') == 'update'
+            and run.get('event') == 'workflow_dispatch' and run.get('head_branch') == 'main'
+            and run.get('workflow_id') == recovery.WORKFLOW_ID and run.get('path') == WORKFLOW_PATH
+            and run.get('display_title') == f"DEV update promote {synthetic_recovery.CANDIDATE} on {source}"
+            and all(run.get(k, {}).get('id') == 362406375 for k in ('actor', 'triggering_actor'))
+            and all(run.get(k, {}).get('id') == 1458033181 for k in ('repository', 'head_repository'))
+            and all(row.get('head_sha') == source and row.get('status') == 'completed'
+                    and row.get('run_attempt') == 1 and row.get('conclusion') == 'failure' for row in (run, job)),
+            'DEV_RESERVED_PREFLIGHT_RUN_CHANGED')
+    for name, result in ((recovery.PREFLIGHT_STEP, 'failure'),
+                         ('Run google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed', 'skipped'),
+                         (recovery.EXECUTE_STEP, 'skipped')):
+        steps = [s for s in job.get('steps', []) if s.get('name') == name]
+        require(len(steps) == 1 and steps[0].get('status') == 'completed'
+                and steps[0].get('conclusion') == result, 'DEV_RESERVED_PREFLIGHT_STEP_CHANGED')
+    protected.verify_owner_review(str(run_id), environment=ENVIRONMENT)
+
+
 def qualify_source(request, api=None):
     protected.current_main(request['source'])
     if image_ops.interrupted_promotion_request(request):
@@ -186,8 +212,9 @@ def qualify_source(request, api=None):
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
         if (image_ops.interrupted_promotion_request(request)
                 and environment_github.dev_feedback.RESERVED_ENROLLMENT is not None
-                and environment_github._commit_parents(api, request['source'])[:1] == [reserved_completion.reserved.CONTROLLER]):
+                and environment_github._commit_parents(api, request['source'])[:1] == [environment_github.dev_feedback.REVIEW_REPAIR_BASE]):
             reserved_completion.incident.exact_request(request)
+            verify_reserved_stop(api, request)
             return {'syntheticPrivacyRelease': request['candidate'],
                     'reservedControllerCI': reserved_completion.current_controller_proof(request)}
         if provider_read:
@@ -911,6 +938,10 @@ def failure_report(error):
     else:
         check = getattr(error, 'check', None) or SAFE_RUNTIME_FAILURES.get(str(error))
         error_type = type(error).__name__
+    if check is None and str(error) in ('CI_RUN_EXPIRED', 'CI_ARTIFACT_PROVENANCE_MISMATCH',
+            'CI_RECEIPT_ARTIFACT_CHANGED', 'DEV_RESERVED_PREFLIGHT_STEP_CHANGED',
+            'DEV_RESERVED_PREFLIGHT_RUN_CHANGED', 'DEV_FEEDBACK_RESERVED_ARCHIVE_CHANGED'):
+        check = str(error)
     if check is None and str(error) in SAFE_RECOVERY_CHECKS:
         check = str(error)
     if check is None and error_type in ('GitHubError', 'GitHubHTTPError') and SAFE_GITHUB_READ_CHECK.fullmatch(str(error)):
