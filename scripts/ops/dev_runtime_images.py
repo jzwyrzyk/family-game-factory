@@ -435,11 +435,66 @@ def design_storage_inputs(name, candidate):
     return DESIGN_STORAGE_INPUTS
 
 
+# Audit the original application receipt at its first protected staging.
+# Only the #327 provider successor can use this evidence. A second, fresh
+# full run on the current controller is always required. The historical
+# archive must remain live and match the pinned first push independently.
+PROVIDER_APPLICATION_RUN = 47941764940
+PROVIDER_APPLICATION_ARCHIVE = 16116370055
+PROVIDER_APPLICATION_DIGEST = 'sha256:71f9e1383ad50ece1e289e331f927c9724164def82b401f21f17027e5e8976e5'
+
+
+def provider_application_ci(request, api):
+    feedback = environment_github.dev_feedback
+    candidate, source = request['candidate'], request['source']
+    enrollment = feedback.SYNTHETIC_PROVIDER_ENROLLMENT
+    require(request.get('operation') in PROVIDER_READ_OPERATIONS
+            and candidate == feedback.SYNTHETIC_STAGE_RECOVERY_BASE and source != candidate
+            and isinstance(enrollment, tuple) and len(enrollment) == 7
+            and enrollment[0] == feedback.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
+            and enrollment[3] == feedback.SYNTHETIC_PROVIDER_ORIGINAL_STAGE,
+            'DEV_PROVIDER_RESERVED_SOURCE_REQUIRED')
+    current = ci_evidence.verify_full_ci(api, source, 'release', None,
+                                         review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
+    require(current.get('testedSha') == current.get('sourceHeadSha') == source
+            and current.get('runAttempt') == 1 and ci_evidence.positive(current.get('runId')),
+            'DEV_PROVIDER_CURRENT_CI_REQUIRED')
+    # The stage is also authenticated against its native terminal report and
+    # independent owner review by check_provider_release_reports.
+    run_id, job_id, _ = enrollment[3]
+    job = api.request(f'{environment_github.PREFIX}/actions/jobs/{job_id}')
+    require(job.get('id') == job_id and job.get('run_id') == int(run_id)
+            and job.get('head_sha') == feedback.SYNTHETIC_PROVIDER_STAGE_CONTROLLER
+            and job.get('run_attempt') == 1 and job.get('conclusion') == 'success'
+            and job.get('status') == 'completed' and job.get('name') == 'update',
+            'DEV_PROVIDER_ORIGINAL_STAGE_REQUIRED')
+    staged_at = ci_evidence.timestamp(job.get('started_at'))
+    require(staged_at <= time.time(), 'DEV_PROVIDER_ORIGINAL_STAGE_REQUIRED')
+    original = ci_evidence.verify_full_ci(api, candidate, 'release', None, now=staged_at,
+                                          review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
+    require(original.get('runId') == PROVIDER_APPLICATION_RUN
+            and original.get('receiptArtifactId') == PROVIDER_APPLICATION_ARCHIVE
+            and original.get('receiptArchiveSha256') == PROVIDER_APPLICATION_DIGEST,
+            'DEV_PROVIDER_ORIGINAL_ARCHIVE_CHANGED')
+    artifact = api.request(f'{environment_github.PREFIX}/actions/artifacts/{PROVIDER_APPLICATION_ARCHIVE}')
+    require(artifact.get('id') == PROVIDER_APPLICATION_ARCHIVE
+            and artifact.get('digest') == PROVIDER_APPLICATION_DIGEST
+            and artifact.get('expired') is False and ci_evidence.timestamp(artifact.get('expires_at')) > time.time(),
+            'DEV_PROVIDER_ORIGINAL_ARCHIVE_EXPIRED')
+    return {**original, 'applicationVerifiedAtStage': run_id, 'providerControllerCI': current}
+
+
 def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
     """Tie every required check, release-specific WebKit step and full receipt to first-attempt main pushes."""
     candidate = request['candidate']
-    proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
-                                      review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
+    feedback = environment_github.dev_feedback
+    enrollment = feedback.SYNTHETIC_PROVIDER_ENROLLMENT
+    if (request.get('operation') in PROVIDER_READ_OPERATIONS and candidate == feedback.SYNTHETIC_STAGE_RECOVERY_BASE
+            and isinstance(enrollment, tuple) and len(enrollment) == 7 and recheck is not None):
+        proof = provider_application_ci(request, api)
+    else:
+        proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
+                                          review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
     require(isinstance(proof, dict) and proof.get('sourceHeadSha') == proof.get('testedSha') == candidate
             and proof.get('runAttempt') == 1 and ci_evidence.positive(proof.get('runId')),
             'DEV_IMAGE_REPAIR_FULL_CI_NOT_VERIFIED')

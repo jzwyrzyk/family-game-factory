@@ -39,7 +39,7 @@ class NativeLogTests(unittest.TestCase):
                               response)
 
     def test_each_enrolled_job_uses_exact_native_route(self):
-        self.assertEqual(logs.ENROLLED_JOBS, {147781291732, 147839921119, 147853452915, 147964217893, 148348473656})
+        self.assertEqual(logs.ENROLLED_JOBS, {147781291732, 147839921119, 147853452915, 147964217893, 148348473656, 148440328468, 148543151061})
         for job in logs.ENROLLED_JOBS:
             with self.subTest(job=job):
                 self.opener.open.side_effect = [Response(302, location=STORAGE), Response(200, b'report')]

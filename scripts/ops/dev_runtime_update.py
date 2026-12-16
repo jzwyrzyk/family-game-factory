@@ -30,6 +30,7 @@ import dev_stage_recovery as recovery
 import dev_stage_revision
 import dev_synthetic_stage_recovery as synthetic_recovery
 import dev_interrupted_promotion_completion as forward_promotion
+import dev_reserved_promotion_completion as reserved_completion
 import dev_drawing_stage as drawing
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
@@ -168,22 +169,35 @@ def check_provider_release_reports(source, controller, runs, original_objects, *
             and set(inspection['services']) == set(release.ORDER), 'DEV_PROVIDER_RELEASE_RECEIPTS_CHANGED')
     if forward_incident is not None:
         incident = forward_incident
+        reserved = reserved_completion.reserved
         require(source == synthetic_recovery.CANDIDATE and runs['stage'] == environment_github.dev_feedback.SYNTHETIC_PROVIDER_ORIGINAL_STAGE
-                and controller not in (incident.CONTROLLER, incident.FORWARD_CONTROLLER)
-                and int(runs['inspect'][0]) > int(runs['promote'][0]) > int(incident.FORWARD_INSPECT_RUN),
+                and controller == environment_github.dev_feedback.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
+                and int(runs['inspect'][0]) > int(runs['promote'][0]) > int(reserved.INSPECT[0]),
                 'DEV_PROVIDER_FORWARD_CONTROLLERS_REQUIRED')
         partial = incident.verified_history()
+        failed = incident.terminal('promote', image_ops.github, incident.read_job_log,
+                                   controller=reserved.CONTROLLER, record=reserved.FAILED)
+        require(failed == {'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update',
+                           'check': 'GITHUB_API_HTTP_503_RETRY_AFTER_3_READ_PULLS', 'retryAuthorized': False},
+                'DEV_PROVIDER_RESERVED_FAILURE_CHANGED')
+        observed = incident.terminal('inspect', image_ops.github, incident.read_job_log,
+                                     controller=reserved.CONTROLLER, record=reserved.INSPECT)
+        reserved.verify_inspection(partial, observed)
+        outcome = promote.get('promotionRecovery')
         require(partial.get('status') == 'DEV_UPDATE_OBSERVED' and partial.get('candidate') == source
                 and partial.get('retryAuthorized') is False and partial['objects'] == incident.OBJECTS
                 and inspection['savedBaseline'] == partial['savedBaseline']
                 and all(objects.get(k) == ref for k, ref in incident.OBJECTS.items())
-                and re.fullmatch(GENERATION, objects[incident.MARKER]['generation'])
-                and re.fullmatch(DIGEST, objects[incident.MARKER]['sha256'])
+                and objects[incident.MARKER] == reserved.RESERVATION
+                and re.fullmatch(GENERATION, objects['promote-verified']['generation'])
+                and re.fullmatch(DIGEST, objects['promote-verified']['sha256'])
                 and promote.get('receiptSha256') == objects['promote-verified']['sha256']
-                and promote.get('promotionRecovery') == {'reservation': objects[incident.MARKER], 'inspectRunId': incident.INSPECT_RUN}
+                and isinstance(outcome, dict) and type(outcome.get('appCommandIssued')) is bool
+                and outcome == {'reservation': reserved.RESERVATION, 'inspectRunId': reserved.INSPECT[0],
+                                'appCommandIssued': outcome['appCommandIssued']}
                 and promote.get('rollbackAfterPromotionAllowed') is False, 'DEV_PROVIDER_FORWARD_HISTORY_CHANGED')
         for component in release.ORDER:
-            before = partial['services'][component]
+            before = observed['services'][component]
             after = inspection['services'][component]
             original_version, final_version = before['resourceVersion'], after['resourceVersion']
             require(before['latestImage'] == after['latestImage']
@@ -221,6 +235,12 @@ def qualify_source(request, api=None):
     require(kind in ('dev', 'release'), 'DEV_UPDATE_SOURCE_KIND_INVALID')
     api = api or image_ops.source_api(request['candidate'])
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
+        if (image_ops.interrupted_promotion_request(request)
+                and environment_github.dev_feedback.RESERVED_ENROLLMENT is not None
+                and environment_github._commit_parents(api, request['source'])[:1] == [reserved_completion.reserved.CONTROLLER]):
+            reserved_completion.incident.exact_request(request)
+            return {'syntheticPrivacyRelease': request['candidate'],
+                    'reservedControllerCI': reserved_completion.current_controller_proof(request)}
         if provider_read:
             proof = image_ops.repaired_ci(request, api, recheck=verify)
         else:
@@ -642,6 +662,8 @@ def execute(cloud, target, request, proof=None):
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
     if forward:
         require(synthetic and not drawing_release, 'DEV_SYNTHETIC_RECOVERY_EXACT_RELEASE_REQUIRED')
+        if 'reservedControllerCI' in proof:
+            return reserved_completion.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         return forward_promotion.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
     if phase == 'stage':
         if synthetic and is_synthetic_recovery(request):

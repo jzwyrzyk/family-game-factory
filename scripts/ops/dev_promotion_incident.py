@@ -165,9 +165,9 @@ def latches(cloud, *, reservation_generation=None):
             'DEV_PROMOTION_INCIDENT_LATCH_CHANGED')
 
 
-def records(cloud, request, manifest, previous, proof, *, read_json):
+def records(cloud, request, manifest, previous, proof, *, read_json, reservation_generation=None):
     exact_request(request)
-    latches(cloud)
+    latches(cloud, reservation_generation=reservation_generation)
     rows = {k: read_json(cloud, 'runtime-updates/' + stage.key(k), ref['generation'], ref['sha256'])
             for k, ref in OBJECTS.items()}
     sealed = rows['stage-verified']
@@ -186,4 +186,5 @@ def records(cloud, request, manifest, previous, proof, *, read_json):
     require(rows['promote-intent'] == {**common, 'run': PROMOTE_RUN, 'status': 'DEV_UPDATE_PROMOTE_STARTED',
                 'stageRunId': STAGE_RUN, 'stageSha256': OBJECTS['stage-verified']['sha256']},
             'DEV_PROMOTION_INCIDENT_INTENT_CHANGED')
+    latches(cloud, reservation_generation=reservation_generation)
     return rows
