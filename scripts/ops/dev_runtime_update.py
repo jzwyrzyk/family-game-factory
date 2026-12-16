@@ -921,6 +921,18 @@ SAFE_RECOVERY_CHECKS = {
 }
 
 
+SAFE_GITHUB_FAILURES = {
+    'ARTIFACT_DOWNLOAD_FAILED', 'ARTIFACT_TOO_LARGE', 'DEV_FORWARD_ARCHIVE_PIN_MISMATCH',
+    'DEV_FEEDBACK_REGISTRY_UNVERIFIED', 'DEV_FEEDBACK_REVIEW_FIELDS_INVALID',
+    'DEV_FEEDBACK_READBACK_ORIGINAL_CI_REQUIRED', 'DEV_FEEDBACK_READBACK_ORIGINAL_CI_CHANGED',
+    'DEV_FEEDBACK_READBACK_ORIGINAL_RECEIPT_REQUIRED', 'DEV_FEEDBACK_READBACK_TESTED_MERGE_CHANGED',
+    'DEV_FEEDBACK_READBACK_PREMERGE_CI_REQUIRED', 'DEV_REPAIR_PR_UNVERIFIED',
+    'STATIC_TEST_HOLD_TREE_UNVERIFIED', 'STATIC_TEST_HOLD_ANCESTRY_UNVERIFIED',
+    'INVALID_API_COLLECTION', 'API_COLLECTION_TRUNCATED', 'API_RESPONSE_TOO_LARGE',
+    *('DEV_FEEDBACK_' + code for code in SAFE_RECOVERY_CHECKS if code.startswith('INTERRUPTED_PROMOTION_')),
+}
+
+
 SAFE_GITHUB_READ_CHECK = re.compile(
     r'GITHUB_API_(?:HTTP_[1-5][0-9]{2}(?:_RATE_LIMIT)?(?:_RESET_[0-9]{1,10})?'
     r'(?:_RETRY_AFTER_[0-9]{1,8})?|TRANSPORT_FAILED|RESPONSE_INVALID|JSON_INVALID|TIMEOUT)'
@@ -944,7 +956,8 @@ def failure_report(error):
         check = str(error)
     if check is None and str(error) in SAFE_RECOVERY_CHECKS:
         check = str(error)
-    if check is None and error_type in ('GitHubError', 'GitHubHTTPError') and SAFE_GITHUB_READ_CHECK.fullmatch(str(error)):
+    if (check is None and error_type in ('GitHubError', 'GitHubHTTPError')
+            and (str(error) in SAFE_GITHUB_FAILURES or SAFE_GITHUB_READ_CHECK.fullmatch(str(error)))):
         check = str(error)
     # Retain the prior transport's redaction rule for already-safe categories.
     check = check if isinstance(check, str) and re.fullmatch(r'[A-Z_0-9]{5,100}', check) else error_type

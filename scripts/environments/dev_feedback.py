@@ -72,6 +72,9 @@ def registry_matches(g, api, reference, current, areas=COMBINED_REVIEWS):
         normalized = [json.dumps(review_projection(g, value, areas), sort_keys=True, separators=(",", ":"))
                       for value in (before, after)]
         require(g, normalized[0] == normalized[1], "REGISTRY_UNVERIFIED")
+    except g.GitHubError:
+        # GitHubError is also a ValueError. Preserve the safe transport category.
+        raise
     except (g.ci_evidence.EvidenceError, ValueError, KeyError, TypeError):
         raise g.GitHubError("DEV_FEEDBACK_REGISTRY_UNVERIFIED") from None
 

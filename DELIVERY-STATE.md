@@ -1,5 +1,11 @@
 # Jems delivery state
 
+## December 16 · DEV app still on #311 after the #329 attempt
+
+[The #329 controller](https://github.com/jzwyrzyk/family-game-factory/pull/329) merged at `2be9950cb74460f54d90570b6800670862738561`. The [protected promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49930582913) for adult-only DEV application `ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f` passed source review and authentication, then stopped with `GitHubError`. The [23:33 UTC inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49932589212) verified the same service identities, versions, access configuration and eight release objects as the previous inspection. App still served #311 with #321 staged. Coach, gateway and preview each served #321 at 100%. The original reservation remains open. Paid generation, authenticated journey acceptance and unattended release remain unverified.
+
+[Read-only checks](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49932820808) subsequently passed without reproducing the error. See the [runtime history and recovery procedure](docs/operations/DEV-RUNTIME-UPDATES.md#december-16--repeated-reads-during-reserved-completion).
+
 ## December 9 · DEV recovery after the #325 promotion stopped
 
 The owner-approved #325 completion stopped during `image_only_update` with `COMMAND_FAILED` and `retryAuthorized: false`. The independently approved inspection completed on December 9 at 15:27 UTC. It confirmed #321 on coach, preview and gateway and #311 on app, each at 100%. All four service identities and generations and all seven original receipt references matched the earlier inspection. The forward reservation and promotion completion receipt were absent. [#325 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48204312699/job/147964217893) · [Post-failure inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48316852906/job/148348473656)
