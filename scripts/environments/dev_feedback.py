@@ -1545,8 +1545,9 @@ def forward_contracts_passed(g, api, pr):
 
 
 RESERVED_BASE = "1abb33d7c4af932ea185f178e66e0964b9a1f447"
-RESERVED_ENROLLMENT = (327, 'fix/dev-321-reserved-promotion-evidence', 'e49bafd53052ab68ea305a7cd08559a8daa2565c', 'ee5eb3cc56e45a6773252833af37e7648ecd4085')
+RESERVED_ENROLLMENT = None
 RESERVED_PATHS = frozenset({
+    "scripts/ops/test_dev_source_objects.py",
     "scripts/environments/github.py",
     MODULE,
     "scripts/ops/dev_reserved_promotion.py",
