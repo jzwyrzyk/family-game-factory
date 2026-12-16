@@ -17,6 +17,68 @@ candidate = f.SYNTHETIC_STAGE_RECOVERY_BASE
 
 
 class RegisteredProviderLogs(unittest.TestCase):
+    def test_provider_stop_reader_only_admits_the_two_pinned_jobs(self):
+        import dev_incident_native_logs as logs
+        enrolled = (f.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER, ident('head'), ident('tree'),
+                    f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE, ('50000000000', 30, 'a' * 64),
+                    ('50000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
+        with patch.object(logs.urllib.request, 'build_opener') as opener, patch.dict(logs.os.environ, GH_TOKEN=''):
+            for wrong in (None, enrolled[:6], (ident('wrong'), *enrolled[1:])):
+                with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', wrong), self.assertRaisesRegex(
+                        images.planner.PlanCommandFailure, 'UNENROLLED'):
+                    logs.read_provider_stop_log(153892774781)
+            with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', enrolled):
+                for job in (153892774781, 153899778426):
+                    with self.assertRaisesRegex(images.planner.PlanCommandFailure, 'TOKEN_INVALID'):
+                        logs.read_provider_stop_log(job)
+                    for read in (logs.read_provider_job_log, logs.read_job_log):
+                        with self.assertRaisesRegex(images.planner.PlanCommandFailure, 'UNENROLLED'):
+                            read(job)
+                for job in (30, 31, True, '153892774781', 148543151061):
+                    with self.assertRaisesRegex(images.planner.PlanCommandFailure, 'UNENROLLED'):
+                        logs.read_provider_stop_log(job)
+            opener.assert_not_called()
+
+    def test_recovery_stop_is_owner_reviewed_and_rejects_skipped_authentication(self):
+        import dev_promotion_incident as incident
+        import json
+        controller = f.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
+        record = f.SYNTHETIC_PROVIDER_STOP
+        self.assertEqual(record[:3], ('49930582913', 153892774781, 'failure'))
+        self.assertEqual(f.SYNTHETIC_PROVIDER_POST_STOP[:3], ('49932589212', 153899778426, 'success'))
+        self.assertEqual(f.SYNTHETIC_PROVIDER_POST_STOP[3], update.reserved_completion.reserved.INSPECT[3])
+        actor = {'id': 362406375, 'login': 'jems-dev-plan-initiator[bot]'}
+        repository = {'id': 1458033181, 'full_name': update.planner.REPOSITORY}
+        common = dict(run_attempt=1, head_sha=controller, status='completed', conclusion='failure')
+        run = dict(common, id=int(record[0]), workflow_id=incident.history.WORKFLOW_ID, path=update.WORKFLOW_PATH,
+                   display_title=f'DEV update promote {candidate} on {controller}', head_branch='main',
+                   event='workflow_dispatch', actor=actor, triggering_actor=actor,
+                   repository=repository, head_repository=repository)
+        auth = dict(name='Run google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed',
+                    status='completed', conclusion='success')
+        job = dict(common, id=record[1], run_id=run['id'], name='update',
+                   html_url=f'https://github.com/{update.planner.REPOSITORY}/actions/runs/{record[0]}/job/{record[1]}',
+                   steps=[dict(name=incident.history.PREFLIGHT_STEP, status='completed', conclusion='success'), auth,
+                          dict(name=incident.history.EXECUTE_STEP, status='completed', conclusion='failure',
+                               started_at='2026-12-16T23:26:21Z', completed_at='2026-12-16T23:31:29Z')])
+        records = {f'actions/runs/{record[0]}': run, f'actions/jobs/{record[1]}': job}
+        report = dict(status='DEV_UPDATE_STOPPED', stage='image_only_update', check='GitHubError', retryAuthorized=False)
+        raw = ('2026-12-16T23:26:21.001Z ##[group]Run python3 scripts/ops/dev_runtime_update.py\n'
+               '2026-12-16T23:31:29.410Z ' + json.dumps(report)).encode()
+        def verify():
+            return incident.terminal('promote', records.__getitem__, {record[1]: raw}.__getitem__,
+                                     controller=controller, record=record)
+        with patch.object(incident.protected, 'verify_owner_review') as owner:
+            self.assertEqual(verify(), report)
+            owner.assert_called_once_with(record[0], environment=incident.history.ENVIRONMENT)
+            for row, delta in ((auth, {'conclusion': 'skipped'}), (run, {'run_attempt': 2}),
+                               (job, {'run_id': 49924227893}), (job, {'conclusion': 'success'})):
+                with self.subTest(delta=delta), patch.dict(row, delta), self.assertRaises(images.planner.DevError):
+                    verify()
+            owner.side_effect = images.planner.DevError('missing approval')
+            with self.assertRaisesRegex(images.planner.DevError, 'missing approval'):
+                verify()
+
     def test_only_the_three_registered_phase_jobs_can_use_the_native_reader(self):
         import dev_incident_native_logs as logs
         enrollment = (ident('release'), ident('checkpoint'), ident('tree'), f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE,
@@ -122,7 +184,7 @@ class ProviderSource(unittest.TestCase):
                 with self.subTest(parents=parents), patch.dict(self.api.parents, {self.base: parents}), \
                         self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
                     self.admit()
-            for run in ('48371066342', '49924227893'):
+            for run in ('48371066342', '49924227893', '49927947916', '49930582913', '49932589212'):
                 old = (*forward[:4], (run, 30, 'a' * 64), *forward[5:])
                 with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', old), \
                         self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
@@ -222,7 +284,15 @@ class ServingReports(unittest.TestCase):
         reserved_read['objects'][marker] = dict(reserve)
         failed = {'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update',
                   'check': 'GITHUB_API_HTTP_503_RETRY_AFTER_3_READ_PULLS', 'retryAuthorized': False}
+        stopped = dict(failed, check='GitHubError')
+        unchanged = deepcopy(reserved_read)
         def terminal(phase, fetch, log, *, controller, record):
+            if controller == self.controller:
+                from dev_incident_native_logs import read_provider_stop_log
+                self.assertIs(log, read_provider_stop_log)
+                expected = f.SYNTHETIC_PROVIDER_STOP if phase == 'promote' else f.SYNTHETIC_PROVIDER_POST_STOP
+                self.assertEqual(record, expected)
+                return stopped if phase == 'promote' else unchanged
             self.assertEqual(controller, reserved.CONTROLLER)
             self.assertEqual(record, reserved.FAILED if phase == 'promote' else reserved.INSPECT)
             return failed if phase == 'promote' else reserved_read
@@ -247,6 +317,17 @@ class ServingReports(unittest.TestCase):
                 update.check_provider_release_reports(candidate, self.controller, pins, self.original | {marker}, forward_incident=incident)
         verify()
         incident.verified_history.assert_called_once_with()
+        self.assertEqual([call.kwargs['record'] for call in incident.terminal.call_args_list],
+                         [reserved.FAILED, reserved.INSPECT, f.SYNTHETIC_PROVIDER_STOP, f.SYNTHETIC_PROVIDER_POST_STOP])
+        for delta in ({'check': 'GitHubHTTPError'}, {'retryAuthorized': True}, {'stage': 'protected_update_source'}):
+            with patch.dict(stopped, delta), self.assertRaisesRegex(images.planner.DevError, 'RECOVERY_FAILURE_CHANGED'):
+                verify()
+        with patch.dict(unchanged['services']['app']['resourceVersion'], generation='11'), self.assertRaisesRegex(
+                images.planner.DevError, 'RECOVERY_OBSERVATION_CHANGED'):
+            verify()
+        with patch.dict(runs, promote=('49932589212', *runs['promote'][1:])), self.assertRaisesRegex(
+                images.planner.DevError, 'FORWARD_CONTROLLERS_REQUIRED'):
+            verify()
         outcome = self.reports['promote']['promotionRecovery']
         with patch.dict(outcome, appCommandIssued=False):
             verify()

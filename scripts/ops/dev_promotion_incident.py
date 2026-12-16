@@ -63,7 +63,11 @@ def terminal(phase, fetch, log_reader, *, controller, record):
             and job.get('html_url') == f'https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}/job/{job_id}'
             and job.get('status') == 'completed' and job.get('conclusion') == conclusion,
             'DEV_PROMOTION_INCIDENT_JOB_CHANGED')
-    for name, result in ((history.PREFLIGHT_STEP, 'success'), (history.EXECUTE_STEP, conclusion)):
+    checks = [(history.PREFLIGHT_STEP, 'success')]
+    if controller == images.environment_github.dev_feedback.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER:
+        checks.append(('Run google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed', 'success'))
+    checks.append((history.EXECUTE_STEP, conclusion))
+    for name, result in checks:
         steps = [s for s in job.get('steps', []) if s.get('name') == name]
         require(len(steps) == 1 and steps[0].get('status') == 'completed' and steps[0].get('conclusion') == result,
                 'DEV_PROMOTION_INCIDENT_STEP_CHANGED')

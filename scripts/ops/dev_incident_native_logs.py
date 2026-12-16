@@ -43,6 +43,17 @@ def read_job_log(job_id: int) -> bytes:
     return _read_enrolled_job(job_id, ENROLLED_JOBS)
 
 
+def read_provider_stop_log(job_id: int) -> bytes:
+    """Only the two fixed #329 history jobs in the reserved provider path."""
+    import dev_runtime_images as images
+    feedback = images.environment_github.dev_feedback
+    enrollment = feedback.SYNTHETIC_PROVIDER_ENROLLMENT
+    if (not isinstance(enrollment, tuple) or len(enrollment) != 7
+            or enrollment[0] != feedback.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER):
+        raise planner.PlanCommandFailure('DEV_INCIDENT_LOG_JOB_UNENROLLED')
+    return _read_enrolled_job(job_id, {feedback.SYNTHETIC_PROVIDER_STOP[1], feedback.SYNTHETIC_PROVIDER_POST_STOP[1]})
+
+
 def read_provider_job_log(job_id: int) -> bytes:
     """Read only the original stage and final two jobs in the registered provider source."""
     import dev_runtime_images as images

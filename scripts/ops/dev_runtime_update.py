@@ -145,7 +145,7 @@ def check_provider_release_reports(source, controller, runs, original_objects, *
     import dev_promoted_design_baseline as baseline
     log_reader = baseline.actions_log
     if forward_incident is not None:
-        from dev_incident_native_logs import read_provider_job_log
+        from dev_incident_native_logs import read_provider_job_log, read_provider_stop_log
         log_reader = read_provider_job_log
     reports = {}
     for phase, (run, job_id, digest) in runs.items():
@@ -170,10 +170,12 @@ def check_provider_release_reports(source, controller, runs, original_objects, *
     if forward_incident is not None:
         incident = forward_incident
         reserved = reserved_completion.reserved
-        require(source == synthetic_recovery.CANDIDATE and runs['stage'] == environment_github.dev_feedback.SYNTHETIC_PROVIDER_ORIGINAL_STAGE
-                and controller == environment_github.dev_feedback.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
-                and int(runs['inspect'][0]) > int(runs['promote'][0])
-                > environment_github.dev_feedback.SYNTHETIC_PROVIDER_STOPPED_RUN > int(reserved.INSPECT[0]),
+        feedback = environment_github.dev_feedback
+        require(source == synthetic_recovery.CANDIDATE and runs['stage'] == feedback.SYNTHETIC_PROVIDER_ORIGINAL_STAGE
+                and controller == feedback.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
+                and int(runs['inspect'][0]) > int(runs['promote'][0]) > int(feedback.SYNTHETIC_PROVIDER_POST_STOP[0])
+                > int(feedback.SYNTHETIC_PROVIDER_STOP[0]) > image_ops.PROVIDER_RECOVERY_RUN
+                > feedback.SYNTHETIC_PROVIDER_STOPPED_RUN > int(reserved.INSPECT[0]),
                 'DEV_PROVIDER_FORWARD_CONTROLLERS_REQUIRED')
         partial = incident.verified_history()
         failed = incident.terminal('promote', image_ops.github, incident.read_job_log,
@@ -184,6 +186,16 @@ def check_provider_release_reports(source, controller, runs, original_objects, *
         observed = incident.terminal('inspect', image_ops.github, incident.read_job_log,
                                      controller=reserved.CONTROLLER, record=reserved.INSPECT)
         reserved.verify_inspection(partial, observed)
+        # terminal() checks the exact controller, bot, owner approval, attempt,
+        # execution step and report digest independently for each operation.
+        stopped = incident.terminal('promote', image_ops.github, read_provider_stop_log,
+                                    controller=controller, record=feedback.SYNTHETIC_PROVIDER_STOP)
+        require(stopped == {'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update',
+                            'check': 'GitHubError', 'retryAuthorized': False},
+                'DEV_PROVIDER_RECOVERY_FAILURE_CHANGED')
+        unchanged = incident.terminal('inspect', image_ops.github, read_provider_stop_log,
+                                      controller=controller, record=feedback.SYNTHETIC_PROVIDER_POST_STOP)
+        require(unchanged == observed, 'DEV_PROVIDER_RECOVERY_OBSERVATION_CHANGED')
         outcome = promote.get('promotionRecovery')
         require(partial.get('status') == 'DEV_UPDATE_OBSERVED' and partial.get('candidate') == source
                 and partial.get('retryAuthorized') is False and partial['objects'] == incident.OBJECTS

@@ -439,7 +439,7 @@ def design_storage_inputs(name, candidate):
 # Only the #329 provider successor can use this evidence. A separate, fresh
 # full run on the current controller is always required. The historical
 # archive must remain live and match the pinned first push independently.
-PROVIDER_RECOVERY_RUN = 49927947916
+PROVIDER_RECOVERY_RUN = environment_github.dev_feedback.SYNTHETIC_PROVIDER_RECOVERY_PUSH
 PROVIDER_RECOVERY_TREE = '846fad31d3312338b863518023a324466d4fc5b4'
 PROVIDER_APPLICATION_RUN = 47941764940
 PROVIDER_APPLICATION_ARCHIVE = 16116370055
