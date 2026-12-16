@@ -1607,7 +1607,7 @@ def _reserved_predecessor(g, api, candidate, source, current, *, verify_ci):
 
 
 REVIEW_REPAIR_BASE = "8d480c85de2274b19599605ae178be7d1e82ab99"
-REVIEW_REPAIR_ENROLLMENT = None
+REVIEW_REPAIR_ENROLLMENT = (329, 'fix/dev-reserved-review-history', 'a00f676d682b7359809c91dbbfdbb8556f1e70e7', 'd07cd82f7f4b5d0e9e2d9ac098f1bd74650701f5')
 REVIEW_REPAIR_PATHS = frozenset({
     MODULE, "scripts/ops/dev_runtime_update.py", "scripts/ops/test_dev_reserved_review.py",
     "docs/operations/DEV-RUNTIME-UPDATES.md",
