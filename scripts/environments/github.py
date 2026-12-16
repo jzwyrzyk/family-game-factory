@@ -327,11 +327,11 @@ class GitHub:
             # same three numeric response-header bounds for this CLI transport.
             limits = {"x-ratelimit-remaining": 8, "x-ratelimit-reset": 10, "retry-after": 8}
             values = {}
-            retry_header = False
+            retry_header = 0
             for line in lines[1:]:
                 name, _, value = line.partition(":")
                 name = name.lower()
-                retry_header |= name == "retry-after"
+                retry_header += int(name == "retry-after")
                 if name in limits and re.fullmatch(rf"[0-9]{{1,{limits[name]}}}", value.strip()):
                     values[name] = int(value)
             if code == 429 or (code == 403 and (values.get("x-ratelimit-remaining") == 0 or "retry-after" in values)):
@@ -341,7 +341,7 @@ class GitHub:
             if "retry-after" in values:
                 check += "_RETRY_AFTER_" + str(values["retry-after"])
             delay = values.get("retry-after") if retry_header else 1
-            recoverable = code in (502, 503, 504) and values.get("x-ratelimit-remaining") != 0 and delay in (0, 1, 2)
+            recoverable = code in (502, 503, 504) and values.get("x-ratelimit-remaining") != 0 and retry_header <= 1 and delay in (0, 1, 2, 3)
             raise GitHubHTTPError(check, delay if recoverable else None)
         if len(body) > 16 * 1024 * 1024:
             raise GitHubError("API_RESPONSE_TOO_LARGE")

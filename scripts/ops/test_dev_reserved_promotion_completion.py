@@ -62,3 +62,12 @@ class ReservedCompletion(unittest.TestCase):
             self.complete()
         self.assertEqual(self.cloud.writes(), self.case.initial_writes)
         self.assertIsNone(self.case.gen('promote-verified'))
+
+    def test_read_delay_accepts_three_seconds_and_rejects_ambiguous_headers(self):
+        github = update.environment_github
+        for headers, expected in (('Retry-After: 3', 3), ('Retry-After: 4', None),
+                                  ('Retry-After: 3\nRetry-After: 1', None),
+                                  ('Retry-After: 3\nX-RateLimit-Remaining: 0', None)):
+            with self.assertRaises(github.GitHubHTTPError) as error:
+                github.GitHub._response('HTTP/2 503\n' + headers + '\n\n{}', False)
+            self.assertEqual(error.exception.retry_delay, expected)

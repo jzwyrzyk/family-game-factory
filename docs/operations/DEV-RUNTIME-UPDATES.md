@@ -513,3 +513,5 @@ The helper does not authorize retry, dispatch, traffic writes or receipt creatio
 ### December 15 — reserved app recovery implementation
 
 The draft now includes an app-only completion path. It authenticates the two additional native jobs and immutable reservation, binds the candidate evidence to the original stage and preparation, and requires fresh full CI on the protected controller. The exact #326 predecessor is checked structurally, with its protected promotion and inspection authenticated by the incident reader. Ordinary CI age limits remain unchanged. Only an exact reviewed #327 merge can qualify. The protected workflow must recheck all services before any app command. If the app already moved with the expected generation change, completion verifies all four services and writes only the missing receipt. A failed or ambiguous command stops the invocation. No paid activation or TEST/PROD promotion is included.
+
+The existing single retry for opted-in, bodyless GitHub GETs now accepts the observed three-second delay. Conflicting retry headers and exhausted quota stop the read. No traffic command or receipt creation is retried.
