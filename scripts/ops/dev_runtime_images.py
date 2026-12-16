@@ -6,6 +6,7 @@ import argparse
 from copy import deepcopy
 from functools import lru_cache
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -211,9 +212,63 @@ class DrawingSourceReads(environment_github.GitHub):
         return self._remote(endpoint, method, data)
 
 
+# These six immutable ZIPs were reopened repeatedly during the #329 promotion.
+# Every other download, including an unenrolled successor, stays on the normal path.
+_FORWARD_RECEIPTS = {
+    **{row[4]: row[5] for row in environment_github.dev_feedback.RESERVED_HISTORY.values()},
+    16957968280: 'sha256:1c8b60dbd17e08c8613b2a402037a9a23220457850885fcb97b8141af1ece6f1',  # #327 PR
+    17059900147: 'sha256:be38c5452a176605e0d4121b8a3fa2a103b1d452cdea4ab4859a1f34af357687',  # #329 PR
+    17057624890: 'sha256:51d2d7398f95f9ff4b199687ee5c1e9bec2e2013970934b436178e33d1ac55a5',  # #329 push
+}
+
+
+class _ForwardConditionalReads(environment_github.ConditionalJSONReads):
+    def __init__(self):
+        super().__init__()
+        self.archives = {}
+
+    def select(self, token):
+        previous = self.identity
+        selected = super().select(token)
+        if self.identity != previous:
+            self.archives.clear()
+        return selected
+
+
+class _ForwardReads(DrawingSourceReads):
+    """Reuse only pinned ZIP bytes in one authenticated execution."""
+    MAX_ARCHIVES = 6
+    MAX_ARCHIVE_BYTES = 64 * 1024
+
+    def __init__(self, root=ROOT):
+        super().__init__(root)
+        self.conditional_reads = _ForwardConditionalReads()
+
+    def download(self, artifact_id, destination):
+        # ci_evidence.verify_run still reopens jobs, live metadata and expiry,
+        # compares the ZIP digest to GitHub, and verifies all suites on every call.
+        scope = self.conditional_reads.select(os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN'))
+        expected = _FORWARD_RECEIPTS.get(artifact_id) if ci_evidence.positive(artifact_id) else None
+        if scope is None or expected is None:
+            return super().download(artifact_id, destination)
+        data = scope.archives.get(artifact_id)
+        hit = data is not None
+        if not hit:
+            super().download(artifact_id, destination)
+            with destination.open('rb') as archive:
+                data = archive.read(self.MAX_ARCHIVE_BYTES + 1)
+        if not 0 < len(data) <= self.MAX_ARCHIVE_BYTES or 'sha256:' + hashlib.sha256(data).hexdigest() != expected:
+            scope.archives.pop(artifact_id, None)
+            raise environment_github.GitHubError('DEV_FORWARD_ARCHIVE_PIN_MISMATCH')
+        if hit:
+            with destination.open('xb') as archive:
+                archive.write(data)
+        elif len(scope.archives) < self.MAX_ARCHIVES:
+            scope.archives[artifact_id] = data
+
+
 _drawing_reads = DrawingSourceReads()
-_forward_reads = DrawingSourceReads()
-_forward_reads.conditional_reads = environment_github.ConditionalJSONReads()
+_forward_reads = _ForwardReads()
 
 
 def source_api(candidate):
