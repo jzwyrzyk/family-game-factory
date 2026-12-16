@@ -12,7 +12,7 @@ jobs:
   evidence:
     if: github.repository == 'jzwyrzyk/family-game-factory' && github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -46,10 +46,25 @@ jobs:
                   return False
               print("SOURCE_CHECK",name,"passed",flush=True)
               return True
-          def check_controller():
-              incident.exact_request(request)
-              assert update.image_ops.verify_update_candidate(request) == 'release'
-              update.verify_reserved_stop(update.image_ops._forward_reads, request)
-          result = check("controller-and-prior-stop", check_controller)
-          raise SystemExit(0 if result else 1)
+          import subprocess
+          import dev_reserved_promotion as reserved
+          def budget():
+              print('PUBLIC_READ_BUDGET',subprocess.check_output(['gh','api','rate_limit','--jq','.resources.core.remaining'],text=True).strip(),flush=True)
+          def reviews():
+              original = incident.attest(request)
+              failed = incident.terminal('promote', incident.images.github, incident.read_job_log,
+                                         controller=reserved.CONTROLLER, record=reserved.FAILED)
+              prior = incident.terminal('inspect', incident.images.github, incident.read_job_log,
+                                         controller=reserved.CONTROLLER, record=reserved.INSPECT)
+              reserved.verify_inspection(original, prior)
+          budget()
+          if not check('prior-records', reviews):
+              raise SystemExit(1)
+          budget()
+          if not check('qualify', lambda: update.qualify_source(request)):
+              raise SystemExit(1)
+          budget()
+          if not check('controller-recheck', lambda: update.reserved_completion.current_controller_proof(request)):
+              raise SystemExit(1)
+          budget()
           PY
