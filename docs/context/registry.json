@@ -1531,9 +1531,9 @@
       ],
       "reviewAfterDays": 7,
       "reviewedAt": "2026-12-16T14:29:48.000Z",
-      "sourceDigest": "13b9b0d13ced069db6a2d3c9ad0b1b4236a21668b1b32e206fc02b68f8a4d8a6",
+      "sourceDigest": "663e1af852e6931fbebd92a69079e6944d917478eab1bd1344d572c542760157",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected #327 exact-head executor, predecessor/enrollment, original reservation authentication, current protected CI, app-only/seal-only control, bounded GET retry and five regression cases; 952+53 hosted operations tests passed. Reviewed December 14 native observation and December 16 disconnected preview smoke failure/cleanup, unchanged main, #309/#322/#323 and worker source pins. Updated current delivery, architecture, workbench, runbook and routing; preserved historical checkpoints. No live seal, activation or new owner decision. Delivery digest pending exact prospective-tree checker.",
+      "reviewReason": "Inspected #327 exact-head executor, predecessor/enrollment, original reservation authentication, current protected CI, app-only/seal-only control, bounded GET retry and five regression cases; 952+53 hosted operations tests passed. Reviewed December 14 native observation and December 16 disconnected preview smoke failure/cleanup, unchanged main, #309/#322/#323 and worker source pins. Updated current delivery, architecture, workbench, runbook and routing; preserved historical checkpoints. No live seal, activation or new owner decision. Prospective-tree job 153501975646 passed all 19 checker tests, checked 184 documents, and emitted this exact delivery fingerprint as the sole mismatch; zero review reminders. Final recheck required.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
