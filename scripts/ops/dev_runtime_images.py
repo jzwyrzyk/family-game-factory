@@ -436,9 +436,11 @@ def design_storage_inputs(name, candidate):
 
 
 # Audit the original application receipt at its first protected staging.
-# Only the #327 provider successor can use this evidence. A second, fresh
+# Only the #329 provider successor can use this evidence. A separate, fresh
 # full run on the current controller is always required. The historical
 # archive must remain live and match the pinned first push independently.
+PROVIDER_RECOVERY_RUN = 49927947916
+PROVIDER_RECOVERY_TREE = '846fad31d3312338b863518023a324466d4fc5b4'
 PROVIDER_APPLICATION_RUN = 47941764940
 PROVIDER_APPLICATION_ARCHIVE = 16116370055
 PROVIDER_APPLICATION_DIGEST = 'sha256:71f9e1383ad50ece1e289e331f927c9724164def82b401f21f17027e5e8976e5'
@@ -459,6 +461,21 @@ def provider_application_ci(request, api):
     require(current.get('testedSha') == current.get('sourceHeadSha') == source
             and current.get('runAttempt') == 1 and ci_evidence.positive(current.get('runId')),
             'DEV_PROVIDER_CURRENT_CI_REQUIRED')
+    # verify_full_ci downloads the unique receipt for this run and verifies
+    # its archive digest, source, live expiry, original suites and commands.
+    recovery = ci_evidence.verify_full_ci(api, enrollment[0], 'release', None,
+                                          review_profile_path=ci_evidence.RUNTIME_REVIEW_PROFILE)
+    push = api.request(f'{environment_github.PREFIX}/actions/runs/{PROVIDER_RECOVERY_RUN}')
+    require(environment_github._valid_run(push, enrollment[0], ci_evidence.WORKFLOW)
+            and push.get('id') == PROVIDER_RECOVERY_RUN and push.get('run_attempt') == 1
+            and push.get('event') == 'push' and push.get('head_branch') == 'main'
+            and recovery.get('testedSha') == recovery.get('sourceHeadSha') == enrollment[0]
+            and recovery.get('sourceTree') == PROVIDER_RECOVERY_TREE
+            and recovery.get('runAttempt') == 1 and recovery.get('runId') == PROVIDER_RECOVERY_RUN
+            and ci_evidence.positive(recovery.get('receiptArtifactId'))
+            and isinstance(recovery.get('receiptArchiveSha256'), str)
+            and ci_evidence.DIGEST.fullmatch(recovery['receiptArchiveSha256']),
+            'DEV_PROVIDER_RECOVERY_PUSH_CHANGED')
     # The stage is also authenticated against its native terminal report and
     # independent owner review by check_provider_release_reports.
     run_id, job_id, _ = enrollment[3]
@@ -481,7 +498,8 @@ def provider_application_ci(request, api):
             and artifact.get('digest') == PROVIDER_APPLICATION_DIGEST
             and artifact.get('expired') is False and ci_evidence.timestamp(artifact.get('expires_at')) > time.time(),
             'DEV_PROVIDER_ORIGINAL_ARCHIVE_EXPIRED')
-    return {**original, 'applicationVerifiedAtStage': run_id, 'providerControllerCI': current}
+    return {**original, 'applicationVerifiedAtStage': run_id, 'providerControllerCI': current,
+            'recoveryControllerCI': recovery}
 
 
 def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
