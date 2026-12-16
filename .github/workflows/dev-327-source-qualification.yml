@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 8d480c85de2274b19599605ae178be7d1e82ab99
+          ref: a00f676d682b7359809c91dbbfdbb8556f1e70e7
           persist-credentials: false
           fetch-depth: 32
           filter: 'blob:limit=262144'
@@ -46,7 +46,13 @@ jobs:
                   return False
               print("SOURCE_CHECK",name,"passed",flush=True)
               return True
-          result = check("controller", lambda: update.qualify_source(request))
+          g = update.environment_github
+          api = update.image_ops._forward_reads
+          def predecessor():
+              assert g.dev_feedback._review_repair_predecessor(
+                  g, api, stage.CANDIDATE, request['source'], g._files(api, request['source']), verify_ci=True)
+          result = check("predecessor", predecessor)
+          result &= check("prior-stop", lambda: update.verify_reserved_stop(api, {'run': '49924227894'}))
           current = check("current-push", lambda: update.ci_evidence.verify_full_ci(
               update.image_ops._forward_reads, request['source'], 'release', None,
               review_profile_path=update.ci_evidence.RUNTIME_REVIEW_PROFILE))
