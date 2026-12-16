@@ -52,8 +52,8 @@ def verify_reservation(original, reservation):
                 'DEV_RESERVED_VERSION_CHANGED')
 
 
-def attest(cloud, request, *, read_json, fetch=None, log_reader=None):
-    """Authenticate historical evidence without granting a write or renewing old CI."""
+def authenticate(cloud, request, *, read_json, fetch=None, log_reader=None):
+    """Return the authenticated observation and pinned reservation; grant no write."""
     incident.exact_request(request)
     require(int(request['run']) > int(INSPECT[0]) and request['source'] != CONTROLLER,
             'DEV_RESERVED_SUCCESSOR_REQUIRED')
@@ -71,6 +71,12 @@ def attest(cloud, request, *, read_json, fetch=None, log_reader=None):
                             RESERVATION['generation'], RESERVATION['sha256'])
     verify_reservation(original, reservation)
     incident.latches(cloud, reservation_generation=RESERVATION['generation'])
+    return original, reservation
+
+
+def attest(cloud, request, *, read_json, fetch=None, log_reader=None):
+    """Authenticate historical evidence without granting a write or renewing old CI."""
+    authenticate(cloud, request, read_json=read_json, fetch=fetch, log_reader=log_reader)
     return {'status': 'DEV_RESERVED_PROMOTION_EVIDENCE_VERIFIED', 'candidate': stage.CANDIDATE,
             'reservation': dict(RESERVATION), 'inspectionRunId': INSPECT[0],
             'retryAuthorized': False, 'runtimeMutations': 0}

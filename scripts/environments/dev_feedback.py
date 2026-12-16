@@ -1544,6 +1544,29 @@ def forward_contracts_passed(g, api, pr):
     return True
 
 
+RESERVED_BASE = "1abb33d7c4af932ea185f178e66e0964b9a1f447"
+RESERVED_ENROLLMENT = None
+RESERVED_PATHS = frozenset({
+    MODULE,
+    "scripts/ops/dev_reserved_promotion.py",
+    "scripts/ops/dev_promotion_incident.py",
+    "scripts/ops/dev_incident_native_logs.py",
+    "scripts/ops/test_dev_incident_native_logs.py",
+    "scripts/ops/dev_reserved_promotion_completion.py",
+    "scripts/ops/dev_runtime_update.py",
+    "scripts/ops/test_dev_reserved_promotion_completion.py",
+    "docs/operations/DEV-RUNTIME-UPDATES.md",
+})
+
+
+def _reserved_predecessor(g, api, candidate, source, current, *, verify_ci):
+    # Fixed predecessor has already run under protection. Verify its exact
+    # review/tree chain here. The executor authenticates the native runs and
+    # pinned historical evidence separately from the successor's fresh CI.
+    return source == RESERVED_BASE and interrupted_promotion_controller(
+        g, api, candidate, source, current, verify_ci=False)
+
+
 def interrupted_promotion_controller(g, api, candidate, source, current=None, *, verify_ci=False):
     """Qualify the exact forward-only successor of the controller which staged the images."""
     if candidate != SYNTHETIC_STAGE_RECOVERY_BASE or source in (candidate, INTERRUPTED_PROMOTION_BASE):
@@ -1551,6 +1574,17 @@ def interrupted_promotion_controller(g, api, candidate, source, current=None, *,
     parents = g._commit_parents(api, source)
     if len(parents) != 2:
         return False
+    if parents[0] == RESERVED_BASE:
+        pin = RESERVED_ENROLLMENT
+        require(g, isinstance(pin, tuple) and len(pin) == 4
+                and pin[:2] == (327, "fix/dev-321-reserved-promotion-evidence")
+                and all(isinstance(v, str) and g.SHA.fullmatch(v) for v in pin[2:]),
+                "RESERVED_PROMOTION_ENROLLMENT_REQUIRED")
+        return _registered_promotion_review(
+            g, api, candidate, source, parents, current, verify_ci,
+            review=PromotionReview(pin[0], pin[1], "RESERVED_ENROLLMENT", pin),
+            files_match=lambda delta: set(delta) - {REGISTRY} == RESERVED_PATHS,
+            predecessor=_reserved_predecessor)
     if parents[0] == FORWARD_READER_BASE:
         enrollment = FORWARD_READER_ENROLLMENT
         require(g, isinstance(enrollment, tuple) and len(enrollment) == 4
@@ -1756,7 +1790,7 @@ def operator_matches(g, api, candidate, source, candidate_files=None, current=No
 
 
 def static_hold(g, api, source, parents, current):
-    if parents and parents[0] in (INTERRUPTED_PROMOTION_BASE, FORWARD_READER_BASE):
+    if parents and parents[0] in (INTERRUPTED_PROMOTION_BASE, FORWARD_READER_BASE, RESERVED_BASE):
         require(g, interrupted_promotion_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
                 "INTERRUPTED_PROMOTION_STATIC_HOLD_UNVERIFIED")
         return True

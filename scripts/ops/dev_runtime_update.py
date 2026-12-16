@@ -30,6 +30,7 @@ import dev_stage_recovery as recovery
 import dev_stage_revision
 import dev_synthetic_stage_recovery as synthetic_recovery
 import dev_interrupted_promotion_completion as forward_promotion
+import dev_reserved_promotion_completion as reserved_completion
 import dev_drawing_stage as drawing
 from dev_contract import account, fingerprint, required_secrets, service, validate
 
@@ -183,6 +184,12 @@ def qualify_source(request, api=None):
     require(kind in ('dev', 'release'), 'DEV_UPDATE_SOURCE_KIND_INVALID')
     api = api or image_ops.source_api(request['candidate'])
     if kind == 'release' and request['candidate'] != environment_github.DEV_ONLY_MERGED_SOURCE:
+        if (image_ops.interrupted_promotion_request(request)
+                and environment_github.dev_feedback.RESERVED_ENROLLMENT is not None
+                and environment_github._commit_parents(api, request['source'])[:1] == [reserved_completion.reserved.CONTROLLER]):
+            reserved_completion.incident.exact_request(request)
+            return {'syntheticPrivacyRelease': request['candidate'],
+                    'reservedControllerCI': reserved_completion.current_controller_proof(request)}
         if provider_read:
             proof = image_ops.repaired_ci(request, api, recheck=verify)
         else:
@@ -590,6 +597,8 @@ def execute(cloud, target, request, proof=None):
     evidence.update(manifestGeneration=request['manifestGeneration'], manifestSha256=request['manifestSha256'])
     if forward:
         require(synthetic and not drawing_release, 'DEV_SYNTHETIC_RECOVERY_EXACT_RELEASE_REQUIRED')
+        if 'reservedControllerCI' in proof:
+            return reserved_completion.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
         return forward_promotion.complete(cloud, request, manifest, previous, receipts, evidence, read_json=read_json)
     if phase == 'stage':
         if synthetic and is_synthetic_recovery(request):
