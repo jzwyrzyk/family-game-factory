@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-16T03:05:55.388Z",
-      "sourceDigest": "0886d7eb97d51b1f070da94601e0886fc331fe43ad3d5892e3b0ab9479c71176",
+      "reviewedAt": "2026-12-16T03:08:08.796Z",
+      "sourceDigest": "1adeb8b6aad14a3fbef998e7c1dd37ee0f3e84258f7299db1184d054acb7c8ea",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the DEV runbook against the reserved app completion path, pinned inspection, protected successor checks, seal-only reconciliation and three-second GitHub GET retry. Live verification remains outstanding.",
+      "reviewReason": "Reviewed the DEV runbook against the reserved app completion path, pinned inspection, protected successor checks, seal-only reconciliation and three-second GitHub GET retry. Reviewed all 13 changed paths and the retry boundary tests. Live verification remains outstanding.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
