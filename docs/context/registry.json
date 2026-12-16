@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-16T22:37:00.036Z",
-      "sourceDigest": "3d3d0196510f1b8ac5126939223b508a01ec8ad4cee03faba1832d3380ed392f",
+      "reviewedAt": "2026-12-16T23:09:05.450Z",
+      "sourceDigest": "ed59aed499df64b9511154f9fd4f0b33883cda9d5e123d198dcc45f232ff2c45",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the exact #327 merge against the synthetic provider scope, #326 reservation inspection, both app completion outcomes, the archived application run and mandatory fresh controller CI. Provider enrollment remains empty.",
+      "reviewReason": "Reviewed the protected #329 controller, #327 preflight stop, exact first push and live receipt verification. Both the delivery entry and runtime procedure preserve the #326 reservation and require later successful promotion and independent inspection. Provider enrollment remains empty.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
