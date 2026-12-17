@@ -1,4 +1,4 @@
-name: Verify the DEV serving reports without deployment
+name: Verify the protected DEV-only hold on the merged controller
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
@@ -16,9 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 1475fc5d54cabc75b217d7f89e3da3b99d8afcdb
+          ref: ea05897db26b4af4240aec21e8794048eb7fef8f
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 32
       - name: Inspect source checks without cloud authentication or release commands
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,15 +40,12 @@ jobs:
                   return False
               print("SOURCE_CHECK",name,"passed",flush=True)
               return True
-          feedback = update.environment_github.dev_feedback
-          pin = feedback.SYNTHETIC_PROVIDER_ENROLLMENT
-          assert pin and len(pin) == 7
-          runs = dict(zip(('stage', 'promote', 'inspect'), pin[3:6], strict=True))
-          objects = {'manifest', 'prepare-intent', 'prepared', 'stage-intent', stage.INTENT, incident.MARKER}
-          reader = update.image_ops._forward_reads
-          if not check('original-preflight-stop', lambda: update.verify_reserved_stop(reader, {'run': runs['promote'][0]})):
-              raise SystemExit(1)
-          if not check('verified-serving-records', lambda: update.check_provider_release_reports(
-                  stage.CANDIDATE, pin[0], runs, objects, forward_incident=incident)):
+          def static_test_hold():
+              g = update.environment_github
+              reader = update.image_ops._forward_reads
+              main = 'ea05897db26b4af4240aec21e8794048eb7fef8f'
+              assert g._commit_parents(reader, main) == ['2be9950cb74460f54d90570b6800670862738561', '1475fc5d54cabc75b217d7f89e3da3b99d8afcdb']
+              assert g._dev_only_followup(reader, main, g._commit_parents(reader, main)) is True
+          if not check('dev-only-static-test-hold', static_test_hold):
               raise SystemExit(1)
           PY
