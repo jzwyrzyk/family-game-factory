@@ -8,7 +8,7 @@ import dev_synthetic_stage_recovery as lane
 import dev_runtime_update as update
 from dev_contract import fingerprint, service
 from test_dev_stack import service_fixture
-from test_dev_stage_recovery import RetiredRevisionCloud, TARGET, synthetic_manifests
+from test_dev_stage_recovery import RetiredRevisionCloud, TARGET, historical_latest_ready_read, synthetic_manifests
 
 
 class SyntheticRecoveryTests(unittest.TestCase):
@@ -118,7 +118,10 @@ class SyntheticIncident(unittest.TestCase):
         prepared = update.execute(self.cloud, TARGET, request, self.proof)
         self.stage = {**request, **{k: prepared[k] for k in update.MANIFEST_FIELDS}, 'operation': 'stage',
                       'run': lane.RUNS['stage'][0]}
-        with self.assertRaisesRegex(lane.planner.DevError, 'image differs from reviewed digest'):
+        # Recreate the historical controller's pointer read only while generating
+        # the interrupted #321 fixture. Recovery uses the current implementation.
+        with patch.object(lane.release, 'read_candidate', historical_latest_ready_read), \
+                self.assertRaisesRegex(lane.planner.DevError, 'image differs from reviewed digest'):
             update.execute(self.cloud, TARGET, self.stage, self.proof)
         self.assertEqual([cmd[3] for cmd in self.cloud.writes()], [service('coach')])
         intent_path, original = self.cloud.records[-1]

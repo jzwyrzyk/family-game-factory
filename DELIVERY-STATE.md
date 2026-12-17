@@ -1,14 +1,34 @@
 # Jems delivery state
 
+## December 16 · DEV #321 serving verified
+
+On December 16 at 9:14 p.m. Eastern, a separately approved [inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49957391649/job/153983903509) verified 100% traffic to #321 on app, coach, gateway and preview. Application `ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f` and manifest `0d50c021` produced revision suffix `def53c4740d50c021` on all four services. All service identities and candidate image digests matched. The [#329 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49953307200/job/153970296383) moved only app, from generation 14 to 15. The other three stayed at generation 15. Access and configuration checks passed. All eight previous release records remained unchanged and the ninth matched the new promotion receipt.
+
+The first #329 execution [stopped with a GitHub error](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49930582913/job/153892774781). The [inspection before recovery](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49932589212/job/153899778426) found no change. The read-only diagnostic passed and the original error remains unexplained. The successful operation used the existing #329 controller with a new environment review.
+
+The private adult DEV release remains separate from paid generation, authenticated journey testing and family acceptance. The worker rehearsal, independent custody and provider commissioning still require their own evidence. TEST and PROD remain held. [Protected release records](docs/operations/DEV-RUNTIME-UPDATES.md#verified-dev-321-promotion)
+
 ## December 9 · DEV recovery after the #325 promotion stopped
 
 The owner-approved #325 completion stopped during `image_only_update` with `COMMAND_FAILED` and `retryAuthorized: false`. The independently approved inspection completed on December 9 at 15:27 UTC. It confirmed #321 on coach, preview and gateway and #311 on app, each at 100%. All four service identities and generations and all seven original receipt references matched the earlier inspection. The forward reservation and promotion completion receipt were absent. [#325 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48204312699/job/147964217893) · [Post-failure inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48316852906/job/148348473656)
 
 A read-only GitHub Actions probe reproduced the original job-log command failure. A second probe verified all three original terminal records with the same read permissions and an explicit, credential-free fetch of GitHub's signed log download. The successor requires its own owner-reviewed source and the approved post-failure observation. [Initial probe](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48317370874) · [Verified reads](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48318025519) · [Recovery procedure](docs/operations/DEV-RUNTIME-UPDATES.md#after-the-325-forward-attempt)
 
+## December 16 · DEV provider draft after the #329 inspection
+
+The [protected #327 attempt](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49924227893/job/153870670197) stopped during source verification. GitHub skipped cloud authentication and execution. The [read-only diagnosis](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49924826953) found an expired historical review. [#329](https://github.com/jzwyrzyk/family-game-factory/pull/329) preserves the original #326 reservation and checks the three archived reviews at their respective merge times.
+
+The [#329 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49930582913/job/153892774781) passed preflight and cloud authentication, then stopped during execution with `GitHubError`. The [23:33 UTC inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49932589212/job/153899778426) found the same eight release objects, service versions and traffic as the #326 inspection. App still served #311 at 100% with #321 staged. Coach, gateway and preview each served #321 at 100%. The original reservation remained open. The [subsequent read-only checks](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49932820808) passed without identifying the cause.
+
+The proposed [#322 renderer](https://github.com/jzwyrzyk/family-game-factory/pull/322) in [draft #328](https://github.com/jzwyrzyk/family-game-factory/pull/328) leaves provider enrollment empty. It requires the [#329 protected controller](https://github.com/jzwyrzyk/family-game-factory/commit/2be9950cb74460f54d90570b6800670862738561), its original [main push](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49927947916), the failed #327 preflight, the exact [December 14 reservation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48371066342), the failed #329 execution and its unchanged inspection, a later successful promotion and a separate four-service inspection. Paid activation still requires private custody, an approved worker, adult synthetic content, the original window and existing spending limits. [Provider qualification](docs/operations/DEV-RUNTIME-UPDATES.md#provider-qualification-after-an-interrupted-promotion)
+
 ## DEV #321 partial promotion
 
 The protected recovery stage verified all four named #321 revisions. Following a separately approved promotion, the protected inspection verified #321 at 100% on coach, preview and gateway. App still served #311 at 100%. The original promotion intent is present and the completion receipt is absent. The remaining change is the app traffic allocation, followed by a four-service readback. [Operational contract and original evidence](docs/operations/DEV-RUNTIME-UPDATES.md#interrupted-321-promotion)
+
+## December 8 · Inspected partial DEV promotion
+
+The recovered stage completed on #324. The approved promotion stopped after three service traffic changes. The independent inspection found #321 coach, preview and gateway at 100% and #311 app at 100%. The provider reader awaits an independently qualified #325 release, a successful original app transition and a later all-four #321 inspection before enrollment. [Source qualification and original records](docs/operations/DEV-RUNTIME-UPDATES.md#provider-qualification-after-an-interrupted-promotion)
 
 
 ## December 8 · Interrupted DEV stage for #321

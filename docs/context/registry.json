@@ -1101,10 +1101,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-07T21:48:14.380Z",
-      "sourceDigest": "029c75f1b6f719916fcb962fb6b6e2bb23bb573b3596123e057aef5e603947f7",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed new mocked premium model-policy regression, including rejection outside isolated DEV, mismatched source, fake authorization and expired financial window. No paid or live acceptance proof is claimed.",
+      "reviewedAt": "2026-12-08T20:18:44.202Z",
+      "sourceDigest": "823b6e94e9335589d826cf09f61e70fa93373197408b1acb603e5eb8dbee9ccb",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the acceptance contracts against the new original-report and named-traffic regressions. Their existing distinctions between offline, deployment, financial and genuine attended provider evidence still apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-16T22:52:14.137Z",
-      "sourceDigest": "7910430c0082c8bc4a27bef315f7cf9c28cef452c6f61b37e0d03e67a68e7ec0",
+      "reviewedAt": "2026-12-17T02:25:04.897Z",
+      "sourceDigest": "9c50ce4f39eee2189370989463bab8a1a8cecb63ec39493276b6231660739ad5",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed the December 16 preflight stop and read-only diagnosis. Verified the historical PR, run and artifact identities in the DEV runtime runbook and source. New controllers require current CI and independent protected review.",
+      "reviewReason": "Verified the recorded stage, recovery, promotion and inspection of all four #321 services. Reviewed the separate provider preflight and confirmed that all five provider phases stop before the image executor reads inputs. Worker and paid generation checks remain independent.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
