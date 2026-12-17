@@ -1527,7 +1527,7 @@ SYNTHETIC_PROVIDER_PATHS = frozenset({
 
 
 PROVIDER_HISTORY_BASE = "ea05897db26b4af4240aec21e8794048eb7fef8f"
-PROVIDER_HISTORY_ENROLLMENT = None
+PROVIDER_HISTORY_ENROLLMENT = (331, 'fix/dev-322-provider-history', '2451393759cf035e28bd7ab3fd9fa5cc3ab9c76a', '941e933dd775935ee6230978e800c98652257f73')
 PROVIDER_HISTORY_PATHS = frozenset({
     MODULE, REGISTRY, LEDGER, "docs/operations/DEV-RUNTIME-UPDATES.md",
     "scripts/ops/dev_runtime_images.py", "scripts/ops/test_dev_synthetic_provider_source.py",
