@@ -1,5 +1,6 @@
 """The paid DEV source must be a separately registered child of the recovered release."""
 import base64
+from copy import deepcopy
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -16,10 +17,72 @@ candidate = f.SYNTHETIC_STAGE_RECOVERY_BASE
 
 
 class RegisteredProviderLogs(unittest.TestCase):
+    def test_provider_stop_reader_only_admits_the_two_pinned_jobs(self):
+        import dev_incident_native_logs as logs
+        enrolled = (f.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER, ident('head'), ident('tree'),
+                    f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE, ('50000000000', 30, 'a' * 64),
+                    ('50000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
+        with patch.object(logs.urllib.request, 'build_opener') as opener, patch.dict(logs.os.environ, GH_TOKEN=''):
+            for wrong in (None, enrolled[:6], (ident('wrong'), *enrolled[1:])):
+                with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', wrong), self.assertRaisesRegex(
+                        images.planner.PlanCommandFailure, 'UNENROLLED'):
+                    logs.read_provider_stop_log(153892774781)
+            with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', enrolled):
+                for job in (153892774781, 153899778426):
+                    with self.assertRaisesRegex(images.planner.PlanCommandFailure, 'TOKEN_INVALID'):
+                        logs.read_provider_stop_log(job)
+                    for read in (logs.read_provider_job_log, logs.read_job_log):
+                        with self.assertRaisesRegex(images.planner.PlanCommandFailure, 'UNENROLLED'):
+                            read(job)
+                for job in (30, 31, True, '153892774781', 148543151061):
+                    with self.assertRaisesRegex(images.planner.PlanCommandFailure, 'UNENROLLED'):
+                        logs.read_provider_stop_log(job)
+            opener.assert_not_called()
+
+    def test_recovery_stop_is_owner_reviewed_and_rejects_skipped_authentication(self):
+        import dev_promotion_incident as incident
+        import json
+        controller = f.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
+        record = f.SYNTHETIC_PROVIDER_STOP
+        self.assertEqual(record[:3], ('49930582913', 153892774781, 'failure'))
+        self.assertEqual(f.SYNTHETIC_PROVIDER_POST_STOP[:3], ('49932589212', 153899778426, 'success'))
+        self.assertEqual(f.SYNTHETIC_PROVIDER_POST_STOP[3], update.reserved_completion.reserved.INSPECT[3])
+        actor = {'id': 362406375, 'login': 'jems-dev-plan-initiator[bot]'}
+        repository = {'id': 1458033181, 'full_name': update.planner.REPOSITORY}
+        common = dict(run_attempt=1, head_sha=controller, status='completed', conclusion='failure')
+        run = dict(common, id=int(record[0]), workflow_id=incident.history.WORKFLOW_ID, path=update.WORKFLOW_PATH,
+                   display_title=f'DEV update promote {candidate} on {controller}', head_branch='main',
+                   event='workflow_dispatch', actor=actor, triggering_actor=actor,
+                   repository=repository, head_repository=repository)
+        auth = dict(name='Run google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed',
+                    status='completed', conclusion='success')
+        job = dict(common, id=record[1], run_id=run['id'], name='update',
+                   html_url=f'https://github.com/{update.planner.REPOSITORY}/actions/runs/{record[0]}/job/{record[1]}',
+                   steps=[dict(name=incident.history.PREFLIGHT_STEP, status='completed', conclusion='success'), auth,
+                          dict(name=incident.history.EXECUTE_STEP, status='completed', conclusion='failure',
+                               started_at='2026-12-16T23:26:21Z', completed_at='2026-12-16T23:31:29Z')])
+        records = {f'actions/runs/{record[0]}': run, f'actions/jobs/{record[1]}': job}
+        report = dict(status='DEV_UPDATE_STOPPED', stage='image_only_update', check='GitHubError', retryAuthorized=False)
+        raw = ('2026-12-16T23:26:21.001Z ##[group]Run python3 scripts/ops/dev_runtime_update.py\n'
+               '2026-12-16T23:31:29.410Z ' + json.dumps(report)).encode()
+        def verify():
+            return incident.terminal('promote', records.__getitem__, {record[1]: raw}.__getitem__,
+                                     controller=controller, record=record)
+        with patch.object(incident.protected, 'verify_owner_review') as owner:
+            self.assertEqual(verify(), report)
+            owner.assert_called_once_with(record[0], environment=incident.history.ENVIRONMENT)
+            for row, delta in ((auth, {'conclusion': 'skipped'}), (run, {'run_attempt': 2}),
+                               (job, {'run_id': 49924227893}), (job, {'conclusion': 'success'})):
+                with self.subTest(delta=delta), patch.dict(row, delta), self.assertRaises(images.planner.DevError):
+                    verify()
+            owner.side_effect = images.planner.DevError('missing approval')
+            with self.assertRaisesRegex(images.planner.DevError, 'missing approval'):
+                verify()
+
     def test_only_the_three_registered_phase_jobs_can_use_the_native_reader(self):
         import dev_incident_native_logs as logs
         enrollment = (ident('release'), ident('checkpoint'), ident('tree'), f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE,
-                      ('49000000000', 30, 'a' * 64), ('49000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
+                      ('50000000000', 30, 'a' * 64), ('50000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
         with patch.object(logs.urllib.request, 'build_opener') as opener:
             for value in (None, enrollment[:6], (*enrollment[:4], ('1', True, 'a' * 64), *enrollment[5:])):
                 with self.subTest(enrollment=value), patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', value), \
@@ -103,8 +166,8 @@ class ProviderSource(unittest.TestCase):
 
     def test_forward_provider_requires_the_separately_qualified_successor_and_original_stage(self):
         forward = (self.base, *self.enrolled[1:3], f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE,
-                   ('49000000000', 30, 'a' * 64), ('49000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
-        self.api.parents[self.base] = [f.FORWARD_READER_BASE, ident('registered reader head')]
+                   ('50000000000', 30, 'a' * 64), ('50000000001', 31, 'b' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
+        self.api.parents[self.base] = [f.REVIEW_REPAIR_BASE, f.SYNTHETIC_PROVIDER_FORWARD_HEAD]
         prior = b'\nSYNTHETIC_PROVIDER_ENROLLMENT = None\n'
         sealed = prior.replace(b'None', repr(forward).encode())
         self.api.blobs[git_blob(sealed)] = {'sha': git_blob(sealed), 'encoding': 'base64',
@@ -115,13 +178,17 @@ class ProviderSource(unittest.TestCase):
             with patch.object(f, 'SYNTHETIC_PROVIDER_FORWARD_CONTROLLER', ident('unregistered merge')), \
                     self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
                 self.admit()
-            with patch.dict(self.api.parents, {self.base: [f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER, ident('old forward head')]}), \
-                    self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
-                self.admit()
-            predates_inspection = (*forward[:4], ('48316852906', 30, 'a' * 64), *forward[5:])
-            with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', predates_inspection), \
-                    self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
-                self.admit()
+            for parents in ([f.RESERVED_BASE, f.SYNTHETIC_PROVIDER_FORWARD_HEAD],
+                            [f.REVIEW_REPAIR_BASE, ident('unreviewed successor')],
+                            [f.REVIEW_REPAIR_BASE], [f.REVIEW_REPAIR_BASE, f.SYNTHETIC_PROVIDER_FORWARD_HEAD, self.head]):
+                with self.subTest(parents=parents), patch.dict(self.api.parents, {self.base: parents}), \
+                        self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
+                    self.admit()
+            for run in ('48371066342', '49924227893', '49927947916', '49930582913', '49932589212'):
+                old = (*forward[:4], (run, 30, 'a' * 64), *forward[5:])
+                with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', old), \
+                        self.assertRaisesRegex(g.GitHubError, 'FORWARD_CONTROLLER'):
+                    self.admit()
             with patch.object(f, 'interrupted_promotion_controller', return_value=True) as gate:
                 self.assertEqual(self.admit(), 'release')
                 gate.assert_called_once_with(g, self.api, candidate, self.base, verify_ci=True)
@@ -197,25 +264,47 @@ class ServingReports(unittest.TestCase):
         original = self.reports['inspect']['objects']
         marker = 'promote-recovery-intent'
         refs = {k: ref for k, ref in original.items() if k != 'promote-verified'}
-        reserve = {'generation': '207', 'sha256': 'd' * 64}
+        reserved = update.reserved_completion.reserved
+        reserve = dict(reserved.RESERVATION)
+        self.controller = f.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
         partial = {'status': 'DEV_UPDATE_OBSERVED', 'candidate': candidate, 'retryAuthorized': False, 'objects': refs.copy(),
                    'savedBaseline': {c: {'revision': 'original-' + c} for c in update.release.ORDER}}
         incident = SimpleNamespace(CONTROLLER=stage_controller, FORWARD_CONTROLLER=f.FORWARD_READER_BASE,
                                    RUNS={'stage': f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE}, MARKER=marker,
                                    OBJECTS=refs, INSPECT_RUN='48172382152', FORWARD_INSPECT_RUN='48316852906',
-                                   verified_history=Mock(return_value=partial))
+                                   verified_history=Mock(return_value=partial), terminal=Mock(), read_job_log=Mock())
         partial['services'] = {}
         for name, service in self.reports['inspect']['services'].items():
             partial['services'][name] = {'latestImage': service['latestImage'],
-                                         'resourceVersion': {'uid': 'uid-' + name, 'generation': '10'}}
+                                         'resourceVersion': {'uid': 'uid-' + name, 'generation': '10',
+                                                             'resourceVersion': 'status'}}
             service['resourceVersion'] = {'uid': 'uid-' + name, 'generation': '11' if name == 'app' else '10'}
+        self.enterContext(patch.object(reserved.incident, 'OBJECTS', refs))
+        reserved_read = deepcopy(partial)
+        reserved_read['objects'][marker] = dict(reserve)
+        failed = {'status': 'DEV_UPDATE_STOPPED', 'stage': 'image_only_update',
+                  'check': 'GITHUB_API_HTTP_503_RETRY_AFTER_3_READ_PULLS', 'retryAuthorized': False}
+        stopped = dict(failed, check='GitHubError')
+        unchanged = deepcopy(reserved_read)
+        def terminal(phase, fetch, log, *, controller, record):
+            if controller == self.controller:
+                from dev_incident_native_logs import read_provider_stop_log
+                self.assertIs(log, read_provider_stop_log)
+                expected = f.SYNTHETIC_PROVIDER_STOP if phase == 'promote' else f.SYNTHETIC_PROVIDER_POST_STOP
+                self.assertEqual(record, expected)
+                return stopped if phase == 'promote' else unchanged
+            self.assertEqual(controller, reserved.CONTROLLER)
+            self.assertEqual(record, reserved.FAILED if phase == 'promote' else reserved.INSPECT)
+            return failed if phase == 'promote' else reserved_read
+        incident.terminal.side_effect = terminal
         self.reports['inspect'].update(savedBaseline=partial['savedBaseline'])
         self.reports['inspect']['objects'][marker] = reserve
         self.reports['promote'].update(rollbackAfterPromotionAllowed=False, receiptSha256=original['promote-verified']['sha256'],
-                                       promotionRecovery={'reservation': dict(reserve), 'inspectRunId': incident.INSPECT_RUN})
+                                       promotionRecovery={'reservation': dict(reserve), 'inspectRunId': reserved.INSPECT[0],
+                                                          'appCommandIssued': True})
         self.reports['stage']['stageRunId'] = incident.RUNS['stage'][0]
         runs = {phase: (str(i), i, update.planner.digest(report)) for i, (phase, report) in
-                enumerate(self.reports.items(), 49000000000)}
+                enumerate(self.reports.items(), 50000000000)}
         runs['stage'] = (*incident.RUNS['stage'][:2], update.planner.digest(self.reports['stage']))
         def native(phase, run, *args, release_source):
             self.assertEqual(release_source, (candidate, stage_controller if phase == 'stage' else self.controller))
@@ -228,6 +317,31 @@ class ServingReports(unittest.TestCase):
                 update.check_provider_release_reports(candidate, self.controller, pins, self.original | {marker}, forward_incident=incident)
         verify()
         incident.verified_history.assert_called_once_with()
+        self.assertEqual([call.kwargs['record'] for call in incident.terminal.call_args_list],
+                         [reserved.FAILED, reserved.INSPECT, f.SYNTHETIC_PROVIDER_STOP, f.SYNTHETIC_PROVIDER_POST_STOP])
+        for delta in ({'check': 'GitHubHTTPError'}, {'retryAuthorized': True}, {'stage': 'protected_update_source'}):
+            with patch.dict(stopped, delta), self.assertRaisesRegex(images.planner.DevError, 'RECOVERY_FAILURE_CHANGED'):
+                verify()
+        with patch.dict(unchanged['services']['app']['resourceVersion'], generation='11'), self.assertRaisesRegex(
+                images.planner.DevError, 'RECOVERY_OBSERVATION_CHANGED'):
+            verify()
+        with patch.dict(runs, promote=('49932589212', *runs['promote'][1:])), self.assertRaisesRegex(
+                images.planner.DevError, 'FORWARD_CONTROLLERS_REQUIRED'):
+            verify()
+        outcome = self.reports['promote']['promotionRecovery']
+        with patch.dict(outcome, appCommandIssued=False):
+            verify()
+        for delta in ({'inspectRunId': incident.INSPECT_RUN}, {'appCommandIssued': 1},
+                      {'reservation': {'generation': '555', 'sha256': 'f' * 64}}):
+            with self.subTest(delta=delta), patch.dict(outcome, delta), self.assertRaises(images.planner.DevError):
+                verify()
+        with patch.dict(reserved_read['objects'][marker], generation='555'), self.assertRaises(images.planner.DevError):
+            verify()
+        with patch.dict(failed, check='COMMAND_FAILED'), self.assertRaisesRegex(images.planner.DevError, 'FAILURE_CHANGED'):
+            verify()
+        with patch.dict(original, {marker: {'generation': '999', 'sha256': 'd' * 64}}), \
+                patch.dict(outcome, reservation=original[marker]), self.assertRaises(images.planner.DevError):
+            verify()
         for component, changed in (('app', {'generation': '10'}), ('coach', {'generation': '11'}), ('app', {'uid': 'replaced'})):
             service = self.reports['inspect']['services'][component]
             with self.subTest(component=component, changed=changed), patch.dict(service['resourceVersion'], changed), \
@@ -241,3 +355,93 @@ class ServingReports(unittest.TestCase):
                            (original, {'promote-intent': {'generation': '999', 'sha256': 'c'*64}}), (reserve, {'generation': '123'})):
             with self.subTest(delta=delta), patch.dict(obj, delta), self.assertRaises(images.planner.DevError):
                 verify()
+
+
+class ProviderEvidenceWindow(unittest.TestCase):
+    def setUp(self):
+        self.enrollment = (f.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER, ident('prepared'), ident('tree'),
+                           f.SYNTHETIC_PROVIDER_ORIGINAL_STAGE, ('50000000001', 71, 'e' * 64),
+                           ('50000000002', 72, 'f' * 64), f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER)
+        self.enterContext(patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', self.enrollment))
+        self.request = {'candidate': candidate, 'operation': 'provider-plan', 'source': ident('renderer')}
+        self.stage = {'id': self.enrollment[3][1], 'run_id': int(self.enrollment[3][0]), 'run_attempt': 1,
+                      'head_sha': f.SYNTHETIC_PROVIDER_STAGE_CONTROLLER, 'conclusion': 'success',
+                      'status': 'completed', 'name': 'update', 'started_at': '2026-12-08T21:22:20Z'}
+        self.artifact = {'id': images.PROVIDER_APPLICATION_ARCHIVE, 'expired': False,
+                         'digest': images.PROVIDER_APPLICATION_DIGEST, 'expires_at': '2027-01-06T23:23:04Z'}
+        repo = {'id': g.REPOSITORY_ID, 'full_name': g.REPOSITORY}
+        self.push = {'id': images.PROVIDER_RECOVERY_RUN, 'event': 'push', 'head_branch': 'main', 'run_attempt': 1,
+                     'head_sha': self.enrollment[0], 'path': images.ci_evidence.WORKFLOW,
+                     'status': 'completed', 'conclusion': 'success', 'repository': repo, 'head_repository': repo}
+        self.api = Mock()
+        self.api.request.side_effect = lambda url: {
+            f"{g.PREFIX}/actions/runs/{images.PROVIDER_RECOVERY_RUN}": self.push,
+            f"{g.PREFIX}/actions/jobs/{self.stage['id']}": self.stage,
+            f"{g.PREFIX}/actions/artifacts/{images.PROVIDER_APPLICATION_ARCHIVE}": self.artifact}[url]
+        self.current = {'testedSha': self.request['source'], 'sourceHeadSha': self.request['source'],
+                        'runAttempt': 1, 'runId': 999}
+        self.recovery = {'testedSha': self.enrollment[0], 'sourceHeadSha': self.enrollment[0],
+                         'sourceTree': images.PROVIDER_RECOVERY_TREE,
+                         'runAttempt': 1, 'runId': images.PROVIDER_RECOVERY_RUN,
+                         'receiptArtifactId': 19, 'receiptArchiveSha256': 'sha256:' + 'd' * 64}
+        self.historical = {'testedSha': candidate, 'sourceHeadSha': candidate, 'runAttempt': 1,
+                           'runId': images.PROVIDER_APPLICATION_RUN,
+                           'receiptArtifactId': images.PROVIDER_APPLICATION_ARCHIVE,
+                           'receiptArchiveSha256': images.PROVIDER_APPLICATION_DIGEST}
+        proofs = {self.enrollment[0]: self.recovery, candidate: self.historical, self.request['source']: self.current}
+        self.verify = self.enterContext(patch.object(images.ci_evidence, 'verify_full_ci',
+                                        side_effect=lambda api, sha, *a, **kw: proofs[sha]))
+        self.enterContext(patch.object(images.time, 'time', return_value=images.ci_evidence.timestamp('2026-12-16T12:00:00Z')))
+
+    def test_current_controller_and_stage_bound_archive(self):
+        value = images.provider_application_ci(self.request, self.api)
+        self.assertEqual(value['providerControllerCI'], self.current)
+        self.assertEqual(value['testedSha'], candidate)
+        self.assertEqual(value['applicationVerifiedAtStage'], self.enrollment[3][0])
+        self.assertEqual(value['recoveryControllerCI'], self.recovery)
+        fresh, recovery, original = self.verify.call_args_list
+        self.assertNotIn('now', fresh.kwargs)
+        self.assertNotIn('now', recovery.kwargs)
+        self.assertEqual(recovery.args, (self.api, self.enrollment[0], 'release', None))
+        self.assertEqual(original.kwargs['now'], images.ci_evidence.timestamp(self.stage['started_at']))
+
+    def test_recovery_must_match_the_protected_first_push(self):
+        for change in ({'runAttempt': 2}, {'runId': 49924227893}, {'sourceTree': ident('other')},
+                       {'sourceHeadSha': f.REVIEW_REPAIR_BASE}, {'testedSha': f.REVIEW_REPAIR_BASE},
+                       {'receiptArtifactId': None}, {'receiptArchiveSha256': 'invalid'}):
+            with self.subTest(change=change), patch.dict(self.recovery, change), \
+                    self.assertRaisesRegex(images.planner.DevError, 'RECOVERY_PUSH_CHANGED'):
+                images.provider_application_ci(self.request, self.api)
+
+    def test_rerun_dispatch_wrong_controller_or_incomplete_push_is_rejected(self):
+        for change in ({'id': 49925537566}, {'run_attempt': 2}, {'event': 'workflow_dispatch'},
+                       {'head_branch': 'other'}, {'head_sha': f.REVIEW_REPAIR_BASE}, {'status': 'queued'},
+                       {'conclusion': 'failure'}, {'path': 'different'}, {'head_repository': {}}):
+            with self.subTest(change=change), patch.dict(self.push, change), \
+                    self.assertRaisesRegex(images.planner.DevError, 'RECOVERY_PUSH_CHANGED'):
+                images.provider_application_ci(self.request, self.api)
+
+    def test_stop_is_checked_against_enrolled_promotion_before_serving_reports(self):
+        proof = {'syntheticPrivacyRelease': candidate}
+        with patch.object(update.protected, 'current_main'), \
+                patch.object(images, 'verify_update_candidate', return_value='release'), \
+                patch.object(images, 'repaired_ci', return_value=proof), \
+                patch.object(update, 'verify_reserved_stop') as stopped, \
+                patch.object(update, 'check_provider_release_reports') as reports:
+            self.assertEqual(update.qualify_source(self.request, self.api), proof)
+            stopped.assert_called_once_with(self.api, {'run': self.enrollment[4][0]})
+            reports.assert_called_once()
+            self.assertEqual(reports.call_args.args[1], self.enrollment[0])
+            reports.reset_mock()
+            stopped.side_effect = images.planner.DevError('DEV_RESERVED_PREFLIGHT_STEP_CHANGED')
+            with self.assertRaisesRegex(images.planner.DevError, 'PREFLIGHT_STEP_CHANGED'):
+                update.qualify_source(self.request, self.api)
+            reports.assert_not_called()
+
+    def test_invalid_current_proof_changed_archive_expiry_wrong_stage_and_non_provider_rejected(self):
+        for obj, delta in ((self.current, {'runAttempt': 2}), (self.historical, {'runId': 1}),
+                           (self.historical, {'receiptArchiveSha256': 'sha256:' + '0' * 64}),
+                           (self.stage, {'head_sha': ident('other')}), (self.artifact, {'expired': True}),
+                           (self.artifact, {'expires_at': '2026-12-12T00:00:00Z'}), (self.request, {'operation': 'promote'})):
+            with self.subTest(delta=delta), patch.dict(obj, delta), self.assertRaises(images.planner.DevError):
+                images.provider_application_ci(self.request, self.api)

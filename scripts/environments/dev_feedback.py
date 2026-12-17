@@ -726,6 +726,37 @@ READBACK_RECOVERY_BLOBS = {
 READBACK_RECOVERY_PATHS = {MODULE, "docs/operations/DEV-RUNTIME-UPDATES.md", *READBACK_RECOVERY_BLOBS}
 
 
+# Only the reserved DEV recovery checks these exact historical PRs as of
+# their original protected merges. The current PR and push still use UTC now.
+RESERVED_HISTORY = {
+    300: ("37ccdfaa1c409becd1123a0d2f0f9a9ae8439d0a", "3a02c2da6eab136430b973218067b7a35ca5a769", "2026-12-05T03:06:29Z", 47470059325, 15910839807, "sha256:cc8cccd7580ce95727c406a8ce5b21910e80d5870d7625c34b323eca5c88ddee"),
+    318: ("ad1a3d9d6f36e8a592dec240fe3fc72360e8ea75", "a3dfd931fb3b79abd2c61c1b14c43050876635f0", "2026-12-05T12:10:05Z", 47472074252, 15912875777, "sha256:7a720fcd9a598a93c15fd37eb353d30efa67c1bd76145985601cf42df6028b18"),
+    308: ("cb4ad936f4619e7d9043334fcbdb3cc79d0a7c91", "d35031bc4ac18b77bb7f4dfcee58cf15916c624e", "2026-12-05T18:03:07Z", 47549853082, 15945538744, "sha256:e94ed538235b1d26b7ffcc19ba4145795226a36836d98ae72c1afe693fda6d3a"),
+}
+
+
+class _ReservedArchive:
+    """Read-only adapter scoped to the already merged #327 predecessor."""
+    def __init__(self, api):
+        self.request = api.request
+        self.pages = api.pages
+        self.download = api.download
+
+
+def _review_clock(g, api, pr, head, run, artifacts, now):
+    if not isinstance(api, _ReservedArchive) or pr.get("number") not in RESERVED_HISTORY:
+        return now
+    ci = g.ci_evidence
+    pin = RESERVED_HISTORY[pr["number"]]
+    records = [a for a in artifacts if a.get("id") == pin[4]]
+    require(g, (head, pr.get("merge_commit_sha"), pr.get("merged_at"), run.get("id")) == pin[:4]
+            and len(records) == 1 and records[0].get("digest") == pin[5]
+            and str(records[0].get("name", "")).startswith("arcade-validation-")
+            and records[0].get("expired") is False and ci.timestamp(records[0].get("expires_at")) > now
+            and ci.timestamp(pr["merged_at"]) <= now, "RESERVED_ARCHIVE_CHANGED")
+    return ci.timestamp(pr["merged_at"])
+
+
 def original_readback_ci(g, api, pr, head, tested_tree, trusted, current, reviewed_bases):
     ci = g.ci_evidence
     path = f"{g.PREFIX}/actions/workflows/test.yml/runs?event=pull_request&head_sha={head}"
@@ -748,7 +779,12 @@ def original_readback_ci(g, api, pr, head, tested_tree, trusted, current, review
     options = {"closed_merge": True}
     if len(reviewed_bases) > 1:
         options["reviewed_bases"] = reviewed_bases
-    ci.verify_run(api, run, head, tested, pr, suites, manifest, datetime.now(timezone.utc).timestamp(), **options)
+    clock = _review_clock(g, api, pr, head, run, artifacts, datetime.now(timezone.utc).timestamp())
+    proof = ci.verify_run(api, run, head, tested, pr, suites, manifest, clock, **options)
+    if isinstance(api, _ReservedArchive) and pr["number"] in RESERVED_HISTORY:
+        pin = RESERVED_HISTORY[pr["number"]]
+        require(g, (proof["receiptArtifactId"], proof["receiptArchiveSha256"]) == pin[4:],
+                "RESERVED_ARCHIVE_CHANGED")
     fresh = original_run()
     fields = ("id", "event", "run_attempt", "head_sha", "head_branch", "status", "conclusion", "path",
               "run_started_at", "updated_at", "pull_requests")
@@ -1467,7 +1503,14 @@ def synthetic_stage_recovery_controller(g, api, candidate, source, current=None,
 # renderer or from an unsigned runtime request.
 SYNTHETIC_PROVIDER_ENROLLMENT = None
 SYNTHETIC_PROVIDER_STAGE_CONTROLLER = "3cf86e317f79675c01eece7e6c4e624d6970c1a0"
-SYNTHETIC_PROVIDER_FORWARD_CONTROLLER = "1abb33d7c4af932ea185f178e66e0964b9a1f447"
+SYNTHETIC_PROVIDER_FORWARD_CONTROLLER = "2be9950cb74460f54d90570b6800670862738561"
+SYNTHETIC_PROVIDER_FORWARD_HEAD = "7fd05fff17540b11d3570676520e9ddd4414e060"
+SYNTHETIC_PROVIDER_STOPPED_RUN = 49924227893
+SYNTHETIC_PROVIDER_RECOVERY_PUSH = 49927947916
+SYNTHETIC_PROVIDER_STOP = ("49930582913", 153892774781, "failure",
+                           "d4bb593bc09f2d062548bcb00102883b3283072adaf1eb4228abcb3f551a6a4c")
+SYNTHETIC_PROVIDER_POST_STOP = ("49932589212", 153899778426, "success",
+                                "e9b180e87364f00d194aa49ec2c7c45be49dd3f1060b33abcb214717488d6342")
 SYNTHETIC_PROVIDER_ORIGINAL_STAGE = ("48152004042", 147781291732, "7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a")
 SYNTHETIC_PROVIDER_BRANCH = "repair/dev-synthetic-premium-renderer"
 SYNTHETIC_PROVIDER_PATHS = frozenset({
@@ -1503,14 +1546,15 @@ def synthetic_provider_controller(g, api, candidate, source, current=None, *, ve
     record = documentation_review(g, api, source, base, head, SYNTHETIC_PROVIDER_BRANCH)
     predecessor = synthetic_stage_recovery_controller
     if len(enrollment) == 7:
-        # The image release must descend from the registered history reader. Its
-        # qualifier reopens the exact reader PR and its protected #325 and #324 parents.
+        # Reopen the exact #329 review, #327 controller and reserved #326
+        # history. A preflight failure cannot substitute for a promotion.
         predecessor = interrupted_promotion_controller
         require(g, base == SYNTHETIC_PROVIDER_FORWARD_CONTROLLER
                 and enrollment[6] == SYNTHETIC_PROVIDER_STAGE_CONTROLLER
                 and enrollment[3] == SYNTHETIC_PROVIDER_ORIGINAL_STAGE
-                and int(enrollment[5][0]) > int(enrollment[4][0]) > 48316852906
-                and g._commit_parents(api, base)[:1] == [FORWARD_READER_BASE],
+                and int(enrollment[5][0]) > int(enrollment[4][0]) > int(SYNTHETIC_PROVIDER_POST_STOP[0])
+                > int(SYNTHETIC_PROVIDER_STOP[0]) > SYNTHETIC_PROVIDER_RECOVERY_PUSH > SYNTHETIC_PROVIDER_STOPPED_RUN
+                and g._commit_parents(api, base) == [REVIEW_REPAIR_BASE, SYNTHETIC_PROVIDER_FORWARD_HEAD],
                 "SYNTHETIC_PROVIDER_FORWARD_CONTROLLER_REQUIRED")
     require(g, record["number"] == 322 and record.get("merged_by", {}).get("id") == 356692244
             and predecessor(g, api, candidate, base, verify_ci=verify_ci)
@@ -1624,6 +1668,45 @@ def forward_contracts_passed(g, api, pr):
     return True
 
 
+RESERVED_BASE = "1abb33d7c4af932ea185f178e66e0964b9a1f447"
+RESERVED_ENROLLMENT = (327, 'fix/dev-321-reserved-promotion-evidence', '60c07736331f8e6a5c223a222b7a0ea007178fb6', '0b578bec07c81214817f1b3cb2f6fa8c8af63e51')
+RESERVED_PATHS = frozenset({
+    "scripts/ops/test_dev_reserved_promotion.py",
+    "scripts/ops/test_dev_source_objects.py",
+    "scripts/environments/github.py",
+    MODULE,
+    "scripts/ops/dev_reserved_promotion.py",
+    "scripts/ops/dev_promotion_incident.py",
+    "scripts/ops/dev_incident_native_logs.py",
+    "scripts/ops/test_dev_incident_native_logs.py",
+    "scripts/ops/dev_reserved_promotion_completion.py",
+    "scripts/ops/dev_runtime_update.py",
+    "scripts/ops/test_dev_reserved_promotion_completion.py",
+    "docs/operations/DEV-RUNTIME-UPDATES.md",
+})
+
+
+def _reserved_predecessor(g, api, candidate, source, current, *, verify_ci):
+    # Fixed predecessor has already run under protection. Verify its exact
+    # review/tree chain here. The executor authenticates the native runs and
+    # pinned historical evidence separately from the successor's fresh CI.
+    return source == RESERVED_BASE and interrupted_promotion_controller(
+        g, api, candidate, source, current, verify_ci=False)
+
+
+REVIEW_REPAIR_BASE = "8d480c85de2274b19599605ae178be7d1e82ab99"
+REVIEW_REPAIR_ENROLLMENT = (329, 'fix/dev-reserved-review-history', 'a00f676d682b7359809c91dbbfdbb8556f1e70e7', 'd07cd82f7f4b5d0e9e2d9ac098f1bd74650701f5')
+REVIEW_REPAIR_PATHS = frozenset({
+    MODULE, "scripts/ops/dev_runtime_update.py", "scripts/ops/test_dev_reserved_review.py",
+    "docs/operations/DEV-RUNTIME-UPDATES.md",
+})
+
+
+def _review_repair_predecessor(g, api, candidate, source, current, *, verify_ci):
+    return source == REVIEW_REPAIR_BASE and interrupted_promotion_controller(
+        g, _ReservedArchive(api), candidate, source, current, verify_ci=verify_ci)
+
+
 def interrupted_promotion_controller(g, api, candidate, source, current=None, *, verify_ci=False):
     """Qualify the exact forward-only successor of the controller which staged the images."""
     if candidate != SYNTHETIC_STAGE_RECOVERY_BASE or source in (candidate, INTERRUPTED_PROMOTION_BASE):
@@ -1631,6 +1714,28 @@ def interrupted_promotion_controller(g, api, candidate, source, current=None, *,
     parents = g._commit_parents(api, source)
     if len(parents) != 2:
         return False
+    if parents[0] == REVIEW_REPAIR_BASE:
+        pin = REVIEW_REPAIR_ENROLLMENT
+        require(g, isinstance(pin, tuple) and len(pin) == 4
+                and pin[:2] == (329, "fix/dev-reserved-review-history")
+                and all(isinstance(v, str) and g.SHA.fullmatch(v) for v in pin[2:]),
+                "RESERVED_REVIEW_ENROLLMENT_REQUIRED")
+        return _registered_promotion_review(
+            g, api, candidate, source, parents, current, verify_ci,
+            review=PromotionReview(pin[0], pin[1], "REVIEW_REPAIR_ENROLLMENT", pin),
+            files_match=lambda delta: set(delta) - {REGISTRY} == REVIEW_REPAIR_PATHS,
+            predecessor=_review_repair_predecessor)
+    if parents[0] == RESERVED_BASE:
+        pin = RESERVED_ENROLLMENT
+        require(g, isinstance(pin, tuple) and len(pin) == 4
+                and pin[:2] == (327, "fix/dev-321-reserved-promotion-evidence")
+                and all(isinstance(v, str) and g.SHA.fullmatch(v) for v in pin[2:]),
+                "RESERVED_PROMOTION_ENROLLMENT_REQUIRED")
+        return _registered_promotion_review(
+            g, api, candidate, source, parents, current, verify_ci,
+            review=PromotionReview(pin[0], pin[1], "RESERVED_ENROLLMENT", pin),
+            files_match=lambda delta: set(delta) - {REGISTRY} == RESERVED_PATHS,
+            predecessor=_reserved_predecessor)
     if parents[0] == FORWARD_READER_BASE:
         enrollment = FORWARD_READER_ENROLLMENT
         require(g, isinstance(enrollment, tuple) and len(enrollment) == 4
@@ -1840,7 +1945,7 @@ def static_hold(g, api, source, parents, current):
         require(g, synthetic_provider_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
                 "SYNTHETIC_PROVIDER_STATIC_HOLD_UNVERIFIED")
         return True
-    if parents and parents[0] in (INTERRUPTED_PROMOTION_BASE, FORWARD_READER_BASE):
+    if parents and parents[0] in (INTERRUPTED_PROMOTION_BASE, FORWARD_READER_BASE, RESERVED_BASE, REVIEW_REPAIR_BASE):
         require(g, interrupted_promotion_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
                 "INTERRUPTED_PROMOTION_STATIC_HOLD_UNVERIFIED")
         return True

@@ -63,7 +63,11 @@ def terminal(phase, fetch, log_reader, *, controller, record):
             and job.get('html_url') == f'https://github.com/{planner.REPOSITORY}/actions/runs/{run_id}/job/{job_id}'
             and job.get('status') == 'completed' and job.get('conclusion') == conclusion,
             'DEV_PROMOTION_INCIDENT_JOB_CHANGED')
-    for name, result in ((history.PREFLIGHT_STEP, 'success'), (history.EXECUTE_STEP, conclusion)):
+    checks = [(history.PREFLIGHT_STEP, 'success')]
+    if controller == images.environment_github.dev_feedback.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER:
+        checks.append(('Run google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed', 'success'))
+    checks.append((history.EXECUTE_STEP, conclusion))
+    for name, result in checks:
         steps = [s for s in job.get('steps', []) if s.get('name') == name]
         require(len(steps) == 1 and steps[0].get('status') == 'completed' and steps[0].get('conclusion') == result,
                 'DEV_PROMOTION_INCIDENT_STEP_CHANGED')
@@ -165,9 +169,9 @@ def latches(cloud, *, reservation_generation=None):
             'DEV_PROMOTION_INCIDENT_LATCH_CHANGED')
 
 
-def records(cloud, request, manifest, previous, proof, *, read_json):
+def records(cloud, request, manifest, previous, proof, *, read_json, reservation_generation=None):
     exact_request(request)
-    latches(cloud)
+    latches(cloud, reservation_generation=reservation_generation)
     rows = {k: read_json(cloud, 'runtime-updates/' + stage.key(k), ref['generation'], ref['sha256'])
             for k, ref in OBJECTS.items()}
     sealed = rows['stage-verified']
@@ -186,4 +190,5 @@ def records(cloud, request, manifest, previous, proof, *, read_json):
     require(rows['promote-intent'] == {**common, 'run': PROMOTE_RUN, 'status': 'DEV_UPDATE_PROMOTE_STARTED',
                 'stageRunId': STAGE_RUN, 'stageSha256': OBJECTS['stage-verified']['sha256']},
             'DEV_PROMOTION_INCIDENT_INTENT_CHANGED')
+    latches(cloud, reservation_generation=reservation_generation)
     return rows

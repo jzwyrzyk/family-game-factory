@@ -9,7 +9,7 @@ import urllib.request
 import dev_foundation_plan as planner
 
 
-ENROLLED_JOBS = frozenset({147781291732, 147839921119, 147853452915, 147964217893, 148348473656})
+ENROLLED_JOBS = frozenset({147781291732, 147839921119, 147853452915, 147964217893, 148348473656, 148440328468, 148543151061})
 MAX_LOG_BYTES = 2_000_000
 MAX_REDIRECTS = 3
 TIMEOUT_SECONDS = 15
@@ -41,6 +41,17 @@ def storage_url(location):
 def read_job_log(job_id: int) -> bytes:
     """Authenticate only the initial GitHub API GET; bound all subsequent reads."""
     return _read_enrolled_job(job_id, ENROLLED_JOBS)
+
+
+def read_provider_stop_log(job_id: int) -> bytes:
+    """Only the two fixed #329 history jobs in the reserved provider path."""
+    import dev_runtime_images as images
+    feedback = images.environment_github.dev_feedback
+    enrollment = feedback.SYNTHETIC_PROVIDER_ENROLLMENT
+    if (not isinstance(enrollment, tuple) or len(enrollment) != 7
+            or enrollment[0] != feedback.SYNTHETIC_PROVIDER_FORWARD_CONTROLLER):
+        raise planner.PlanCommandFailure('DEV_INCIDENT_LOG_JOB_UNENROLLED')
+    return _read_enrolled_job(job_id, {feedback.SYNTHETIC_PROVIDER_STOP[1], feedback.SYNTHETIC_PROVIDER_POST_STOP[1]})
 
 
 def read_provider_job_log(job_id: int) -> bytes:

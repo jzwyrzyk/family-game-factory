@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-09T15:46:03.906Z",
-      "sourceDigest": "c65f00c488fd20c7165cb3bbb9932e2c5756eca0548a297fb9c6c0bb7dad71d5",
+      "reviewedAt": "2026-12-16T23:53:36.096Z",
+      "sourceDigest": "1ba0c6345a30ab6a40856e07169401cd3f7b8eb8defb91917748655f72c6ec00",
       "reviewOutcome": "updated",
-      "reviewReason": "Pinned the actual protected #326 merge and documented the native release evidence, named revisions and unchanged provider authority required by the premium renderer.",
+      "reviewReason": "Verified the #329 stopped promotion and independent inspection against their original terminal reports. Both delivery references now record the unchanged reservation, service versions, traffic and the requirement for later successful promotion and inspection. Provider enrollment remains empty.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

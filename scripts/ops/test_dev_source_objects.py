@@ -101,7 +101,8 @@ class LocalSourceTest(TestCase):
         api = images.DrawingSourceReads()
         for method, payload, status, headers, expected in (
                 ('GET', None, 503, '', 2), ('GET', None, 502, 'Retry-After: 0', 2),
-                ('GET', None, 504, 'Retry-After: 2', 2), ('GET', None, 503, 'Retry-After: 3', 1),
+                ('GET', None, 504, 'Retry-After: 2', 2), ('GET', None, 503, 'Retry-After: 3', 2),
+                ('GET', None, 503, 'Retry-After: 4', 1), ('POST', None, 503, 'Retry-After: 3', 1),
                 ('GET', None, 503, 'Retry-After: tomorrow', 1), ('GET', None, 503, 'X-RateLimit-Remaining: 0', 1),
                 ('GET', None, 403, '', 1), ('GET', None, 429, 'Retry-After: 1', 1),
                 ('POST', {'x': 1}, 503, '', 1), ('GET', {'x': 1}, 503, '', 1)):
@@ -109,6 +110,8 @@ class LocalSourceTest(TestCase):
                 if expected == 2:
                     self.assertEqual(api.request(route, method, payload), {'fresh': True})
                     wait.assert_called_once()
+                    if headers == 'Retry-After: 3':
+                        wait.assert_called_once_with(3)
                 else:
                     with self.assertRaisesRegex(images.environment_github.GitHubHTTPError, f'GITHUB_API_HTTP_{status}'):
                         api.request(route, method, payload)
