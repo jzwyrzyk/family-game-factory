@@ -1526,6 +1526,60 @@ SYNTHETIC_PROVIDER_PATHS = frozenset({
 })
 
 
+PROVIDER_HISTORY_BASE = "ea05897db26b4af4240aec21e8794048eb7fef8f"
+PROVIDER_HISTORY_ENROLLMENT = None
+PROVIDER_HISTORY_PATHS = frozenset({
+    MODULE, REGISTRY, LEDGER, "docs/operations/DEV-RUNTIME-UPDATES.md",
+    "scripts/ops/dev_runtime_images.py", "scripts/ops/test_dev_synthetic_provider_source.py",
+    "scripts/ops/test_dev_provider_history_source.py",
+})
+
+
+def _provider_history_review(g, api, candidate, source, head, current, verify_ci):
+    """Only the registered #331 child of the protected #322 renderer can replay its history."""
+    base, pin = PROVIDER_HISTORY_BASE, PROVIDER_HISTORY_ENROLLMENT
+    require(g, isinstance(pin, tuple) and len(pin) == 4 and type(pin[0]) is int
+            and pin[:2] == (331, "fix/dev-322-provider-history")
+            and all(isinstance(v, str) and g.SHA.fullmatch(v) for v in pin[2:]),
+            "PROVIDER_HISTORY_ENROLLMENT_REQUIRED")
+    number, branch, checkpoint, tree = pin
+    record = documentation_review(g, api, source, base, head, branch)
+    require(g, record["number"] == number and record.get("user", {}).get("id") == 356692244
+            and record.get("merged_by", {}).get("id") == 356692244, "PROVIDER_HISTORY_OWNER_MERGE_REQUIRED")
+    linked = api.pages(f"{g.PREFIX}/commits/{head}/pulls")
+    require(g, len(linked) == 1 and linked[0].get("number") == number
+            and linked[0].get("merge_commit_sha") == source and linked[0].get("head", {}).get("sha") == head,
+            "PROVIDER_HISTORY_UNIQUE_PR_REQUIRED")
+    require(g, g._commit_parents(api, head) == [checkpoint]
+            and g.ci_evidence.commit(api, checkpoint)["tree"]["sha"] == tree
+            and g._descends_from(api, checkpoint, base), "PROVIDER_HISTORY_CHECKPOINT_REQUIRED")
+    before, prepared, sealed = (g._files(api, sha) for sha in (base, checkpoint, head))
+    # Reopen #322 with its own unmodified tree and every original evidence check.
+    require(g, g._commit_parents(api, base) == [SYNTHETIC_PROVIDER_FORWARD_CONTROLLER,
+                                              "1475fc5d54cabc75b217d7f89e3da3b99d8afcdb"]
+            and synthetic_provider_controller(g, api, candidate, base, before, verify_ci=verify_ci),
+            "PROVIDER_HISTORY_RENDERER_REQUIRED")
+    delta = g._file_delta(before, prepared)
+    require(g, set(delta) == PROVIDER_HISTORY_PATHS
+            and all(new and new[:2] == ("100644", "blob") and (old is None or old[:2] == new[:2])
+                    for old, new in delta.values())
+            and set(g._file_delta(prepared, sealed)) - {REGISTRY} == {MODULE}
+            and sealed == g._files(api, source) and (current is None or current == sealed),
+            "PROVIDER_HISTORY_SCOPE_CHANGED")
+    for left, right in ((before, prepared), (prepared, sealed)):
+        if left[REGISTRY] != right[REGISTRY]:
+            registry_matches(g, api, left, right, areas=("delivery", "validation"))
+    fixed_pin_change(g, api, prepared, sealed, MODULE, b"\nPROVIDER_HISTORY_ENROLLMENT = None\n",
+                     ("\nPROVIDER_HISTORY_ENROLLMENT = " + repr(pin) + "\n").encode())
+    if verify_ci:
+        original_readback_ci(g, api, record, head, g.ci_evidence.commit(api, head)["tree"]["sha"],
+                             before, sealed, (base,))
+        require(g, protected_documentation_passed(g, api, source), "PROVIDER_HISTORY_PUSH_REQUIRED")
+    require(g, documentation_review(g, api, source, base, head, branch) == record,
+            "PROVIDER_HISTORY_MERGE_CHANGED")
+    return True
+
+
 def synthetic_provider_controller(g, api, candidate, source, current=None, *, verify_ci=False):
     """Admit only the registered renderer following the verified recovery."""
     enrollment = SYNTHETIC_PROVIDER_ENROLLMENT
@@ -1540,6 +1594,8 @@ def synthetic_provider_controller(g, api, candidate, source, current=None, *, ve
             "SYNTHETIC_PROVIDER_ENROLLMENT_INVALID")
     base, checkpoint, tree = enrollment[:3]
     parents = g._commit_parents(api, source)
+    if len(enrollment) == 7 and len(parents) == 2 and parents[0] == PROVIDER_HISTORY_BASE:
+        return _provider_history_review(g, api, candidate, source, parents[1], current, verify_ci)
     if len(parents) != 2 or parents[0] != base:
         return False
     head = parents[1]
@@ -1941,7 +1997,8 @@ def operator_matches(g, api, candidate, source, candidate_files=None, current=No
 
 
 def static_hold(g, api, source, parents, current):
-    if SYNTHETIC_PROVIDER_ENROLLMENT is not None and parents and parents[0] == SYNTHETIC_PROVIDER_ENROLLMENT[0]:
+    if parents and (parents[0] == PROVIDER_HISTORY_BASE or
+                    (SYNTHETIC_PROVIDER_ENROLLMENT is not None and parents[0] == SYNTHETIC_PROVIDER_ENROLLMENT[0])):
         require(g, synthetic_provider_controller(g, api, SYNTHETIC_STAGE_RECOVERY_BASE, source, current),
                 "SYNTHETIC_PROVIDER_STATIC_HOLD_UNVERIFIED")
         return True

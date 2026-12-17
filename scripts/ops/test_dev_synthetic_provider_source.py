@@ -393,6 +393,35 @@ class ProviderEvidenceWindow(unittest.TestCase):
                                         side_effect=lambda api, sha, *a, **kw: proofs[sha]))
         self.enterContext(patch.object(images.time, 'time', return_value=images.ci_evidence.timestamp('2026-12-16T12:00:00Z')))
 
+    def test_final_check_reopens_registered_history_for_each_provider_phase(self):
+        # Calling synthetic_dev_release here with the raw reader would reopen
+        # archived #300 as a fresh submission and reject its original CI.
+        with patch.object(f, 'synthetic_dev_release', side_effect=AssertionError('raw history')), \
+                patch.object(f, 'synthetic_provider_controller', return_value=True) as verify:
+            for phase in sorted(images.PROVIDER_READ_OPERATIONS):
+                with self.subTest(phase=phase):
+                    request = {**self.request, 'operation': phase}
+                    self.assertTrue(images.synthetic_source_matches(request, self.api, provider_history=True))
+                    verify.assert_called_with(g, self.api, candidate, request['source'])
+            self.assertEqual(verify.call_count, len(images.PROVIDER_READ_OPERATIONS))
+            verify.return_value = False
+            self.assertFalse(images.synthetic_source_matches(self.request, self.api, provider_history=True))
+            verify.side_effect = g.GitHubError('RESERVED_ARCHIVE_CHANGED')
+            with self.assertRaisesRegex(g.GitHubError, 'RESERVED_ARCHIVE_CHANGED'):
+                images.synthetic_source_matches(self.request, self.api, provider_history=True)
+
+    def test_archived_provider_route_never_qualifies_images_or_another_application(self):
+        with patch.object(f, 'synthetic_dev_release', return_value=False) as ordinary, \
+                patch.object(f, 'synthetic_provider_controller', side_effect=AssertionError('wrong route')):
+            for change in ({'operation': 'promote'}, {'operation': 'inspect'}, {'source': candidate},
+                           {'candidate': ident('different')}, {'operation': 'unknown'}):
+                with self.subTest(change=change):
+                    self.assertFalse(images.synthetic_source_matches(
+                        {**self.request, **change}, self.api, provider_history=True))
+            ordinary.assert_not_called()
+            self.assertFalse(images.synthetic_source_matches(self.request, self.api, provider_history=False))
+            ordinary.assert_called_once_with(g, self.api, candidate)
+
     def test_provider_reads_never_enter_the_image_executor(self):
         for enrollment in (None, self.enrollment):
             with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', enrollment), \
