@@ -502,13 +502,36 @@ def provider_application_ci(request, api):
             'recoveryControllerCI': recovery}
 
 
+def synthetic_source_matches(request, api, *, provider_history):
+    """Reopen the same protected history used by the original source gate."""
+    g = environment_github
+    feedback = g.dev_feedback
+    candidate, source = request['candidate'], request['source']
+    operation = request.get('operation')
+    if feedback.SYNTHETIC_DEV_CHECKPOINT is None or candidate != feedback.SYNTHETIC_STAGE_RECOVERY_BASE:
+        return False
+    if provider_history:
+        # The registered controller verifies #321 through #329 and #324. Reopening
+        # #321 separately would apply the current CI window to the three pinned
+        # historical reviews outside their reserved archive context.
+        return (operation in PROVIDER_READ_OPERATIONS and source != candidate
+                and feedback.synthetic_provider_controller(g, api, candidate, source))
+    return (feedback.synthetic_dev_release(g, api, candidate)
+            and (candidate == source or feedback.synthetic_stage_recovery_controller(g, api, candidate, source)
+                 or (operation == 'promote' and feedback.interrupted_promotion_controller(g, api, candidate, source))
+                 or (operation in PROVIDER_READ_OPERATIONS
+                     and feedback.synthetic_provider_controller(g, api, candidate, source))))
+
+
 def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
     """Tie every required check, release-specific WebKit step and full receipt to first-attempt main pushes."""
     candidate = request['candidate']
     feedback = environment_github.dev_feedback
     enrollment = feedback.SYNTHETIC_PROVIDER_ENROLLMENT
-    if (request.get('operation') in PROVIDER_READ_OPERATIONS and candidate == feedback.SYNTHETIC_STAGE_RECOVERY_BASE
-            and isinstance(enrollment, tuple) and len(enrollment) == 7 and recheck is not None):
+    provider_history = (request.get('operation') in PROVIDER_READ_OPERATIONS
+                        and candidate == feedback.SYNTHETIC_STAGE_RECOVERY_BASE
+                        and isinstance(enrollment, tuple) and len(enrollment) == 7 and recheck is not None)
+    if provider_history:
         proof = provider_application_ci(request, api)
     else:
         proof = ci_evidence.verify_full_ci(api, candidate, 'release', None,
@@ -562,16 +585,7 @@ def repaired_ci(request, api, *, recheck=None, ordinary_decision=None):
         return proof
     require(ci_evidence.positive(proof.get('receiptArtifactId')), 'DEV_IMAGE_DRAWING_MERGE_UNVERIFIED')
     g = environment_github
-    if (g.dev_feedback.SYNTHETIC_DEV_CHECKPOINT is not None
-            and candidate == g.dev_feedback.SYNTHETIC_STAGE_RECOVERY_BASE
-            and g.dev_feedback.synthetic_dev_release(g, api, candidate)
-            and (candidate == request['source'] or
-                 g.dev_feedback.synthetic_stage_recovery_controller(g, api, candidate, request['source']) or
-                 (request.get('operation') == 'promote' and
-                  g.dev_feedback.interrupted_promotion_controller(g, api, candidate, request['source'])) or
-
-                 (request.get('operation') in PROVIDER_READ_OPERATIONS and
-                  g.dev_feedback.synthetic_provider_controller(g, api, candidate, request['source'])))):
+    if synthetic_source_matches(request, api, provider_history=provider_history):
         require(ordinary_decision is None, 'DEV_SYNTHETIC_RELEASE_ROUTE_CHANGED')
         proof['syntheticPrivacyRelease'] = candidate
         proof.update(synthetic_runtime_checks(api, candidate, proof, native))
