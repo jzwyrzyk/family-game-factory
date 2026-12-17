@@ -1,10 +1,13 @@
-name: Check the registered DEV history digest without deployment
+name: Verify the DEV-only hold after the provider history repair
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
     paths: [.github/workflows/dev-327-source-qualification.yml]
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 jobs:
   evidence:
     if: github.repository == 'jzwyrzyk/family-game-factory' && github.run_attempt == 1
@@ -13,28 +16,36 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 2451393759cf035e28bd7ab3fd9fa5cc3ab9c76a
+          ref: 0a22a768a3ec19fc9cefdfe23034cd269de4e44e
           persist-credentials: false
-          fetch-depth: 1
-      - name: Compare review fields with the proposed release records
+          fetch-depth: 32
+      - name: Inspect source checks without cloud authentication or release commands
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: scripts/ops
         run: |
           python3 - <<'PY'
-          from pathlib import Path
-          from ast import literal_eval
-          f = Path('scripts/environments/dev_feedback.py')
-          old = '\nPROVIDER_HISTORY_ENROLLMENT = None\n'
-          pin = "PROVIDER_HISTORY_ENROLLMENT = (331, 'fix/dev-322-provider-history', '2451393759cf035e28bd7ab3fd9fa5cc3ab9c76a', '941e933dd775935ee6230978e800c98652257f73')"
-          value = pin.split(' = ')[1]
-          assert repr(literal_eval(value)) == value
-          assert f.read_text().count(old) == 1
-          f.write_text(f.read_text().replace(old, '\n'+pin+'\n'))
+          import os, re, traceback
+          import dev_runtime_update as update
+          import dev_synthetic_stage_recovery as stage
+          import dev_promotion_incident as incident
+          def check(name, fn):
+              try:
+                  fn()
+              except Exception as exc:
+                  reason = str(exc) if re.fullmatch(r'[A-Z_0-9]{5,95}', str(exc)) else type(exc).__name__
+                  print("SOURCE_CHECK",name,reason,flush=True)
+                  for frame in traceback.extract_tb(exc.__traceback__):
+                      print(frame.name,frame.lineno)
+                  return False
+              print("SOURCE_CHECK",name,"passed",flush=True)
+              return True
+          def static_test_hold():
+              g = update.environment_github
+              reader = update.image_ops._forward_reads
+              main = '0a22a768a3ec19fc9cefdfe23034cd269de4e44e'
+              assert g._commit_parents(reader, main) == ['ea05897db26b4af4240aec21e8794048eb7fef8f', '8623775e838fc0c7c538bdd7f40231f88af82fe2']
+              assert g._dev_only_followup(reader, main, g._commit_parents(reader, main)) is True
+          if not check('dev-only-static-test-hold', static_test_hold):
+              raise SystemExit(1)
           PY
-          node --input-type=module <<'JS'
-          import {sourceDigest} from './scripts/check-docs.mjs';
-          import {readFileSync} from 'node:fs';
-          const areas=JSON.parse(readFileSync('docs/context/registry.json','utf8')).areas;
-          for(const a of areas){
-            const d=sourceDigest(process.cwd(),a);
-            if (d!==a.sourceDigest) console.log('NEW_DIGEST',a.id,d);
-          }
-          JS
