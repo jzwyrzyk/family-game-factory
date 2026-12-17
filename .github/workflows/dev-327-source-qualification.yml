@@ -1,13 +1,10 @@
-name: Check reviewed archive reuse without deployment
+name: Check renderer review digests without deployment
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
     paths: [.github/workflows/dev-327-source-qualification.yml]
 permissions:
   contents: read
-  actions: read
-  checks: read
-  pull-requests: read
 jobs:
   evidence:
     if: github.repository == 'jzwyrzyk/family-game-factory' && github.run_attempt == 1
@@ -16,74 +13,28 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 642ee63bcb33cbd54804b7d08d4c23d00a27c7c7
+          ref: 944f0f76f922206447d92d6c278ae7cff8a564d2
           persist-credentials: false
-          fetch-depth: 32
-          filter: 'blob:limit=262144'
-      - name: Inspect source checks without cloud authentication or release commands
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PYTHONPATH: scripts/ops
+          fetch-depth: 1
+      - name: Compare review fields with the proposed release records
         run: |
           python3 - <<'PY'
-          import os, re, traceback
-          import dev_runtime_update as update
-          import dev_synthetic_stage_recovery as stage
-          import dev_promotion_incident as incident
-          request = {**stage.BASE, 'operation': 'promote', 'source': '2be9950cb74460f54d90570b6800670862738561',
-                     'run': os.environ['GITHUB_RUN_ID'], 'actor': 'jems-dev-plan-initiator[bot]', 'actorId': '362406375',
-                     'manifestGeneration': stage.MANIFEST_GENERATION, 'manifestSha256': stage.MANIFEST_SHA,
-                     'stageRunId': incident.STAGE_RUN, 'stageGeneration': incident.OBJECTS['stage-verified']['generation'],
-                     'stageSha256': incident.OBJECTS['stage-verified']['sha256']}
-          def check(name, fn):
-              try:
-                  fn()
-              except Exception as exc:
-                  reason = str(exc) if re.fullmatch(r'[A-Z_0-9]{5,95}', str(exc)) else type(exc).__name__
-                  print("SOURCE_CHECK",name,reason,flush=True)
-                  for frame in traceback.extract_tb(exc.__traceback__):
-                      print(frame.name,frame.lineno)
-                  return False
-              print("SOURCE_CHECK",name,"passed",flush=True)
-              return True
-          # Exercise the draft reader against the existing #329 records. No standing enrollment or execution.
-          import subprocess
-          from collections import Counter
-          from sys import setprofile
-          reader = update.image_ops._forward_reads
-          entry = type(reader).download.__code__
-          network = update.environment_github.GitHub.download.__code__
-          seen, downloads = Counter(), Counter()
-          def count(frame, event, arg):
-              if event == 'call' and frame.f_code in (entry, network) and frame.f_locals.get('self') is reader:
-                  if frame.f_code is entry:
-                      seen[frame.f_locals['artifact_id']] += 1
-                  elif frame.f_code is network:
-                      downloads[frame.f_locals['artifact_id']] += 1
-          import dev_reserved_promotion as reserved
-          def budget():
-              print('PUBLIC_READ_BUDGET',subprocess.check_output(['gh','api','rate_limit','--jq','.resources.core.remaining'],text=True).strip(),flush=True)
-          def reviews():
-              original = incident.attest(request)
-              failed = incident.terminal('promote', incident.images.github, incident.read_job_log,
-                                         controller=reserved.CONTROLLER, record=reserved.FAILED)
-              prior = incident.terminal('inspect', incident.images.github, incident.read_job_log,
-                                         controller=reserved.CONTROLLER, record=reserved.INSPECT)
-              reserved.verify_inspection(original, prior)
-          budget()
-          if not check('prior-records', reviews):
-              raise SystemExit(1)
-          budget()
-          setprofile(count)
-          if not check('qualify', lambda: update.qualify_source(request)):
-              raise SystemExit(1)
-          budget()
-          if not check('controller-recheck', lambda: update.reserved_completion.current_controller_proof(request)):
-              raise SystemExit(1)
-          budget()
-          setprofile(None)
-          print('ARCHIVE_CHECK', sum(seen.values()), 'checks,', sum(downloads.values()), 'downloads,', len(downloads), 'unique')
-          assert set(seen) == set(downloads) == set(update.image_ops._FORWARD_RECEIPTS)
-          assert all(count == 1 for count in downloads.values())
-          assert min(seen.values()) >= 2
+          from pathlib import Path
+          from ast import literal_eval
+          f = Path('scripts/environments/dev_feedback.py')
+          old = '\nSYNTHETIC_PROVIDER_ENROLLMENT = None\n'
+          pin = "SYNTHETIC_PROVIDER_ENROLLMENT = ('2be9950cb74460f54d90570b6800670862738561', '944f0f76f922206447d92d6c278ae7cff8a564d2', '80eff2d95432648642d2dab0477096f87204a767', ('48152004042', 147781291732, '7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a'), ('49953307200', 153970296383, 'd111a7512160e3ee6e7c360fe93c7b0ce9d52e0b59c24ed73cc12d9e51ab27bc'), ('49957391649', 153983903509, 'aef7ddb1350dbed3408cf15316b200a1ea721209b5de7946bd0792f5c6f26070'), '3cf86e317f79675c01eece7e6c4e624d6970c1a0')"
+          value = pin.split(' = ')[1]
+          assert repr(literal_eval(value)) == value
+          assert f.read_text().count(old) == 1
+          f.write_text(f.read_text().replace(old, '\n'+pin+'\n'))
           PY
+          node --input-type=module <<'JS'
+          import {sourceDigest} from './scripts/check-docs.mjs';
+          import {readFileSync} from 'node:fs';
+          const areas=JSON.parse(readFileSync('docs/context/registry.json','utf8')).areas;
+          for(const a of areas){
+            const d=sourceDigest(process.cwd(),a);
+            if (d!==a.sourceDigest) console.log('NEW_DIGEST',a.id,d);
+          }
+          JS
