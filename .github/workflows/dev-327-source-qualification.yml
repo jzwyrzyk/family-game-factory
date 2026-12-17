@@ -1,10 +1,13 @@
-name: Check renderer review digests without deployment
+name: Verify the DEV serving reports without deployment
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
     paths: [.github/workflows/dev-327-source-qualification.yml]
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 jobs:
   evidence:
     if: github.repository == 'jzwyrzyk/family-game-factory' && github.run_attempt == 1
@@ -13,28 +16,39 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 7fb8af6e00ca161c8f04db1edf16d5b51a4addb8
+          ref: 1475fc5d54cabc75b217d7f89e3da3b99d8afcdb
           persist-credentials: false
           fetch-depth: 1
-      - name: Compare review fields with the proposed release records
+      - name: Inspect source checks without cloud authentication or release commands
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: scripts/ops
         run: |
           python3 - <<'PY'
-          from pathlib import Path
-          from ast import literal_eval
-          f = Path('scripts/environments/dev_feedback.py')
-          old = '\nSYNTHETIC_PROVIDER_ENROLLMENT = None\n'
-          pin = "SYNTHETIC_PROVIDER_ENROLLMENT = ('2be9950cb74460f54d90570b6800670862738561', '7fb8af6e00ca161c8f04db1edf16d5b51a4addb8', '1904753b4558eb28c2568afa6fcb4eb3d9c163fe', ('48152004042', 147781291732, '7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a'), ('49953307200', 153970296383, 'd111a7512160e3ee6e7c360fe93c7b0ce9d52e0b59c24ed73cc12d9e51ab27bc'), ('49957391649', 153983903509, 'aef7ddb1350dbed3408cf15316b200a1ea721209b5de7946bd0792f5c6f26070'), '3cf86e317f79675c01eece7e6c4e624d6970c1a0')"
-          value = pin.split(' = ')[1]
-          assert repr(literal_eval(value)) == value
-          assert f.read_text().count(old) == 1
-          f.write_text(f.read_text().replace(old, '\n'+pin+'\n'))
+          import os, re, traceback
+          import dev_runtime_update as update
+          import dev_synthetic_stage_recovery as stage
+          import dev_promotion_incident as incident
+          def check(name, fn):
+              try:
+                  fn()
+              except Exception as exc:
+                  reason = str(exc) if re.fullmatch(r'[A-Z_0-9]{5,95}', str(exc)) else type(exc).__name__
+                  print("SOURCE_CHECK",name,reason,flush=True)
+                  for frame in traceback.extract_tb(exc.__traceback__):
+                      print(frame.name,frame.lineno)
+                  return False
+              print("SOURCE_CHECK",name,"passed",flush=True)
+              return True
+          feedback = update.environment_github.dev_feedback
+          pin = feedback.SYNTHETIC_PROVIDER_ENROLLMENT
+          assert pin and len(pin) == 7
+          runs = dict(zip(('stage', 'promote', 'inspect'), pin[3:6], strict=True))
+          objects = {'manifest', 'prepare-intent', 'prepared', 'stage-intent', stage.INTENT, incident.MARKER}
+          reader = update.image_ops._forward_reads
+          if not check('original-preflight-stop', lambda: update.verify_reserved_stop(reader, {'run': runs['promote'][0]})):
+              raise SystemExit(1)
+          if not check('verified-serving-records', lambda: update.check_provider_release_reports(
+                  stage.CANDIDATE, pin[0], runs, objects, forward_incident=incident)):
+              raise SystemExit(1)
           PY
-          node --input-type=module <<'JS'
-          import {sourceDigest} from './scripts/check-docs.mjs';
-          import {readFileSync} from 'node:fs';
-          const areas=JSON.parse(readFileSync('docs/context/registry.json','utf8')).areas;
-          for(const a of areas){
-            const d=sourceDigest(process.cwd(),a);
-            if (d!==a.sourceDigest) console.log('NEW_DIGEST',a.id,d);
-          }
-          JS
