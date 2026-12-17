@@ -1,5 +1,13 @@
 # Jems delivery state
 
+## December 16 · DEV #321 serving verified
+
+On December 16 at 9:14 p.m. Eastern, a separately approved [inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49957391649/job/153983903509) verified 100% traffic to #321 on app, coach, gateway and preview. Application `ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f` and manifest `0d50c021` produced revision suffix `def53c4740d50c021` on all four services. All service identities and candidate image digests matched. The [#329 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49953307200/job/153970296383) moved only app, from generation 14 to 15. The other three stayed at generation 15. Access and configuration checks passed. All eight previous release records remained unchanged and the ninth matched the new promotion receipt.
+
+The first #329 execution [stopped with a GitHub error](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49930582913/job/153892774781). The [inspection before recovery](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49932589212/job/153899778426) found no change. The read-only diagnostic passed and the original error remains unexplained. The successful operation used the existing #329 controller with a new environment review.
+
+The private adult DEV release remains separate from paid generation, authenticated journey testing and family acceptance. The worker rehearsal, independent custody and provider commissioning still require their own evidence. TEST and PROD remain held. [Protected release records](docs/operations/DEV-RUNTIME-UPDATES.md#verified-dev-321-promotion)
+
 ## December 9 · DEV recovery after the #325 promotion stopped
 
 The owner-approved #325 completion stopped during `image_only_update` with `COMMAND_FAILED` and `retryAuthorized: false`. The independently approved inspection completed on December 9 at 15:27 UTC. It confirmed #321 on coach, preview and gateway and #311 on app, each at 100%. All four service identities and generations and all seven original receipt references matched the earlier inspection. The forward reservation and promotion completion receipt were absent. [#325 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48204312699/job/147964217893) · [Post-failure inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/48316852906/job/148348473656)
