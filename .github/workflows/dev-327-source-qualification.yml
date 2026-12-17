@@ -1,4 +1,4 @@
-name: Check the merged DEV provider source without deployment
+name: Check the proposed reader against the protected DEV source
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ea05897db26b4af4240aec21e8794048eb7fef8f
+          ref: 696b536fc8c0a868baf1bc78c25a7f32f1a37c83
           persist-credentials: false
           fetch-depth: 32
       - name: Inspect source checks without cloud authentication or release commands
