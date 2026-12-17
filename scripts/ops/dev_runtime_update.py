@@ -593,6 +593,11 @@ def observe_services(cloud, target, request, *, reopen=False, baseline=None, obj
 
 
 def execute(cloud, target, request, proof=None):
+    # Provider preflight can read the verified #321 history. Only the separate
+    # provider controller may execute those phases, even after registration.
+    if request['candidate'] == synthetic_recovery.CANDIDATE:
+        require(request['operation'] not in image_ops.PROVIDER_READ_OPERATIONS,
+                'DEV_INTERRUPTED_PROMOTION_PHASE_FORBIDDEN')
     cloud.verify_target()
     key = request['candidate'] + '/'
     phase = request['operation']

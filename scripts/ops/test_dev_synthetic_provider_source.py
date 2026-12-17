@@ -393,6 +393,19 @@ class ProviderEvidenceWindow(unittest.TestCase):
                                         side_effect=lambda api, sha, *a, **kw: proofs[sha]))
         self.enterContext(patch.object(images.time, 'time', return_value=images.ci_evidence.timestamp('2026-12-16T12:00:00Z')))
 
+    def test_provider_reads_never_enter_the_image_executor(self):
+        for enrollment in (None, self.enrollment):
+            with patch.object(f, 'SYNTHETIC_PROVIDER_ENROLLMENT', enrollment), \
+                    patch.object(update, 'load_inputs') as inputs:
+                for phase in sorted(images.PROVIDER_READ_OPERATIONS):
+                    cloud = Mock()
+                    request = {**self.request, 'operation': phase}
+                    with self.subTest(registered=bool(enrollment), phase=phase), self.assertRaisesRegex(
+                            images.planner.DevError, '^DEV_INTERRUPTED_PROMOTION_PHASE_FORBIDDEN$'):
+                        update.execute(cloud, {}, request, {'syntheticPrivacyRelease': candidate})
+                    self.assertEqual(cloud.mock_calls, [])
+                inputs.assert_not_called()
+
     def test_current_controller_and_stage_bound_archive(self):
         value = images.provider_application_ci(self.request, self.api)
         self.assertEqual(value['providerControllerCI'], self.current)
