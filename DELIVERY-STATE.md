@@ -1,5 +1,9 @@
 # Jems delivery state
 
+## December 16 · Provider history review
+
+The [#322 merge](https://github.com/jzwyrzyk/family-game-factory/pull/322) passed [protected validation](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49960912290) and [the DEV-only hold](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49961216745/job/153996688017). The [read-only provider source check](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49962642695/job/154001393654) then stopped at `CI_RUN_EXPIRED`. A second traversal of the #321 history reached the original #300 review outside the exact historical checks in #329. No cloud action or provider call ran. The serving release remains #321. Keep worker, custody and finance commissioning separate from this correction.
+
 ## December 16 · DEV #321 serving verified
 
 On December 16 at 9:14 p.m. Eastern, a separately approved [inspection](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49957391649/job/153983903509) verified 100% traffic to #321 on app, coach, gateway and preview. Application `ef53c4742bfd30b8f1dc0453ae9ff8cb6f10d58f` and manifest `0d50c021` produced revision suffix `def53c4740d50c021` on all four services. All service identities and candidate image digests matched. The [#329 promotion](https://github.com/jzwyrzyk/family-game-factory/actions/runs/49953307200/job/153970296383) moved only app, from generation 14 to 15. The other three stayed at generation 15. Access and configuration checks passed. All eight previous release records remained unchanged and the ninth matched the new promotion receipt.

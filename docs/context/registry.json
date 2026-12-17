@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-17T02:25:04.897Z",
-      "sourceDigest": "9c50ce4f39eee2189370989463bab8a1a8cecb63ec39493276b6231660739ad5",
+      "reviewedAt": "2026-12-17T03:00:59.067Z",
+      "sourceDigest": "4c87fec36a80bab0b92d9d66895d7d2703f0bb3d445061e67479ca309dbf977a",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the recorded stage, recovery, promotion and inspection of all four #321 services. Reviewed the separate provider preflight and confirmed that all five provider phases stop before the image executor reads inputs. Worker and paid generation checks remain independent.",
+      "reviewReason": "Checked the single registered child of the #331 checkpoint. The provider path now uses the same protected controller chain at final qualification. Historical archives stay fixed to the reviewed IDs and digests. Current checks, static TEST hold and independent commissioning remain in force.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
