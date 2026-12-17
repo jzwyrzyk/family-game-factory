@@ -1,13 +1,10 @@
-name: Check the proposed reader against the protected DEV source
+name: Check the DEV history review without deployment
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
     paths: [.github/workflows/dev-327-source-qualification.yml]
 permissions:
   contents: read
-  actions: read
-  checks: read
-  pull-requests: read
 jobs:
   evidence:
     if: github.repository == 'jzwyrzyk/family-game-factory' && github.run_attempt == 1
@@ -16,46 +13,17 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 696b536fc8c0a868baf1bc78c25a7f32f1a37c83
+          ref: 04ec763e12e5f6fbc70b04977225796818103c19
           persist-credentials: false
-          fetch-depth: 32
-      - name: Inspect source checks without cloud authentication or release commands
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PYTHONPATH: scripts/ops
+          fetch-depth: 1
+      - name: Compare review fields with the proposed release records
         run: |
-          python3 - <<'PY'
-          import os, re, traceback
-          import dev_runtime_update as update
-          import dev_synthetic_stage_recovery as stage
-          import dev_promotion_incident as incident
-          def check(name, fn):
-              try:
-                  fn()
-              except Exception as exc:
-                  reason = str(exc) if re.fullmatch(r'[A-Z_0-9]{5,95}', str(exc)) else type(exc).__name__
-                  print("SOURCE_CHECK",name,reason,flush=True)
-                  for frame in traceback.extract_tb(exc.__traceback__):
-                      print(frame.name,frame.lineno)
-                  return False
-              print("SOURCE_CHECK",name,"passed",flush=True)
-              return True
-          import subprocess
-          def budget():
-              remaining = subprocess.check_output(['gh','api','rate_limit','--jq','.resources.core.remaining'], text=True).strip()
-              print('PUBLIC_READ_BUDGET', remaining, flush=True)
-          def qualify():
-              request = {'candidate': stage.CANDIDATE, 'source': 'ea05897db26b4af4240aec21e8794048eb7fef8f', 'operation': 'provider-plan'}
-              proof = update.qualify_source(request)
-              assert proof['testedSha'] == proof['sourceHeadSha'] == proof['syntheticPrivacyRelease'] == stage.CANDIDATE
-              assert proof['runAttempt'] == 1 and proof['applicationVerifiedAtStage'] == '48152004042'
-              assert proof['providerControllerCI']['testedSha'] == request['source']
-              assert proof['recoveryControllerCI']['runId'] == 49927947916
-              print('ORIGINAL_CI', proof['runId'], 'RECOVERY_CI', proof['recoveryControllerCI']['runId'],
-                    'CURRENT_CI', proof['providerControllerCI']['runId'])
-          budget()
-          passed = check('current-source-and-serving-reports', qualify)
-          budget()
-          if not passed:
-              raise SystemExit(1)
-          PY
+          node --input-type=module <<'JS'
+          import {sourceDigest} from './scripts/check-docs.mjs';
+          import {readFileSync} from 'node:fs';
+          const areas=JSON.parse(readFileSync('docs/context/registry.json','utf8')).areas;
+          for(const a of areas){
+            const d=sourceDigest(process.cwd(),a);
+            if (d!==a.sourceDigest) console.log('NEW_DIGEST',a.id,d);
+          }
+          JS
