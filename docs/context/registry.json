@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-16T23:53:36.096Z",
-      "sourceDigest": "1ba0c6345a30ab6a40856e07169401cd3f7b8eb8defb91917748655f72c6ec00",
+      "reviewedAt": "2026-12-17T02:21:26.011Z",
+      "sourceDigest": "e36deecdf2991790f5d523783bf324a3dfefadb2604c623e78522b5cf23959db",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the #329 stopped promotion and independent inspection against their original terminal reports. Both delivery references now record the unchanged reservation, service versions, traffic and the requirement for later successful promotion and inspection. Provider enrollment remains empty.",
+      "reviewReason": "Matched the original stage, the #329 recovery, the verified promotion and the independent live inspection to the new DEV release record. Both delivery references document four services at full traffic and the remaining worker and paid generation checks.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
