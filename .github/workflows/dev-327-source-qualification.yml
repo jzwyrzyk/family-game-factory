@@ -1,4 +1,4 @@
-name: Check the DEV history review without deployment
+name: Check the registered DEV history digest without deployment
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
@@ -13,11 +13,22 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 04ec763e12e5f6fbc70b04977225796818103c19
+          ref: 2451393759cf035e28bd7ab3fd9fa5cc3ab9c76a
           persist-credentials: false
           fetch-depth: 1
       - name: Compare review fields with the proposed release records
         run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from ast import literal_eval
+          f = Path('scripts/environments/dev_feedback.py')
+          old = '\nPROVIDER_HISTORY_ENROLLMENT = None\n'
+          pin = "PROVIDER_HISTORY_ENROLLMENT = (331, 'fix/dev-322-provider-history', '2451393759cf035e28bd7ab3fd9fa5cc3ab9c76a', '941e933dd775935ee6230978e800c98652257f73')"
+          value = pin.split(' = ')[1]
+          assert repr(literal_eval(value)) == value
+          assert f.read_text().count(old) == 1
+          f.write_text(f.read_text().replace(old, '\n'+pin+'\n'))
+          PY
           node --input-type=module <<'JS'
           import {sourceDigest} from './scripts/check-docs.mjs';
           import {readFileSync} from 'node:fs';
