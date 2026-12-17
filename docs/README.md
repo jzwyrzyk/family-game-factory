@@ -1,6 +1,6 @@
 # jems documentation map
 
-[Adult-only synthetic DEV retention decision](decisions/2026-12-07-adult-synthetic-dev-retention.md) · [current recovery and commissioning evidence](development/DEV-WORKBENCH.md#december-16--reserved-app-completion-candidate). Source, publication, serving and funded activation are separate.
+[Adult-only synthetic DEV retention decision](decisions/2026-12-07-adult-synthetic-dev-retention.md) · [current recovery and commissioning evidence](development/DEV-WORKBENCH.md#december-17-utc--dev-321-serving-verified-provider-source-qualified). Source, publication, serving and funded activation are separate.
 
 [Workstream E game bindings and review evidence](game-art/README.md)
 

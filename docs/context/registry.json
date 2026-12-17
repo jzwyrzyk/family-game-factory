@@ -333,6 +333,20 @@
           "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
           "reviewOutcome": "unchanged",
           "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions."
+        },
+        {
+          "sourceCommit": "0a22a768a3ec19fc9cefdfe23034cd269de4e44e",
+          "reviewedAt": "2026-12-03T05:32:21.756Z",
+          "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The original product doctrine already requires child-led ideas, explicit Keep, faithful original art and a supervised early learner. The candidate implements these established decisions."
+        },
+        {
+          "sourceCommit": "565b9ab1b1b2ba590c86e38dd28d3686ae221b65",
+          "reviewedAt": "2026-12-08T13:55:00.000Z",
+          "sourceDigest": "3b3c088779d0016abad1f1b3202d4cda38bd4315f2a572c41572d95a6c2d44a6",
+          "reviewOutcome": "updated",
+          "reviewReason": "Recorded the December 7 owner-approved DEV-only standard-retention exception with the #321 source decision, keeping existing premium strength, financial limits, TEST/PROD ZDR and child protections."
         }
       ]
     },
@@ -1160,6 +1174,20 @@
           "sourceDigest": "0e8548b7f3a340e83be4c1085a2f872ff33d9317b3d273a01fb16d66a49a7b63",
           "reviewOutcome": "unchanged",
           "reviewReason": "The adult profile fixture now uses the displayed connection recheck after its simulated gateway reconnects. The separately authorized parent and adult sessions and their documented permissions are preserved."
+        },
+        {
+          "sourceCommit": "0a22a768a3ec19fc9cefdfe23034cd269de4e44e",
+          "reviewedAt": "2026-12-01T12:49:24.456Z",
+          "sourceDigest": "0e8548b7f3a340e83be4c1085a2f872ff33d9317b3d273a01fb16d66a49a7b63",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "The adult profile fixture now uses the displayed connection recheck after its simulated gateway reconnects. The separately authorized parent and adult sessions and their documented permissions are preserved."
+        },
+        {
+          "sourceCommit": "565b9ab1b1b2ba590c86e38dd28d3686ae221b65",
+          "reviewedAt": "2026-12-15T14:29:48.000Z",
+          "sourceDigest": "0e8548b7f3a340e83be4c1085a2f872ff33d9317b3d273a01fb16d66a49a7b63",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "Review interval reached: inspected adult permit/session cookie and tab-proof enforcement, guardian choice expiry/revocation and external receipt verification, adult-profile authentication and parent paid-scope tests, privacy contracts and #322 dormant adult-synthetic renderer. No new accepted consent, provider or privacy policy; DEV-only synthetic exception does not relax TEST/PROD ZDR or child protections."
         }
       ]
     },
@@ -1213,10 +1241,10 @@
         "scripts/tests/check-navigation.test.mjs"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-07T21:48:14.380Z",
-      "sourceDigest": "029c75f1b6f719916fcb962fb6b6e2bb23bb573b3596123e057aef5e603947f7",
-      "reviewOutcome": "updated",
-      "reviewReason": "Reviewed new mocked premium model-policy regression, including rejection outside isolated DEV, mismatched source, fake authorization and expired financial window. No paid or live acceptance proof is claimed.",
+      "reviewedAt": "2026-12-08T20:18:44.202Z",
+      "sourceDigest": "823b6e94e9335589d826cf09f61e70fa93373197408b1acb603e5eb8dbee9ccb",
+      "reviewOutcome": "unchanged",
+      "reviewReason": "Reviewed the acceptance contracts against the new original-report and named-traffic regressions. Their existing distinctions between offline, deployment, financial and genuine attended provider evidence still apply.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1476,6 +1504,20 @@
           "sourceDigest": "7caf756afa3ad14524f6c39b9a3dd0fdba96e2a8682fc64cc1d5c6378ee81cfb",
           "reviewOutcome": "updated",
           "reviewReason": "Verified the caller and source witness both reference the immutable signer for the retained provider and TEST checks."
+        },
+        {
+          "sourceCommit": "0a22a768a3ec19fc9cefdfe23034cd269de4e44e",
+          "reviewedAt": "2026-12-08T20:18:44.202Z",
+          "sourceDigest": "823b6e94e9335589d826cf09f61e70fa93373197408b1acb603e5eb8dbee9ccb",
+          "reviewOutcome": "unchanged",
+          "reviewReason": "Reviewed the acceptance contracts against the new original-report and named-traffic regressions. Their existing distinctions between offline, deployment, financial and genuine attended provider evidence still apply."
+        },
+        {
+          "sourceCommit": "565b9ab1b1b2ba590c86e38dd28d3686ae221b65",
+          "reviewedAt": "2026-12-07T21:48:14.380Z",
+          "sourceDigest": "029c75f1b6f719916fcb962fb6b6e2bb23bb573b3596123e057aef5e603947f7",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed new mocked premium model-policy regression, including rejection outside isolated DEV, mismatched source, fake authorization and expired financial window. No paid or live acceptance proof is claimed."
         }
       ]
     },
@@ -1530,10 +1572,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-16T14:29:48.000Z",
-      "sourceDigest": "663e1af852e6931fbebd92a69079e6944d917478eab1bd1344d572c542760157",
+      "reviewedAt": "2026-12-17T14:29:48.000Z",
+      "sourceDigest": "4c87fec36a80bab0b92d9d66895d7d2703f0bb3d445061e67479ca309dbf977a",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected #327 exact-head executor, predecessor/enrollment, original reservation authentication, current protected CI, app-only/seal-only control, bounded GET retry and five regression cases; 952+53 hosted operations tests passed. Reviewed December 14 native observation and December 16 disconnected preview smoke failure/cleanup, unchanged main, #309/#322/#323 and worker source pins. Updated current delivery, architecture, workbench, runbook and routing; preserved historical checkpoints. No live seal, activation or new owner decision. Prospective-tree job 153501975646 passed all 19 checker tests, checked 184 documents, and emitted this exact delivery fingerprint as the sole mismatch; zero review reminders. Final recheck required.",
+      "reviewReason": "Inspected exact merged #327/#329 reserved-promotion controls, #322 renderer/enrollment and #331 protected source-history classifier, original promotion and independent inspection logs, final GitHub-only source qualification, DEV-only hold and preview-cleanup-only run. Verified four-service #321 serving and seal at observation; private installation, worker config, paid/experience acceptance remain unverified. Reconciled current main with existing maintenance history; exact prospective-tree delivery digest requires targeted checker verification.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -1994,6 +2036,20 @@
           "sourceDigest": "13b9b0d13ced069db6a2d3c9ad0b1b4236a21668b1b32e206fc02b68f8a4d8a6",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed #326 failed terminal and completed December 14 protected inspection, eight observed objects, #327 read-only helper and six regression tests, exact-head operations and docs results, #322 empty enrollment and unchanged #323 head, production worker source pins, and December 15 preview-cleanup-only workflow. Corrected dated delivery and runtime references; raw reservation contents, subsequent traffic, sealing and paid activation remain unverified. Targeted prospective-tree job 152611694095 passed all 19 checker tests and checked 184 documents, reporting this exact delivery digest as its sole mismatch and zero review reminders; final recheck required."
+        },
+        {
+          "sourceCommit": "0a22a768a3ec19fc9cefdfe23034cd269de4e44e",
+          "reviewedAt": "2026-12-17T03:00:59.067Z",
+          "sourceDigest": "4c87fec36a80bab0b92d9d66895d7d2703f0bb3d445061e67479ca309dbf977a",
+          "reviewOutcome": "updated",
+          "reviewReason": "Checked the single registered child of the #331 checkpoint. The provider path now uses the same protected controller chain at final qualification. Historical archives stay fixed to the reviewed IDs and digests. Current checks, static TEST hold and independent commissioning remain in force."
+        },
+        {
+          "sourceCommit": "565b9ab1b1b2ba590c86e38dd28d3686ae221b65",
+          "reviewedAt": "2026-12-16T14:29:48.000Z",
+          "sourceDigest": "663e1af852e6931fbebd92a69079e6944d917478eab1bd1344d572c542760157",
+          "reviewOutcome": "updated",
+          "reviewReason": "Inspected #327 exact-head executor, predecessor/enrollment, original reservation authentication, current protected CI, app-only/seal-only control, bounded GET retry and five regression cases; 952+53 hosted operations tests passed. Reviewed December 14 native observation and December 16 disconnected preview smoke failure/cleanup, unchanged main, #309/#322/#323 and worker source pins. Updated current delivery, architecture, workbench, runbook and routing; preserved historical checkpoints. No live seal, activation or new owner decision. Prospective-tree job 153501975646 passed all 19 checker tests, checked 184 documents, and emitted this exact delivery fingerprint as the sole mismatch; zero review reminders. Final recheck required."
         }
       ]
     },

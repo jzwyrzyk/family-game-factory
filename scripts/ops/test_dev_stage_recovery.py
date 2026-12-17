@@ -65,7 +65,14 @@ class RetiredRevisionCloud(EvidenceCloud):
             return super().run(*args)
         raw = self.services[args[3]]
         previous_ready = raw['status']['latestReadyRevisionName']
-        result = super().run(*args)
+        previous_created = raw['status']['latestCreatedRevisionName']
+        try:
+            result = super().run(*args)
+        except update.planner.PlanCommandFailure:
+            # Lost response fixture: the service still exposes the last reconciled
+            # created pointer while the accepted template write is uncertain.
+            raw['status']['latestCreatedRevisionName'] = previous_created
+            raise
         candidate = raw['status']['latestReadyRevisionName']
         raw['status'].update(latestCreatedRevisionName=candidate,latestReadyRevisionName=previous_ready)
         raw['metadata']['resourceVersion'] = str(raw['metadata']['generation'])
@@ -90,6 +97,14 @@ def synthetic_manifests():
     return previous,candidate
 
 
+# Reproduce the original controller's lookup of latestReady after its
+# successful coach write. The current controller directly reads the name.
+def historical_latest_ready_read(manifest, cloud, component, name, before):
+    observed = update.release.verify_service(manifest, component, update.release.describe(manifest, cloud, component))
+    direct = update.release.inspect_revision(manifest, cloud, component, observed['revision'], exact_image=True)
+    return {**observed, 'candidateRevision': direct}
+
+
 class ObservedIncident(TestCase):
     def setUp(self):
         self.previous,self.manifest = synthetic_manifests()
@@ -103,8 +118,7 @@ class ObservedIncident(TestCase):
         self.provenance = self.patch(update.release,'verify_build_receipts')
         prepared = update.execute(self.cloud,TARGET,self.req('prepare',PREPARE),{'fixture':'synthetic CI'})
         self.stage_fields = {k:prepared[k] for k in update.MANIFEST_FIELDS}
-        # Reproduce the original stage's native read failure after the coach update succeeded.
-        with patch.object(update.recovery,'CANDIDATE','f'*40), self.assertRaises(update.planner.DevError):
+        with patch.object(update.recovery,'CANDIDATE','f'*40), patch.object(update.release, 'read_candidate', historical_latest_ready_read), self.assertRaises(update.planner.DevError):
             update.execute(self.cloud,TARGET,{**self.req('stage',ORIGINAL_STAGE),**self.stage_fields})
         self.assertEqual([(x[2],x[3]) for x in self.cloud.writes()],[('update','jems-dev-coach')])
         self.assertIsNone(self.cloud.receipt_generation(CANDIDATE+'/stage-verified.json'))
@@ -170,7 +184,7 @@ class ObservedIncident(TestCase):
     def req(self, phase, run, operator=CANDIDATE):
         return {**self.base,'operation':phase,'run':run,'source':operator,'actor':BOT,'actorId':BOT_ID}
 
-    def test_ordinary_stage_fails_closed_on_observed_latest_ready_alias(self):
+    def test_original_stage_stopped_on_observed_latest_ready_alias(self):
         raw = self.cloud.services[service('coach')]
         ready = raw['status']['latestReadyRevisionName']
         created = raw['status']['latestCreatedRevisionName']

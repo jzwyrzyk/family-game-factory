@@ -1,6 +1,6 @@
 # Jems DEV → TEST → PROD
 
-**December 6 evidence update:** #311 reached persistent DEV on December 5; #305 and #306 are merged control source, not proof of provider activation or fixed build installation. #316 remains an authenticated disconnected PR preview; no integrated TEST or PROD promotion is established. See [delivery state](../../DELIVERY-STATE.md) and [fixed build runbook](../operations/DEV-RUNTIME-UPDATES.md).
+**December 17 UTC evidence update:** #321 is last verified serving all four DEV services at 100%; #322/#331 merged provider qualification and passed a GitHub-only readback of release evidence. Private installation, paid activation and authenticated experience remain separate. #316 remains an unmerged preview candidate; no integrated TEST or PROD promotion is established. See [delivery state](../../DELIVERY-STATE.md) and [runtime runbook](../operations/DEV-RUNTIME-UPDATES.md).
 
 **November 28 execution direction:** static DEV/TEST automation is operational. Add a persistent private adult-authorized live-AI DEV experience alongside disconnected PR previews, with separate DEV/TEST/production data, workers, credentials and spending allowances. Reuse the existing isolated DEV preparation without replaying its old backend over current source. The [coordinated package](../operations/RELEASE-EXECUTION-2026-11-28.md) records current receipts, costs, prerequisite gaps and the mandatory DEV acceptance → protected application integration → integrated TEST acceptance → exact-manifest production sequence. External invitations remain disabled.
 

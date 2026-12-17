@@ -71,6 +71,7 @@ def service_fixture(m: dict, component: str, suffix: str = "old") -> dict:
             "run.googleapis.com/execution-environment": "gen2", "run.googleapis.com/startup-cpu-boost": "false"}}, "spec": spec}},
         "status": {"observedGeneration": 1, "conditions": [{"type": "Ready", "status": "True"}],
             "url": "https://" + name + "-fixture-hash.a.run.app", "latestReadyRevisionName": name + "-" + suffix,
+            "latestCreatedRevisionName": name + "-" + suffix,
             "traffic": [{"revisionName": name + "-" + suffix, "percent": 100}]}}
 
 
@@ -103,7 +104,8 @@ class FakeCloud(bootstrap.Cloud):
         revision = deepcopy(raw["spec"]["template"])
         revision["metadata"].update({"name": name, "namespace": self.manifest["projectNumber"],
             "labels": {"serving.knative.dev/service": raw["metadata"]["name"]}})
-        revision["status"] = {"conditions": [{"type": "Ready", "status": "True"}]}
+        revision["status"] = {"conditions": [{"type": "Ready", "status": "True"}],
+                              "imageDigest": revision["spec"]["containers"][0]["image"]}
         self.revisions[name] = revision
 
     def run(self, *args: str) -> object:
@@ -195,6 +197,7 @@ class FakeCloud(bootstrap.Cloud):
             raw["metadata"]["generation"] += 1
             raw["status"]["observedGeneration"] = raw["metadata"]["generation"]
             raw["status"]["latestReadyRevisionName"] = args[3] + "-" + args[args.index("--revision-suffix") + 1]
+            raw["status"]["latestCreatedRevisionName"] = raw["status"]["latestReadyRevisionName"]
             self.remember_revision(raw)
             return {}
         if args[:3] == ("run", "services", "update-traffic"):
@@ -452,6 +455,52 @@ class ReleaseTests(unittest.TestCase):
         restored = release.traffic(target, cloud, receipt, True)
         self.assertEqual(restored["status"], "prior-traffic-restored")
         for c in contract.COMPONENTS: self.assertEqual(restored["traffic"][c], {"jems-dev-" + c + "-old": 100})
+
+    def test_zero_traffic_named_revision_can_be_ready_while_latest_ready_still_serves_baseline(self):
+        class ServingPointerCloud(FakeCloud):
+            def run(self, *args):
+                value = super().run(*args)
+                if args[:3] == ("run", "services", "update"):
+                    self.services[args[3]]["status"]["latestReadyRevisionName"] = args[3] + "-old"
+                return value
+
+        old, target = self.changed_images()
+        target["images"]["gateway"] = old["images"]["gateway"]
+        cloud = ServingPointerCloud(old)
+        gateway = cloud.services["jems-dev-gateway"]
+        serving = "jems-dev-gateway-previously-promoted"
+        gateway["status"].update(latestCreatedRevisionName=serving, latestReadyRevisionName=serving,
+                                 traffic=[{"revisionName": serving, "percent": 100}])
+        cloud.remember_revision(gateway)
+        gateway["status"]["latestReadyRevisionName"] = "jems-dev-gateway-old"
+        receipt = release.stage(target, cloud, old)
+        suffix = "-d" + target["sourceSha"][:8] + contract.fingerprint(target)[:8]
+        targets = {c: serving if c == "gateway" else contract.service(c) + suffix for c in release.ORDER}
+        for component, name in targets.items():
+            self.assertEqual(receipt["candidate"][component]["revision"], name)
+            baseline = serving if component == "gateway" else contract.service(component) + "-old"
+            self.assertEqual(receipt["candidate"][component]["traffic"], {baseline: 100})
+        self.assertEqual(release.traffic(target, cloud, receipt, False)["traffic"],
+                         {c: {name: 100} for c, name in targets.items()})
+
+    def test_named_revision_rejects_wrong_resolved_digest_and_newer_service_before_traffic(self):
+        old, target = self.changed_images()
+        for change in ("digest", "superseded", "template"):
+            with self.subTest(change=change):
+                cloud = FakeCloud(old)
+                receipt = release.stage(target, cloud, old)
+                name = receipt["candidate"]["app"]["revision"]
+                app = cloud.services["jems-dev-app"]
+                if change == "digest":
+                    cloud.revisions[name]["status"]["imageDigest"] = old["images"]["app"]
+                elif change == "superseded":
+                    app["status"]["latestCreatedRevisionName"] = "jems-dev-app-newer"
+                else:
+                    app["spec"]["template"]["metadata"]["name"] = "jems-dev-app-foreign"
+                cloud.calls.clear()
+                with self.assertRaises(contract.DevError):
+                    release.traffic(target, cloud, receipt, False)
+                self.assertEqual(cloud.writes(), [])
 
     def test_stage_captures_serving_revision_not_just_last_template(self):
         old, target = self.changed_images(); cloud = FakeCloud(old)
