@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-17T02:25:04.897Z",
-      "sourceDigest": "9c50ce4f39eee2189370989463bab8a1a8cecb63ec39493276b6231660739ad5",
+      "reviewedAt": "2026-12-17T03:00:11.849Z",
+      "sourceDigest": "3f5df3515d7e9cbf3257f400c1728b9848475029bda46997a06e7c6f6bbd3ae7",
       "reviewOutcome": "updated",
-      "reviewReason": "Verified the recorded stage, recovery, promotion and inspection of all four #321 services. Reviewed the separate provider preflight and confirmed that all five provider phases stop before the image executor reads inputs. Worker and paid generation checks remain independent.",
+      "reviewReason": "Review of #322 and the original protected receipts identified a duplicate traversal of #300 outside the archived recovery. Both delivery references record the failure and the exact correction, with current CI, evidence expiry and worker restrictions preserved.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
