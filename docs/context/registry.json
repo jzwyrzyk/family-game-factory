@@ -877,10 +877,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-07T21:48:14.380Z",
+      "reviewedAt": "2026-12-17T14:35:59.000Z",
       "sourceDigest": "18f13ae26e83ada2aaa6c4af0b69100c57915d9bb0b1b51617947920d0a6057e",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed gateway and private-worker standard-retention isolation, verified existing production privacy requirements remain fail-closed, and documented the separate DEV-only deployment requirement.",
+      "reviewReason": "Reviewed merged #322 synthetic-only renderer and #331 read-only source gate, private worker #7's exact #321 application/sandbox contract and 41 protected tests, private dispatcher #19 on unmerged #16 and 456 offline tests, and the current execution tag inventory. Updated workbench with source and tag/installation boundaries; no provider call, live worker rotation, funding, activation or experience acceptance established. Application source paths and their checked fingerprint remain unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -937,6 +937,13 @@
           "sourceDigest": "526e81cf798a3cc8be9837ece8df6c7e9ebd4a465fb903c0f6274bf33a584ebf",
           "reviewOutcome": "updated",
           "reviewReason": "The private Coach build includes only the shared game-lineage module with its spending policy. The isolated build and source archive tests verify the actual build inputs."
+        },
+        {
+          "sourceCommit": "f9922e86650a14ba2647bea4af3b26458722607b",
+          "reviewedAt": "2026-12-07T21:48:14.380Z",
+          "sourceDigest": "18f13ae26e83ada2aaa6c4af0b69100c57915d9bb0b1b51617947920d0a6057e",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed gateway and private-worker standard-retention isolation, verified existing production privacy requirements remain fail-closed, and documented the separate DEV-only deployment requirement."
         }
       ]
     },
@@ -972,10 +979,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-07T21:48:14.380Z",
+      "reviewedAt": "2026-12-17T14:35:59.000Z",
       "sourceDigest": "886d8b6f7be0f677a28ad0ce55a6857014845c0b7980a3539ee57888f6a7d218",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed synthetic-only premium authorization at planning, admission, hosted generation and quality review; preserved Sol/Astra high reasoning, explicit non-ZDR status, and existing financial limits.",
+      "reviewReason": "Reviewed merged #322 synthetic-only renderer and #331 read-only source gate, private worker #7's exact #321 application/sandbox contract and 41 protected tests, private dispatcher #19 on unmerged #16 and 456 offline tests, and the current execution tag inventory. Updated workbench with source and tag/installation boundaries; no provider call, live worker rotation, funding, activation or experience acceptance established. Application source paths and their checked fingerprint remain unchanged.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -1011,6 +1018,13 @@
           "sourceDigest": "933f81801ef3fc2f75993f6ef792a716e21d93c0fd6d0ec99e79cc21a39edd31",
           "reviewOutcome": "updated",
           "reviewReason": "The same lineage function follows saved projects, original revisions, forks and retries for new family and existing premium accounting without importing the generation executor into the Coach build."
+        },
+        {
+          "sourceCommit": "f9922e86650a14ba2647bea4af3b26458722607b",
+          "reviewedAt": "2026-12-07T21:48:14.380Z",
+          "sourceDigest": "886d8b6f7be0f677a28ad0ce55a6857014845c0b7980a3539ee57888f6a7d218",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed synthetic-only premium authorization at planning, admission, hosted generation and quality review; preserved Sol/Astra high reasoning, explicit non-ZDR status, and existing financial limits."
         }
       ]
     },
@@ -1572,10 +1586,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-17T14:29:48.000Z",
-      "sourceDigest": "4c87fec36a80bab0b92d9d66895d7d2703f0bb3d445061e67479ca309dbf977a",
+      "reviewedAt": "2026-12-17T14:35:59.000Z",
+      "sourceDigest": "9eabc182b68b47459b743558db0318db2f53242479dc08fb66a328dbee80c550",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected exact merged #327/#329 reserved-promotion controls, #322 renderer/enrollment and #331 protected source-history classifier, original promotion and independent inspection logs, final GitHub-only source qualification, DEV-only hold and preview-cleanup-only run. Verified four-service #321 serving and seal at observation; private installation, worker config, paid/experience acceptance remain unverified. Reconciled current main with existing maintenance history; exact prospective-tree delivery digest requires targeted checker verification.",
+      "reviewReason": "Inspected exact merged #327/#329 reserved-promotion controls, #322 renderer/enrollment and #331 protected source-history classifier, original promotion and independent inspection logs, final GitHub-only source qualification, DEV-only hold and preview-cleanup-only run. Verified four-service #321 serving and seal at observation; private installation, worker config, paid/experience acceptance remain unverified. Reconciled current main with existing maintenance history; The targeted prospective-tree job 154388854095 passed all 19 checker tests and checked 184 documents; this exact delivery digest was its sole mismatch, with zero review reminders. Final recheck required.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2050,6 +2064,13 @@
           "sourceDigest": "663e1af852e6931fbebd92a69079e6944d917478eab1bd1344d572c542760157",
           "reviewOutcome": "updated",
           "reviewReason": "Inspected #327 exact-head executor, predecessor/enrollment, original reservation authentication, current protected CI, app-only/seal-only control, bounded GET retry and five regression cases; 952+53 hosted operations tests passed. Reviewed December 14 native observation and December 16 disconnected preview smoke failure/cleanup, unchanged main, #309/#322/#323 and worker source pins. Updated current delivery, architecture, workbench, runbook and routing; preserved historical checkpoints. No live seal, activation or new owner decision. Prospective-tree job 153501975646 passed all 19 checker tests, checked 184 documents, and emitted this exact delivery fingerprint as the sole mismatch; zero review reminders. Final recheck required."
+        },
+        {
+          "sourceCommit": "f9922e86650a14ba2647bea4af3b26458722607b",
+          "reviewedAt": "2026-12-17T14:29:48.000Z",
+          "sourceDigest": "4c87fec36a80bab0b92d9d66895d7d2703f0bb3d445061e67479ca309dbf977a",
+          "reviewOutcome": "updated",
+          "reviewReason": "Inspected exact merged #327/#329 reserved-promotion controls, #322 renderer/enrollment and #331 protected source-history classifier, original promotion and independent inspection logs, final GitHub-only source qualification, DEV-only hold and preview-cleanup-only run. Verified four-service #321 serving and seal at observation; private installation, worker config, paid/experience acceptance remain unverified. Reconciled current main with existing maintenance history; exact prospective-tree delivery digest requires targeted checker verification."
         }
       ]
     },
