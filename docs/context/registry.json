@@ -1390,10 +1390,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-17T02:21:26.011Z",
-      "sourceDigest": "e36deecdf2991790f5d523783bf324a3dfefadb2604c623e78522b5cf23959db",
+      "reviewedAt": "2026-12-17T02:25:04.897Z",
+      "sourceDigest": "9c50ce4f39eee2189370989463bab8a1a8cecb63ec39493276b6231660739ad5",
       "reviewOutcome": "updated",
-      "reviewReason": "Matched the original stage, the #329 recovery, the verified promotion and the independent live inspection to the new DEV release record. Both delivery references document four services at full traffic and the remaining worker and paid generation checks.",
+      "reviewReason": "Verified the recorded stage, recovery, promotion and inspection of all four #321 services. Reviewed the separate provider preflight and confirmed that all five provider phases stop before the image executor reads inputs. Worker and paid generation checks remain independent.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",

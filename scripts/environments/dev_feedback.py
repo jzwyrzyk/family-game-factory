@@ -1501,7 +1501,7 @@ def synthetic_stage_recovery_controller(g, api, candidate, source, current=None,
 # The separate registration follows the actual protected recovery and the three
 # original successful phase reports. It cannot be derived from the proposed
 # renderer or from an unsigned runtime request.
-SYNTHETIC_PROVIDER_ENROLLMENT = None
+SYNTHETIC_PROVIDER_ENROLLMENT = ('2be9950cb74460f54d90570b6800670862738561', '7fb8af6e00ca161c8f04db1edf16d5b51a4addb8', '1904753b4558eb28c2568afa6fcb4eb3d9c163fe', ('48152004042', 147781291732, '7fa94a36fc4149369b229580e81d9375db0f86c9ff1f8489c43ff1f59bf4781a'), ('49953307200', 153970296383, 'd111a7512160e3ee6e7c360fe93c7b0ce9d52e0b59c24ed73cc12d9e51ab27bc'), ('49957391649', 153983903509, 'aef7ddb1350dbed3408cf15316b200a1ea721209b5de7946bd0792f5c6f26070'), '3cf86e317f79675c01eece7e6c4e624d6970c1a0')
 SYNTHETIC_PROVIDER_STAGE_CONTROLLER = "3cf86e317f79675c01eece7e6c4e624d6970c1a0"
 SYNTHETIC_PROVIDER_FORWARD_CONTROLLER = "2be9950cb74460f54d90570b6800670862738561"
 SYNTHETIC_PROVIDER_FORWARD_HEAD = "7fd05fff17540b11d3570676520e9ddd4414e060"
