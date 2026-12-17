@@ -1,4 +1,4 @@
-name: Verify the DEV-only hold after the provider history repair
+name: Verify the corrected DEV source and serving history without deployment
 on:
   push:
     branches: [diagnostics/dev-327-source-qualification]
@@ -40,12 +40,22 @@ jobs:
                   return False
               print("SOURCE_CHECK",name,"passed",flush=True)
               return True
-          def static_test_hold():
-              g = update.environment_github
-              reader = update.image_ops._forward_reads
-              main = '0a22a768a3ec19fc9cefdfe23034cd269de4e44e'
-              assert g._commit_parents(reader, main) == ['ea05897db26b4af4240aec21e8794048eb7fef8f', '8623775e838fc0c7c538bdd7f40231f88af82fe2']
-              assert g._dev_only_followup(reader, main, g._commit_parents(reader, main)) is True
-          if not check('dev-only-static-test-hold', static_test_hold):
+          import subprocess
+          def budget():
+              remaining = subprocess.check_output(['gh','api','rate_limit','--jq','.resources.core.remaining'], text=True).strip()
+              print('PUBLIC_READ_BUDGET', remaining, flush=True)
+          def qualify():
+              request = {'candidate': stage.CANDIDATE, 'source': '0a22a768a3ec19fc9cefdfe23034cd269de4e44e', 'operation': 'provider-plan'}
+              proof = update.qualify_source(request)
+              assert proof['testedSha'] == proof['sourceHeadSha'] == proof['syntheticPrivacyRelease'] == stage.CANDIDATE
+              assert proof['runAttempt'] == 1 and proof['applicationVerifiedAtStage'] == '48152004042'
+              assert proof['providerControllerCI']['testedSha'] == request['source']
+              assert proof['recoveryControllerCI']['runId'] == 49927947916
+              print('ORIGINAL_CI', proof['runId'], 'RECOVERY_CI', proof['recoveryControllerCI']['runId'],
+                    'CURRENT_CI', proof['providerControllerCI']['runId'])
+          budget()
+          passed = check('current-source-and-serving-reports', qualify)
+          budget()
+          if not passed:
               raise SystemExit(1)
           PY
