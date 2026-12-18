@@ -877,10 +877,10 @@
         "src/drawing/native-art-replay.ts"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-17T14:35:59.000Z",
+      "reviewedAt": "2026-12-18T14:29:48.000Z",
       "sourceDigest": "18f13ae26e83ada2aaa6c4af0b69100c57915d9bb0b1b51617947920d0a6057e",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed merged #322 synthetic-only renderer and #331 read-only source gate, private worker #7's exact #321 application/sandbox contract and 41 protected tests, private dispatcher #19 on unmerged #16 and 456 offline tests, and the current execution tag inventory. Updated workbench with source and tag/installation boundaries; no provider call, live worker rotation, funding, activation or experience acceptance established. Application source paths and their checked fingerprint remain unchanged.",
+      "reviewReason": "Reviewed the merged private worker #7 executable admission contract, exact source/image pair, grant identity/time checks, private dispatcher #19 on unmerged #16, and #323's branch-only attended acceptance boundaries. Updated the workbench to distinguish reported owner approval and dry run from installed execution, authenticated Google session, provider activation and paid acceptance; no application source changes or new durable product decision. Source digest unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "407b9b4cfaeca197709dc98618ad7a36e47a02a3",
@@ -944,6 +944,13 @@
           "sourceDigest": "18f13ae26e83ada2aaa6c4af0b69100c57915d9bb0b1b51617947920d0a6057e",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed gateway and private-worker standard-retention isolation, verified existing production privacy requirements remain fail-closed, and documented the separate DEV-only deployment requirement."
+        },
+        {
+          "sourceCommit": "f48486f3352cc0bc6023e44c64c0ddf60a6d6645",
+          "reviewedAt": "2026-12-17T14:35:59.000Z",
+          "sourceDigest": "18f13ae26e83ada2aaa6c4af0b69100c57915d9bb0b1b51617947920d0a6057e",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed merged #322 synthetic-only renderer and #331 read-only source gate, private worker #7's exact #321 application/sandbox contract and 41 protected tests, private dispatcher #19 on unmerged #16 and 456 offline tests, and the current execution tag inventory. Updated workbench with source and tag/installation boundaries; no provider call, live worker rotation, funding, activation or experience acceptance established. Application source paths and their checked fingerprint remain unchanged."
         }
       ]
     },
@@ -979,10 +986,10 @@
         "tools/game-art-review/**"
       ],
       "reviewAfterDays": 30,
-      "reviewedAt": "2026-12-17T14:35:59.000Z",
+      "reviewedAt": "2026-12-18T14:29:48.000Z",
       "sourceDigest": "886d8b6f7be0f677a28ad0ce55a6857014845c0b7980a3539ee57888f6a7d218",
       "reviewOutcome": "updated",
-      "reviewReason": "Reviewed merged #322 synthetic-only renderer and #331 read-only source gate, private worker #7's exact #321 application/sandbox contract and 41 protected tests, private dispatcher #19 on unmerged #16 and 456 offline tests, and the current execution tag inventory. Updated workbench with source and tag/installation boundaries; no provider call, live worker rotation, funding, activation or experience acceptance established. Application source paths and their checked fingerprint remain unchanged.",
+      "reviewReason": "Reviewed the merged private worker #7 executable admission contract, exact source/image pair, grant identity/time checks, private dispatcher #19 on unmerged #16, and #323's branch-only attended acceptance boundaries. Updated the workbench to distinguish reported owner approval and dry run from installed execution, authenticated Google session, provider activation and paid acceptance; no application source changes or new durable product decision. Source digest unchanged.",
       "reviewHistory": [
         {
           "reviewedAt": "2026-11-21T18:37:24.930Z",
@@ -1025,6 +1032,13 @@
           "sourceDigest": "886d8b6f7be0f677a28ad0ce55a6857014845c0b7980a3539ee57888f6a7d218",
           "reviewOutcome": "updated",
           "reviewReason": "Reviewed synthetic-only premium authorization at planning, admission, hosted generation and quality review; preserved Sol/Astra high reasoning, explicit non-ZDR status, and existing financial limits."
+        },
+        {
+          "sourceCommit": "f48486f3352cc0bc6023e44c64c0ddf60a6d6645",
+          "reviewedAt": "2026-12-17T14:35:59.000Z",
+          "sourceDigest": "886d8b6f7be0f677a28ad0ce55a6857014845c0b7980a3539ee57888f6a7d218",
+          "reviewOutcome": "updated",
+          "reviewReason": "Reviewed merged #322 synthetic-only renderer and #331 read-only source gate, private worker #7's exact #321 application/sandbox contract and 41 protected tests, private dispatcher #19 on unmerged #16 and 456 offline tests, and the current execution tag inventory. Updated workbench with source and tag/installation boundaries; no provider call, live worker rotation, funding, activation or experience acceptance established. Application source paths and their checked fingerprint remain unchanged."
         }
       ]
     },
@@ -1586,10 +1600,10 @@
         "server/Dockerfile.artwork-gateway.dockerignore"
       ],
       "reviewAfterDays": 7,
-      "reviewedAt": "2026-12-17T14:35:59.000Z",
+      "reviewedAt": "2026-12-18T14:29:48.000Z",
       "sourceDigest": "9eabc182b68b47459b743558db0318db2f53242479dc08fb66a328dbee80c550",
       "reviewOutcome": "updated",
-      "reviewReason": "Inspected exact merged #327/#329 reserved-promotion controls, #322 renderer/enrollment and #331 protected source-history classifier, original promotion and independent inspection logs, final GitHub-only source qualification, DEV-only hold and preview-cleanup-only run. Verified four-service #321 serving and seal at observation; private installation, worker config, paid/experience acceptance remain unverified. Reconciled current main with existing maintenance history; The targeted prospective-tree job 154388854095 passed all 19 checker tests and checked 184 documents; this exact delivery digest was its sole mismatch, with zero review reminders. Final recheck required.",
+      "reviewReason": "Compared unchanged main and draft heads, exact December 18 prepare/cleanup-only workflow jobs, worker and dispatcher heads and immutable execution tag inventory with prior delivery evidence. Recorded the bounded December 17 owner-session approval as reported in available prior-conversation context, not a new release or installed configuration. Exact transcript and independent dry-run/authorization receipts unavailable; no paid or TEST/PROD scope change. Canonical serving and activation claims remain accurate; source digest unchanged.",
       "reviewHistory": [
         {
           "sourceCommit": "c6576c16e005ae58ce8c706801414be4d864242e",
@@ -2071,6 +2085,13 @@
           "sourceDigest": "4c87fec36a80bab0b92d9d66895d7d2703f0bb3d445061e67479ca309dbf977a",
           "reviewOutcome": "updated",
           "reviewReason": "Inspected exact merged #327/#329 reserved-promotion controls, #322 renderer/enrollment and #331 protected source-history classifier, original promotion and independent inspection logs, final GitHub-only source qualification, DEV-only hold and preview-cleanup-only run. Verified four-service #321 serving and seal at observation; private installation, worker config, paid/experience acceptance remain unverified. Reconciled current main with existing maintenance history; exact prospective-tree delivery digest requires targeted checker verification."
+        },
+        {
+          "sourceCommit": "f48486f3352cc0bc6023e44c64c0ddf60a6d6645",
+          "reviewedAt": "2026-12-17T14:35:59.000Z",
+          "sourceDigest": "9eabc182b68b47459b743558db0318db2f53242479dc08fb66a328dbee80c550",
+          "reviewOutcome": "updated",
+          "reviewReason": "Inspected exact merged #327/#329 reserved-promotion controls, #322 renderer/enrollment and #331 protected source-history classifier, original promotion and independent inspection logs, final GitHub-only source qualification, DEV-only hold and preview-cleanup-only run. Verified four-service #321 serving and seal at observation; private installation, worker config, paid/experience acceptance remain unverified. Reconciled current main with existing maintenance history; The targeted prospective-tree job 154388854095 passed all 19 checker tests and checked 184 documents; this exact delivery digest was its sole mismatch, with zero review reminders. Final recheck required."
         }
       ]
     },
