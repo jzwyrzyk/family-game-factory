@@ -123,6 +123,8 @@ The [Gem Pal Studio method](docs/pals/STUDIO.md) governs companion artwork: inve
 
 ## 8. Truth, privacy and ownership are part of the product
 
+The [December 7 adult-only synthetic DEV decision](docs/decisions/2026-12-07-adult-synthetic-dev-retention.md) permits standard provider retention solely for fabricated content in isolated DEV, subject to exact adult authorization and financial activation. No real child/family data is permitted in that exception; existing TEST and PROD premium ZDR and family protections remain unchanged.
+
 Distinguish available local behavior, a real accepted remote job, an unavailable service and an unknown network outcome. Show grounded progress, never a fictitious ETA, generated game, saved result or successful deployment. A merge, image build, deployed service, activated capability and successful end-to-end journey are different facts.
 
 Preserve deterministic identity, authorization, spending, isolation and version controls while improving convenience. Keep family data, transcripts, recordings, drawings, credentials and signed private URLs out of public repository examples and logs. Do not invent consent or provider privacy approval. A new feature, brand change or research result does not itself authorize unrelated data processing, spending or public sharing. Existing applicable owner authorization must be carried forward accurately.
